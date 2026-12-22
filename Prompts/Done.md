@@ -9,3 +9,5 @@
 - Round 10 folded; turn-resolution design approved (alliances open).
 - Round 11 folded; alliances designed; design complete.
 - Engine piece 1: hex grid, map loading, pathfinding and route legality (`Server/engine/`), 29 pytest tests passing. Local test env: `cd Server && python3 -m venv --without-pip .venv && pip --python .venv/bin/python install pytest` (no `python3-venv` package on this box), run `.venv/bin/python -m pytest`.
+- Engine piece 2: rules data access, deterministic RNG (seed+counter, logged), game state (JSON round-trip), game setup (standard and Space Gamer #2 scenarios, shuffled decks, random AI level, advantages), opening purchase. 46 tests passing.
+- `run.sh` (setup/test/build/run/all/status) and VS Code tasks, settings and launch configs.

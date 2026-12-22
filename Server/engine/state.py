@@ -1,0 +1,186 @@
+"""Game state. Plain dataclasses holding only JSON types, so a game serializes to one JSON document.
+
+Hexes are stored as labels ("L18"); use engine.hexgrid.parse for geometry.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from typing import Optional
+
+from . import rules
+from .rng import GameRng
+
+SHIP_TYPES = ("scout", "transport", "transport_cet", "corvette", "cruiser", "dreadnought")
+# "transport_cet": a transport built after Controlled Environment, allowed to settle barren planets.
+AI_LEVELS = ("cautious", "balanced", "aggressive")
+
+
+@dataclass
+class Settings:
+    map_id: str = "original"
+    star_source: str = "cards"            # "cards" or "random"
+    scenario: str = "standard"            # "standard" or "space_gamer_2"
+    expanded_tech: bool = False
+    optional_rules: list[str] = field(default_factory=list)  # ids from optional_rules.json
+    turns: int = 44
+    deadline_days: Optional[int] = None   # None = no deadline (test games)
+    visible_command_posts: bool = False
+    alliances: bool = False
+    alliance_victory: str = "individual"  # "individual" or "alliance"
+    kicked_policy: str = "ai"             # "ai", "remove" or "freeze"
+    rejoin_limit: int = 0
+    entries: Optional[list[int]] = None   # entry number per seat; None = default for player count
+    racial_advantages: str = "by_seat"    # "chosen", "by_seat" or "random" (used with optional rule G)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Settings":
+        return cls(**d)
+
+
+@dataclass
+class Player:
+    id: str
+    name: str
+    seat: int                              # 0-based
+    entry: int                             # entry hex number 1-4
+    user_id: Optional[str] = None          # None for AI
+    ai_level: Optional[str] = None         # one of AI_LEVELS, None for humans
+    status: str = "active"                 # active | kicked | resigned | eliminated
+    rejoins_used: int = 0
+    techs: list[str] = field(default_factory=list)
+    research_paid: dict[str, int] = field(default_factory=dict)  # tech id -> IP paid so far
+    opening_ip: int = 0                    # unspent bonus IP before the opening purchase
+    opening_done: bool = False
+    advantage: Optional[str] = None        # optional rule G advantage id
+
+    @property
+    def is_ai(self) -> bool:
+        return self.ai_level is not None
+
+
+@dataclass
+class Fleet:
+    """A group of ships of one owner in one place. A task force is a fleet with is_task_force set."""
+    id: str
+    owner: str
+    ships: dict[str, int]
+    hex: Optional[str]                     # None = still off the map, waiting to enter at the owner's entry hex
+    destination: Optional[str] = None
+    route: list[str] = field(default_factory=list)
+    last_star: Optional[str] = None        # star hex last departed (cannot be the next destination)
+    is_task_force: bool = False
+    arrived_turn: Optional[int] = None     # turn the fleet last entered its current hex
+
+    def count(self, ship_type: str) -> int:
+        return self.ships.get(ship_type, 0)
+
+    def total(self) -> int:
+        return sum(self.ships.values())
+
+
+@dataclass
+class Colony:
+    owner: str
+    population: int                        # millions
+    factories: int = 0
+    missile_bases: int = 0
+    adv_missile_bases: int = 0
+    shield: bool = False
+    conqueror: Optional[str] = None        # player id holding it as a conquered colony
+    conquered_turn: Optional[int] = None
+
+
+@dataclass
+class Planet:
+    type: str                              # barren | minimal_terran | sub_terran | terran
+    capacity: int                          # max population in millions
+    mineral_rich: bool = False
+    colony: Optional[Colony] = None
+
+
+@dataclass
+class StarSystem:
+    name: str
+    hex: str
+    color: str
+    planets: Optional[list[Planet]] = None  # None until someone first explores the star
+    card_id: Optional[str] = None
+    explored_by: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Game:
+    id: str
+    engine_version: str
+    settings: Settings
+    players: list[Player]
+    systems: dict[str, StarSystem]          # by star name
+    fleets: dict[str, Fleet]
+    decks: dict[str, list[str]]             # color -> remaining card ids (top first); empty with random source
+    rng: GameRng
+    turn: int = 1
+    phase: str = "opening"                  # opening | orders | production | finished
+    next_fleet_no: int = 1
+
+    # -- lookups ---------------------------------------------------------
+    def player(self, pid: str) -> Player:
+        for p in self.players:
+            if p.id == pid:
+                return p
+        raise KeyError(pid)
+
+    def system_at(self, hex_label: str) -> Optional[StarSystem]:
+        for s in self.systems.values():
+            if s.hex == hex_label:
+                return s
+        return None
+
+    def fleets_of(self, pid: str) -> list[Fleet]:
+        return [f for f in self.fleets.values() if f.owner == pid]
+
+    def colonies_of(self, pid: str) -> list[tuple[StarSystem, Planet]]:
+        out = []
+        for s in self.systems.values():
+            for pl in s.planets or []:
+                if pl.colony and pl.colony.owner == pid:
+                    out.append((s, pl))
+        return out
+
+    def new_fleet_id(self, owner: str) -> str:
+        fid = f"{owner}-f{self.next_fleet_no}"
+        self.next_fleet_no += 1
+        return fid
+
+    # -- serialization ---------------------------------------------------
+    def to_dict(self) -> dict:
+        d = asdict(self)
+        d["rng"] = self.rng.to_dict()
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Game":
+        systems = {}
+        for name, s in d["systems"].items():
+            planets = None
+            if s["planets"] is not None:
+                planets = [
+                    Planet(p["type"], p["capacity"], p["mineral_rich"], Colony(**p["colony"]) if p["colony"] else None)
+                    for p in s["planets"]
+                ]
+            systems[name] = StarSystem(s["name"], s["hex"], s["color"], planets, s["card_id"], list(s["explored_by"]))
+        return cls(
+            id=d["id"],
+            engine_version=d["engine_version"],
+            settings=Settings.from_dict(d["settings"]),
+            players=[Player(**p) for p in d["players"]],
+            systems=systems,
+            fleets={k: Fleet(**v) for k, v in d["fleets"].items()},
+            decks={k: list(v) for k, v in d["decks"].items()},
+            rng=GameRng.from_dict(d["rng"]),
+            turn=d["turn"],
+            phase=d["phase"],
+            next_fleet_no=d["next_fleet_no"],
+        )

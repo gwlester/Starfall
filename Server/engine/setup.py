@@ -1,0 +1,217 @@
+"""Create a new game and apply the opening purchase."""
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from typing import Optional
+
+from . import gamemap, hexgrid, rules
+from .rng import GameRng, new_seed
+from .state import AI_LEVELS, Colony, Fleet, Game, Planet, Player, Settings, StarSystem
+
+DEFAULT_ENTRIES = {2: [1, 3], 3: [1, 2, 3], 4: [1, 2, 3, 4]}
+HOME_MIN_CAPACITY = 60  # space_gamer_2 home planet: a terran planet of at least this capacity
+
+
+@dataclass
+class Seat:
+    name: str
+    user_id: Optional[str] = None      # None for AI seats
+    ai_level: Optional[str] = None     # "cautious" | "balanced" | "aggressive" | "random"; None for humans
+
+
+class SetupError(ValueError):
+    pass
+
+
+def _planets_from_card(card: dict) -> list[Planet]:
+    return [Planet(p["type"], p["capacity"], p["mineral_rich"]) for p in card["planets"]]
+
+
+def create_game(settings: Settings, seats: list[Seat], seed: Optional[str] = None, game_id: Optional[str] = None) -> Game:
+    if not 2 <= len(seats) <= 4:
+        raise SetupError("2 to 4 seats are supported")
+    if settings.star_source not in ("cards", "random"):
+        raise SetupError("star_source must be 'cards' or 'random'")
+    if settings.scenario not in ("standard", "space_gamer_2"):
+        raise SetupError("unknown scenario")
+    valid_optional = {r["id"] for r in rules.optional_rules()["rules"]}
+    bad = set(settings.optional_rules) - valid_optional
+    if bad:
+        raise SetupError(f"unknown optional rules: {sorted(bad)}")
+
+    entries = settings.entries or DEFAULT_ENTRIES[len(seats)]
+    if len(entries) != len(seats) or len(set(entries)) != len(entries) or not set(entries) <= {1, 2, 3, 4}:
+        raise SetupError("entries must be distinct numbers from 1-4, one per seat")
+
+    gmap = gamemap.load(settings.map_id)
+    rng = GameRng(seed or new_seed())
+
+    # Systems and (for card games) shuffled decks.
+    systems = {
+        s.name: StarSystem(s.name, hexgrid.label(s.hex), s.color)
+        for s in sorted(gmap.stars.values(), key=lambda s: s.name)
+    }
+    decks: dict[str, list[str]] = {}
+    if settings.star_source == "cards":
+        for color in gamemap.STAR_COLORS:
+            ids = [c["id"] for c in rules.star_cards()["decks"][color]]
+            decks[color] = rng.shuffle(ids, f"shuffle {color} deck")
+
+    players = []
+    for i, seat in enumerate(seats):
+        level = seat.ai_level
+        if level == "random":
+            level = rng.choice(list(AI_LEVELS), f"ai level seat {i}")
+        if level is not None and level not in AI_LEVELS:
+            raise SetupError(f"bad ai level {level!r}")
+        if level is None and seat.user_id is None:
+            raise SetupError(f"seat {i} is neither human nor AI")
+        players.append(Player(
+            id=f"p{i + 1}", name=seat.name, seat=i, entry=entries[i],
+            user_id=seat.user_id, ai_level=level,
+        ))
+
+    game = Game(
+        id=game_id or uuid.uuid4().hex,
+        engine_version=rules.ENGINE_VERSION,
+        settings=settings,
+        players=players,
+        systems=systems,
+        fleets={},
+        decks=decks,
+        rng=rng,
+    )
+    if "G_racial_advantages" in settings.optional_rules:
+        _assign_advantages(game)
+
+    scen = rules.scenarios()[settings.scenario]
+    for p in players:
+        _add_start_fleet(game, p, scen["fleet"])
+        for tech in scen.get("research", []):
+            p.techs.append(tech)
+        if settings.scenario == "standard":
+            p.opening_ip = scen["bonus_ip"]
+    if settings.scenario == "space_gamer_2":
+        _place_home_colonies(game, gmap, scen)
+        for p in players:
+            p.opening_done = True
+        game.phase = "orders"
+    return game
+
+
+def _assign_advantages(game: Game) -> None:
+    advantages = ["adv_1", "adv_2", "adv_3", "adv_4"]  # one per entry position (rule G)
+    mode = game.settings.racial_advantages
+    if mode == "by_seat":
+        for p in game.players:
+            p.advantage = advantages[p.entry - 1]
+    elif mode == "random":
+        order = game.rng.shuffle(advantages, "shuffle advantages")
+        for p, adv in zip(game.players, order):
+            p.advantage = adv
+    # "chosen": players pick before the opening purchase; left as None until then
+
+
+def _add_start_fleet(game: Game, player: Player, fleet: dict) -> None:
+    for ship_type, n in fleet.items():
+        if n > 0:
+            fid = game.new_fleet_id(player.id)
+            game.fleets[fid] = Fleet(fid, player.id, {ship_type: n}, None)
+
+
+def _place_home_colonies(game: Game, gmap, scen: dict) -> None:
+    """Space Gamer #2 start: a 40 million colony on a terran planet at a home yellow star."""
+    homes = [_star_at_label(gmap, h) for h in scen["home_stars"]]
+    by_entry = {}
+    for e, ehex in gmap.entry_hexes.items():
+        by_entry[e] = min(homes, key=lambda s: hexgrid.distance(ehex, s.hex))
+    used = set()
+    for p in game.players:
+        star = by_entry[p.entry]
+        if star.name in used:
+            raise SetupError("two players share a home star")
+        used.add(star.name)
+        system = game.systems[star.name]
+        # Draw yellow cards until one has a terran planet big enough; the others return to the deck.
+        deck = game.decks.get("yellow")
+        planets = None
+        if deck is not None:
+            skipped = []
+            while deck:
+                cid = deck.pop(0)
+                card = next(c for c in rules.star_cards()["decks"]["yellow"] if c["id"] == cid)
+                if any(pl["type"] == "terran" and pl["capacity"] >= HOME_MIN_CAPACITY for pl in card["planets"]):
+                    planets, system.card_id = _planets_from_card(card), cid
+                    break
+                skipped.append(cid)
+            deck.extend(skipped)
+        if planets is None:
+            planets = [Planet("terran", 60)]
+        system.planets = planets
+        home = next(pl for pl in planets if pl.type == "terran" and pl.capacity >= HOME_MIN_CAPACITY)
+        home.colony = Colony(owner=p.id, population=scen["home_colony"]["population"])
+        system.explored_by.append(p.id)
+
+
+def _star_at_label(gmap, label: str):
+    return gmap.star_at(hexgrid.parse(label))
+
+
+# -- opening purchase ------------------------------------------------------
+
+def apply_opening_purchase(game: Game, player_id: str, buy: dict) -> None:
+    """Spend the 25 bonus IP before turn 1.
+
+    buy = {"scouts": n, "corvettes": n, "research": {tech_id: ip, ...}}
+    Only scouts, corvettes and level 1 research. Two scouts cost 5, a single scout 3.
+    Unspent IP is lost.
+    """
+    p = game.player(player_id)
+    if p.opening_done:
+        raise SetupError("opening purchase already made")
+    std = rules.standard()
+    items = rules.research_items(game.settings.expanded_tech)
+
+    scouts = int(buy.get("scouts", 0))
+    corvettes = int(buy.get("corvettes", 0))
+    research = {k: int(v) for k, v in (buy.get("research") or {}).items()}
+    if scouts < 0 or corvettes < 0 or any(v < 0 for v in research.values()):
+        raise SetupError("negative amounts")
+    for tech in research:
+        if tech not in items:
+            raise SetupError(f"unknown research {tech!r}")
+        if items[tech]["level"] != 1:
+            raise SetupError(f"{tech} is not a level 1 item")
+        if tech in p.techs:
+            raise SetupError(f"{tech} already owned")
+
+    scout = std["ship_types"]["scout"]
+    scout_cost = (scouts // 2) * scout["cost_pair"] + (scouts % 2) * scout["cost"]
+    total = scout_cost + corvettes * std["ship_types"]["corvette"]["cost"] + sum(research.values())
+    if total > p.opening_ip:
+        raise SetupError(f"spending {total} IP, only {p.opening_ip} available")
+
+    for tech, ip in research.items():
+        if ip == 0:
+            continue
+        paid = p.research_paid.get(tech, 0) + ip
+        cost = rules.research_cost(items, set(p.techs), tech)
+        if paid >= cost:
+            p.techs.append(tech)
+            p.research_paid.pop(tech, None)
+        else:
+            p.research_paid[tech] = paid
+
+    for ship_type, n in (("scout", scouts), ("corvette", corvettes)):
+        if n:
+            fleet = next((f for f in game.fleets_of(p.id) if f.hex is None and list(f.ships) == [ship_type]), None)
+            if fleet:
+                fleet.ships[ship_type] += n
+            else:
+                fid = game.new_fleet_id(p.id)
+                game.fleets[fid] = Fleet(fid, p.id, {ship_type: n}, None)
+    p.opening_ip = 0
+    p.opening_done = True
+    if all(pl.opening_done for pl in game.players):
+        game.phase = "orders"
