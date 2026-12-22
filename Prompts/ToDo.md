@@ -813,3 +813,29 @@ R13-4. **What the opposing player sees of a stop.** A player whose ship was stop
 
 R13-5. **Next piece: exploration** (risk roll, planets from card decks or the random generator, contacts, passing-ship reports to colony owners), then a minimal viewer so you can see the map and move ships. Carry on?
    - **Answer:** carry on
+
+
+---
+
+# Decisions Added (folded from round 13, 2026-12-22)
+
+- **Round 13:** all accepted (redirect equivalent, no orders for in-transit fleets, scouts split off for range, a stop reveals nothing until exploration).
+
+# Status (2026-12-22): Exploration and a First Viewer
+
+- **Exploration** is in the engine: risk rolls, planets from card decks or the random tables, contacts, and sightings reported to colony owners. A skip-exploration order exists.
+- **Turn runner** (`engine/turn.py`) runs movement then exploration. Combat, colony attacks, debarking and production are not built.
+- **Basic fog of war** (`engine/view.py`) and private reports.
+- **Minimal viewer:** run `./run.sh run`, then open http://localhost:8080 (other machines on your LAN: `http://<this laptop's IP>:8080`, the IP is printed at start). Pick player1–player3 in the top bar. The demo game has 3 players. Click one of your fleets in the side panel or on the map, click a star to preview the route (dotted line, solid dots for this turn, hollow for later turns), press **Send orders**, then **End turn (dev)** to resolve the turn for everyone. Scouts and corvettes can reach explorable stars within a few turns. Pan by dragging, zoom with the wheel or pinch. There are no hex outlines.
+- **Limits of the viewer:** no opening purchase, no task force controls yet, no combat. It is a throwaway for checking the design, not the real client.
+
+# Round 14: Please try the viewer, then answer
+
+R14-1. **Look and feel.** Try it on your desktop and phone. What do you want changed in the map view (colors, star sizes, labels, route lines, fleet markers, side panel)? Anything confusing?
+   - **Answer:**
+
+R14-2. **Next piece: combat** (barrage rounds, standing orders, withdrawal, retreat hex, stalemate rule) then colony attacks and debarking. Carry on, or would you rather get production and research in first so a game can run beyond turn 4? (Combat first is my recommendation, since movement now creates battles but can't resolve them.)
+   - **Answer:**
+
+R14-3. **Rule G names.** Reminder: the four racial advantages still have placeholder names (adv_1 to adv_4). When you have a moment, look at the summaries in `Server/data/optional_rules.json` (rule `G_racial_advantages`) and suggest names.
+   - **Answer:**

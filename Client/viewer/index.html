@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Starfall (dev viewer)</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #070b14; color: #d8e0f0; font: 14px system-ui, sans-serif; overflow: hidden; }
+  #map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #bar { position: absolute; top: 0; left: 0; right: 0; display: flex; gap: 8px; align-items: center; padding: 6px 8px;
+         background: rgba(7,11,20,.85); border-bottom: 1px solid #1d2a44; flex-wrap: wrap; }
+  #panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 40%; overflow: auto; padding: 8px 10px;
+           background: rgba(7,11,20,.92); border-top: 1px solid #1d2a44; }
+  @media (min-width: 900px) { #panel { left: auto; top: 44px; bottom: 0; width: 340px; max-height: none; border-left: 1px solid #1d2a44; border-top: 0; } }
+  button, select { background: #14203a; color: #d8e0f0; border: 1px solid #2c4170; border-radius: 6px; padding: 6px 10px; font: inherit; }
+  button.primary { background: #1f4fa8; border-color: #3b72d6; }
+  button:disabled { opacity: .4; }
+  h3 { margin: 8px 0 4px; font-size: 13px; color: #8fa6d6; text-transform: uppercase; letter-spacing: .05em; }
+  .fleet { padding: 4px 6px; border: 1px solid #1d2a44; border-radius: 6px; margin: 3px 0; cursor: pointer; }
+  .fleet.sel { border-color: #ffd34d; background: #1a2238; }
+  .err { color: #ff8a8a; } .ok { color: #8be28b; } .muted { color: #7f8db0; }
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+<div id="bar">
+  <b>Starfall</b>
+  <select id="user"></select>
+  <span id="turn" class="muted"></span>
+  <button id="send" class="primary" disabled>Send orders</button>
+  <button id="end">End turn (dev)</button>
+  <span id="msg" class="muted"></span>
+</div>
+<div id="panel"></div>
+<script>
+"use strict";
+const COLORS = { blue: "#4aa3ff", green: "#3ddc84", yellow: "#ffe45c", orange: "#ff9a3c", red: "#ff5252" };
+const OWNER_COLORS = { p1: "#4aa3ff", p2: "#ff6b9a", p3: "#7be07b", p4: "#e0b84a" };
+const cv = document.getElementById("map"), ctx = cv.getContext("2d");
+let MAP = null, VIEW = null, REPORT = null, user = localStorage.getItem("devUser") || "player1";
+let cam = { x: 0, y: 0, k: 0.7 };               // world->screen: screen = (world - cam) * k
+let selected = null, draft = {}, preview = null, msg = "";
+
+const $ = id => document.getElementById(id);
+const api = async (path, opts = {}) => {
+  const r = await fetch(path, { ...opts, headers: { "X-Dev-User": user, "Content-Type": "application/json" } });
+  return r.json();
+};
+
+function parseHex(label) {
+  const m = /^([A-Z]+)(\d+)$/.exec(label);
+  return { col: MAP.columns.indexOf(m[1]), row: +m[2] };
+}
+function hexXY(label) {
+  const g = MAP.geometry, h = parseHex(label);
+  return { x: g.x0 + g.dx * h.col, y: (h.col % 2 === 0 ? g.y_even : g.y_odd) + g.dy * (h.row - 1) };
+}
+const toScreen = p => ({ x: (p.x - cam.x) * cam.k, y: (p.y - cam.y) * cam.k });
+const toWorld = (sx, sy) => ({ x: sx / cam.k + cam.x, y: sy / cam.k + cam.y });
+
+function fit() {
+  // fit the whole map into the space not covered by the top bar and the side/bottom panel
+  const g = MAP.geometry, wide = innerWidth >= 900;
+  const top = $("bar").offsetHeight, w = innerWidth - (wide ? 340 : 0), h = innerHeight - top - (wide ? 0 : innerHeight * 0.35);
+  cam.k = Math.min(w / g.width, h / g.height) * 0.97;
+  cam.x = -(w / cam.k - g.width) / 2;
+  cam.y = -(top / cam.k) - (h / cam.k - g.height) / 2;
+}
+function resize() { cv.width = innerWidth; cv.height = innerHeight; if (MAP && !cam.set) { fit(); cam.set = true; } draw(); }
+
+function draw() {
+  if (!MAP) return;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  // clouds: soft translucent blobs, no hex outlines
+  ctx.save();
+  for (const c of MAP.clouds) {
+    const s = toScreen(hexXY(c)), r = 36 * cam.k;
+    const gr = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r);
+    gr.addColorStop(0, "rgba(120,140,190,.30)"); gr.addColorStop(1, "rgba(120,140,190,0)");
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+  // entry points
+  for (const [n, h] of Object.entries(MAP.entries)) {
+    const s = toScreen(hexXY(h));
+    ctx.strokeStyle = "#5b6b94"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(s.x, s.y, 9 * cam.k + 3, 0, 7); ctx.stroke();
+    ctx.fillStyle = "#5b6b94"; ctx.font = `${Math.max(10, 12 * cam.k)}px system-ui`; ctx.fillText("E" + n, s.x + 12 * cam.k, s.y - 8 * cam.k);
+  }
+  // command range boundary and route dots
+  drawRange();
+  drawRoutes();
+  // stars
+  const explored = new Set((VIEW?.systems || []).map(s => s.name));
+  for (const st of MAP.stars) {
+    const s = toScreen(hexXY(st.hex));
+    ctx.fillStyle = COLORS[st.color]; ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(3, 7 * cam.k), 0, 7); ctx.fill();
+    if (explored.has(st.name)) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(5, 10 * cam.k), 0, 7); ctx.stroke(); }
+    if (cam.k > 0.55) { ctx.fillStyle = "#aab6d6"; ctx.font = `${11 * Math.min(1.3, cam.k + .3)}px system-ui`; ctx.fillText(st.name, s.x + 9 * cam.k + 2, s.y + 4); }
+  }
+  // colonies
+  for (const sys of VIEW?.systems || []) for (const pl of sys.planets) if (pl.colony) {
+    const s = toScreen(hexXY(sys.hex)); ctx.fillStyle = OWNER_COLORS[pl.colony.owner] || "#fff";
+    ctx.fillRect(s.x - 5 * cam.k - 8, s.y - 14 * cam.k - 8, 8, 8);
+  }
+  // fleets
+  const slots = {};
+  for (const f of VIEW?.fleets || []) {
+    const at = f.hex || VIEW.me.entry_hex;
+    const n = slots[at] = (slots[at] || 0) + 1;
+    const s = toScreen(hexXY(at)); const x = s.x + 10 * cam.k + 4 + (n - 1) * 16, y = s.y + 10 * cam.k + 4;
+    f._xy = { x, y };
+    ctx.fillStyle = OWNER_COLORS[f.owner] || "#fff"; ctx.globalAlpha = f.hex ? 1 : .55;
+    ctx.fillRect(x - 6, y - 6, 12, 12); ctx.globalAlpha = 1;
+    if (selected === f.id) { ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 2; ctx.strokeRect(x - 8, y - 8, 16, 16); }
+    ctx.fillStyle = "#000"; ctx.font = "bold 9px system-ui"; ctx.textAlign = "center";
+    ctx.fillText(Object.values(f.ships).reduce((a, b) => a + b, 0), x, y + 3); ctx.textAlign = "left";
+  }
+}
+
+function drawRange() {
+  if (!VIEW || VIEW.me.range == null) return;
+  // faint boundary line around each source of command range (own colonies and the entry hex)
+  const sources = [VIEW.me.entry_hex, ...VIEW.systems.filter(s => s.planets.some(p => p.colony && p.colony.owner === VIEW.me.id)).map(s => s.hex)];
+  const R = VIEW.me.range * MAP.geometry.dy * cam.k;
+  ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.setLineDash([2, 6]); ctx.lineWidth = 1.5;
+  for (const h of sources) {
+    const c = toScreen(hexXY(h)); ctx.beginPath();
+    for (let i = 0; i < 6; i++) { const a = (30 + 60 * i) * Math.PI / 180; const x = c.x + R * Math.cos(a), y = c.y + R * Math.sin(a); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.closePath(); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawRoutes() {
+  if (!VIEW) return;
+  const lines = [];
+  for (const f of VIEW.fleets) if (f.mine && f.route && f.route.length) lines.push({ f, steps: f.route, start: f.hex, k: null });
+  if (preview && preview.steps) { const f = VIEW.fleets.find(x => x.id === selected); if (f) lines.push({ f, steps: preview.steps, start: f.hex, k: preview.this_turn, preview: true }); }
+  for (const l of lines) {
+    const pts = [l.start || VIEW.me.entry_hex, ...l.steps].filter((v, i, a) => !(i === 0 && !l.start && a[1] === v)).map(h => toScreen(hexXY(h)));
+    ctx.save(); ctx.strokeStyle = l.preview ? "#ffd34d" : "rgba(160,190,255,.7)"; ctx.lineWidth = 1.5; ctx.setLineDash([3, 5]);
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); ctx.setLineDash([]);
+    // step dots: solid for this turn, hollow for later turns
+    const stepsPts = pts.slice(l.start ? 1 : 0);
+    const k = l.k ?? Math.min(VIEW.me.speed, stepsPts.length);
+    stepsPts.forEach((p, i) => {
+      ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7);
+      if (i < k) { ctx.fillStyle = ctx.strokeStyle; ctx.fill(); } else { ctx.lineWidth = 1.5; ctx.stroke(); }
+    });
+    ctx.restore();
+  }
+}
+
+function nearestStar(sx, sy, maxPx = 22) {
+  let best = null, bd = maxPx * maxPx;
+  for (const st of MAP.stars) { const s = toScreen(hexXY(st.hex)); const d = (s.x - sx) ** 2 + (s.y - sy) ** 2; if (d < bd) { bd = d; best = st; } }
+  return best;
+}
+function fleetAt(sx, sy) {
+  for (const f of VIEW?.fleets || []) if (f.mine && f._xy && Math.abs(f._xy.x - sx) < 11 && Math.abs(f._xy.y - sy) < 11) return f;
+  return null;
+}
+
+async function clickAt(sx, sy) {
+  const f = fleetAt(sx, sy);
+  if (f) { selected = f.id; preview = null; render(); return; }
+  const st = nearestStar(sx, sy);
+  if (st && selected) {
+    const r = await api(`/api/route?fleet=${encodeURIComponent(selected)}&to=${st.hex}`);
+    if (r.error) { say(r.error, true); preview = null; } else { preview = { ...r, dest: st.hex }; draft[selected] = st.hex; say(`${st.name}: ${r.steps.length} hexes, ${r.this_turn} this turn. Send orders to confirm.`); }
+    $("send").disabled = false; render();
+  } else if (!st) { selected = null; preview = null; render(); }
+}
+
+function say(t, bad) { msg = t; const m = $("msg"); m.textContent = t; m.className = bad ? "err" : "muted"; }
+
+function render() {
+  draw();
+  if (!VIEW) return;
+  $("turn").textContent = `Turn ${VIEW.turn} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}`;
+  let h = `<h3>Your fleets</h3>`;
+  for (const f of VIEW.fleets.filter(f => f.mine)) {
+    const ships = Object.entries(f.ships).map(([t, n]) => `${n} ${t}`).join(", ");
+    h += `<div class="fleet ${selected === f.id ? "sel" : ""}" data-id="${f.id}"><b>${f.id}</b> ${ships}<br><span class="muted">${f.hex || "waiting at " + VIEW.me.entry_hex}${f.destination ? " → " + f.destination : ""}${draft[f.id] ? ' <span class="ok">→ ' + draft[f.id] + " (unsent)</span>" : ""}</span></div>`;
+  }
+  const seen = VIEW.fleets.filter(f => !f.mine);
+  if (seen.length) { h += `<h3>Enemy ships seen</h3>`; for (const f of seen) h += `<div class="muted">${f.owner} at ${f.hex}: ${Object.entries(f.ships).map(([t, n]) => n + " " + t).join(", ")}</div>`; }
+  if (VIEW.systems.length) {
+    h += `<h3>Explored systems</h3>`;
+    for (const s of VIEW.systems) h += `<div><b style="color:${COLORS[s.color]}">${s.name}</b> ${s.hex}: ` + (s.planets.length ? s.planets.map(p => `${p.type.replace("_", "-")} ${p.capacity}${p.mineral_rich ? " (rich)" : ""}${p.colony ? " [" + p.colony.owner + "]" : ""}`).join("; ") : "no planets") + `</div>`;
+  }
+  if (REPORT && REPORT.events.length) {
+    h += `<h3>Last turn report</h3>`;
+    for (const e of REPORT.events) h += `<div class="muted">${describe(e)}</div>`;
+  }
+  $("panel").innerHTML = h;
+  document.querySelectorAll(".fleet").forEach(el => el.onclick = () => { selected = el.dataset.id; preview = null; render(); });
+}
+function describe(e) {
+  switch (e.type) {
+    case "move": return `${e.fleet} moved to ${e.to}`;
+    case "stopped": return `${e.fleet} stopped (${e.reason}) ${e.hex || ""}`;
+    case "arrived": return `${e.fleet} arrived at ${e.hex}`;
+    case "explored": return `Explored ${e.star}${e.lost && Object.keys(e.lost).length ? " (lost " + JSON.stringify(e.lost) + ")" : ""}: ` + (e.planets.length ? e.planets.map(p => p.type + " " + p.capacity).join(", ") : "no planets");
+    case "exploration_failed": return `Exploration at ${e.hex} failed, lost ${JSON.stringify(e.lost)}`;
+    case "sighting": return `Ships of ${e.fleet_owner} seen at ${e.star}`;
+    case "order_rejected": return `Order rejected: ${e.reason}`;
+    case "turn_end": return `— end of turn ${e.turn} —`;
+    default: return e.type;
+  }
+}
+
+async function load() {
+  VIEW = await api("/api/view");
+  if (VIEW.error) { say(VIEW.error, true); VIEW = null; return; }
+  REPORT = await api("/api/report");
+  draft = {}; preview = null; $("send").disabled = true; render();
+}
+
+$("send").onclick = async () => {
+  const orders = Object.entries(draft).map(([fleet_id, destination]) => ({ type: "move", fleet_id, destination }));
+  const r = await api("/api/orders", { method: "POST", body: JSON.stringify({ orders }) });
+  if (r.ok) { say("Orders accepted."); $("send").disabled = true; } else say((r.errors || []).map(e => e[1]).join("; "), true);
+};
+$("end").onclick = async () => { await api("/api/end_turn", { method: "POST", body: "{}" }); say("Turn resolved."); await load(); };
+$("user").onchange = async e => { user = e.target.value; localStorage.setItem("devUser", user); selected = null; await load(); };
+
+// pan, zoom, tap
+let drag = null; const pointers = new Map(); let pinch = null;
+cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); drag = { x: e.clientX, y: e.clientY, moved: false }; if (pointers.size === 2) pinch = null; });
+cv.addEventListener("pointermove", e => {
+  if (!pointers.has(e.pointerId)) return;
+  const prev = pointers.get(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    if (pinch) zoomAt(cx, cy, d / pinch); pinch = d; if (drag) drag.moved = true; return;
+  }
+  const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+  if (drag && (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 5)) drag.moved = true;
+  if (drag && drag.moved) { cam.x -= dx / cam.k; cam.y -= dy / cam.k; draw(); }
+});
+cv.addEventListener("pointerup", e => {
+  pointers.delete(e.pointerId); pinch = null;
+  if (drag && !drag.moved && pointers.size === 0) clickAt(e.clientX, e.clientY);
+  if (pointers.size === 0) drag = null;
+});
+cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+function zoomAt(sx, sy, f) { const w = toWorld(sx, sy); cam.k = Math.max(0.25, Math.min(4, cam.k * f)); cam.x = w.x - sx / cam.k; cam.y = w.y - sy / cam.k; draw(); }
+
+(async function init() {
+  const users = (await (await fetch("/api/users")).json()).users;
+  $("user").innerHTML = users.map(u => `<option ${u === user ? "selected" : ""}>${u}</option>`).join("");
+  MAP = await (await fetch("/api/map")).json();
+  addEventListener("resize", resize); resize();
+  await load();
+})();
+</script>
+</body>
+</html>
