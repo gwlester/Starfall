@@ -123,8 +123,11 @@ def status(game: Game, gmap: GameMap, pid: str) -> dict:
             "installations": [] if conquered else [t for t in INSTALLATIONS if _inst_ok(t, techs)],
             "factory_limit": factory_limit(techs, pop), "factory_cost": factory_cost(techs),
         })
+    std = rules.standard()
+    costs = {"ships": {t: {"cost": std["ship_types"][t]["cost"], "pair": std["ship_types"][t].get("cost_pair")} for t in SHIP_TYPES},
+             "installations": {t: (factory_cost(techs) if t == "factory" else std["installations"][t]["cost"]) for t in INSTALLATIONS}}
     return {"production_turn": ptn, "colonies": rows, "research": research_available(game, pid),
-            "techs": sorted(techs)}
+            "techs": sorted(techs), "costs": costs}
 
 
 def _ship_ok(t: str, techs: set[str]) -> bool:

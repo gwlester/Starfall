@@ -13,7 +13,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from engine import fleets, gamemap, movement, orders, setup, space, turn, view
+from engine import fleets, gamemap, movement, orders, production, setup, space, turn, view
 from engine.state import Settings
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -35,6 +35,7 @@ class Demo:
             setup.apply_opening_purchase(self.game, p.id, {})
         fleets.ensure_names(self.game)
         self.pending: dict[str, orders.OrderSet] = {}
+        self.prod_pending: dict[str, orders.ProductionOrder] = {}
         self.history: dict[str, list[dict]] = {}      # per player: [{"turn": n, "events": [...]}], oldest first
 
     def pid_for(self, user: str | None) -> str | None:
@@ -45,7 +46,25 @@ class Demo:
         v = view.player_view(self.game, self.gmap, pid)
         v["pending"] = [{"type": _TYPE_NAMES.get(type(o).__name__, type(o).__name__), **o.__dict__}
                         for o in self.pending.get(pid, orders.OrderSet()).orders]
+        if self.game.phase == "production":
+            v["production"] = production.status(self.game, self.gmap, pid)
+            v["production"]["submitted"] = pid in self.prod_pending
+            v["production"]["order"] = self.prod_pending[pid].colonies if pid in self.prod_pending else None
         return 200, v
+
+    def post_production(self, pid, items):
+        if self.game.phase != "production":
+            return 200, {"ok": False, "errors": ["it is not a production phase"]}
+        try:
+            os_ = orders.parse([{"type": "production", "colonies": items}])
+        except orders.OrderParseError as e:
+            return 400, {"ok": False, "errors": [str(e)]}
+        errors = production.validate(self.game, self.gmap, pid, os_.orders[0])
+        if errors:
+            sys.stderr.write(f"  production from {pid} rejected: {errors}\n  order was: {items}\n")
+            return 200, {"ok": False, "errors": errors}
+        self.prod_pending[pid] = os_.orders[0]
+        return 200, {"ok": True}
 
     def get_static_map(self):
         return 200, view.static_map(self.gmap)
@@ -102,20 +121,33 @@ class Demo:
         except ValueError as e:
             return 200, {"ok": False, "error": str(e)}
 
+    def _record(self, events, turn_no):
+        for p in self.game.players:
+            mine = view.report_for(events, p.id)
+            hist = self.history.setdefault(p.id, [])
+            if hist and hist[-1]["turn"] == turn_no:
+                hist[-1]["events"] += mine
+            else:
+                hist.append({"turn": turn_no, "events": mine})
+
     def end_turn(self, pid):
-        """Resolve the turn. Then keep resolving turns for as long as `pid` has nothing they could do (dev shortcut:
-        other seats are assumed to send no new orders)."""
+        """Resolve the turn (or the production phase). Then keep going for as long as `pid` has nothing they could do
+        (dev shortcut: the other seats are assumed to send no new orders)."""
         skipped = -1
         while True:
-            events = turn.resolve_turn(self.game, self.gmap, self.pending)
-            self.pending = {}
-            turn_no = self.game.turn - 1
-            for p in self.game.players:
-                self.history.setdefault(p.id, []).append({"turn": turn_no, "events": view.report_for(events, p.id)})
+            if self.game.phase == "production":
+                turn_no = self.game.turn - 1
+                events = turn.resolve_production(self.game, self.gmap, self.prod_pending)
+                self.prod_pending = {}
+            else:
+                events = turn.resolve_turn(self.game, self.gmap, self.pending)
+                self.pending = {}
+                turn_no = self.game.turn - 1
+            self._record(events, turn_no)
             skipped += 1
-            if skipped >= 100 or self.game.turn > self.game.settings.turns or turn.can_act(self.game, self.gmap, pid):
+            if skipped >= 100 or self.game.phase == "finished" or turn.can_act(self.game, self.gmap, pid):
                 break
-        return 200, {"turn": self.game.turn, "auto_skipped": skipped}
+        return 200, {"turn": self.game.turn, "phase": self.game.phase, "auto_skipped": skipped}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -177,6 +209,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(*d.post_orders(pid, body.get("orders", [])))
             if self.path == "/api/reorganize":
                 return self._send(*d.reorganize(pid, body.get("orders", [])))
+            if self.path == "/api/production":
+                return self._send(*d.post_production(pid, body.get("colonies", [])))
             if self.path == "/api/rename":
                 return self._send(*d.rename(pid, body.get("fleet_id", ""), body.get("name", "")))
             if self.path == "/api/end_turn":

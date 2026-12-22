@@ -1044,3 +1044,26 @@ R20-5. **Rule of thumb for existing tests and saved games.** This changes state 
 
 - **Humans choose how they appear.** A player who is "Human" (not one of the races) picks what they call themselves and their color. The name and color may **not** be one of the race names or race colors (Beavers, Bwbach, Alp, Badgers and their colors), and they should differ clearly from the other players' colors and from gray (unmet). Not built yet; it goes with the Human, unmet-player and private-names work (R19-3).
 - **Real distance is built** (branch `work/real-distance`): see turn-resolution section 12. Retreat is now one unit directly away from the retreating player's nearest colony, as the original spec said.
+
+
+---
+
+# Round 21: Production and research (built 2026-12-22)
+
+**What it does now:** after turns 4, 8 ... 40 a production phase opens. Each colony shows its growth and industrial points (IP). You choose emigrants, ships, factories, bases, a shield and research; the viewer shows a live total and warns if a colony overspends. Research can be funded from several colonies and accumulates over phases. A missed submission puts the colony's IP into the most recently funded research, or loses it. In the dev viewer, **End turn (dev)** ends the production phase.
+
+**How to try it:** send the fleets to Scorpii, land 30 colonists ("Best terran planet found"), end turns until turn 5. The production window opens by itself. Try Emigrate 6, one Corvette and research speed 3 for 15 IP.
+
+Assumptions I made (please check):
+
+R21-1. **Mineral-rich planets.** The digest says "1 IP per factory, doubled if mineral-rich". I double only the factories' IP (a mineral-rich planet's people still give 1 each). Right, or should the whole planet's IP double?
+   - **Answer:**
+
+R21-2. **Transports and emigrants.** Buying transports is emigration: each transport carries 1 million people taken from the colony (plus the free bonus person for every 3 emigrants, who also needs a transport). You can't buy empty transports. Transports built after Controlled Environment become the newer kind that can settle barren planets. The rule that emigrants can't return to the colony they left is **not** enforced yet. OK to leave it for later?
+   - **Answer:**
+
+R21-3. **Conquered colonies.** The conqueror gets IP only from the second production after the conquest, and can build ships and fund research there (no growth, no emigration, no installations). A third player who displaces the conqueror starts the wait again. Besieged colonies can't build ships but can build factories, bases and a shield.
+   - **Answer:**
+
+R21-4. **Draconis guards (rule H2)** are not built yet (it needs the optional-rules work). **Ravage** (your yes in R18-1) is next.
+   - **Answer:**

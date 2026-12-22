@@ -34,6 +34,10 @@
   .card { border: 1px solid; border-radius: 8px; margin: 0; padding: 0 8px 6px; background: #0e1730; font-size: 13px; }
   .cardHead { margin: 0 -8px 6px; padding: 5px 8px; border-radius: 8px 8px 0 0; }
   .planet { margin: 3px 0; }
+  #prodDialog { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 50; display: flex; align-items: center; justify-content: center; }
+  .prodBox { width: min(720px, 96vw); }
+  .pcol { border: 1px solid #2c4170; border-radius: 8px; padding: 6px 8px; margin: 8px 0; }
+  .prow { margin: 3px 0; } .prow input[type=number] { width: 5em; } .prow select { background: #14203a; color: #d8e0f0; border: 1px solid #2c4170; border-radius: 6px; padding: 3px; }
   details.sec { margin: 6px 0; }
   details.sec > summary { cursor: pointer; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #8fb0ff; padding: 4px 0; border-bottom: 1px solid #1d2a44; margin-bottom: 4px; }
   details.turn { margin: 4px 0; border-top: 1px solid #1d2a44; padding-top: 3px; }
@@ -355,6 +359,88 @@ function colonizeBox(f) {
 }
 
 
+
+// ---- Production phase ----
+let PROD = null, prodAutoOpened = -1;
+const SHIP_LABEL = { scout: "Scouts", corvette: "Corvettes", cruiser: "Cruisers", dreadnought: "Dreadnoughts" };
+const INST_LABEL = { factory: "Factories", missile_base: "Missile bases", advanced_missile_base: "Advanced missile bases", planet_shield: "Planet shield" };
+const ckey = c => c.star + "#" + c.planet;
+function shipCost(t, n) { const c = VIEW.production.costs.ships[t]; return c.pair ? Math.floor(n / 2) * c.pair + (n % 2) * c.cost : n * c.cost; }
+function colonySpend(c, o) {
+  const e = o.emigrate || 0, bonus = e ? Math.min(Math.floor(e / 3), c.bonus_limit) : 0;
+  let t = e + bonus;
+  for (const [k, n] of Object.entries(o.ships || {})) t += shipCost(k, n);
+  for (const [k, n] of Object.entries(o.installations || {})) t += n * VIEW.production.costs.installations[k];
+  for (const ip of Object.values(o.research || {})) t += ip;
+  return { total: t, transports: e + bonus, bonus };
+}
+function openProduction() {
+  const P = VIEW.production;
+  PROD = { orders: {}, msg: "" };
+  const saved = P.order || [];
+  for (const c of P.colonies) {
+    const o = saved.find(x => x.star === c.star && x.planet === c.planet) || {};
+    PROD.orders[ckey(c)] = { emigrate: o.emigrate || 0, ships: { ...(o.ships || {}) }, installations: { ...(o.installations || {}) }, research: { ...(o.research || {}) } };
+  }
+  renderProduction();
+}
+function renderProduction() {
+  let d = $("prodDialog");
+  if (!PROD) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement("div"); d.id = "prodDialog"; document.body.appendChild(d); }
+  const P = VIEW.production;
+  let h = `<div class="mgBox prodBox"><h3 style="margin-top:0">Production after turn ${P.production_turn}</h3>
+    <div class="muted">Each colony spends only its own industrial points (IP); unspent IP is lost. Research can be funded from several colonies. Growth is added first. Emigrants leave in transports (1 IP each); every 3 emigrants bring 1 extra person (up to the limit shown), who needs a transport too. Population over a planet's capacity at the end dies.</div>`;
+  for (const c of P.colonies) {
+    const o = PROD.orders[ckey(c)];
+    h += `<div class="pcol" data-k="${ckey(c)}"><b>${esc(c.star)}</b> planet ${c.planet + 1}: ${esc(PLANET[c.type])}, ${c.population} million${c.growth ? ` (+${c.growth} growth)` : ""} of ${c.capacity}${c.mineral_rich ? ", mineral-rich" : ""}${c.factories ? `, ${c.factories} factories` : ""}${c.missile_bases ? `, ${c.missile_bases} missile bases` : ""}${c.shield ? ", shielded" : ""}
+      ${c.conquered ? `<span class="err">conquered colony</span> ` : ""}${c.besieged ? `<span class="err">besieged: no ships</span> ` : ""}${!c.pays_ip ? `<span class="err">no IP this time (recently conquered)</span>` : ""}
+      <div>IP: <b>${c.ip}</b> <span class="spend" data-k="${ckey(c)}"></span></div>`;
+    if (c.can_emigrate) h += `<div class="prow">Emigrate <input type="number" min="0" max="${c.population_after_growth}" value="${o.emigrate}" data-k="${ckey(c)}" data-f="emigrate"> million <span class="muted emi" data-k="${ckey(c)}"></span><span class="muted"> (bonus limit ${c.bonus_limit})</span></div>`;
+    for (const t of c.ships) h += `<div class="prow">${SHIP_LABEL[t]} <input type="number" min="0" value="${o.ships[t] || 0}" data-k="${ckey(c)}" data-f="ships" data-t="${t}"> <span class="muted">${P.costs.ships[t].cost} IP each${P.costs.ships[t].pair ? `, ${P.costs.ships[t].pair} per pair` : ""}</span></div>`;
+    for (const t of c.installations) h += `<div class="prow">${INST_LABEL[t]} <input type="number" min="0" value="${o.installations[t] || 0}" data-k="${ckey(c)}" data-f="installations" data-t="${t}"> <span class="muted">${t === "factory" ? c.factory_cost : P.costs.installations[t]} IP each${t === "factory" && c.factory_limit != null ? `, at most ${c.factory_limit} in total` : ""}</span></div>`;
+    h += `<div class="prow">Research <select data-k="${ckey(c)}" data-f="rtech"><option value="">(none)</option>${P.research.map(r => `<option value="${r.id}" ${o.research[r.id] ? "selected" : ""}>${esc(r.id.replace(/_/g, " "))} (${r.cost - r.paid} IP to go)</option>`).join("")}</select>
+      <input type="number" min="0" value="${Object.values(o.research)[0] || 0}" data-k="${ckey(c)}" data-f="rip"> IP</div></div>`;
+  }
+  if (!P.colonies.length) h += `<div class="muted">You have no colonies, so there is nothing to spend.</div>`;
+  h += `<div class="muted" style="margin-top:6px">Research so far: ${P.research.filter(r => r.paid).map(r => esc(r.id.replace(/_/g, " ")) + " " + r.paid + "/" + r.cost).join(", ") || "none in progress"}. You have: ${P.techs.length ? esc(P.techs.map(x => x.replace(/_/g, " ")).join(", ")) : "no technology yet"}.</div>
+    <div id="prodMsg" class="err">${esc(PROD.msg || "")}</div>
+    <button id="prodSubmit">Submit production</button> <button id="prodClose">Close</button></div>`;
+  d.innerHTML = h;
+  const refresh = () => {
+    for (const c of P.colonies) {
+      const o = PROD.orders[ckey(c)], r = colonySpend(c, o), left = c.ip - r.total;
+      const sp = d.querySelector(`.spend[data-k="${ckey(c)}"]`); if (sp) { sp.textContent = `spending ${r.total}, ${left >= 0 ? left + " left over (lost)" : -left + " too much"}`; sp.className = "spend " + (left < 0 ? "err" : "muted"); }
+      const em = d.querySelector(`.emi[data-k="${ckey(c)}"]`); if (em) em.textContent = o.emigrate ? `→ ${r.transports} transports (${r.bonus} bonus)` : "";
+    }
+  };
+  d.querySelectorAll("input[data-f], select[data-f]").forEach(el => el.oninput = el.onchange = () => {
+    const c = P.colonies.find(x => ckey(x) === el.dataset.k), o = PROD.orders[el.dataset.k], f = el.dataset.f;
+    const n = Math.max(0, parseInt(el.value || "0", 10) || 0);
+    if (f === "emigrate") o.emigrate = n;
+    else if (f === "ships" || f === "installations") o[f][el.dataset.t] = n;
+    else {
+      const row = el.closest(".prow"), tech = row.querySelector("select").value, ip = Math.max(0, parseInt(row.querySelector("input").value || "0", 10) || 0);
+      o.research = tech && ip ? { [tech]: ip } : {};
+    }
+    refresh();
+  });
+  refresh();
+  $("prodClose").onclick = () => { PROD = null; renderProduction(); };
+  $("prodSubmit").onclick = async () => {
+    const colonies = P.colonies.map(c => {
+      const o = PROD.orders[ckey(c)], e = { star: c.star, planet: c.planet };
+      if (o.emigrate) e.emigrate = o.emigrate;
+      const sh = Object.fromEntries(Object.entries(o.ships).filter(([, n]) => n)), ins = Object.fromEntries(Object.entries(o.installations).filter(([, n]) => n));
+      if (Object.keys(sh).length) e.ships = sh; if (Object.keys(ins).length) e.installations = ins;
+      if (Object.keys(o.research).length) e.research = o.research;
+      return e;
+    });
+    const r = await api("/api/production", { method: "POST", body: JSON.stringify({ colonies }) });
+    if (r.ok) { PROD = null; renderProduction(); say("Production submitted."); await load(true); } else { PROD.msg = (r.errors || []).join("; "); $("prodMsg").textContent = PROD.msg; }
+  };
+}
+
 // ---- Manage fleets: drag ships between the fleets that share a place ----
 let MG = null;
 function openManage() {
@@ -466,13 +552,14 @@ function render() {
   if (!VIEW) return;
   $("turn").textContent = `${sideName(VIEW.me.id)} · Turn ${VIEW.turn} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}`;
   const mineFleets = VIEW.fleets.filter(f => f.mine);
+  const pbanner = VIEW.phase === "production" ? `<div class="box"><b>Production phase</b> after turn ${VIEW.production.production_turn}: ${VIEW.production.colonies.length ? (VIEW.production.submitted ? '<span class="ok">submitted</span>' : '<span class="err">not submitted yet</span>') : "you have no colonies"} <button id="prodOpen">${VIEW.production.submitted ? "Change" : "Open"} production\u2026</button></div>` : "";
   let fl = "";
   for (const f of mineFleets) {
     const ships = shipsText(f.ships);
     const mv = draft.moves[f.id] && draft.moves[f.id] !== f.destination ? ` <span class="ok">→ ${placeDest(draft.moves[f.id])} (unsent)</span>` : "";
     fl += `<div class="fleet ${selected === f.id ? "sel" : ""}" data-id="${esc(f.id)}"><span style="color:${OWNER_COLORS[f.owner] || "#fff"}">${fleetStatus(f)}</span>${mv}<br><span class="muted">${esc(ships)}</span></div>`;
   }
-  let h = sec("fleets", `Fleets (${mineFleets.length})`, fl);
+  let h = pbanner + sec("fleets", `Fleets (${mineFleets.length})`, fl);
   const sel = mineFleets.find(f => f.id === selected);
   if (sel) {
     h += `<div class="box"><button id="rename">Rename fleet</button> <button id="manage">Manage fleets here\u2026</button></div>` + colonizeBox(sel);
@@ -500,6 +587,8 @@ function render() {
   });
   document.querySelectorAll("details.turn").forEach(d => d.ontoggle = () => { d.open ? openTurns.add(+d.dataset.turn) : openTurns.delete(+d.dataset.turn); });
   document.querySelectorAll(".fleet").forEach(el => el.onclick = () => { selected = el.dataset.id; preview = null; render(); });
+  const po = $("prodOpen"); if (po) po.onclick = openProduction;
+  if (VIEW.phase === "production" && VIEW.production.colonies.length && !VIEW.production.submitted && prodAutoOpened !== VIEW.production.production_turn && !PROD) { prodAutoOpened = VIEW.production.production_turn; openProduction(); }
   const mg = $("manage"); if (mg) mg.onclick = openManage;
   const rn = $("rename");
   if (rn) rn.onclick = async () => {
@@ -521,6 +610,8 @@ function reportLines(events) {
       case "explored": lines.push(`Explored '${esc(e.star)}': ` + (e.planets.length ? e.planets.map(p => planetText(p)).join("; ") : "no planets") + (e.lost && Object.keys(e.lost).length ? ` (lost ${Object.entries(e.lost).map(([k, n]) => n + " " + k).join(", ")})` : "") + "."); break;
       case "exploration_failed": lines.push(`The ships at ${placeStar(e.star)} were lost exploring; nothing was learned.`); break;
       case "sighting": lines.push(`Ships of ${esc(sideName(e.fleet_owner))} (${esc(shipsText(e.ships))}) were seen at '${esc(e.star)}'.`); break;
+      case "production": lines.push(`Production at '${esc(e.star)}' planet ${e.planet + 1}: growth +${e.growth}, ${e.ip} IP, spent ${e.spent}` + (e.emigrated ? `, ${e.emigrated} million emigrated (+${e.bonus} bonus)` : "") + (Object.keys(e.built).length ? `, built ${Object.entries(e.built).map(([k, n]) => n + " " + k.replace("_cet", "")).join(", ")}` : "") + (Object.keys(e.installed).length ? `, installed ${Object.entries(e.installed).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ")}` : "") + (e.lost_ip ? `, ${e.lost_ip} IP lost` : "") + (e.died ? `, ${e.died} million died of overcrowding` : "") + `.`); break;
+      case "research": lines.push(`Research ${esc(e.tech.replace(/_/g, " "))}: ${e.paid}/${e.cost} IP` + (e.acquired ? " - acquired!" : "") + `.`); break;
       case "order_rejected": lines.push(`Order rejected: ${esc(e.reason)}.`); break;
       case "debarked": lines.push(`Fleet '${esc(e.name)}' landed ${e.count} million colonists at '${esc(e.star)}' (planet ${e.planet + 1}); ${e.new_colony ? "new colony" : "colony now"} ${e.population} million.`); break;
       case "debark_failed": lines.push(`Fleet '${esc(e.name)}' could not colonize: ${esc(e.reason)}.`); break;
@@ -552,6 +643,11 @@ $("send").onclick = async () => {
   if (r.ok) { say("Orders accepted."); $("send").disabled = true; await load(true); } else say((r.errors || []).map(e => e[1]).join("; "), true);
 };
 $("end").onclick = async () => {
+  if (VIEW.phase === "production") {
+    if (VIEW.production.colonies.length && !VIEW.production.submitted && !confirm("You have not submitted production. Unspent IP goes to your most recent research, or is lost. End production anyway?")) return;
+    const r = await api("/api/end_turn", { method: "POST", body: "{}" });
+    await load(); say(r.auto_skipped ? `Production done; ${r.auto_skipped} further step${r.auto_skipped > 1 ? "s were" : " was"} skipped automatically. It is now turn ${r.turn}.` : "Production done."); return;
+  }
   const mine = VIEW.fleets.filter(f => f.mine);
   if (!$("send").disabled) { if (!confirm("You have orders that have not been sent. End the turn WITHOUT them?")) return; }
   else if (!(VIEW.pending || []).length && mine.some(f => !(f.pos && !f.at && f.route.length) || VIEW.me.techs.includes("unlimited_ship_communication"))) {
