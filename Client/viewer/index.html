@@ -19,6 +19,8 @@
   h3 { margin: 8px 0 4px; font-size: 13px; color: #8fa6d6; text-transform: uppercase; letter-spacing: .05em; }
   .fleet { padding: 4px 6px; border: 1px solid #1d2a44; border-radius: 6px; margin: 3px 0; cursor: pointer; }
   .fleet.sel { border-color: #ffd34d; background: #1a2238; }
+  .box { border: 1px solid #1d2a44; border-radius: 6px; padding: 6px; margin: 6px 0; }
+  input[type=number] { background: #14203a; color: #d8e0f0; border: 1px solid #2c4170; border-radius: 6px; padding: 4px; }
   .err { color: #ff8a8a; } .ok { color: #8be28b; } .muted { color: #7f8db0; }
 </style>
 </head>
@@ -40,7 +42,7 @@ let OWNER_COLORS = {};
 const cv = document.getElementById("map"), ctx = cv.getContext("2d");
 let MAP = null, VIEW = null, REPORT = null, user = localStorage.getItem("devUser") || "player1";
 let cam = { x: 0, y: 0, k: 0.7 };               // world->screen: screen = (world - cam) * k
-let selected = null, draft = {}, preview = null, msg = "", cloudLayer = null;
+let selected = null, draft = { moves: {}, debarks: {} }, preview = null, msg = "", cloudLayer = null;
 
 const $ = id => document.getElementById(id);
 const api = async (path, opts = {}) => {
@@ -188,73 +190,175 @@ function fleetAt(sx, sy) {
   return null;
 }
 
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ---- places: star names, or (X, Y) measured from the centre of the map (east and north are positive) ----
+const starAt = label => MAP.stars.find(st => st.hex === label);
+function coord(label) {
+  const h = parseHex(label), fmt = v => (Number.isInteger(v) ? String(v) : v.toFixed(1)).replace("-", "\u2212");
+  const x = h.col - 16, y = (h.col % 2 === 0 ? 11 : 10.5) - h.row;
+  return `(${fmt(x)}, ${fmt(y)})`;
+}
+const place = label => { if (!label) return "?"; const st = starAt(label); return st ? `'${st.name}'` : coord(label); };
+const sideName = pid => (VIEW.players.find(p => p.id === pid) || {}).side_name || pid;
+const fleetOf = id => VIEW.fleets.find(f => f.id === id);
+const nameOf = id => { const f = fleetOf(id); return f ? f.name : id; };
+const shipsText = ships => Object.entries(ships).map(([t, n]) => `${n} ${t.replace("_cet", "").replace("transport", "transport")}`).join(", ");
+const PLANET = { terran: "terran", sub_terran: "sub-terran", minimal_terran: "minimal-terran", barren: "barren" };
+const planetText = p => `${PLANET[p.type]}, up to ${p.capacity} million${p.mineral_rich ? ", mineral-rich" : ""}`;
+
+function fleetStatus(f) {
+  const nm = `Fleet '${esc(f.name)}'`;
+  if (!f.hex) return `${nm} waiting to enter at ${coord(VIEW.me.entry_hex)}` + (f.destination ? ` for ${place(f.destination)}` : "");
+  if (f.destination && !starAt(f.hex)) return `${nm} at ${coord(f.hex)} in transit to ${place(f.destination)}`;
+  if (f.destination) return `${nm} at ${place(f.hex)} heading for ${place(f.destination)}`;
+  return `${nm} at ${place(f.hex)}`;
+}
+
+// ---- orders being prepared ----
+function setDraftMove(fid, dest) { draft.moves[fid] = dest; delete draft.debarks[fid]; $("send").disabled = false; }
+function pendingToDraft() {
+  draft = { moves: {}, debarks: {} };
+  for (const o of VIEW.pending || []) {
+    if (o.type === "move" && o.destination) draft.moves[o.fleet_id] = o.destination;
+    if (o.type === "debark") draft.debarks[o.fleet_id] = { count: o.count, planet: o.planet, want: o.want };
+  }
+}
+function draftOrders() {
+  const out = [];
+  for (const [fleet_id, destination] of Object.entries(draft.moves)) out.push({ type: "move", fleet_id, destination });
+  for (const [fleet_id, d] of Object.entries(draft.debarks)) out.push({ type: "debark", fleet_id, count: d.count, planet: d.planet, want: d.want });
+  return out;
+}
+
 async function clickAt(sx, sy) {
   const f = fleetAt(sx, sy);
   if (f) { selected = f.id; preview = null; render(); return; }
   const st = nearestStar(sx, sy);
   if (st && selected) {
     const r = await api(`/api/route?fleet=${encodeURIComponent(selected)}&to=${st.hex}`);
-    if (r.error) { say(r.error, true); preview = null; } else { preview = { ...r, dest: st.hex }; draft[selected] = st.hex; say(`${st.name}: ${r.steps.length} hexes, ${r.this_turn} this turn. Send orders to confirm.`); }
-    $("send").disabled = false; render();
+    if (r.error) { say(r.error, true); preview = null; }
+    else { preview = { ...r, dest: st.hex }; setDraftMove(selected, st.hex); say(`Fleet '${nameOf(selected)}' to '${st.name}': ${r.steps.length} hexes, ${r.this_turn} this turn. Press Send orders to confirm.`); }
+    render();
   } else if (!st) { selected = null; preview = null; render(); }
 }
 
 function say(t, bad) { msg = t; const m = $("msg"); m.textContent = t; m.className = bad ? "err" : "muted"; }
 
+function colonizeBox(f) {
+  const t = (f.ships.transport || 0) + (f.ships.transport_cet || 0);
+  if (!t) return "";
+  const sys = f.hex && VIEW.systems.find(x => x.hex === f.hex);
+  const mine = draft.debarks[f.id];
+  let opts = "";
+  if (sys) for (const p of sys.planets) {
+    const taken = p.colony && p.colony.owner !== VIEW.me.id;
+    const needsNew = p.type === "barren" && !(f.ships.transport_cet || 0);
+    opts += `<option value="p:${p.index}" ${taken || needsNew ? "disabled" : ""}>Planet ${p.index + 1}: ${esc(planetText(p))}${p.colony ? p.colony.owner === VIEW.me.id ? " (yours)" : " (" + esc(sideName(p.colony.owner)) + ")" : ""}${needsNew ? " (needs newer transports)" : ""}</option>`;
+  }
+  opts += `<option value="w:terran">Best terran planet found</option><option value="w:sub_terran">Best terran or sub-terran planet found</option><option value="w:any">Best planet of any kind found</option>`;
+  const cur = mine ? (mine.planet != null ? "p:" + mine.planet : "w:" + mine.want) : "";
+  let h = `<div class="box"><b>Colonize</b> <span class="muted">(${t} transport${t > 1 ? "s" : ""}, 1 million colonists each)</span><br>`;
+  if (!f.hex) h += `<span class="muted">Move the fleet onto the map first.</span>`;
+  else {
+    h += `<label>Colonists <input id="colCount" type="number" min="1" max="${t}" value="${mine ? mine.count : t}" style="width:4em"></label> `;
+    h += `<select id="colTarget">${opts}</select> <button id="colGo">Colonize</button>`;
+    h += `<div class="muted">Landing happens at the end of the turn, after exploration and combat, and only if the fleet is at the star then.${f.destination ? " This fleet has a move order, so it must arrive this turn." : ""}</div>`;
+  }
+  if (mine) h += `<div class="ok">Planned: land ${mine.count} on ${mine.planet != null ? "planet " + (mine.planet + 1) : "the best " + mine.want.replace("_", "-") + " planet found"} (unsent) <a href="#" id="colCancel">cancel</a></div>`;
+  h += `</div>`;
+  setTimeout(() => {
+    const go = $("colGo"); if (!go) return;
+    if (cur) $("colTarget").value = cur;
+    go.onclick = () => {
+      const n = Math.max(1, Math.min(t, parseInt($("colCount").value || "1", 10)));
+      const v = $("colTarget").value, d = { count: n, planet: null, want: null };
+      if (v.startsWith("p:")) d.planet = +v.slice(2); else d.want = v.slice(2);
+      draft.debarks[f.id] = d; $("send").disabled = false; say("Colonization planned. Press Send orders."); render();
+    };
+    const c = $("colCancel"); if (c) c.onclick = e => { e.preventDefault(); delete draft.debarks[f.id]; $("send").disabled = false; render(); };
+  }, 0);
+  return h;
+}
+
 function render() {
   if (VIEW) for (const p of VIEW.players) OWNER_COLORS[p.id] = p.color;
   draw();
   if (!VIEW) return;
-  $("turn").textContent = `Turn ${VIEW.turn} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}`;
+  $("turn").textContent = `${VIEW.me.side_name || ""} · Turn ${VIEW.turn} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}`;
+  const mineFleets = VIEW.fleets.filter(f => f.mine);
   let h = `<h3>Your fleets</h3>`;
-  for (const f of VIEW.fleets.filter(f => f.mine)) {
-    const ships = Object.entries(f.ships).map(([t, n]) => `${n} ${t}`).join(", ");
-    h += `<div class="fleet ${selected === f.id ? "sel" : ""}" data-id="${f.id}"><b style="color:${OWNER_COLORS[f.owner] || "#fff"}">${f.id}</b> ${ships}<br><span class="muted">${f.hex || "waiting at " + VIEW.me.entry_hex}${f.destination ? " → " + f.destination : ""}${draft[f.id] ? ' <span class="ok">→ ' + draft[f.id] + " (unsent)</span>" : ""}</span></div>`;
+  for (const f of mineFleets) {
+    const ships = shipsText(f.ships);
+    const mv = draft.moves[f.id] && draft.moves[f.id] !== f.destination ? ` <span class="ok">→ ${place(draft.moves[f.id])} (unsent)</span>` : "";
+    h += `<div class="fleet ${selected === f.id ? "sel" : ""}" data-id="${esc(f.id)}"><span style="color:${OWNER_COLORS[f.owner] || "#fff"}">${fleetStatus(f)}</span>${mv}<br><span class="muted">${esc(ships)}</span></div>`;
+  }
+  const sel = mineFleets.find(f => f.id === selected);
+  if (sel) {
+    h += `<div class="box"><button id="rename">Rename fleet</button></div>` + colonizeBox(sel);
   }
   const seen = VIEW.fleets.filter(f => !f.mine);
-  if (seen.length) { h += `<h3>Enemy ships seen</h3>`; for (const f of seen) h += `<div class="muted">${f.owner} at ${f.hex}: ${Object.entries(f.ships).map(([t, n]) => n + " " + t).join(", ")}</div>`; }
+  if (seen.length) { h += `<h3>Enemy ships seen</h3>`; for (const f of seen) h += `<div class="muted">${esc(sideName(f.owner))} at ${place(f.hex)}: ${esc(shipsText(f.ships))}</div>`; }
   if (VIEW.systems.length) {
     h += `<h3>Explored systems</h3>`;
-    for (const s of VIEW.systems) h += `<div><b style="color:${COLORS[s.color]}">${s.name}</b> ${s.hex}: ` + (s.planets.length ? s.planets.map(p => `${p.type.replace("_", "-")} ${p.capacity}${p.mineral_rich ? " (rich)" : ""}${p.colony ? " [" + p.colony.owner + "]" : ""}`).join("; ") : "no planets") + `</div>`;
+    for (const s of VIEW.systems) h += `<div><b style="color:${COLORS[s.color]}">${esc(s.name)}</b> ${coord(s.hex)}: ` + (s.planets.length ? s.planets.map(p => `${planetText(p)}${p.colony ? " [" + esc(sideName(p.colony.owner)) + (p.colony.population != null ? ", " + p.colony.population + " million" : "") + "]" : ""}`).join("; ") : "no planets") + `</div>`;
   }
   if (REPORT && REPORT.events.length) {
     h += `<h3>Last turn report</h3>`;
-    for (const e of REPORT.events) h += `<div class="muted">${describe(e)}</div>`;
+    for (const t of reportLines(REPORT.events)) h += `<div class="muted">${t}</div>`;
   }
   $("panel").innerHTML = h;
   document.querySelectorAll(".fleet").forEach(el => el.onclick = () => { selected = el.dataset.id; preview = null; render(); });
-}
-function describe(e) {
-  switch (e.type) {
-    case "move": return `${e.fleet} moved to ${e.to}`;
-    case "stopped": return `${e.fleet} stopped (${e.reason}) ${e.hex || ""}`;
-    case "arrived": return `${e.fleet} arrived at ${e.hex}`;
-    case "explored": return `Explored ${e.star}${e.lost && Object.keys(e.lost).length ? " (lost " + JSON.stringify(e.lost) + ")" : ""}: ` + (e.planets.length ? e.planets.map(p => p.type + " " + p.capacity).join(", ") : "no planets");
-    case "exploration_failed": return `Exploration at ${e.hex} failed, lost ${JSON.stringify(e.lost)}`;
-    case "sighting": return `Ships of ${e.fleet_owner} seen at ${e.star}`;
-    case "order_rejected": return `Order rejected: ${e.reason}`;
-    case "battle": {
-      const lost = Object.entries(e.rounds.reduce((a, r) => { for (const [o, t] of Object.entries(r.destroyed)) for (const [k, n] of Object.entries(t)) { a[o] = a[o] || {}; a[o][k] = (a[o][k] || 0) + n; } return a; }, {}))
-        .map(([o, t]) => o + " lost " + Object.entries(t).map(([k, n]) => n + " " + k).join(", ")).join("; ");
-      const wd = e.withdrew.map(w => w.player + " withdrew to " + w.to).join("; ");
-      return `Battle at ${e.star}: ${e.rounds.length} round(s). ${lost || "no losses"}${wd ? ". " + wd : ""}.`;
-    }
-    case "turn_end": return `— end of turn ${e.turn} —`;
-    default: return e.type;
-  }
+  const rn = $("rename");
+  if (rn) rn.onclick = async () => {
+    const f = fleetOf(selected), name = prompt("New name for this fleet:", f.name);
+    if (name === null) return;
+    const r = await api("/api/rename", { method: "POST", body: JSON.stringify({ fleet_id: selected, name }) });
+    if (r.ok) { say(`Renamed to '${r.name}'.`); await load(true); } else say(r.error, true);
+  };
 }
 
-async function load() {
+// Turn the raw events into sentences: one line per fleet for movement, names and places instead of grid labels.
+function reportLines(events) {
+  const lines = [], moved = new Map(), done = new Set();
+  for (const e of events) if (e.type === "move") moved.set(e.fleet, e);
+  const lastMove = new Map(); for (const e of events) if (e.type === "move") lastMove.set(e.fleet, e.to);
+  for (const e of events) {
+    switch (e.type) {
+      case "arrived": lines.push(`Fleet '${esc(e.name)}' arrived at ${place(e.hex)}.`); done.add(e.fleet); break;
+      case "stopped": lines.push(`Fleet '${esc(e.name)}' stopped at ${place(e.hex || lastMove.get(e.fleet))}${e.reason === "enemy" ? ": enemy ships are there" : e.reason === "range" ? ": it would leave command range" : ""}.`); done.add(e.fleet); break;
+      case "explored": lines.push(`Explored '${esc(e.star)}': ` + (e.planets.length ? e.planets.map(p => planetText(p)).join("; ") : "no planets") + (e.lost && Object.keys(e.lost).length ? ` (lost ${Object.entries(e.lost).map(([k, n]) => n + " " + k).join(", ")})` : "") + "."); break;
+      case "exploration_failed": lines.push(`The ships at ${place(e.hex)} were lost exploring; nothing was learned.`); break;
+      case "sighting": lines.push(`Ships of ${esc(sideName(e.fleet_owner))} (${esc(shipsText(e.ships))}) were seen at '${esc(e.star)}'.`); break;
+      case "order_rejected": lines.push(`Order rejected: ${esc(e.reason)}.`); break;
+      case "debarked": lines.push(`Fleet '${esc(e.name)}' landed ${e.count} million colonists at '${esc(e.star)}' (planet ${e.planet + 1}); ${e.new_colony ? "new colony" : "colony now"} ${e.population} million.`); break;
+      case "debark_failed": lines.push(`Fleet '${esc(e.name)}' could not colonize: ${esc(e.reason)}.`); break;
+      case "colony_attack": lines.push(`Colony attack at '${esc(e.star)}': ${esc(sideName(e.attacker))} against ${esc(sideName(e.owner))} - ${esc(e.outcome.replace("_", " "))}.`); break;
+      case "battle": {
+        const lost = Object.entries(e.rounds.reduce((a, r) => { for (const [o, t] of Object.entries(r.destroyed)) for (const [k, n] of Object.entries(t)) { a[o] = a[o] || {}; a[o][k] = (a[o][k] || 0) + n; } return a; }, {}))
+          .map(([o, t]) => esc(sideName(o)) + " lost " + Object.entries(t).map(([k, n]) => n + " " + k).join(", ")).join("; ");
+        const wd = e.withdrew.map(w => esc(sideName(w.player)) + " withdrew to " + place(w.to)).join("; ");
+        lines.push(`Battle at '${esc(e.star)}': ${e.rounds.length} round(s). ${lost || "no losses"}${wd ? ". " + wd : ""}.`); break;
+      }
+      case "colony_conquered": case "colony_reverted": case "overpopulation": case "colony_abandoned":
+        lines.push(`${esc(e.type.replace("_", " "))} at '${esc(e.star)}'${e.lost ? ": " + e.lost + " million died" : ""}.`); break;
+    }
+  }
+  for (const [fid, e] of moved) if (!done.has(fid)) lines.splice(0, 0, `Fleet '${esc(e.name)}' moved to ${place(lastMove.get(fid))}.`);
+  return lines;
+}
+
+async function load(keepDraft) {
   VIEW = await api("/api/view");
   if (VIEW.error) { say(VIEW.error, true); VIEW = null; return; }
   REPORT = await api("/api/report");
-  draft = {}; preview = null; $("send").disabled = true; render();
+  if (!keepDraft) { pendingToDraft(); preview = null; $("send").disabled = true; }
+  render();
 }
 
 $("send").onclick = async () => {
-  const orders = Object.entries(draft).map(([fleet_id, destination]) => ({ type: "move", fleet_id, destination }));
-  const r = await api("/api/orders", { method: "POST", body: JSON.stringify({ orders }) });
-  if (r.ok) { say("Orders accepted."); $("send").disabled = true; } else say((r.errors || []).map(e => e[1]).join("; "), true);
+  const r = await api("/api/orders", { method: "POST", body: JSON.stringify({ orders: draftOrders() }) });
+  if (r.ok) { say("Orders accepted."); $("send").disabled = true; await load(true); } else say((r.errors || []).map(e => e[1]).join("; "), true);
 };
 $("end").onclick = async () => { await api("/api/end_turn", { method: "POST", body: "{}" }); say("Turn resolved."); await load(); };
 $("user").onchange = async e => { user = e.target.value; localStorage.setItem("devUser", user); selected = null; await load(); };

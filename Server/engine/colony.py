@@ -82,16 +82,17 @@ def debark(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> list[d
             f = game.fleets.get(o.fleet_id)
             if err or f is None or f.hex is None:
                 events.append({"type": "debark_failed", "player": pid, "fleet": o.fleet_id,
-                               "reason": err or "fleet is not at a star"})
+                               "name": f.name if f else "", "reason": err or "fleet is not at a star"})
                 continue
             system = game.system_at(f.hex)
             if system is None:
-                events.append({"type": "debark_failed", "player": pid, "fleet": f.id, "reason": "not in a star hex"})
+                events.append({"type": "debark_failed", "player": pid, "fleet": f.id, "name": f.name, "reason": "not in a star hex"})
                 continue
+            fname = f.name
             cet, plain = f.count("transport_cet"), f.count("transport")
             pick, reason = _pick_planet(game, pid, system, o, cet, plain)
             if pick is None:
-                events.append({"type": "debark_failed", "player": pid, "fleet": f.id, "reason": reason})
+                events.append({"type": "debark_failed", "player": pid, "fleet": f.id, "name": f.name, "reason": reason})
                 continue
             idx, planet = pick
             if planet.type == "barren":
@@ -100,7 +101,7 @@ def debark(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> list[d
                 available = cet + plain
             n = min(o.count, available)
             if n < 1:
-                events.append({"type": "debark_failed", "player": pid, "fleet": f.id, "reason": "no transports available"})
+                events.append({"type": "debark_failed", "player": pid, "fleet": f.id, "name": f.name, "reason": "no transports available"})
                 continue
             # use plain transports first on ordinary planets, keep CET ones for barren ones
             use_plain = 0 if planet.type == "barren" else min(n, plain)
@@ -120,7 +121,7 @@ def debark(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> list[d
             else:
                 planet.colony.population += n
                 new = False
-            events.append({"type": "debarked", "player": pid, "fleet": o.fleet_id, "star": system.name,
+            events.append({"type": "debarked", "player": pid, "fleet": o.fleet_id, "name": fname, "star": system.name,
                            "planet": idx, "count": n, "new_colony": new, "population": planet.colony.population})
     return events
 

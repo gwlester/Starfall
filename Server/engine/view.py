@@ -38,7 +38,7 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
     fleets = []
     for f in sorted(game.fleets.values(), key=lambda f: f.id):
         if f.owner == pid:
-            fleets.append({"id": f.id, "owner": f.owner, "mine": True, "ships": dict(f.ships), "hex": f.hex,
+            fleets.append({"id": f.id, "name": f.name, "owner": f.owner, "mine": True, "ships": dict(f.ships), "hex": f.hex,
                            "destination": f.destination, "route": list(f.route), "task_force": f.is_task_force,
                            "last_star": f.last_star})
         elif f.hex in my_hexes:

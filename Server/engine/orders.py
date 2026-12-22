@@ -19,12 +19,14 @@ class SplitOrder:
     fleet_id: str
     ships: dict[str, int]          # ships to take out into the new fleet
     new_id: str
+    name: Optional[str] = None     # name for the new fleet; a default is chosen if omitted
 
 
 @dataclass
 class MergeOrder:
     fleet_ids: list[str]           # at least two fleets, same hex
     new_id: str                    # the merged fleet is a task force with this id
+    name: Optional[str] = None
 
 
 @dataclass
@@ -78,9 +80,9 @@ def parse(items: list[dict]) -> OrderSet:
         try:
             kind = d["type"]
             if kind == "split":
-                out.append(SplitOrder(d["fleet_id"], {k: int(v) for k, v in d["ships"].items()}, d["new_id"]))
+                out.append(SplitOrder(d["fleet_id"], {k: int(v) for k, v in d["ships"].items()}, d["new_id"], d.get("name")))
             elif kind == "merge":
-                out.append(MergeOrder(list(d["fleet_ids"]), d["new_id"]))
+                out.append(MergeOrder(list(d["fleet_ids"]), d["new_id"], d.get("name")))
             elif kind == "dissolve":
                 out.append(DissolveOrder(d["fleet_id"], dict(d.get("new_ids", {}))))
             elif kind == "skip_explore":

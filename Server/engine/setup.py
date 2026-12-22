@@ -5,6 +5,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Optional
 
+from . import fleets as fleetnames
 from . import gamemap, hexgrid, rules
 from .rng import GameRng, new_seed
 from .state import AI_LEVELS, Colony, Fleet, Game, Planet, Player, Settings, StarSystem
@@ -117,7 +118,8 @@ def _add_start_fleet(game: Game, player: Player, fleet: dict) -> None:
     for ship_type, n in fleet.items():
         if n > 0:
             fid = game.new_fleet_id(player.id)
-            game.fleets[fid] = Fleet(fid, player.id, {ship_type: n}, None)
+            game.fleets[fid] = Fleet(fid, player.id, {ship_type: n}, None,
+                                     name=fleetnames.default_name(game, player.id, {ship_type: n}))
 
 
 def _place_home_colonies(game: Game, gmap, scen: dict) -> None:
@@ -212,7 +214,8 @@ def apply_opening_purchase(game: Game, player_id: str, buy: dict) -> None:
                 fleet.ships[ship_type] += n
             else:
                 fid = game.new_fleet_id(p.id)
-                game.fleets[fid] = Fleet(fid, p.id, {ship_type: n}, None)
+                game.fleets[fid] = Fleet(fid, p.id, {ship_type: n}, None,
+                                         name=fleetnames.default_name(game, p.id, {ship_type: n}))
     p.opening_ip = 0
     p.opening_done = True
     if all(pl.opening_done for pl in game.players):

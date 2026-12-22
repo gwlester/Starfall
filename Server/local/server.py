@@ -12,12 +12,16 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from engine import gamemap, hexgrid, movement, orders, setup, turn, view
+from engine import fleets, gamemap, hexgrid, movement, orders, setup, turn, view
 from engine.state import Settings
 
 ROOT = Path(__file__).resolve().parents[2]
 VIEWER_DIR = ROOT / "Client" / "viewer"
 DEV_USERS = {"player1": "p1", "player2": "p2", "player3": "p3"}  # admin/creator have no seat
+
+
+_TYPE_NAMES = {"MoveOrder": "move", "DebarkOrder": "debark", "SplitOrder": "split", "MergeOrder": "merge",
+               "DissolveOrder": "dissolve", "StandingOrder": "standing", "SkipExploreOrder": "skip_explore"}
 
 
 class Demo:
@@ -28,6 +32,7 @@ class Demo:
         self.game = setup.create_game(Settings(), seats, game_id="demo")
         for p in self.game.players:               # demo: skip the opening purchase screen
             setup.apply_opening_purchase(self.game, p.id, {})
+        fleets.ensure_names(self.game)
         self.pending: dict[str, orders.OrderSet] = {}
         self.reports: dict[str, list[dict]] = {}
 
@@ -37,8 +42,8 @@ class Demo:
     # -- API actions (each returns (status, json)) ------------------------------------
     def get_view(self, pid):
         v = view.player_view(self.game, self.gmap, pid)
-        v["pending"] = [o.__dict__ for o in self.pending.get(pid, orders.OrderSet()).orders]
-        v["pending_types"] = [type(o).__name__ for o in self.pending.get(pid, orders.OrderSet()).orders]
+        v["pending"] = [{"type": _TYPE_NAMES.get(type(o).__name__, type(o).__name__), **o.__dict__}
+                        for o in self.pending.get(pid, orders.OrderSet()).orders]
         return 200, v
 
     def get_static_map(self):
@@ -62,11 +67,17 @@ class Demo:
             os_ = orders.parse(items)
         except orders.OrderParseError as e:
             return 400, {"errors": [[0, str(e)]]}
-        errors = movement.validate_orders(self.game, self.gmap, pid, os_)
+        errors = turn.validate_orders(self.game, self.gmap, pid, os_)
         if errors:
             return 200, {"ok": False, "errors": errors}
         self.pending[pid] = os_
         return 200, {"ok": True}
+
+    def rename(self, pid, fleet_id, name):
+        try:
+            return 200, {"ok": True, "name": fleets.rename_fleet(self.game, pid, fleet_id, name)}
+        except ValueError as e:
+            return 200, {"ok": False, "error": str(e)}
 
     def end_turn(self):
         events = turn.resolve_turn(self.game, self.gmap, self.pending)
@@ -131,6 +142,8 @@ class Handler(BaseHTTPRequestHandler):
         with d.lock:
             if self.path == "/api/orders":
                 return self._send(*d.post_orders(pid, body.get("orders", [])))
+            if self.path == "/api/rename":
+                return self._send(*d.rename(pid, body.get("fleet_id", ""), body.get("name", "")))
             if self.path == "/api/end_turn":
                 return self._send(*d.end_turn())
         self._send(404, {"error": "not found"})
