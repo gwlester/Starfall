@@ -1,0 +1,360 @@
+# Goal
+
+Create an online game based on an old board game.
+
+## Server side
+
+1. AWS Lambda(s)
+    - Python prefered, Typescript second prefrence.
+2. Should allow multiple games to be running at the same time.
+3. Users need to register
+    - Permission to see games to join.
+    - Permission to create a game.
+4. Minimize AWS charges.
+5. Use edge services where appropriate.
+6. All orders from clients verified for being allowed.
+7. Use Terraform
+
+## Client side
+
+1. Browser based.
+    - Should run on mobile browsers as well as desktop
+
+# Context
+
+1. Original rules and other information are in the "Origianl Game Specs" directory.
+    - Read for design purposes.
+    - Can have original star chart.
+    - Would like option of star chart based on actual galaxy/galaxies.
+
+# Request
+
+1. Create directory structure to support development.
+    - Tree for Client
+    - Tree for Server
+    - Tree for project management
+
+---
+
+# Claude's Questions and Suggestions (2026-12-22)
+
+Fill in each **Answer:** line. Items marked *(default)* are what I will do if you leave it blank.
+
+## Game rules and scope
+
+1. **Players per game.** Rules say 2–4 players (best at 4). Support exactly 2–4, with the four entry hexes?
+   - **Answer:**  Allow 2 to 4 initialy.  Longer term allow larger numbers.  Create "AI"s to allow play play with as little as one real person.
+
+2. **Turn style.** 44 turns, simultaneous movement/orders in the original. Online options: (a) async, each player submits orders and the turn resolves when all have submitted or a deadline passes; (b) real-time live sessions. *(default: async with per-game deadline; cheapest on AWS and suits mobile.)*
+   - **Answer:** Go with A
+
+3. **Turn deadline.** Per-game setting chosen by the creator (e.g. 24h / 48h / none)? What happens on a missed turn: skip, auto-hold, or kick?
+   - **Answer:** per game setting chosen by creator in days.  Missed == kicked.
+
+4. **Optional rules.** Include "Optional_Rules_for_Stellar_Conquest.pdf" as per-game toggles? *(default: yes, toggles chosen at game creation.)*
+   - **Answer:** yes
+
+5. **Star map.** v1 uses the original map (22x17 hex). Random star system generation is in the specs; use the random generator for planet contents (instead of the physical Star Cards), or the original card decks? *(default: card-deck behavior, shuffled per game, server-side secret.)*
+   - **Answer:** V1 use the original map. card-deck behavior, shuffled per game, server-side secret.  Give option to use random generator.
+
+6. **Real-galaxy map option.** Which source: real stars within N light-years of Sol (e.g. HYG / Gaia catalog), projected into the hex grid? Make it a map "plug-in" (JSON map definition) so more maps can be added later. *(default: yes, JSON map definition; real-star map is a phase 2 item.)*
+   - **Answer:** yes, phase 2
+
+7. **Hidden information.** Server must hide other players' unexplored star contents, hidden forces, and research. Confirm fog-of-war enforced server-side (clients never receive hidden data).
+   - **Answer:** yes, confirm fog-of-war.
+
+8. **Combat.** Dice-based in the original. Server rolls dice using a secure RNG, with results logged for replay/audit. OK?
+   - **Answer:** yes, ok
+
+9. **AI / solo players.** Out of scope for v1, or wanted (fill empty seats)?
+   - **Answer:** yes for V1 -- see answer to #1
+
+## Accounts and permissions
+
+10. **Sign-in.** Suggest Amazon Cognito (free tier covers 50k MAU, supports email/password and Google/Apple sign-in). Alternatives cost more or add code. OK?
+    - **Answer:** Go with suggestion
+
+11. **Registration approval.** "Permission to see games to join" and "permission to create a game" — should an admin approve new users, or is self-registration followed by a role grant by admin? *(default: self-register with email verification; role `player` can join; role `creator` granted by admin; role `admin`.)*
+    - **Answer:** go with recommendation.
+
+12. **Game visibility.** Public lobby, invite-only (link/code), or both? *(default: both, creator picks.)*
+    - **Answer:** both: creator picks
+
+13. **Who is the admin?** Just you initially?
+    - **Answer:** just me intiailly
+
+## Architecture (suggestions)
+
+14. **Language.** Python for Lambdas (your first preference). Game engine as one pure-Python module (no AWS imports) so it is unit-testable and reusable. OK?
+    - **Answer:** yes
+
+15. **API.** API Gateway HTTP API (cheaper than REST) + Lambda, with Cognito JWT authorizer. WebSocket API for push notifications of "your turn" while a game page is open; otherwise polling. *(default: HTTP API plus polling every 30–60s; add WebSocket later only if needed.)*
+    - **Answer:** go with reocmmendation
+
+16. **Storage.** DynamoDB on-demand (pay per request, near-zero idle cost): tables for users, games, game state (one item per game, versioned for optimistic locking), orders, and a move log. Large static map files in S3. OK?
+    - **Answer:** go with reocmmendation
+
+17. **Order validation.** All orders go to a Lambda that loads state, validates against the rules engine, and rejects illegal orders. Clients only ever send intents, never state. Turn resolution runs in a separate Lambda triggered when the last order arrives or the deadline fires (EventBridge Scheduler one-shot). OK?
+    - **Answer:** go with reocmmendation
+
+18. **Edge.** CloudFront + S3 for the static client; CloudFront also in front of the API for TLS/caching of static map data. Lambda@Edge/CloudFront Functions only where needed (cost). OK?
+    - **Answer:** yes, go with reocmmendation
+
+19. **Domain name.** Do you have a domain to use (Route 53 / existing registrar)? Otherwise the default CloudFront URL for development.
+    - **Answer:** will be under KnG
+
+20. **Environments.** `dev` and `prod` as separate Terraform workspaces/state, in one AWS account or two? Which AWS profile/region? (KnG uses profile `claude-kng`; same account or a new one?)
+    - **Answer:** ues, use KnG
+
+21. **Terraform state.** S3 bucket + DynamoDB lock table, created by a small bootstrap module. OK?
+    - **Answer:** go with reocmmendation
+
+22. **Cost guardrails.** Suggest AWS Budget alarm (e.g. $10/month) and Lambda reserved concurrency limits. What monthly ceiling do you want?
+    - **Answer:** no reserved. yes $10/month
+
+
+## Client
+
+23. **Framework.** Options: (a) plain TypeScript + SVG/Canvas, no framework (smallest, fast on mobile); (b) a light framework (Svelte or Preact) for UI panels, with SVG for the hex map. *(Recommend (b) Svelte + TypeScript + Vite, hex map in SVG, installable as a PWA.)*
+    - **Answer:** go with reocmmendation
+
+24. **Mobile UX.** Pinch-zoom/pan hex map, bottom-sheet panels for orders and records, PWA installable. Turn notifications via web push (optional). OK?
+    - **Answer:** go with reocmmendation
+
+25. **Player Record Sheet and Task Force Card.** Digital versions in the client (auto-tracked) instead of paper? *(default: yes, auto-tracked.)*
+    - **Answer:** go with reocmmendation
+
+26. **Artwork/counters.** The "Updated Counters" PDF is original art. Are you OK reusing it, or should I plan for new original graphics (SVG icons)? Also: do you hold rights to publish this game publicly, or is it private/friends-only?
+    - **Answer:** reuse, we will start private/friends only -- likely generate our own art for public use.
+
+## Project management and process
+
+27. **Source control.** Git repo (`git init`) for StellarConquest? GitHub repo name and public/private? Prompts/ as a separate private repo like KnG? *(default: private GitHub repo; Prompts/ inside it.)*
+    - **Answer:** go with reocmmendation
+
+28. **Directory tree (proposed, for approval before I create it):**
+    ```
+    StellarConquest/
+      Original Game Specs/      (existing)
+      Prompts/                  ToDo.md, Done.md
+      Client/                   src/ public/ tests/
+      Server/
+        engine/                 pure game rules (Python)
+        lambdas/                handlers: auth, games, orders, resolve, lobby
+        tests/
+        data/                   maps, star cards, tech charts (JSON)
+      Infrastructure/
+        bootstrap/              Terraform state bucket/lock
+        modules/                cognito, api, dynamodb, cloudfront, s3, scheduler
+        envs/dev/  envs/prod/
+      Docs/                     rules digest, API spec, architecture, ADRs
+      ProjectManagement/        roadmap, milestones, decisions, risks
+      Tools/                    scripts: map conversion, deploy, data extraction
+    ```
+    Adjust anything? (Your request names Client / Server / project management; I added Infrastructure, Docs, Tools.)
+    - **Answer:** go with reocmmendation
+
+29. **Rules digest.** Next step after the tree: I extract the PDFs (rules, charts, star cards, tech charts, random generation) into structured Markdown and JSON data under `Server/data/` and `Docs/`, then list ambiguities/errata for you to rule on (the 2021 rules text has OCR typos). OK?
+    - **Answer:** go with reocmmendation
+
+30. **Roadmap suggestion.** (1) Rules digest and data. (2) Engine + tests (no AWS). (3) Terraform skeleton + auth. (4) Game create/join API. (5) Client map viewer. (6) Orders + turn resolution. (7) Combat, production, tech. (8) Polish, mobile, real-galaxy map. Reorder?
+    - **Answer:** go with reocmmendation, but fold in "Initial Development" section of ToDo.md to the plan.
+
+## Working preferences (confirm for this project)
+
+31. Prefix every message with a timestamp, recommend a model before each task, commit when work is done or when stopping to ask, and use `work/<name>` branches — all carried over from KnG. Apply here too? Any differences (e.g. PRs allowed)?
+    - **Answer:** apply all, no differences at this time.  No need for PRs initially, when stable we will switch to them.
+
+## Initial Development
+
+(Your request, folded into the roadmap below.) For initial development and testing, if possible can we do it all local to this box and only when "stable" switch to AWS?
+
+---
+
+# Decisions So Far (folded from your round 1 answers, 2026-12-22)
+
+- **Players:** 2–4 at launch; the map definition carries its entry hexes so larger games can be added later. AI players fill empty seats, so one human can play alone.
+- **Turns:** async. The creator sets a deadline in whole days. The turn resolves early once every human has submitted. A human who misses a deadline is kicked (see question R2-2 for what happens to their position).
+- **Rules:** the optional rules are per-game toggles chosen at creation.
+- **Map and stars:** v1 uses the original 22x17 map. Star contents use shuffled card decks, per game, kept secret on the server. The creator may instead choose the random system generator. The real-galaxy map is phase 2, delivered as a JSON map definition.
+- **Fog of war:** enforced on the server. Clients never receive hidden data.
+- **Combat:** server-side secure RNG, with every roll logged for audit and replay.
+- **Accounts:** Cognito with email verification. Roles are `player` (can join), `creator` (can create a game, granted by admin) and `admin` (you only). Games are public or invite-only, chosen by the creator.
+- **Backend:** Python Lambdas. The engine is one pure-Python module with no AWS imports. API Gateway HTTP API with a Cognito JWT authorizer, and polling at 30–60 s (no WebSocket at first). DynamoDB on-demand, with large static data in S3. Orders are validated in a Lambda, and turn resolution runs in a separate Lambda started by the last order or by an EventBridge Scheduler deadline.
+- **Edge:** CloudFront + S3 for the client, and CloudFront in front of the API.
+- **AWS:** the KnG account (profile `claude-kng`), a subdomain under the KnG domain, separate dev and prod Terraform state, and a bootstrap module for the state bucket and lock table. A $10/month budget alarm. No reserved concurrency.
+- **Client:** Svelte + TypeScript + Vite, hex map in SVG, installable PWA, pinch-zoom/pan, bottom-sheet panels, optional web push. The Player Record Sheet and Task Force Card are digital and auto-tracked.
+- **Art:** reuse the original counters while the game is private or friends-only. Plan on generating our own art before any public release.
+- **Process:** a private GitHub repo with Prompts/ inside it. Timestamps on every message, a model recommendation before each task, commit when done or when stopping to ask, and `work/<name>` branches merged directly. No pull requests until the project is stable, then switch to them. The directory tree in item 28 is approved.
+
+## Roadmap (updated: local first, AWS when stable)
+
+1. **Create directory tree**, `git init`, `.gitignore`, README, `work/` branch convention.
+2. **Rules digest and data:** PDFs to Markdown and JSON, plus an errata list for you to rule on.
+3. **Engine and tests (pure Python, no AWS):** map, star cards, movement, combat, production, tech and the scoring rules.
+4. **AI players** in the engine (rule-based). They take their orders at turn resolution, so they need no connection.
+5. **Local backend:** the same Lambda handlers run behind a small local HTTP server. Storage sits behind an interface with an in-memory/SQLite implementation (DynamoDB implementation added later). A dev-only login stub stands in for Cognito and a local timer for EventBridge.
+6. **Client** against the local backend: map viewer, then orders, then record sheet, then lobby and game creation.
+7. **Playtest locally** with you plus AIs. Rule fixes go back to the engine.
+8. **Stable gate:** you declare it. Then Terraform skeleton, Cognito, DynamoDB storage adapter, CloudFront deployment on the KnG account, dev first and then prod. Switch to PRs here.
+9. **Friends beta** (private), then art replacement, then the real-galaxy map and larger player counts.
+
+---
+
+# Round 2: Claude's Questions and Suggestions (2026-12-22)
+
+## Game design
+
+R2-1. **AI behaviour.** Suggest a rule-based AI with 2–3 difficulty levels (cautious / balanced / aggressive) chosen per seat at game creation. Seats are filled with AI up to 4. OK, or should difficulty be a single per-game setting?
+
+- **Answer:** go with recomendation.  Let game creator specify difficulty level (with option for random pick of difficulty level)
+
+R2-2. **A kicked player's position.** Options: (a) an AI takes over their empire (keeps the game balanced, recommended); (b) their empire is removed; (c) their ships and colonies freeze in place. Which?
+   - **Answer:** Specify by game creator between a, b, and c
+
+R2-3. **Kicked player and rejoining.** Can a kicked player be re-invited by the creator, taking back their seat from the AI?
+   - **Answer:** give option to creator as to how many times a player can "rejoin" -- default should be 0
+
+R2-4. **Turn deadline details.** The turn deadline is in days. Does the clock start when the previous turn resolves (recommended)? Minimum 1 day, maximum 14? Also a game "pace" for all-AI/hot-seat test games with no deadline?
+   - **Answer:** go with recommenstion, except max is 30 days.
+
+R2-5. **Ending a game.** Original ends after turn 44. Allow a shorter game length as a creator option (e.g. 20 / 32 / 44 turns), and allow early resignation by a player (their empire passes to AI)?
+   - **Answer:**  Allow shorter games.  Allow games to go until only 1 human play and also to end on no  human players.
+
+R2-6. **Spectators and replay.** Allow finished games to be replayed turn by turn from the move log (cheap, since we log everything)? Spectating live games is out for v1 because of fog of war. OK?
+   - **Answer:** Nospectators.  Allow reply of finished games.  Allow new game based on old game settings and players.
+
+R2-7. **Visible history.** Should each player see a per-turn report ("what happened to you") after resolution? Suggest yes, generated server-side and filtered to what that player may know.
+   - **Answer:** go with recommendation
+
+## Local development
+
+R2-8. **Machine tooling.** I'll check what is installed (Python version, Node, Docker, Terraform) before planning. For local AWS emulation I suggest *not* using LocalStack (heavy, and some features need a paid plan). Instead keep a storage interface and test the DynamoDB adapter later against DynamoDB Local or `moto`. OK?
+   - **Answer:** go with recommendation
+
+R2-9. **Local login.** A dev-only login stub with a few fixed test users (admin, creator, player1–3), clearly disabled in deployed builds. OK?
+   - **Answer:** Yes, might have other players on boxes on my LAN join.
+
+R2-10. **Test tooling.** pytest (engine/server), Vitest (client logic), Playwright (browser tests, including a mobile viewport). OK?
+- **Answer:** go with recommendation
+
+R2-11. **Game state versioning.** If a rules fix changes the engine mid-game, running games must not break. Suggest each game records an `engine_version` and rule toggles at creation, and old engines are kept until their games finish (or games are replayed from the log). For local development it can be "wipe and restart". OK to start with the simple version?
+
+- **Answer:** go with recommendation
+
+## AWS and identity (for later, when stable)
+
+R2-12. **Subdomain.** What is the KnG domain, and which name (e.g. `stellar.<domain>`)? Is the DNS zone already in Route 53 in the KnG account?
+
+- **Answer:** yes, go with recommendation
+
+R2-13. **Region.** CloudFront certificates must be in us-east-1. Is your KnG default region also us-east-1?
+   - **Answer:** yes
+
+R2-14. **Email.** Cognito's built-in email is capped at about 50 messages per day, which is fine for friends. Move to SES (your KnG SES setup) before any public release. OK?
+   - **Answer:** keep capped until I say so
+
+R2-15. **Social sign-in.** Email/password only for now; add Google/Apple sign-in later. OK?
+
+- **Answer:** go with recommendation, how hard to add Google/Apple/facebook sign-in?
+
+## Name and rights
+
+R2-16. **Working name.** "Stellar Conquest" is a published game with a trademark holder. For the private friends version it's fine. Before a public release we need a new name plus new art, rules text in our own words, and a check on the rights. Suggest the repo, the code and the UI use a neutral codename now (e.g. `starfall` or your pick) so renaming later is trivial. Name preference?
+   - **Answer:** Galatic Empire -- please check if already used.
+
+R2-17. **Rules text.** The PDFs stay in `Original Game Specs/` and are not served by the app. The in-game help will be written in our own words. OK?
+   - **Answer:** yes
+
+## Process
+
+R2-18. **Repo.** Private GitHub repo `gwlester/StellarConquest` (your KnG account naming)? Or another name given R2-16?
+   - **Answer:** public like FindIt is ok
+
+R2-19. **Start now?** Say "go" and I will do roadmap step 1 (tree, git init, README, ToDo/Done) and then step 2 (rules digest) on a `work/` branch. The model recommendation for step 2 is Opus 5.5, for the rest of the steps Sonnet 5.5.
+   - **Answer:** if everything is answered, yes.
+
+
+---
+
+# Decisions Added (folded from round 2, 2026-12-22)
+
+- **AI:** rule-based, three levels (cautious / balanced / aggressive). The creator sets the level per AI seat, or picks "random".
+- **Kicked player:** the creator chooses per game: (a) an AI takes over, (b) the empire is removed, or (c) it freezes in place.
+- **Rejoin:** the creator sets how many times a kicked player may rejoin. Default 0.
+- **Deadlines:** 1–30 days. The clock starts when the previous turn resolves. Test games may run with no deadline.
+- **Game end:** shorter games are allowed (turn count chosen by the creator). A game also ends when only one human is left, or when no humans are left.
+- **Replay:** finished games can be replayed turn by turn from the move log. A new game can be started from an old game's settings and players. No spectators.
+- **Turn report:** per player, generated by the server, and limited to what that player may know.
+- **Local tooling:** no LocalStack. Storage interface, with the DynamoDB adapter tested later against DynamoDB Local or `moto`. Tests with pytest, Vitest and Playwright.
+- **Local login:** dev stub with fixed test users (admin, creator, player1–3). LAN players may join (see R3-3).
+- **Engine versioning:** each game records `engine_version` and its rule toggles. Local dev may wipe and restart.
+- **AWS:** region us-east-1. Email stays on Cognito's built-in sender (about 50 per day) until you say to move to SES. Email/password sign-in first.
+- **Rules text:** in-game help is written in our own words. The PDFs are not served by the app.
+
+# Findings From My Checks (2026-12-22)
+
+- **Name "Galactic Empire":** it is taken by many games. There is a 2023 PC game on Steam, a 2024 browser game, a 1979 Brøderbund game, a "Galactic Empires" multiplayer game and a pending USPTO filing for "GALACTIC EMPIRES" (class 41, not yet examined). Sources: [Epic listing](https://store.epicgames.com/p/galactic-empire-f23125), [Steam](https://store.steampowered.com/app/3627670), [MobyGames](https://www.mobygames.com/game/galactic-empires), [Justia trademark record](https://trademarks.justia.com/976/53/galactic-97653409.html). It is unsafe as a public name, but fine as a working codename. A proper clearance needs a USPTO TESS search, which I can't do from here. See R3-1 for alternatives.
+- **Google/Apple/Facebook sign-in (your R2-15 question):** Cognito supports all three as federated identity providers through its hosted login page. Google: easy (a Google OAuth client ID plus about 20 lines of Terraform). Facebook: easy for testers; public use needs Meta app review. Apple: hardest (a paid Apple Developer account at $99/year, a signing key to maintain, and a verified domain). Cost: free-tier limits differ for federated users, so I will check the current Cognito pricing before we enable it (I have not verified it). Suggest: email/password at launch, Google first when friends ask, Apple/Facebook only for a public release.
+- **This machine:** Python 3.14.4, Node 26.13.0 and git 2.53 are installed. **Missing:** Docker, Terraform, AWS CLI, GitHub CLI (`gh`). None are needed for the local phase. Terraform, the AWS CLI and `gh` are needed at the stable gate (and `gh` for creating the repo). I will not install anything until you say so (R3-5).
+- **FindIt repo:** it's `gwlester/FindIt` on GitHub. I can't check whether it's public from here (no `gh`).
+
+---
+
+# Round 3: Claude's Questions and Suggestions (2026-12-22)
+
+R3-1. **Codename and public name.** "Galactic Empire" is crowded, as noted above. Suggest using it only if you love it, otherwise a distinctive codename. Candidates: `Starfall`, `Hexarch`, `Ember Reach`, `Far Colonies`, `Sol Frontier`. Which should the repo, code and UI use now? (A rename later stays cheap if the name lives in one config file.)
+
+- **Answer:** Go with `Starfall`
+
+R3-2. **Public repo and copyrighted material.** If the repo is public, the PDFs in `Original Game Specs/` and the original counter art would be redistributed publicly, which we should not do. Suggest: `Original Game Specs/` and any extracted original art stay local only (in `.gitignore`), and the public repo holds only our own code, our own data files, and rules written in our own words. The extracted rules digest (tables of costs, odds and so on) is a gray area, so it also stays out of the public repo until you decide (R3-6). Also, Prompts/ would be public. OK, or keep Prompts/ in a separate private repo as in KnG?
+   - **Answer:** Go with suggestion.  Generate our own equivelant artwork now. Rewrite rules text as appropriate to not violate copyright.
+
+R3-3. **LAN players.** The local server will listen on your LAN so other machines can join with the dev login. Is that OK on a trusted home network? (The dev login lets anyone on the network sign in as any test user, so I'd add a simple shared "LAN passcode" for the dev server.)
+   - **Answer:** yes, that is ok.  No need for LAN passcode.
+
+R3-4. **Domain (R2-12 was not answered).** What is the KnG domain, and what subdomain should the game use (e.g. `<codename>.<kngdomain>`)? Is the DNS zone in Route 53 in the KnG account? Only needed at the stable gate, so "later" is a fine answer.
+   - **Answer:** starfall.kng-consulting.com/
+
+R3-5. **Install tools.** Terraform, AWS CLI and `gh` are needed later, not now. Install them when we reach the stable gate. OK? (Docker is not required by this plan.)
+   - **Answer:** "gh" is now installed.
+
+R3-6. **Rules digest scope.** Because the repo may be public (R3-2), suggest I write two things: (1) a private digest in `Docs-private/` (gitignored) with exact tables and ambiguities, and (2) data files the engine needs (costs, odds, charts) in `Server/data/`. The rules numbers are facts the engine must have. OK to put the game-mechanics numbers into the public repo, or keep `Server/data/` out of it too?
+   - **Answer:** go with suggestion.
+
+R3-7. **Python version.** This machine has Python 3.14. Lambda's newest runtime may lag behind, so I'll develop on 3.13-compatible code (verify the Lambda runtime list at the stable gate). OK?
+   - **Answer:**  go wiht 3.14, we will not go to AWS until Lambda supports 3.14
+
+R3-8. **Start now?** Not everything is answered (R3-1, R3-2 and R3-6 change what goes in the repo). If you answer those three, I'll start step 1 (tree, `git init`, README, `.gitignore`, ToDo/Done) on a `work/` branch. Recommended model: Sonnet 5.5 for step 1, Opus 5.5 for step 2 (the rules digest).
+   - **Answer:** if all answers are ok. yes start now.  Otherwise continmue Q&A
+
+
+---
+
+# Decisions Added (folded from round 3, 2026-12-22)
+
+- **Codename:** Starfall (kept in `project.json`).
+- **Public repo:** `Original Game Specs/`, `Docs-private/` and any original art are gitignored. We make our own artwork now and write the rules text in our own words. Prompts/ lives in the public repo.
+- **Game data:** the numbers the engine needs go in `Server/data/` (public). The exact-table digest goes in `Docs-private/` (local only).
+- **LAN:** the local server listens on the LAN with the dev login and no passcode.
+- **Domain:** `starfall.kng-consulting.com`. The zone's location in Route 53 is checked at the stable gate.
+- **Tools:** `gh` is installed. Terraform and the AWS CLI are installed at the stable gate.
+- **Python:** 3.14. We go to AWS only once Lambda supports 3.14.
+
+# Status (2026-12-22)
+
+Roadmap step 1 is done on branch `work/project-skeleton`: directory tree, `git init`, README, `.gitignore`, `project.json`, ProjectManagement files, Done.md. See [ProjectManagement/roadmap.md](../ProjectManagement/roadmap.md).
+
+# Round 4: Questions and Suggestions
+
+R4-1. **GitHub repo.** `gh` is logged in as `gwlester`. Create a public repo `gwlester/Starfall` and push? Publishing is hard to undo, so I'm waiting for your yes. (Name: `Starfall` or `StellarConquest`? The local folder keeps its name either way.)
+   - **Answer:**
+
+R4-2. **Step 2, the rules digest.** The work: read all 11 PDFs and produce (a) a private digest in `Docs-private/`, (b) JSON data files in `Server/data/`, and (c) an errata/ambiguity list in this file for you to rule on. Some PDFs are scanned or chart-heavy, so I may need to read them as images. Recommended model: Opus 5.5. Go?
+   - **Answer:**
+
+R4-3. **Own artwork.** Suggest simple, clean vector (SVG) icons, generated by code/hand-written SVG: five star colors, planets by type, three warships, scout, transport, command post, task force. Style: flat, high-contrast, readable at phone size. Any style preference (retro sci-fi, minimal, realistic)? Or use an image-generation AI for concept art and I'd produce the SVGs? (Per your "use other AIs when appropriate" rule.)
+   - **Answer:**
+
+R4-4. **Naming of game terms.** To stay clear of the original's wording, should I rename things in the UI (e.g. "Corvette", "Fighter", "Death Star" are generic or loaded: "Death Star" is a Star Wars trademark)? Suggest renaming at least "Death Star" (e.g. "Dreadnought" or "Planetbreaker") and keeping the other terms. OK, or give your own names?
+   - **Answer:**
