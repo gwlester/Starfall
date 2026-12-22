@@ -1267,3 +1267,52 @@ R29-3. **Who reads chat without a seat.** Built: the creator (if not playing) an
 - **R29-2:** build the original end-of-game scoring next (planned item 1a).
 - **R29-3:** a non-playing creator and admins read the public chat with real names; no private messages, no posting.
 - **New (user, same day):** a "no turn limit" game-length option; such games end by a rule H way to win or for lack of humans; an admin can end a game that runs too long ("let a human deal with the careful players"). Planned item 1b; questions in round 30 and 31.
+
+## Rounds 30 and 31 - 2026-12-22: scoring, no turn limit, ways to win
+
+### R30. End-of-game scoring
+
+From the original rules: at the end, 3 points per controlled terran planet, 1 per sub-terran, 0 for minimal-terran and barren. Control is any one of: (a) your colony is on it, even with enemy ships there; (b) you hold it conquered and have a warship there; (c) it is empty and you have a ship there; (d) it is empty, you have a colony on another planet of that star, and no enemy ships are there.
+
+R30-1. **"In the hex".** We have no hexes. Recommend: "at the star" (a fleet sitting at that star). OK?
+
+- **Answer:** go with your reommendation
+
+R30-2. **Ties.** Recommend: equal points share the win; the standings also show total population as information, not as a tiebreak. Or should population break ties?
+
+- **Answer:** go with your reommendation, population breaks ties -- but could still have a tie if population is equal.
+
+R30-3. **During the game.** Recommend: you see your own current score on the game page all game long; others' scores only at the end (fog of war).
+
+- **Answer:**  go with your reommendation
+
+R30-4. **Empires whose human left.** Recommend: an empire played by an AI or frozen is scored under its name with a note ("AI since turn 12"); a removed empire scores 0; an eliminated one scores 0.
+
+- **Answer:**  go with your reommendation
+
+R30-5. **The end screen.** Recommend: when the game ends, everyone sees the standings with every empire's real name and color (unmet players are revealed), and who played each (account name, or AI and level). The game-over announcement says the winner.
+
+- **Answer:**  go with your reommendation
+
+### R31. No turn limit, ways to win, admin ends a game (planned item 1b)
+
+Already decided (you, 2026-12-22): a "no turn limit" game-length choice; such a game ends by a way to win (rule H) or for lack of humans; an admin can end a game that runs too long.
+
+R31-1. **Which ways to win, and when.** Rule H has four: (1) first to control 10 terran planets; (2) conquer a central system guarded by 5 neutral dreadnoughts that come back; (3) first to 500 million of your own people; (4) a secret target color, which needs rule D. Recommend: build (1) and (3) now; (2) with the Draconis guards (item 2) and (4) with rule D. The creator ticks any of them for any game, limited or not; a no-turn-limit game needs at least one ticked. Checked at the end of each turn, using the same "control" as the scoring. OK?
+
+- **Answer:**  go with your reommendation -- last human standing is always a win, except in solo games (i.e. when at the start there was 3 AIs in one human).
+
+R31-2. **Two at once.** Recommend: if two players reach a way to win on the same turn, the one with more points (R30) wins; equal points share the win.
+
+- **Answer:**  go with your reommendation
+
+R31-3. **Admin ends a game.** Recommend: the admin page gets a "Running games" list (name, creator, turn, started, last turn played) with "End now". Ending scores the game as it stands (R30) and announces it to everyone ("ended by an admin"). Should the creator also be able to end their own game, or only admins?
+
+- **Answer:**  go with your reommendation
+
+### Decisions Added (Rounds 30 and 31) - 2026-12-22
+- **R30-1, R30-3, R30-4, R30-5:** as recommended.
+- **R30-2:** total population breaks ties on points; if population is equal too, the win is shared.
+- **R31-1:** as recommended, plus: the last human standing always wins (the game ends with them as winner), except in solo games (one human against AIs from the start).
+- **R31-2:** as recommended; the same population tiebreak as R30-2 applies before sharing.
+- **R31-3:** as recommended; only admins can end a running game (read from "an admin can kill a game"; the creator cannot).
