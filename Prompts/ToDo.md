@@ -904,10 +904,10 @@ R16-1. **Per-fleet standing orders.** At the moment standing orders apply to the
    - **Answer:**
 
 R16-2. **Attacker bias in simultaneous fire.** All sides fire at once, but within one round a side's kills are counted before the other side's losses are removed, so there is no first-strike bonus. The only first-strike rule is optional advantage 4. OK?
-   - **Answer:**
+   - **Answer:** yes, that is ok
 
 R16-3. **Next piece: colony attacks and debarking**, then production and research (so games can run past turn 4), then the AI. Carry on in that order?
-   - **Answer:**
+   - **Answer:** yes, go with that order
 
 
 ---
@@ -923,4 +923,34 @@ R16-3. **Next piece: colony attacks and debarking**, then production and researc
 R16-1 to R16-3 above are unanswered. R16-3 is the one that decides what I do next; "go with recommendation" works for all three.
 
 R17-1. **Theme.** Beavers, Bwbach, Alp and Badgers read like four folklore creatures. Do you want the four player sides to have that theme (side names, colors, a small icon each, e.g. a beaver, a goblin, a night spirit, a badger), shown in the UI instead of "player 1" to "player 4"? Suggested colors: Beavers brown, Bwbach green, Alp violet, Badgers silver. The advantage then belongs to the side, which fits "by seat" assignment. If rule G is off, the sides still get names and colors but no advantages. OK?
+
+- **Answer:** yes, but give them an alien look.  have colors as follows: Beavers brown, Bwbach silver, Alp green, Badgers red
+
+
+---
+
+# Decisions Added (folded from round 16 and 17, 2026-12-22)
+
+- **Round 16:** no first-strike bonus except Badgers; order of work: colony attacks and debarking, then production and research, then the AI. Per-fleet standing orders: not answered, so I treat it as "later, if playtesting shows a need".
+- **Themed sides:** Beavers (brown), Bwbach (silver), Alp (green), Badgers (red), with an alien look. The data is in `Server/data/sides.json` and the viewer now uses the side colors. Alien-look names, icons and art come with the art step. The advantage belongs to the side. With 2 players the sides are Beavers and Alp (entries 1 and 3).
+- **Playtest:** you haven't tried the viewer yet, so nothing from it is folded in. Run it with `./run.sh run`, open http://localhost:8080 (details in "How to run the viewer" above). Feedback from it is welcome whenever you try it.
+
+# Status (2026-12-22): Colony Attacks and Debarking
+
+In `Server/engine/colony.py`, run by the turn runner after combat. 129 tests pass.
+- **Debarking:** `debark` order with a count and either a known planet or a "want" (`terran`, `sub_terran`, `any`) resolved after exploration to the best planet (terran, sub-terran, minimal-terran, barren; larger capacity, then mineral-rich). Never onto an enemy colony or a colony held by an enemy. Barren planets need transports built after Controlled Environment. Transports are used up.
+- **Colony attacks:** only by a player who is alone with ships in the hex and has warships there, if their standing order says attack. Largest colony first. Planet shield: cannot be attacked. No bases: falls at once. Otherwise barrage rounds against bases (strongest targeting kills advanced bases first), with an optional stop after N rounds. The colony is conquered when all bases are gone and an attacking warship remains.
+- **Defender's factory option:** the defender destroys all factories at the end of a round in which at least half the bases are gone and the colony still stands. Default: never.
+- **End of turn:** population over capacity dies; a conquered colony whose conqueror left reverts to the owner, or passes to a single third player who has warships there; colonies with no population disappear.
+- **Reports:** colony attacks and conquest go to the two players involved only.
+
+# Round 18: Questions
+
+R18-1. **Destroying conquered population** (rule 4.4.10: 1 million per corvette, 3 per cruiser, 5 per dreadnought per turn). It needs an order. Suggest a `ravage` order: choose a conquered colony and a number, limited by the rates above. OK? Or leave it out of v1?
+   - **Answer:**
+
+R18-2. **Conquered colonies and the conqueror's research and ships.** A conquered colony produces IP for the conqueror from the second production onward, and builds ships and funds research for them. This is built when production arrives. No question, just so you know.
+   - **Answer:**
+
+R18-3. **Next piece: production and research** (growth, IP, emigration with the bonus, purchases, research with level and prerequisite rules, tech effects like factory limits and barren colonization, production submission and the 4-turn cycle). It's big and has many rules; I'd start with the calculations and tests first, then the order handling. Go?
    - **Answer:**

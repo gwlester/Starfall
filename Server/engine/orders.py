@@ -55,6 +55,19 @@ class StandingOrder:
 
 
 @dataclass
+class DebarkOrder:
+    """Land colonists from a fleet's transports onto a planet in the fleet's star hex.
+
+    Give either `planet` (index of a planet the player already knows) or `want`, which is resolved
+    after exploration: "terran" (terran only), "sub_terran" (terran or sub-terran) or "any".
+    """
+    fleet_id: str
+    count: int
+    planet: Optional[int] = None
+    want: Optional[str] = None
+
+
+@dataclass
 class OrderSet:
     orders: list = field(default_factory=list)
 
@@ -72,6 +85,8 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(DissolveOrder(d["fleet_id"], dict(d.get("new_ids", {}))))
             elif kind == "skip_explore":
                 out.append(SkipExploreOrder(list(d["hexes"])))
+            elif kind == "debark":
+                out.append(DebarkOrder(d["fleet_id"], int(d["count"]), d.get("planet"), d.get("want")))
             elif kind == "standing":
                 out.append(StandingOrder(d.get("targeting"), d.get("withdraw"), d.get("colony_attack"),
                                          d.get("destroy_factories")))

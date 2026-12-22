@@ -25,6 +25,12 @@ def static_map(gmap: GameMap) -> dict:
     }
 
 
+def _player_entry(p) -> dict:
+    side = next(sd for sd in rules.sides() if sd["entry"] == p.entry)
+    return {"id": p.id, "name": p.name, "ai": p.is_ai, "status": p.status,
+            "side": side["id"], "side_name": side["name"], "color": side["color"]}
+
+
 def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
     me = game.player(pid)
     my_hexes = {f.hex for f in game.fleets_of(pid) if f.hex} | {s.hex for s, _ in game.colonies_of(pid)}
@@ -63,7 +69,7 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
         "me": {"id": pid, "name": me.name, "entry": me.entry, "techs": list(me.techs),
                "speed": movement.speed_of(game, pid), "range": movement.range_limit(game, pid),
                "entry_hex": hexgrid.label(gmap.entry_hexes[me.entry])},
-        "players": [{"id": p.id, "name": p.name, "ai": p.is_ai, "status": p.status} for p in game.players],
+        "players": [_player_entry(p) for p in game.players],
         "fleets": fleets,
         "systems": systems,
     }
@@ -80,7 +86,10 @@ def report_for(events: list[dict], pid: str) -> list[dict]:
             out.append(e)
         elif t in ("explored", "exploration_failed", "sighting") and e.get("player") == pid:
             out.append(e)
-        elif t == "battle" and pid in e.get("participants", []):
+        elif t in ("battle", "colony_attack", "colony_conquered", "colony_reverted", "overpopulation",
+                   "colony_abandoned") and pid in e.get("participants", []):
+            out.append(e)
+        elif t in ("debarked", "debark_failed") and e.get("player") == pid:
             out.append(e)
         elif t == "turn_end":
             out.append(e)

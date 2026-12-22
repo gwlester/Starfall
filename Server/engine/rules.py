@@ -37,6 +37,10 @@ def random_tables() -> dict:
     return _load("random_star_systems")
 
 
+def sides() -> list[dict]:
+    return _load("sides")["sides"]
+
+
 def optional_rules() -> dict:
     return _load("optional_rules")
 
