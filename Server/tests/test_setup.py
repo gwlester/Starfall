@@ -61,7 +61,7 @@ def test_bad_settings_rejected():
 def test_random_ai_level_resolved():
     s = [setup.Seat("h", user_id="u"), setup.Seat("ai", ai_level="random")]
     g = setup.create_game(Settings(), s, seed="r")
-    assert g.players[1].ai_level in ("cautious", "balanced", "aggressive")
+    assert g.players[1].ai_level in ("cowardly", "cautious", "balanced", "aggressive")
     assert g.players[0].ai_level is None and not g.players[0].is_ai
 
 

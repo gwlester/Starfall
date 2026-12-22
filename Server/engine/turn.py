@@ -10,10 +10,12 @@ from .state import Game
 def validate_orders(game: Game, gmap: GameMap, pid: str, order_set: OrderSet) -> list[tuple[int, str]]:
     """Check a whole order set at submission time (moves, reorganization, debark, standing orders)."""
     from .orders import DebarkOrder, RavageOrder, StandingOrder
-    errors = movement.validate_orders(game, gmap, pid, order_set)
+    import copy
+    scratch = copy.deepcopy(game)                      # reorganizations apply first, so later orders may name new fleets
+    errors = movement._run_orders(scratch, gmap, pid, order_set)
     for i, o in enumerate(order_set.orders):
         if isinstance(o, DebarkOrder):
-            err = colony.check_debark(game, pid, o)
+            err = colony.check_debark(scratch, pid, o)
             if err:
                 errors.append((i, err))
         elif isinstance(o, RavageOrder):

@@ -18,7 +18,7 @@ HOME_MIN_CAPACITY = 60  # space_gamer_2 home planet: a terran planet of at least
 class Seat:
     name: str
     user_id: Optional[str] = None      # None for AI seats
-    ai_level: Optional[str] = None     # "cautious" | "balanced" | "aggressive" | "random"; None for humans
+    ai_level: Optional[str] = None     # "cowardly" | "cautious" | "balanced" | "aggressive" | "random"; None for humans
 
 
 class SetupError(ValueError):

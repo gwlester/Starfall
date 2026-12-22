@@ -360,3 +360,11 @@ def test_ravage_runs_in_resolve_turn_and_shows_in_both_reports():
     assert pl.colony.population == 18
     for pid in ("p1", "p2"):
         assert any(e["type"] == "ravaged" for e in view.report_for(ev, pid))
+
+
+def test_landing_order_may_name_a_fleet_split_off_in_the_same_orders():
+    g = new_game()
+    system_with(g, [("terran", 60, False)])
+    put(g, "t", "p1", {"transport": 10, "corvette": 1})
+    os1 = os_(orders.SplitOrder("t", {"transport": 4}, "t2"), deb("t2", 4, planet=0))
+    assert turn.validate_orders(g, M, "p1", os1) == []

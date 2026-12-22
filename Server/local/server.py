@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from engine import fleets, gamemap, movement, orders, production, setup, space, turn, view
+from engine import ai, fleets, gamemap, movement, orders, production, setup, space, turn, view
 from engine.state import Settings
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,7 +49,10 @@ def log(event: str, level: str = "info", **fields):
     if LOG:
         LOG.write(event, level, **fields)
 VIEWER_DIR = ROOT / "Client" / "viewer"
-DEV_USERS = {"player1": "p1", "player2": "p2", "player3": "p3"}  # admin/creator have no seat
+# Seats of the demo game: dev user names, or "ai:<level>" for an AI seat (levels: cowardly, cautious, balanced,
+# aggressive, random). Set STARFALL_SEATS to change it, e.g. "player1,ai:aggressive".
+SEATS = [x.strip() for x in os.environ.get("STARFALL_SEATS", "player1,player2,player3,ai:balanced").split(",") if x.strip()]
+DEV_USERS = {n: f"p{i + 1}" for i, n in enumerate(SEATS) if not n.startswith("ai:")}  # admin/creator have no seat
 
 
 _TYPE_NAMES = {"MoveOrder": "move", "DebarkOrder": "debark", "SplitOrder": "split", "MergeOrder": "merge",
@@ -61,10 +64,11 @@ class Demo:
     def __init__(self):
         self.lock = threading.Lock()
         self.gmap = gamemap.load("original")
-        seats = [setup.Seat(n, user_id=n) for n in DEV_USERS]
+        seats = [setup.Seat(f"AI {i + 1} ({n[3:]})", ai_level=n[3:]) if n.startswith("ai:") else setup.Seat(n, user_id=n)
+                 for i, n in enumerate(SEATS)]
         self.game = setup.create_game(Settings(), seats, game_id="demo")
-        for p in self.game.players:               # demo: skip the opening purchase screen
-            setup.apply_opening_purchase(self.game, p.id, {})
+        for p in self.game.players:               # demo: skip the opening purchase screen (AI seats make theirs)
+            setup.apply_opening_purchase(self.game, p.id, ai.opening_purchase(self.game, p.id) if p.is_ai else {})
         fleets.ensure_names(self.game)
         self.pending: dict[str, orders.OrderSet] = {}
         self.prod_pending: dict[str, orders.ProductionOrder] = {}
@@ -192,6 +196,9 @@ class Demo:
                 self.pending.setdefault(q, orders.OrderSet()).orders.append(po)
             self.prod_pending = {}
             turn_no = self.game.turn
+            ai.fill_orders(self.game, self.gmap, self.pending)
+            for q in (p.id for p in self.game.players if p.is_ai):
+                log("ai_orders", player=q, turn=turn_no, orders=len(self.pending[q].orders) if q in self.pending else 0)
             events = turn.resolve_turn(self.game, self.gmap, self.pending)
             self.pending = {}
             self._record(events, turn_no)

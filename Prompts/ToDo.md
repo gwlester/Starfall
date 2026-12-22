@@ -1132,3 +1132,24 @@ R24-2. **Feedback on AWS.** Recommend: stored in DynamoDB, listed on an admin-on
 ### Decisions Added (Round 24) - 2026-12-22
 - **R24-1:** roles are `join` (the default for self-registered accounts), `view`, `creator` and `admin`. `join` can see and join only games that have been created but not started (public ones in the list, invite-only ones through their link or code), plus their own games. Games that have started or finished, and replays, need `view` (granted by an admin). No live spectating in any case (fog of war).
 - **R24-2:** feedback on AWS is stored in DynamoDB and listed on an admin-only page with a "done" mark; no email.
+
+## Round 25 - 2026-12-22: game creation
+
+Built since round 24: AI players, four levels (cowardly, cautious, balanced, aggressive, or random). See `Docs/ai.md`.
+
+**When to do game creation:** now, next, run locally first. Today the dev server has one demo game set by `STARFALL_SEATS`. Game creation is the piece that turns the engine into something several people can play, and the human/race color work (R19-3) sits on top of it. It does not need AWS: the dev server gets a lobby and several games in memory (saved to disk), and the same handlers move to Lambda later.
+
+R25-1. **Creation screen.** Recommend the creator sets: game name; map (original only for now); 2–4 seats, each "open", "invite" (by user name) or "AI (level)"; turn deadline 1–30 days (plus "no deadline" for test games); game length (default 44); scenario (standard or Space Gamer #2); star source (cards or random); optional rules; what happens to a kicked player (AI takes over, removed, or frozen). Anything to add or drop?
+   - **Answer:**
+
+R25-2. **Seats and sides.** Recommend each joining player picks a free entry point (side), or the creator lets the game assign them at random at start. Humans vs. races (R19-3) comes in right after this round. OK?
+   - **Answer:**
+
+R25-3. **Starting.** Recommend the creator presses Start once every non-AI seat is filled; open seats left empty can be turned into AI seats at that moment. Games that never start are deleted after 30 days. OK?
+   - **Answer:**
+
+R25-4. **Lobby list.** Recommend a list of games you are in (with "your move" / "waiting for others"), and of open games you can join (public games not started). Invite-only games appear only to invited users. OK?
+   - **Answer:**
+
+R25-5. **Opening purchase screen.** The 25 bonus IP purchase (scouts, corvettes, level 1 research) is skipped in the demo. Recommend it becomes the first screen of a standard game before turn 1. OK?
+   - **Answer:**

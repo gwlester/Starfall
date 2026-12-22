@@ -29,3 +29,4 @@
 - Production screen offers every ship and installation, enabling those whose tech the current plan's research completes (spend in the same phase); live factory cost and limit. 164 tests.
 - Production is now per colony: each colony produces every 4 turns from its settling turn; research progress is per colony and an owned tech works at all colonies at once; Colonies panel, star card and map ring show when production is due. 168 tests.
 - Ravage order (rule 4.4.10): kill people of a colony you hold as conqueror, 1/3/5 million per corvette/cruiser/dreadnought at the star per turn; star-card control in the viewer; reports for both sides. 174 tests.
+- AI players: rule-based, four levels (cowardly, cautious, balanced, aggressive, or random), same fog of war as humans; dev server seats via STARFALL_SEATS (default adds one balanced AI). Fix: a landing order may name a fleet split off in the same orders. 184 tests.

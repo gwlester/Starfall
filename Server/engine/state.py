@@ -12,7 +12,7 @@ from .rng import GameRng
 
 SHIP_TYPES = ("scout", "transport", "transport_cet", "corvette", "cruiser", "dreadnought")
 # "transport_cet": a transport built after Controlled Environment, allowed to settle barren planets.
-AI_LEVELS = ("cautious", "balanced", "aggressive")
+AI_LEVELS = ("cowardly", "cautious", "balanced", "aggressive")
 
 
 @dataclass
