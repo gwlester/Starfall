@@ -1,8 +1,7 @@
-from engine import exploration, gamemap, hexgrid, movement, orders, setup, turn, view
+from engine import exploration, gamemap, movement, orders, setup, turn, view
 from engine.state import Colony, Fleet, Settings
 
 M = gamemap.load("original")
-L = hexgrid.label
 
 
 def game():
@@ -15,14 +14,14 @@ def game():
 def test_view_hides_enemy_and_unexplored():
     g = game()
     s = M.star_by_name("Canis")
-    g.fleets["mine"] = Fleet("mine", "p1", {"scout": 1}, L(s.hex), arrived_turn=g.turn)
-    g.fleets["theirs"] = Fleet("theirs", "p2", {"corvette": 1}, L(s.hex))
-    g.fleets["far"] = Fleet("far", "p2", {"corvette": 9}, "A10")
+    g.fleets["mine"] = Fleet("mine", "p1", {"scout": 1}, s.pos, s.name, arrived_turn=g.turn)
+    g.fleets["theirs"] = Fleet("theirs", "p2", {"corvette": 1}, s.pos, s.name)
+    g.fleets["far"] = Fleet("far", "p2", {"corvette": 9}, M.stars["Indi"].pos, "Indi")
     v = view.player_view(g, M, "p1")
     ids = {f["id"] for f in v["fleets"]}
     assert "mine" in ids and "theirs" not in ids and "far" not in ids
-    assert any(f["owner"] == "p2" and f["id"] is None and f["hex"] == L(s.hex) for f in v["fleets"])   # seen, but no id
-    assert all(f["hex"] == L(s.hex) or f["owner"] == "p1" for f in v["fleets"])
+    assert any(f["owner"] == "p2" and f["id"] is None and f["at"] == s.name for f in v["fleets"])   # seen, but no id
+    assert all(f["at"] == s.name or f["owner"] == "p1" for f in v["fleets"])
     assert v["systems"] == []
     v2 = view.player_view(g, M, "p2")
     assert not any(f["id"] == "mine" for f in v2["fleets"])
@@ -31,7 +30,7 @@ def test_view_hides_enemy_and_unexplored():
 def test_view_shows_planets_after_exploring_and_hides_enemy_colony_details():
     g = game()
     s = M.star_by_name("Canis")
-    g.fleets["m"] = Fleet("m", "p1", {"corvette": 1}, L(s.hex), arrived_turn=g.turn)
+    g.fleets["m"] = Fleet("m", "p1", {"corvette": 1}, s.pos, s.name, arrived_turn=g.turn)
     exploration.explore(g, M)
     g.systems["Canis"].planets[0].colony = Colony("p2", 20, factories=7, shield=True)
     v = view.player_view(g, M, "p1")
@@ -47,10 +46,9 @@ def test_resolve_turn_runs_phases_and_reports_are_private():
     g = game()
     s = M.star_by_name("Canis")
     g.player("p1").techs += ["unlimited_ship_communication", "unlimited_ship_range", "speed_8"]
-    ring = hexgrid.neighbors(s.hex)
     g.fleets.clear()
-    g.fleets["m"] = Fleet("m", "p1", {"corvette": 1}, L(ring[0]))
-    ev = turn.resolve_turn(g, M, {"p1": orders.OrderSet([orders.MoveOrder("m", L(s.hex))])})
+    g.fleets["m"] = Fleet("m", "p1", {"corvette": 1}, (s.pos[0] + 1.0, s.pos[1]))
+    ev = turn.resolve_turn(g, M, {"p1": orders.OrderSet([orders.MoveOrder("m", "Canis")])})
     assert g.turn == 2
     mine = view.report_for(ev, "p1")
     theirs = view.report_for(ev, "p2")

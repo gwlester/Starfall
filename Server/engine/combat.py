@@ -3,9 +3,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from . import hexgrid, pathfinding
+import math
+
+from . import movement, space
 from .gamemap import GameMap
 from .movement import are_enemies
+from .space import dist
 from .orders import OrderSet, StandingOrder
 from .rules import standard
 from .state import Fleet, Game
@@ -112,7 +115,6 @@ class Unit:
 
 @dataclass
 class Battle:
-    hex: str
     star: str
     sides: list[str]
     arrived: set[str] = field(default_factory=set)
@@ -123,10 +125,10 @@ class Battle:
     withdrew: list[dict] = field(default_factory=list)
 
 
-def _units_of(game: Game, hex_label: str, pid: str) -> list[Unit]:
+def _units_of(game: Game, star: str, pid: str) -> list[Unit]:
     units = []
     for f in sorted(game.fleets.values(), key=lambda f: f.id):
-        if f.owner == pid and f.hex == hex_label:
+        if f.owner == pid and f.at == star:
             for t in sorted(f.ships):
                 for i in range(f.ships[t]):
                     units.append(Unit(f"{f.id}:{t}:{i}", pid, f.id, t, SHIP_CLASS[t]))
@@ -156,12 +158,12 @@ def are_enemies_ids(a: str, b: str) -> bool:
     return a != b  # alliances arrive later
 
 
-def find_battle_hexes(game: Game, gmap: GameMap, skip: set[str] = frozenset()) -> list[str]:
-    by_hex: dict[str, set[str]] = {}
+def find_battle_stars(game: Game, gmap: GameMap, skip: set[str] = frozenset()) -> list[str]:
+    by_star: dict[str, set[str]] = {}
     for f in game.fleets.values():
-        if f.hex and gmap.is_star(hexgrid.parse(f.hex)):
-            by_hex.setdefault(f.hex, set()).add(f.owner)
-    return sorted(h for h, owners in by_hex.items() if len(owners) >= 2 and h not in skip)
+        if f.at:
+            by_star.setdefault(f.at, set()).add(f.owner)
+    return sorted(h for h, owners in by_star.items() if len(owners) >= 2 and h not in skip)
 
 
 # -- the battle itself -----------------------------------------------------------------------
@@ -206,7 +208,7 @@ def _fire_round(game: Game, b: Battle) -> dict[str, list[Unit]]:
             t = plan[w.id]
             if t.id in killed_by_side[pid]:
                 continue                                       # target already dead: shot lost
-            purpose = f"combat {b.hex} r{b.rounds + 1} {w.id}->{t.id}"
+            purpose = f"combat {b.star} r{b.rounds + 1} {w.id}->{t.id}"
             hit = _roll_hit(game, w.cls, t.cls, purpose)
             if not hit and isw:
                 hit = _roll_hit(game, w.cls, t.cls, purpose + " (second shot)")
@@ -250,8 +252,8 @@ def _should_withdraw(game: Game, b: Battle, pid: str, has_colony: bool) -> bool:
     return theirs > 0 and (mine == 0 or theirs >= w["ratio"] * mine)
 
 
-def _own_colony_here(game: Game, hex_label: str, pid: str) -> bool:
-    s = game.system_at(hex_label)
+def _own_colony_here(game: Game, star: str, pid: str) -> bool:
+    s = game.system_at(star)
     return any(p.colony and p.colony.owner == pid and p.colony.conqueror is None for p in (s.planets or []))
 
 
@@ -261,17 +263,16 @@ def _withdraw_order(game: Game, b: Battle) -> list[str]:
     keyed = []
     for p in live:
         keyed.append((0 if p in b.arrived else 1, len(_warships(b, p)),
-                      game.rng.roll(1000, f"withdraw order tie {b.hex}"), p))
+                      game.rng.roll(1000, f"withdraw order tie {b.star}"), p))
     return [k[3] for k in sorted(keyed)]
 
 
-def resolve_battle(game: Game, gmap: GameMap, hex_label: str) -> dict:
-    system = game.system_at(hex_label)
-    sides = sorted({f.owner for f in game.fleets.values() if f.hex == hex_label})
-    b = Battle(hex_label, system.name, sides)
-    b.arrived = {f.owner for f in game.fleets.values() if f.hex == hex_label and f.arrived_turn == game.turn}
+def resolve_battle(game: Game, gmap: GameMap, star: str) -> dict:
+    sides = sorted({f.owner for f in game.fleets.values() if f.at == star})
+    b = Battle(star, sides)
+    b.arrived = {f.owner for f in game.fleets.values() if f.at == star and f.arrived_turn == game.turn}
     for pid in sides:
-        b.units += _units_of(game, hex_label, pid)
+        b.units += _units_of(game, star, pid)
     start = {pid: _count(b, pid) for pid in sides}
 
     # 5.1: nobody has warships -> no battle; arrivals leave.
@@ -305,7 +306,7 @@ def resolve_battle(game: Game, gmap: GameMap, hex_label: str) -> dict:
         for pid in _withdraw_order(game, b):
             if not _alive(b, pid) or len([p for p in b.sides if _alive(b, p)]) <= 1:
                 continue
-            if _should_withdraw(game, b, pid, _own_colony_here(game, hex_label, pid)):
+            if _should_withdraw(game, b, pid, _own_colony_here(game, star, pid)):
                 b.withdrew.append(_retreat(game, gmap, b, pid))
         live = [p for p in b.sides if _alive(b, p)]
         if len(live) <= 1:
@@ -346,7 +347,7 @@ def _count_units(units: list[Unit]) -> dict[str, int]:
 
 def _battle_event(game: Game, b: Battle, start: dict, outcome: str) -> dict:
     return {
-        "type": "battle", "hex": b.hex, "star": b.star, "participants": list(b.sides),
+        "type": "battle", "star": b.star, "participants": list(b.sides),
         "arrived": sorted(b.arrived), "start": start, "rounds": b.log, "outcome": outcome,
         "withdrew": b.withdrew,
         "survivors": {p: _count(b, p) for p in b.sides if _alive(b, p)},
@@ -355,62 +356,73 @@ def _battle_event(game: Game, b: Battle, start: dict, outcome: str) -> dict:
 
 # -- retreat ---------------------------------------------------------------------------------------
 
-def _support_hexes(game: Game, gmap: GameMap, pid: str) -> list[hexgrid.Hex]:
-    srcs = [hexgrid.parse(s.hex) for s, pl in game.colonies_of(pid) if pl.colony.conqueror is None]
-    return srcs or [gmap.entry_hexes[game.player(pid).entry]]
+RETREAT_DISTANCE = 1.0
+
+
+def _support_points(game: Game, gmap: GameMap, pid: str) -> list[space.Point]:
+    srcs = [gmap.stars[s.name].pos for s, pl in game.colonies_of(pid) if pl.colony.conqueror is None]
+    return srcs or [gmap.entries[game.player(pid).entry]]
+
+
+def _retreat_point(game: Game, gmap: GameMap, here: space.Point, support: list[space.Point]) -> space.Point:
+    """One unit from the star, directly away from the nearest supply (the original lets the opponent choose, so it is
+    the worst direction for the retreater); nudged aside in 30 degree steps if that spot is a cloud or another star."""
+    goal = min(support, key=lambda s: dist(here, s))
+    base = math.atan2(here[1] - goal[1], here[0] - goal[0]) if dist(here, goal) > 1e-9 else 0.0
+    lo_x, lo_y, hi_x, hi_y = gmap.bounds
+    for step in range(0, 7):
+        for sign in ((1,) if step == 0 else (1, -1)):
+            ang = base + sign * math.radians(30 * step)
+            p = (here[0] + RETREAT_DISTANCE * math.cos(ang), here[1] + RETREAT_DISTANCE * math.sin(ang))
+            if not (lo_x - 1 <= p[0] <= hi_x + 1 and lo_y - 1 <= p[1] <= hi_y + 1):
+                continue
+            if gmap.in_cloud(p) or gmap.star_near(p, space.STAR_RADIUS + 0.01):
+                continue
+            return p
+    return (here[0] + RETREAT_DISTANCE * math.cos(base), here[1] + RETREAT_DISTANCE * math.sin(base))
 
 
 def _retreat(game: Game, gmap: GameMap, b: Battle, pid: str) -> dict:
-    here = hexgrid.parse(b.hex)
-    support = _support_hexes(game, gmap, pid)
-    options = hexgrid.neighbors(here)
-    ranked = []
-    for h in options:
-        nearest = min(hexgrid.distance(h, s) for s in support)
-        ranked.append(((h in gmap.clouds), gmap.is_star(h), -nearest,
-                       game.rng.roll(1000, f"retreat tiebreak {pid} {b.hex}"), h))
-    ranked.sort()
-    dest = ranked[0][4]
+    here = gmap.stars[b.star].pos
+    dest = _retreat_point(game, gmap, here, _support_points(game, gmap, pid))
     moved = []
     for f in sorted(game.fleets.values(), key=lambda f: f.id):
-        if f.owner == pid and f.hex == b.hex:
-            f.hex = hexgrid.label(dest)
+        if f.owner == pid and f.at == b.star:
+            f.pos, f.at = dest, None
             f.arrived_turn = game.turn
-            f.last_star = b.hex
-            _give_retreat_destination(game, gmap, f, here, dest)
+            f.last_star = b.star
+            _give_retreat_destination(game, gmap, f, b.star)
             moved.append(f.id)
     b.units = [u for u in b.units if u.owner != pid]
-    return {"player": pid, "to": hexgrid.label(dest), "fleets": moved,
+    return {"player": pid, "to": [round(dest[0], 3), round(dest[1], 3)], "fleets": moved,
             "names": [game.fleets[i].name for i in moved]}
 
 
-def _give_retreat_destination(game: Game, gmap: GameMap, f: Fleet, left: hexgrid.Hex, pos: hexgrid.Hex) -> None:
+def _give_retreat_destination(game: Game, gmap: GameMap, f: Fleet, left: str) -> None:
+    """After a retreat, head for the nearest own colony (else the nearest star) other than the one just left."""
     f.destination, f.route = None, []
-    own = [hexgrid.parse(s.hex) for s, pl in game.colonies_of(f.owner) if pl.colony.conqueror is None]
-    own = [h for h in own if h != left]
-    stars = [s.hex for s in gmap.stars.values() if s.hex != left]
+    own = [s.name for s, pl in game.colonies_of(f.owner) if pl.colony.conqueror is None and s.name != left]
+    stars = [n for n in gmap.stars if n != left]
     for pool in (own, stars):
         if not pool:
             continue
-        goal = min(pool, key=lambda h: (hexgrid.distance(pos, h), h))
-        route = pathfinding.default_route(gmap, pos, goal)
-        if route and len(route) > 1:
-            f.destination = hexgrid.label(goal)
-            f.route = [hexgrid.label(h) for h in route[1:]]
+        goal = min(pool, key=lambda n: (dist(f.pos, gmap.stars[n].pos), n))
+        route = movement.default_route(gmap, f.pos, gmap.stars[goal].pos)
+        if route:
+            f.destination, f.route = goal, list(route)
             return
 
 
 def resolve_combat(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet] | None = None) -> list[dict]:
-    """Fight every battle this turn. Hexes are taken in label order; retreats into another star
-    hex can cause one further battle there (up to 3 passes)."""
+    """Fight every battle this turn, stars in name order."""
     events: list[dict] = []
     fought: set[str] = set()
     for _ in range(3):
-        todo = find_battle_hexes(game, gmap, fought)
+        todo = find_battle_stars(game, gmap, fought)
         if not todo:
             break
         for h in todo:
-            if len({f.owner for f in game.fleets.values() if f.hex == h}) < 2:
+            if len({f.owner for f in game.fleets.values() if f.at == h}) < 2:
                 continue
             events.append(resolve_battle(game, gmap, h))
             fought.add(h)

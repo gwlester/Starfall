@@ -1,5 +1,8 @@
 # Turn Resolution Design
 
+> **Revision (2026-12-22): real distance, no hexes.** Wherever this document says hex, step or adjacent hex, read it as the real-distance rules in section 12. The original board's hexes survive only in the map data file.
+
+
 Status: **approved design** (Round 10, 2026-12-22). Alliances settled in Round 11.
 
 This document describes how one game turn is submitted and resolved on the server. It is the contract for the engine (`Server/engine/`). Rules numbers come from `Server/data/rules_standard.json`.
@@ -193,3 +196,14 @@ When alliances are allowed:
 - **Winning.** The creator chooses at game creation:
   - (a) individual scoring: allies cooperate, and one player still wins;
   - (b) an alliance can win together on combined points.
+
+
+## 12. Real-distance movement (replaces the hex counting above)
+
+- **Space.** Stars, entry points and clouds have real coordinates. One unit is the distance between neighbouring hexes on the original board; (0, 0) is the center of the map, east and north are positive. A fleet has a position, and when it is at a star it also records the star's name.
+- **Movement.** A fleet travels up to `speed` units per turn along its route, a polyline of waypoints. The default route is the shortest path that does not cut through a cloud (straight when nothing is in the way). A player may add waypoints. A fleet entering the map spends 1 unit of its first move getting on. A fleet that runs out of movement stops partway along the line, in transit.
+- **Clouds.** A fleet that would run into a cloud stops at its edge. A fleet that starts its turn at the edge or inside a cloud moves at most 1 unit that turn.
+- **Stars and enemies.** A star's zone is a disc of radius 0.5. Ships fight only at stars. A fleet whose path enters the zone of a star where an enemy is present at that moment stops at the star (simultaneous arrivals both stop). A fleet that reaches its destination star snaps to the star. Passing a star with no enemy there does nothing. The moment a fleet enters a zone is its distance along the route divided by its speed.
+- **Command range.** Distances are real: 8 units (12 with Advanced Ship Range), measured from own colonies and the entry point. A move whose end-of-turn positions leave range is rejected.
+- **Retreat.** Withdrawing ships go together to a point 1 unit from the star, directly away from the retreating player's nearest colony (or entry point), nudged in 30 degree steps if that spot is inside a cloud or a star's zone. They then head for the nearest own colony other than the star left, else the nearest star other than it.
+- **Sightings.** A colony owner is told about enemy fleets that stop or arrive at a star holding their colony.

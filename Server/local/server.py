@@ -12,7 +12,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from engine import fleets, gamemap, hexgrid, movement, orders, setup, turn, view
+from engine import fleets, gamemap, movement, orders, setup, space, turn, view
 from engine.state import Settings
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -53,14 +53,21 @@ class Demo:
         return 200, {"turn": self.game.turn - 1, "events": self.reports.get(pid, [])}
 
     def route_preview(self, pid, fleet_id, dest):
+        if "," in dest:
+            try:
+                dest = [float(v) for v in dest.split(",")]
+            except ValueError:
+                return 200, {"error": "bad destination"}
         order = orders.MoveOrder(fleet_id, dest, None)
-        err, steps = movement._plan_move(self.game, self.gmap, pid, order)
+        err, route, _star = movement._plan_move(self.game, self.gmap, pid, order)
         if err:
             return 200, {"error": err}
         f = self.game.fleets[fleet_id]
-        start = None if f.hex is None else hexgrid.parse(f.hex)
-        k = movement.steps_this_turn(start, steps, movement.speed_of(self.game, pid), self.gmap.clouds)
-        return 200, {"steps": [hexgrid.label(h) for h in steps], "this_turn": k}
+        start = movement.start_of(self.game, self.gmap, f)
+        stops = movement.turn_stops(self.game, self.gmap, f, route)
+        pts = [start] + [p for p in route if p != start]
+        return 200, {"route": [view._pt(p) for p in route], "stops": [view._pt(p) for p in stops],
+                     "length": round(space.path_length(pts), 2), "turns": len(stops)}
 
     def post_orders(self, pid, items):
         try:

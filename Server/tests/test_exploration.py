@@ -1,10 +1,8 @@
 from collections import Counter
 
-from engine import exploration, gamemap, hexgrid, movement, orders, setup
+from engine import exploration, gamemap, movement, orders, setup, space
 from engine.state import Colony, Fleet, Settings
 
-H = hexgrid.parse
-L = hexgrid.label
 M = gamemap.load("original")
 
 
@@ -19,7 +17,7 @@ def new_game(n=2, seed="ex-seed", **kw):
 
 def arrive(g, fid, owner, ships, star_name):
     s = M.star_by_name(star_name)
-    f = Fleet(fid, owner, dict(ships), L(s.hex), arrived_turn=g.turn)
+    f = Fleet(fid, owner, dict(ships), s.pos, s.name, arrived_turn=g.turn)
     g.fleets[fid] = f
     return f
 
@@ -122,8 +120,8 @@ def test_all_ships_lost_means_no_planets_learned():
 def test_skip_explore_order_and_stationary_ships_do_not_explore():
     g = new_game()
     arrive(g, "a", "p1", {"scout": 5}, "Canis")
-    skips = exploration.collect_skips(g, M, {"p1": orders.OrderSet([orders.SkipExploreOrder([L(M.star_by_name("Canis").hex), "A1"])])})
-    assert skips == {"p1": {L(M.star_by_name("Canis").hex)}}
+    skips = exploration.collect_skips(g, M, {"p1": orders.OrderSet([orders.SkipExploreOrder(["Canis", "Nowhere"])])})
+    assert skips == {"p1": {"Canis"}}
     assert exploration.explore(g, M, skips) == []
     assert g.systems["Canis"].planets is None
     # a fleet that arrived on an earlier turn does not explore either
@@ -134,14 +132,14 @@ def test_skip_explore_order_and_stationary_ships_do_not_explore():
 def test_passing_through_does_not_explore():
     g = new_game()
     s = M.star_by_name("Canis")
-    ring = hexgrid.neighbors(s.hex)
+    start = (s.pos[0] - 1.0, s.pos[1])
     g.player("p1").techs += ["unlimited_ship_communication", "speed_8"]
-    g.fleets["m"] = Fleet("m", "p1", {"scout": 1}, L(ring[0]))
-    far = max(ring, key=lambda h: hexgrid.distance(ring[0], h))
-    ev = movement.resolve_movement(g, M, {"p1": orders.OrderSet([orders.MoveOrder("m", L(far), [L(s.hex), L(far)])])})
-    assert g.fleets["m"].hex == L(far)
+    g.fleets["m"] = Fleet("m", "p1", {"scout": 1}, start)
+    end = [s.pos[0] + 1.0, s.pos[1]]
+    movement.resolve_movement(g, M, {"p1": orders.OrderSet([orders.MoveOrder("m", end, [list(s.pos), end])])})
+    assert g.fleets["m"].at is None and abs(g.fleets["m"].pos[0] - end[0]) < 1e-6
     assert g.fleets["m"].arrived_turn == g.turn
-    assert exploration.explore(g, M) == []   # ended in a plain hex
+    assert exploration.explore(g, M) == []   # ended in open space
 
 
 def test_contacts_report_enemy_ships_and_colonies():
@@ -162,13 +160,14 @@ def test_sightings_tell_colony_owner_about_passing_enemies():
     s = M.star_by_name("Canis")
     exploration.reveal_system(g, g.systems["Canis"])
     g.systems["Canis"].planets[0].colony = Colony("p2", 5)
-    g.fleets["x"] = Fleet("x", "p1", {"scout": 2}, L(s.hex), arrived_turn=g.turn)
-    sig = exploration.sightings(g, [{"type": "move", "fleet": "x", "from": "A1", "to": L(s.hex)}])
-    assert sig == [{"type": "sighting", "player": "p2", "hex": L(s.hex), "star": "Canis",
+    g.fleets["x"] = Fleet("x", "p1", {"scout": 2}, s.pos, "Canis", arrived_turn=g.turn)
+    ev = {"type": "move", "fleet": "x", "from": [0, 0], "to": list(s.pos), "at": "Canis"}
+    sig = exploration.sightings(g, [ev])
+    assert sig == [{"type": "sighting", "player": "p2", "star": "Canis",
                     "fleet_owner": "p1", "ships": {"scout": 2}}]
     # an owner is not told about their own ships
     g.fleets["x"].owner = "p2"
-    assert exploration.sightings(g, [{"type": "move", "fleet": "x", "from": "A1", "to": L(s.hex)}]) == []
+    assert exploration.sightings(g, [ev]) == []
 
 
 def test_random_source_generates_systems_by_tables():

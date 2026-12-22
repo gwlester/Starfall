@@ -1038,3 +1038,9 @@ R20-5. **Rule of thumb for existing tests and saved games.** This changes state 
 - **Real distance everywhere, no hexes in the game.** Hexes were only a board-game convenience. The engine will use real coordinates: stars, entry points and clouds have positions; fleets have a position (a star's position when at a star); movement allowance, command range and any other distance are real distances. The hex labels remain only in the original map data file, converted to coordinates once at load.
 - **R20-1:** yes. **R20-2:** fleets stop partway along the line, at a real position (no rounding to hexes). **R20-3:** ships only fight at a star; passing in open space does nothing. A ship whose path comes within half a unit of a star where an enemy is present stops at that star. **R20-4:** yes (1.0 unit per turn in a cloud; a fleet that runs into a cloud waits at its edge, then enters next turn). **R20-5:** ok, done after production and research.
 - **Status:** I had already started the conversion on branch `work/real-distance` (map loading, geometry, cloud routing, one-turn travel). It's parked there, unmerged and with tests not yet updated. I'm going back to production and research on `main` now, then resuming it.
+
+
+# Decisions Added (2026-12-22, human players)
+
+- **Humans choose how they appear.** A player who is "Human" (not one of the races) picks what they call themselves and their color. The name and color may **not** be one of the race names or race colors (Beavers, Bwbach, Alp, Badgers and their colors), and they should differ clearly from the other players' colors and from gray (unmet). Not built yet; it goes with the Human, unmet-player and private-names work (R19-3).
+- **Real distance is built** (branch `work/real-distance`): see turn-resolution section 12. Retreat is now one unit directly away from the retreating player's nearest colony, as the original spec said.

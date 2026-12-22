@@ -1,12 +1,11 @@
 import pytest
 
-from engine import colony, exploration, gamemap, hexgrid, orders, setup, turn, view
+from engine import colony, exploration, gamemap, orders, setup, turn, view
 from engine.state import Colony, Fleet, Settings
 
-L = hexgrid.label
 M = gamemap.load("original")
 STAR = M.star_by_name("Canis")
-HEX = L(STAR.hex)
+HEX = STAR.name
 
 
 def new_game(n=2, seed="co", **kw):
@@ -26,8 +25,8 @@ def system_with(g, planets, star="Canis", explored=("p1", "p2")):
     return s
 
 
-def put(g, fid, owner, ships, hex_label=HEX, arrived=False):
-    g.fleets[fid] = Fleet(fid, owner, dict(ships), hex_label, arrived_turn=g.turn if arrived else None)
+def put(g, fid, owner, ships, star=HEX, arrived=False):
+    g.fleets[fid] = Fleet(fid, owner, dict(ships), M.stars[star].pos, star, arrived_turn=g.turn if arrived else None)
 
 
 def os_(*o):
