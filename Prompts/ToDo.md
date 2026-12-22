@@ -1078,3 +1078,36 @@ R21-4. **Draconis guards (rule H2)** are not built yet (it needs the optional-ru
 
 R22-1. **Changing IP.** You wrote that you can't change the IP after the initial allocation. I read it as "can't change the production plan after submitting", and I made the plan visible with a Change button until the phase ends. Did you mean something else (for example the 25 IP opening purchase, which the demo game skips, or moving IP between colonies, which the rules don't allow except for research)?
    - **Answer:**
+
+
+---
+
+# Round 23: Production per colony (from your notes of 2026-12-22)
+
+Your notes change the production rules from "everyone at once after turns 4, 8, ..." to **each colony on its own four-turn cycle, starting from when it was settled**, with research tracked per colony. That is a bigger change than a viewer tweak, so I have not built it yet. Here is how I'd build it. Say "go with the recommendations" or change any of them.
+
+**Picture of the new flow.** A colony settled at the end of turn 3 produces after turns 7, 11, 15 ... Another settled at the end of turn 6 produces after turns 10, 14, 18 ... In a turn when none of your colonies is due, there is nothing to do. In a turn when some are due, only those colonies appear in the production window, and their IP, growth and purchases happen at the end of that turn. There is no longer a separate production phase for everyone. Missing it is not penalized beyond losing that colony's IP (research default applies as now).
+
+R23-1. **Start of a colony's cycle.** A colony's first production comes four turns after the turn it was settled (the turn the colonists landed), then every four turns after that, up to the last turn (no production after the final turn). A colony conquered by someone else keeps its original cycle. OK?
+   - **Answer:**
+
+R23-2. **When it happens inside a turn.** At the end of the turn, after combat, colony attacks and landing. You give production orders for the due colonies together with that turn's movement orders (same deadline). New ships appear at the colony's star. Techs finished that turn can be used for purchases at once (as now). OK?
+   - **Answer:**
+
+R23-3. **Research is per colony.** The IP a colony puts into a tech stays with that colony, and a half-paid tech at one colony does nothing for another colony's half-paid tech. A tech is **owned** (completed) when one colony has paid its full cost. Do you mean exactly that? Questions:
+   - (a) Can two colonies work on the same tech at once, each paying separately (so you pay twice if both finish)? Recommend: yes, but the first colony to finish wins and the other's progress on that tech is lost (refunded as nothing).
+   - (b) Reduced prices (for example speed 4 is cheaper once you own speed 3) and the half price at conquered colonies work as now. OK?
+   - **Answer:**
+
+R23-4. **Propagation of owned tech.** Once one colony completes a tech, the player owns it. "Can propagate to other colonies" could mean:
+   - (a) every colony can use it at once (recommended, simplest);
+   - (b) each colony gets it at its own next production;
+   - (c) a colony gets it only when a ship from a colony that has it visits (travel needed).
+   Which?
+   - **Answer:**
+
+R23-5. **How to show it.** Recommend: the Colonies panel and the star card show for each colony "settled turn N, next production after turn M (in k turns)", the colony gets a bright ring on the map in a turn when it is due, the top bar shows "N colonies due", and End turn warns if a due colony has no production submitted. OK?
+   - **Answer:**
+
+R23-6. **The 25 IP opening purchase and the Space Gamer #2 start.** These are one-time purchases before turn 1 and stay as they are. The home colony in the quick start counts as settled on turn 1 (first production after turn 4, as before). OK?
+   - **Answer:**
