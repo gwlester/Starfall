@@ -6,7 +6,7 @@ where they have a fleet or a colony; enemy colonies only as "owner + shield" in 
 """
 from __future__ import annotations
 
-from . import identity, movement, production, rules
+from . import identity, movement, production, rules, scoring
 from .gamemap import GameMap
 from .state import Game
 
@@ -99,6 +99,11 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
         "systems": systems,
         "research": production.research_overview(game, pid),
         "colonies": colonies_of(game, pid),
+        "score": scoring.score(game, pid),                 # your own only, during the game (R30-3)
+        "limits": {"turns": game.settings.turns, "win_conditions": [
+            {"id": c, "name": scoring.WIN_CONDITIONS[c]["name"]} for c in game.settings.win_conditions
+            if c in scoring.WIN_CONDITIONS]},
+        "result": (game.result or {}) | {"table": scoring.final_table(game)} if game.phase == "finished" else None,
     }
 
 

@@ -67,6 +67,7 @@ GAME_RE = re.compile(r"^/api/g/([0-9a-f]+)/([a-z_]+)$")
 LOBBY_RE = re.compile(r"^/api/games/([0-9a-f]+)(?:/([a-z_]+))?$")
 ADMIN_USER_RE = re.compile(r"^/api/admin/users/([A-Za-z0-9_.-]+)(/reset)?$")
 ADMIN_FB_RE = re.compile(r"^/api/admin/feedback/(\d+)$")
+ADMIN_END_RE = re.compile(r"^/api/admin/games/([0-9a-f]+)/end$")
 ADMIN_ANN_RE = re.compile(r"^/api/admin/announcements/(\d+)/delete$")
 
 
@@ -157,6 +158,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*svc.admin_feedback(u))
         if p == "/api/admin/announcements":
             return self._send(*svc.admin_announcements(u))
+        if p == "/api/admin/games":
+            return self._send(*svc.admin_games(u))
         if p == "/api/notices":
             return self._send(*svc.notices(u))
         m = LOBBY_RE.match(p)
@@ -197,6 +200,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*svc.dismiss(u, body.get("id"), body.get("system_id")))
         if p == "/api/admin/announcements":
             return self._send(*svc.admin_add_announcement(u, body.get("text"), body.get("start"), body.get("end")))
+        m = ADMIN_END_RE.match(p)
+        if m:
+            return self._send(*svc.admin_end_game(u, m.group(1)))
         m = ADMIN_ANN_RE.match(p)
         if m:
             return self._send(*svc.admin_delete_announcement(u, int(m.group(1))))

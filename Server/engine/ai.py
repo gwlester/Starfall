@@ -388,7 +388,7 @@ def production_order(game: Game, gmap: GameMap, pid: str) -> ProductionOrder | N
         # research target: the first item of the profile's list that can be funded now, else the cheapest
         tech = next((t for t in prof.research if t in avail), None) or (min(avail, key=lambda t: (avail[t]["cost"], t)) if avail else None)
         # emigration when the colony gets full
-        late = game.turn > game.settings.turns - 6               # colonists sent now would arrive too late to matter
+        late = game.settings.turns is not None and game.turn > game.settings.turns - 6               # colonists sent now would arrive too late to matter
         if row["can_emigrate"] and targets_known and not late and row["population_after_growth"] > 0.5 * row["capacity"] and row["capacity"] >= 10:
             n = row["population_after_growth"] - int(0.4 * row["capacity"])
             while n > 0 and n + min(n // 3, row["bonus_limit"]) > left // 2:

@@ -136,7 +136,7 @@ function seatsText(g) {
   return g.seats.map(s => `<span class="seat" ${s.color ? `style="border-color:${s.color}"` : ""}>${s.kind === "ai" ? `AI (${esc(s.ai_level)})` : s.user ? esc(s.user) : s.kind === "invite" ? `invited: ${esc(s.invite)}` : "open"}${s.side ? ` · ${esc(s.side)}` : ""}</span>`).join("");
 }
 function gameCard(g) {
-  const state = g.status === "lobby" ? "not started" : g.status === "finished" ? "finished" : `turn ${g.turn} of ${g.turns}${g.phase === "opening" ? " (opening purchase)" : ""}`;
+  const state = g.status === "lobby" ? "not started" : g.status === "finished" ? "finished" : `turn ${g.turn}${g.turns ? ` of ${g.turns}` : " (no turn limit)"}${g.phase === "opening" ? " (opening purchase)" : ""}`;
   const mv = (g.status === "running" && g.me ? (g.my_move ? ` · <span class="due">your move</span>` : ` · <span class="muted">waiting for others</span>`) : "")
     + (g.unread ? ` · <span class="due" title="unread chat">💬 ${g.unread} new</span>` : "");
   const open = g.status !== "lobby" && g.me ? `<a href="${SF.link("/game.html?g=" + g.id)}">Play</a>` : `<a href="#game=${g.id}">Details</a>`;
@@ -226,7 +226,10 @@ async function createPage() {
     <div class="row"><label>Entry points</label><select id="cSide"><option value="pick">each player picks</option><option value="random">assigned at random at the start</option></select></div>
     <div class="row"><label>Who can join</label><select id="cVis"><option value="public">anyone (open seats)</option><option value="invite">invited users only</option></select></div>
     <div class="row"><label>Turn deadline</label><select id="cDl"><option value="">none (test game)</option>${[1, 2, 3, 5, 7, 10, 14, 21, 30].map(d => `<option value="${d}" ${d === 3 ? "selected" : ""}>${d} day${d > 1 ? "s" : ""}</option>`).join("")}</select></div>
-    <div class="row"><label>Game length</label><input id="cTurns" type="number" min="10" max="44" value="44"> turns</div>
+    <div class="row"><label>Game length</label><input id="cTurns" type="number" min="10" max="44" value="44"> turns
+      <label style="min-width:0"><input type="checkbox" id="cNoLimit"> no turn limit</label></div>
+    <div class="row"><label>Ways to win</label><span>${OPTS.win_conditions.map(w => `<label style="min-width:0;display:block"><input type="checkbox" class="cwin" value="${w.id}"> ${esc(w.name)} (first to reach it wins)</label>`).join("")}
+      <span class="muted" id="cWinNote">Optional with a turn limit (the game can end early); a game with no turn limit needs at least one. Points decide otherwise: 3 per terran planet you control, 1 per sub-terran.</span></span></div>
     <div class="row"><label>Scenario</label><select id="cScen"><option value="standard">standard (enter from the edge)</option><option value="space_gamer_2">quick start (home colonies)</option></select>
       <label style="min-width:0"><input type="checkbox" id="cOpen" checked> opening purchase (25 IP)</label></div>
     <div class="row"><label>Star systems</label><select id="cStars"><option value="cards">from the star cards</option><option value="random">rolled at random</option></select></div>
@@ -234,7 +237,7 @@ async function createPage() {
       <select id="cTake" title="AI level that takes over">${OPTS.ai_levels.map(l => `<option ${l === "balanced" ? "selected" : ""}>${l}</option>`).join("")}</select></div>
     <div class="row"><label>Times a player may be let back in</label><select id="cRejoin">${[0, 1, 2, 3, 4, 5].map(n => `<option>${n}</option>`).join("")}</select>
       <span class="muted">(missed deadline or resigned; not after "empire removed")</span></div>
-    <div class="row"><label>Optional rules</label><span>${OPTS.optional_rules.map(r => `<label style="min-width:0;display:block"><input type="checkbox" class="orule" value="${r.id}"> ${esc(r.name || r.id)}</label>`).join("")}</span></div>
+    <div class="row"><label>Optional rules</label><span>${OPTS.optional_rules.filter(r => r.id !== "H_victory").map(r => `<label style="min-width:0;display:block"><input type="checkbox" class="orule" value="${r.id}"> ${esc(r.name || r.id)}</label>`).join("")}</span></div>
     <p class="muted">Optional rules are recorded, but most of their effects are not built yet.</p>
     <div class="row"><button class="primary" id="cGo">Create</button></div><div id="cMsg" class="err"></div>`;
   const seats = () => { const n = +$("cN").value; $("cSeats").innerHTML = Array.from({ length: n }, (_, i) => seatRow(i)).join("");
@@ -243,12 +246,13 @@ async function createPage() {
   const meRow = () => { $("cMeRow").style.display = $("cPlay").checked && $("cRace").value === "pick" ? "" : "none"; };
   $("cRace").onchange = meRow; $("cPlay").onchange = meRow;
   $("cKick").onchange = () => { $("cTake").style.display = $("cKick").value === "ai" ? "" : "none"; };
+  $("cNoLimit").onchange = () => { $("cTurns").disabled = $("cNoLimit").checked; };
   $("cScen").onchange = () => { $("cOpen").disabled = $("cScen").value !== "standard"; };
   $("cGo").onclick = async () => {
     const body = { name: $("cName").value, creator_plays: $("cPlay").checked, side_choice: $("cSide").value, visibility: $("cVis").value,
       seats: [...document.querySelectorAll("[data-seat]")].map(r => ({ kind: r.querySelector(".sk").value, invite: r.querySelector(".si").value, ai_level: r.querySelector(".sl").value, entry: r.querySelector(".se").value ? +r.querySelector(".se").value : null, race: r.querySelector(".sr").value || null })),
       me: $("cPlay").checked && $("cRace").value === "pick" ? readIdent($("cMeRow")) : null,
-      settings: { map_id: $("cMap").value, deadline_days: $("cDl").value ? +$("cDl").value : null, turns: +$("cTurns").value, scenario: $("cScen").value, opening_purchase: $("cOpen").checked,
+      settings: { map_id: $("cMap").value, deadline_days: $("cDl").value ? +$("cDl").value : null, turns: $("cNoLimit").checked ? null : +$("cTurns").value, win_conditions: [...document.querySelectorAll(".cwin:checked")].map(c => c.value), scenario: $("cScen").value, opening_purchase: $("cOpen").checked,
         star_source: $("cStars").value, kicked_policy: $("cKick").value, race_choice: $("cRace").value, takeover_level: $("cTake").value, rejoin_limit: +$("cRejoin").value, optional_rules: [...document.querySelectorAll(".orule:checked")].map(c => c.value) } };
     const r = await api("/api/games", body);
     if (r.ok) location.hash = "game=" + r.id; else $("cMsg").textContent = (r.errors || [r.error]).join("; ");

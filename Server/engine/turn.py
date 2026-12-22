@@ -1,7 +1,7 @@
 """Turn orchestration: runs the resolution phases in order."""
 from __future__ import annotations
 
-from . import colony, combat, exploration, fleets, identity, movement, production, seats
+from . import colony, combat, exploration, fleets, identity, movement, production, scoring, seats
 from .gamemap import GameMap
 from .orders import OrderSet
 from .state import Game
@@ -48,10 +48,12 @@ def resolve_turn(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> 
     for e in events:
         e["turn"] = game.turn          # every event says which turn it happened in
     game.turn += 1
-    if game.turn > game.settings.turns:
-        game.phase = "finished"
-        events.append({"type": "game_over", "reason": "turns", "turn": game.turn - 1,
-                       "humans_left": [p.id for p in seats.humans(game)], "participants": [p.id for p in game.players]})
+    events += scoring.check_wins(game)
+    if game.phase != "finished" and not scoring.before_end(game, game.turn - 1):
+        events += scoring.finish(game, "turns", turn=game.turn - 1)
+    for e in events:
+        if e["type"] == "game_over":
+            e["turn"] = game.result["turn"] = game.turn - 1
     return events
 
 

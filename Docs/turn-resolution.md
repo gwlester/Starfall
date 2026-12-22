@@ -208,10 +208,19 @@ Nothing else leaves the server. AI players get the same view.
 - A human who misses a deadline is kicked; a human may also resign (game page, Resign). Both follow the game's policy: an AI of the creator's chosen level takes over the empire, the empire is frozen (stays, does nothing), or it is removed (fleets and colonies disappear).
 - Players who have met the leaver get a report line; the others hear nothing.
 - The creator may let a player back in from the game's details page while rejoins are left (game setting, default 0); not after "removed". The AI hands the empire back at once.
-- A game that started with two or more humans ends when one or none is left; a solo game ends when its human leaves. Players who left, or whose empire an AI plays, do not count as humans.
+- A game that started with two or more humans ends when one or none is left (the last human standing wins); a solo game ends when its human leaves. Players who left, or whose empire an AI plays, do not count as humans.
 - **Elimination:** at the end of a turn, a player still in the game with no fleets and no colonies is eliminated (`player_eliminated`). An eliminated human no longer counts as a human for the rule above.
 - **Last turn:** when the last turn is resolved the game ends with a `game_over` event (reason `turns`).
 - These events, and the start of the game, also go to the game chat and to the players' announcements (`Server/app/talk.py`).
+
+## 10b. Scoring and the end of the game (`engine/scoring.py`)
+
+- **Points:** 3 per controlled terran planet, 1 per sub-terran, 0 otherwise. A player controls a planet when: (a) their colony is on it, even with enemy ships there; (b) they hold it conquered and have a warship at the star; (c) it is empty and they have any ship at the star; (d) it is empty, they have a colony on another planet of the star, and no enemy ships are there.
+- **Standings:** points, then own population (colonies nobody holds conquered); equal on both share the place. An empire an AI plays or that is frozen is scored with a note; removed and eliminated empires score 0.
+- **Game length:** 10 to 44 turns, or no turn limit. Production never stops in a game with no turn limit.
+- **Ways to win** (rule H, creator's choice, any game; a game with no turn limit needs one): control 10 terran planets; 500 million of your own people. Checked at the end of every turn, after elimination. Two or more at once: the standings decide among them.
+- **The game ends** at the last turn (standings), when a way to win is reached, when one human is left (that human wins; not in a solo game), when no human is left (standings), or when an admin ends it (standings).
+- During the game each player sees only their own score; at the end everyone sees the full standings with every empire revealed.
 
 ## 11. Alliances and diplomacy (game option)
 

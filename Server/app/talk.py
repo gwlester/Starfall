@@ -36,10 +36,14 @@ def _has(u, role):
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-def game_over_text(reason: str | None, turn: int | None) -> str:
-    if reason == "turns":
-        return f"the last turn ({turn}) has been played"
-    return "too few human players are left"
+def game_over_text(reason: str | None, turn: int | None, winners: list[str] | None = None) -> str:
+    """Why the game ended, and who won (`winners`: names)."""
+    why = {"turns": f"the last turn ({turn}) has been played", "victory": "a way to win was reached",
+           "last_human": "one human player is left", "admin": "an admin ended it"}.get(reason,
+                                                                                   "too few human players are left")
+    if not winners:
+        return why + "; nobody won"
+    return why + "; " + (f"{winners[0]} won" if len(winners) == 1 else " and ".join(winners) + " share the win")
 
 
 class Talk:
@@ -143,9 +147,10 @@ class Talk:
                 turned = True
             if t not in CHAT_EVENTS:
                 continue
+            winners = [identity.real(g.player(w))["name"] for w in e.get("winners") or []]   # all revealed at the end
             self.store.add_chat(gid, {"kind": "event", "what": t, "turn": e.get("turn", g.turn), "time": _now(),
                                       "player": e.get("player"), "how": e.get("how"), "policy": e.get("policy"),
-                                      "reason": e.get("reason")})
+                                      "reason": e.get("reason"), "winners": winners})
             if t == "player_left" and e.get("how") == "kicked":
                 self._notify(user(e["player"]), "kicked", gid,
                              f"{name}: you were removed for missing the turn {e.get('turn')} deadline.")
@@ -157,7 +162,7 @@ class Talk:
             elif t == "game_over":
                 for p in g.players:
                     self._notify(p.user_id, "game_over", gid,
-                                 f"{name} is over: {game_over_text(e.get('reason'), e.get('turn'))}.")
+                                 f"{name} is over: {game_over_text(e.get('reason'), e.get('turn'), winners)}.")
                     if p.user_id:
                         self._clear_notices(p.user_id, gid, "your_turn")
         if turned and g.phase != "finished":
@@ -193,7 +198,7 @@ class Talk:
         if w == "game_started":
             return "The game started."
         if w == "game_over":
-            return f"The game is over: {game_over_text(x.get('reason'), x.get('turn'))}."
+            return f"The game is over: {game_over_text(x.get('reason'), x.get('turn'), x.get('winners'))}."
         me = q == pid
         known = me or (q in names and names[q]["met"])
         nm = names[q]["side_name"] if known and not me else None

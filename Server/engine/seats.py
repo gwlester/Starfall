@@ -92,10 +92,11 @@ def check_end(game: Game) -> list[dict]:
     a solo game ends when its human leaves."""
     if game.phase == "finished":
         return []
+    from . import scoring
     started = sum(1 for p in game.players if p.user_id)
     left = humans(game)
-    if (started >= 2 and len(left) <= 1) or (started >= 1 and not left):
-        game.phase = "finished"
-        return [{"type": "game_over", "reason": "humans", "humans_left": [p.id for p in left], "turn": game.turn,
-                 "participants": [p.id for p in game.players]}]
+    if started >= 2 and len(left) == 1:                 # the last human standing wins (R31-1)
+        return scoring.finish(game, "last_human", [left[0].id])
+    if started >= 1 and not left:                       # no humans left (or a solo game's human left): standings
+        return scoring.finish(game, "humans")
     return []

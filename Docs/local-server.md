@@ -22,6 +22,7 @@
 ## Announcements and chat
 
 - Lobby: "Announcements" at the top (game started or over, removed for missing a deadline, let back in, eliminated, your turn is ready). Dismiss each one. The game page shows a 📣 count.
+- Admin page, Running games: "End now" ends a game that runs too long; it is scored as it stands.
 - Admin page, Announcements: a message for everyone with an optional start and end time, shown as a banner on every page until dismissed.
 - Game page, Chat panel: one channel for the game plus private messages to players you have met. Senders you have not met show as "Unknown n". Turn-numbered event lines (start, resign, removal, rejoin, elimination, game over). 500 characters, 10 a minute. The creator and admins can remove a comment; anyone can mute a player for themselves. Checked every 15 seconds; unread counts on the panel and in the lobby.
 

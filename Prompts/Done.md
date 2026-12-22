@@ -1316,3 +1316,4 @@ R31-3. **Admin ends a game.** Recommend: the admin page gets a "Running games" l
 - **R31-1:** as recommended, plus: the last human standing always wins (the game ends with them as winner), except in solo games (one human against AIs from the start).
 - **R31-2:** as recommended; the same population tiebreak as R30-2 applies before sharing.
 - **R31-3:** as recommended; only admins can end a running game (read from "an admin can kill a game"; the creator cannot).
+- Scoring and no turn limit (rounds 30 and 31): points for controlled planets (rules a-d at the star), standings with population tiebreak, own score on the game page, end screen with every empire revealed and who played it; "no turn limit" game length; ways to win (10 terran planets, 500 million people) for any game; last human standing wins (not solo); admin "Running games" with "End now". Rule H's guarded system and secret color wait for rule H2 and rule D. 234 tests.

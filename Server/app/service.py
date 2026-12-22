@@ -13,7 +13,7 @@ import secrets
 import threading
 import time
 
-from engine import gamemap, identity, rules, seats as seatsmod, setup
+from engine import gamemap, identity, rules, scoring, seats as seatsmod, setup
 from engine.state import AI_LEVELS, Settings
 
 from . import auth
@@ -204,6 +204,39 @@ class Service(Talk):
             return 403, {"error": "admin only"}
         return 200, {"ok": self.store.set_feedback_done(int(fid), done)}
 
+    def admin_games(self, u):
+        """Running games, for ending one that runs too long (R31-3)."""
+        if not has(u, "admin"):
+            return 403, {"error": "admin only"}
+        out = []
+        for rec in self.store.list_games():
+            m = rec["meta"]
+            if m["status"] != "running":
+                continue
+            out.append({"id": rec["id"], "name": m["name"], "creator": m["creator"], "turn": m.get("turn"),
+                        "turns": m["settings"].get("turns"), "started": m.get("started"),
+                        "last_turn_at": m.get("last_turn_at") or m.get("started"),
+                        "players": [s.get("user") or f"AI ({s.get('ai_level')})" for s in m["seats"]]})
+        return 200, {"games": out}
+
+    def admin_end_game(self, u, gid: str):
+        """An admin ends a running game now; it is scored as it stands."""
+        if not has(u, "admin"):
+            return 403, {"error": "admin only"}
+        with self.lock:
+            try:
+                run, m = self._run(gid)
+            except KeyError:
+                return 404, {"error": "no such game, or it has not started"}
+            if run.game.phase == "finished":
+                return 200, {"ok": False, "errors": ["the game is already over"]}
+            ev = scoring.finish(run.game, "admin")
+            run._record(ev, run.game.turn)
+            self._after_change(m, run)
+            self._save(gid, run, m)
+        self.log("game_ended_by_admin", game=gid, by=u["name"])
+        return 200, {"ok": True}
+
     def feedback(self, u, gid: str | None, body: dict):
         if not u:
             return 401, {"error": "sign in first"}
@@ -329,7 +362,8 @@ class Service(Talk):
     def creation_options(self, u):
         return 200, {"maps": [{"id": "original", "name": "Original map"}], "ai_levels": list(AI_LEVELS) + ["random"],
                      "sides": rules.sides(), "optional_rules": rules.optional_rules()["rules"],
-                     "kicked_policies": list(KICKED_POLICIES), "scenarios": ["standard", "space_gamer_2"]}
+                     "kicked_policies": list(KICKED_POLICIES), "scenarios": ["standard", "space_gamer_2"],
+                     "win_conditions": [{"id": k, "name": v["name"]} for k, v in scoring.WIN_CONDITIONS.items()]}
 
     def create_game(self, u, body: dict):
         if not has(u, "creator"):
@@ -372,7 +406,8 @@ class Service(Talk):
         st = body.get("settings") or {}
         try:
             settings = Settings(
-                turns=int(st.get("turns", 44)),
+                turns=(None if st.get("turns", 44) in (None, "", "unlimited", 0) else int(st.get("turns", 44))),
+                win_conditions=[c for c in dict.fromkeys(st.get("win_conditions") or [])],
                 deadline_days=(int(st["deadline_days"]) if st.get("deadline_days") else None),
                 scenario=st.get("scenario", "standard"), star_source=st.get("star_source", "cards"),
                 optional_rules=list(st.get("optional_rules", [])), kicked_policy=st.get("kicked_policy", "ai"),
@@ -381,8 +416,12 @@ class Service(Talk):
                 rejoin_limit=int(st.get("rejoin_limit", 0) or 0))
         except (TypeError, ValueError) as e:
             return 200, {"ok": False, "errors": [f"settings: {e}"]}
-        if not 10 <= settings.turns <= 44:
-            errors.append("game length: 10 to 44 turns")
+        if settings.turns is not None and not 10 <= settings.turns <= 44:
+            errors.append("game length: 10 to 44 turns, or no turn limit")
+        if any(c not in scoring.WIN_CONDITIONS for c in settings.win_conditions):
+            errors.append("unknown way to win")
+        if settings.turns is None and not settings.win_conditions:
+            errors.append("a game with no turn limit needs at least one way to win")
         if settings.deadline_days is not None and not 1 <= settings.deadline_days <= 30:
             errors.append("turn deadline: 1 to 30 days, or none")
         if settings.takeover_level not in AI_LEVELS + ("random",):
@@ -647,6 +686,7 @@ class Service(Talk):
             if not force and run.waiting_for(ready):
                 break
             run.resolve_one()
+            m["last_turn_at"] = _now()
             n += 1
             force = False
             m["ready"] = []

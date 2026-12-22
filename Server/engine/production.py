@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import copy
 
-from . import colony as colonymod, fleets as fleetnames, rules
+from . import colony as colonymod, fleets as fleetnames, rules, scoring
 from .gamemap import GameMap
 from .orders import ProductionOrder
 from .state import Colony, Fleet, Game, Planet, StarSystem
@@ -25,13 +25,13 @@ def is_due(game: Game, c: Colony, turn: int | None = None) -> bool:
     """Does this colony produce at the end of `turn` (default: the current turn)?"""
     t = game.turn if turn is None else turn
     age = t - c.founded_turn
-    return age > 0 and age % PRODUCTION_EVERY == 0 and t < game.settings.turns
+    return age > 0 and age % PRODUCTION_EVERY == 0 and scoring.before_end(game, t)
 
 
 def next_production(game: Game, c: Colony, turn: int | None = None) -> int | None:
     """The first turn at or after `turn` (default: the current one) at whose end this colony produces."""
     t = game.turn if turn is None else turn
-    while t < game.settings.turns:
+    while scoring.before_end(game, t):
         if is_due(game, c, t):
             return t
         t += 1

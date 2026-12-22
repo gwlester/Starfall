@@ -678,7 +678,7 @@ function render() {
   const G = VIEW.game || {};
   const wait = G.ready ? ` · turn ended, waiting for ${(G.waiting || []).map(sideName).join(", ") || "the others"}` : "";
   const dl = G.deadline ? ` · deadline ${new Date(G.deadline * 1000).toLocaleString()}` : "";
-  $("turn").textContent = `${G.name ? G.name + " · " : ""}${sideName(VIEW.me.id)} · Turn ${VIEW.turn}${VIEW.phase === "finished" ? " (game over)" : ""} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}${dl}${wait}`;
+  $("turn").textContent = `${G.name ? G.name + " · " : ""}${sideName(VIEW.me.id)} · Turn ${VIEW.turn}${VIEW.limits && VIEW.limits.turns ? " of " + VIEW.limits.turns : ""}${VIEW.phase === "finished" ? " (game over)" : ""} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}${dl}${wait}`;
   $("force").style.display = G.can_force && VIEW.phase !== "finished" ? "" : "none";
   const gone = !!VIEW.me.left;
   $("end").disabled = gone || VIEW.phase === "finished" || VIEW.phase === "opening";
@@ -709,14 +709,14 @@ function render() {
     fl += `<div class="fleet ${selected === f.id ? "sel" : ""}" data-id="${esc(f.id)}"><span style="color:${OWNER_COLORS[f.owner] || "#fff"}">${fleetStatus(f)}</span>${mv}<br><span class="muted">${esc(ships)}</span></div>`;
   }
   if (VIEW.me.left) pbanner = `<div class="box err">You ${VIEW.me.left === "resigned" ? "resigned from" : "were removed from (missed deadline)"} this game. ${VIEW.me.ai_level ? `An AI (${esc(VIEW.me.ai_level)}) plays your empire now.` : VIEW.me.status === "kicked" ? "Your empire is frozen or removed." : ""} You can still look around; the game's creator may let you back in if the game allows it.</div>` + pbanner;
-  if (VIEW.phase === "finished") pbanner = `<div class="box"><b>The game is over.</b></div>` + pbanner;
+  if (VIEW.phase === "finished") pbanner = endScreen() + pbanner;
   let h = pbanner + sec("fleets", `Fleets (${mineFleets.length})`, fl);
   const sel = mineFleets.find(f => f.id === selected);
   if (sel) {
     h += `<div class="box"><button id="rename">Rename fleet</button> <button id="manage">Manage fleets here\u2026</button></div>` + colonizeBox(sel);
   }
   const seen = VIEW.fleets.filter(f => !f.mine);
-  h += playersSection() + chatSection() + coloniesSection() + researchSection();
+  h += playersSection() + chatSection() + scoreSection() + coloniesSection() + researchSection();
   h += sec("planets", `Explored planets (${VIEW.systems.length} stars)`, VIEW.systems.length ? VIEW.systems.map(s => `<div><b style="color:${COLORS[s.color]}">${esc(s.name)}</b> ${coord(starByName(s.name).pos)}: ` + (s.planets.length ? s.planets.map(p => `${planetText(p)}${p.colony ? " [" + esc(sideName(p.colony.owner)) + (p.colony.population != null ? ", " + p.colony.population + " million" : "") + "]" : ""}`).join("; ") : "no planets") + `</div>`).join("") : `<div class="muted">None</div>`);
   h += sec("enemies", `Enemy ships seen (${seen.length})`, seen.length ? seen.map(f => `<div class="muted">${esc(sideName(f.owner))} at ${placeStar(f.at)}: ${esc(shipsText(f.ships))}</div>`).join("") : `<div class="muted">None</div>`);
   if (REPORT && REPORT.turns.length) {
@@ -764,7 +764,11 @@ function reportLines(events) {
       case "exploration_failed": lines.push(`The ships at ${placeStar(e.star)} were lost exploring; nothing was learned.`); break;
       case "player_left": lines.push(e.player === VIEW.me.id ? `You ${e.how === "resigned" ? "resigned" : "were removed for missing the deadline"}.` : `${esc(sideName(e.player))} ${e.how === "resigned" ? "resigned" : "was removed for missing the deadline"}; ${{ ai: "an AI now plays their empire", freeze: "their empire is frozen", remove: "their empire is gone" }[e.policy]}.`); break;
       case "player_back": lines.push(e.player === VIEW.me.id ? "You are back in the game." : `${esc(sideName(e.player))} is back in the game.`); break;
-      case "game_over": lines.push(`The game is over: ${e.reason === "turns" ? `the last turn (${e.turn}) has been played` : e.humans_left.length ? "only one human player is left" : "no human players are left"}.`); break;
+      case "game_over": {
+        const T = (VIEW.result && VIEW.result.table) || [];
+        const w = (e.winners || []).map(x => (T.find(r => r.player === x) || {}).name || sideName(x));
+        lines.push(`The game is over: ${WHY[e.reason] || "it ended"}${w.length ? `; ${w.map(esc).join(" and ")} ${w.length > 1 ? "share the win" : "won"}` : ""}. See the standings at the top.`); break;
+      }
       case "player_eliminated": lines.push(e.player === VIEW.me.id ? "Your empire was eliminated: no fleets and no colonies are left." : `${esc(sideName(e.player))} was eliminated.`); break;
       case "contact": lines.push(`First contact with ${esc(sideName(e.other))}${e.star ? ` at '${esc(e.star)}'` : ""}. Their name and color now show; you can rename them for yourself in Players.`); break;
       case "sighting": lines.push(`Ships of ${esc(sideName(e.fleet_owner))} (${esc(shipsText(e.ships))}) were seen at '${esc(e.star)}'.`); break;
@@ -802,6 +806,27 @@ $("send").onclick = async () => {
   const r = await api("/api/orders", { method: "POST", body: JSON.stringify({ orders: draftOrders() }) });
   if (r.ok) { say("Orders accepted."); $("send").disabled = true; await load(true); } else say((r.errors || []).map(e => e[1]).join("; "), true);
 };
+// ---- Score (R30-3: your own during the game) and the end screen (R30-5: everyone, revealed) ----
+const WHY = { turns: "the last turn has been played", victory: "a way to win was reached", last_human: "one human player is left",
+  humans: "too few human players are left", admin: "an admin ended it" };
+function scoreSection() {
+  const s = VIEW.score; if (!s) return "";
+  const L = VIEW.limits || {};
+  const wins = (L.win_conditions || []).map(w => `<div class="muted">· ${esc(w.name)}: first to reach it wins${w.id === "terran10" ? ` (you control ${s.terran})` : w.id === "pop500" ? ` (you have ${s.population} million)` : ""}</div>`).join("");
+  return sec("score", `Your score: ${s.points} point${s.points === 1 ? "" : "s"}`,
+    `<div>${s.terran} terran × 3 + ${s.sub_terran} sub-terran × 1 · population ${s.population} million</div>
+     <div class="muted">${L.turns ? `The game ends after turn ${L.turns}` : "No turn limit"}; most points wins, population breaks ties. You control a planet with your colony on it; a conquered one with a warship there; an empty one with any ship there, or with your colony elsewhere at that star and no enemy ships. Others' scores show at the end.</div>${wins}`);
+}
+function endScreen() {
+  const R = VIEW.result; if (!R) return `<div class="box"><b>The game is over.</b></div>`;
+  const names = (R.winners || []).map(w => (R.table.find(r => r.player === w) || {}).name).filter(Boolean);
+  const head = names.length ? (names.length === 1 ? `${esc(names[0])} won` : `${names.map(esc).join(" and ")} share the win`) : "Nobody won";
+  const rows = R.table.map(r => `<tr${r.winner ? ' style="color:#ffd34d"' : ""}><td>${r.place}</td><td><span class="dot" style="background:${r.color}"></span> ${esc(r.name)}${r.player === VIEW.me.id ? " (you)" : ""}</td>
+    <td class="muted">${r.user ? esc(r.user) : ""}${r.ai_level ? `${r.user ? ", then " : ""}AI (${esc(r.ai_level)})` : ""}${r.note ? ` · ${esc(r.note)}` : ""}</td><td>${r.points}</td><td>${r.population}</td></tr>`).join("");
+  return `<div class="box"><b>The game is over: ${head}.</b> <span class="muted">Turn ${R.turn}: ${WHY[R.reason] || ""}.</span>
+    <table style="width:100%;border-collapse:collapse;margin-top:4px"><tr class="muted"><td>#</td><td>Empire</td><td>Played by</td><td>Points</td><td>Pop.</td></tr>${rows}</table></div>`;
+}
+
 // ---- Chat (R28-3 to R28-6): one channel per game plus private messages to players you have met ----
 let CHAT = null;
 const chatForm = document.createElement("div");

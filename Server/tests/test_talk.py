@@ -167,7 +167,8 @@ def test_kicked_player_and_turn_ready_notices(svc):
 def test_game_over_is_posted_and_announced(svc):
     gid = started(svc, n=2)
     svc.play(U(svc, "joe"), gid, "resign", {"confirm": True})
-    assert chat(svc, "boss", gid)["messages"][-1]["text"] == "The game is over: too few human players are left."
+    t = chat(svc, "boss", gid)["messages"][-1]["text"]
+    assert t.startswith("The game is over: one human player is left; ") and t.endswith(" won.")     # boss, the last human
     assert "game_over" in kinds(svc, "boss") and "game_over" in kinds(svc, "joe")
     assert chat(svc, "boss", gid)["can_post"]                                   # a finished game still talks
 

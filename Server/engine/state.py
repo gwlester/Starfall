@@ -22,7 +22,8 @@ class Settings:
     scenario: str = "standard"            # "standard" or "space_gamer_2"
     expanded_tech: bool = False
     optional_rules: list[str] = field(default_factory=list)  # ids from optional_rules.json
-    turns: int = 44
+    turns: Optional[int] = 44             # None = no turn limit (then win_conditions must name one way to win)
+    win_conditions: list[str] = field(default_factory=list)   # rule H ways to win: "terran10", "pop500"
     deadline_days: Optional[int] = None   # None = no deadline (test games)
     visible_command_posts: bool = False
     alliances: bool = False
@@ -154,6 +155,7 @@ class Game:
     turn: int = 1
     phase: str = "opening"                  # opening | orders | production | finished
     next_fleet_no: int = 1
+    result: Optional[dict] = None           # once finished: {"reason", "winners", "turn"}
 
     # -- lookups ---------------------------------------------------------
     def player(self, pid: str) -> Player:
@@ -210,4 +212,5 @@ class Game:
             turn=d["turn"],
             phase=d["phase"],
             next_fleet_no=d["next_fleet_no"],
+            result=d.get("result"),
         )

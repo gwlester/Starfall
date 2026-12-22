@@ -46,14 +46,6 @@ None right now.
 
 ## Planned: game features (in order)
 
-### 1a. End-of-game scoring
-
-Decided (R30): 3 points per controlled terran planet, 1 per sub-terran; control "at the star"; population breaks ties, still equal shares the win; you see your own score during the game, others' at the end; AI-played or frozen empires scored with a note, removed or eliminated score 0; end screen reveals every empire and who played it; the announcement names the winner.
-
-### 1b. No turn limit, ways to win, admin ends a game
-
-Decided (R31): a "no turn limit" game length; rule H ways to win (1) 10 terran planets and (3) 500 million people now, (2) and (4) with their rules; creator ticks them for any game, a no-turn-limit game needs one; checked at the end of each turn. The last human standing always wins (not in solo games). Two at once: more points, then population, else shared. Admins (only) end a game from a "Running games" list; it is scored as it stands.
-
 ### 1. Rule G advantage effects
 
 The four races' advantages (Beavers, Bwbach, Alp, Badgers) are assigned but have no effect yet.
