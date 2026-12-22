@@ -660,31 +660,79 @@ Please read [Docs/turn-resolution.md](../Docs/turn-resolution.md). Comment on an
 R10-1. **Debarking at unexplored stars.** In the original, transports arrive, the star is explored, and colonists land, all in the same turn. Online, orders are written before exploration, so the player doesn't yet know the planets. Options:
 - (a) **Conditional debark orders** (recommended): "land up to N on the best planet of type terran / sub-terran / any, if there is one". The server applies it after exploration.
 - (b) Landing only on known planets, which costs a one-turn delay at new stars.
-   - **Answer:**
+   - **Answer:** a
 
 R10-2. **Production as its own submission round.** Players need to see growth and IP before spending, so production needs a second submission after every 4th turn. Suggest it uses the same deadline as normal turns (or half, at least 1 day). A missed production submission puts the IP into the research funded most recently, and the player is **not** kicked for missing a production round. OK?
-   - **Answer:**
+   - **Answer:** go with recommendation
 
 R10-3. **Battles with 3 or more players in one star.** All sides fight in the same rounds, and each side targets any enemy. (The original only covers two at a time.) OK? Do you want alliances or diplomacy at all? The original has none. Suggest none for v1, plus an in-game message board between players.
-   - **Answer:**
+
+- **Answer:** go with recommendation.  Allow creator to allow alliances or diplomacy
 
 R10-4. **Stalemates.** A corvette can't hurt a dreadnought, so a battle could go on forever. Suggest: after 3 rounds in a row with no kills, the side that arrived this turn withdraws. OK?
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R10-5. **Retreated ships' new destination.** Default: the nearest star with an own colony other than the one just left; failing that, the nearest other star. Players can change it next turn under the usual rules. OK?
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R10-6. **Exploring by default.** Every star hex where the player's ships stop is explored unless they mark it "skip". OK?
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R10-7. **Destinations persist.** Ships keep heading to their destination over several turns without new orders. OK?
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R10-8. **Colony attack order.** Several colonies in one hex are attacked largest population first. OK?
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R10-9. **Use the GPU for concept art.** Run a free, local image model (Stable Diffusion through OpenVINO on the Arc GPU) to make concept art for the three art styles, then I convert the chosen designs to SVG. That keeps it free and on this machine. It needs a model download of about 2–5 GB. OK to set this up when we reach the art step?
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R10-10. **Use the NPU/GPU for AI players (later).** v1 AI is rule-based on the CPU, which is plenty. Later, an optional stronger AI could be trained by self-play on this laptop, then exported small enough to run on the CPU in Lambda. Park this as a phase 2 idea?
+
+- **Answer:** go with recommendation
+
+
+---
+
+# Decisions Added (folded from round 10, 2026-12-22)
+
+- **Debarking:** conditional debark orders (option a). The best matching planet is chosen after exploration.
+- **Production:** its own submission round with the normal deadline. Missing it never gets a player kicked; the IP goes to the research funded most recently.
+- **Battles:** with 3+ players, all fight together. A stalemate ends after 3 rounds with no kills. Retreated ships head for the nearest own-colony star.
+- **Defaults:** explore by default, destinations persist, and colonies in one hex are attacked largest first.
+- **Alliances and diplomacy:** a creator option, off by default. There is a message board between players.
+- **Hardware:** local Stable Diffusion on the Arc GPU for concept art at the art step. A self-play AI is a phase 2 idea.
+- **Design doc:** [Docs/turn-resolution.md](../Docs/turn-resolution.md) is updated and marked approved. Only alliances (section 11) are open.
+
+# Round 11: Alliances, and Starting the Code
+
+R11-1. **What an alliance does** when the creator allows it. Suggested defaults:
+- Allied ships never fight each other and don't stop each other's movement.
+- Allies share vision: they see what each other sees.
+- Allies may not land on each other's planets, and colonies stay separate.
+- An alliance is proposed by one player and accepted by the other. It starts at the next turn.
+- **Breaking an alliance:** either side may break it, and it ends at the start of the turn after next. That gives one turn of warning.
+
+OK, or change any?
+   - **Answer:**
+
+R11-2. **Winning with allies.** Options:
+- (a) Scoring stays individual: allies just cooperate, and one player still wins (recommended, closest to the original).
+- (b) An alliance can win together on combined points.
+- (c) Creator picks (a) or (b).
+   - **Answer:**
+
+R11-3. **Diplomacy beyond alliances.** Suggest v1 has only the message board (public and private messages) plus alliances. No trading of IP, techs or planets. Add trading later if wanted. OK?
+   - **Answer:**
+
+R11-4. **Do AI players do diplomacy?** Suggest no for v1: AI players never ally and ignore messages. OK?
+   - **Answer:**
+
+R11-5. **Switch model to start coding.** The design is done, so the bulk of the engine code is next. You chose Sonnet 5.5 for that. Switch with `/model` and say "go". Alliances don't block the start, because the engine begins with the hex grid, pathfinding, game state and movement.
    - **Answer:**
