@@ -41,6 +41,11 @@ class MoveOrder:
 
 
 @dataclass
+class SkipExploreOrder:
+    hexes: list[str]               # star hexes where this player's ships stop but should not explore
+
+
+@dataclass
 class OrderSet:
     orders: list = field(default_factory=list)
 
@@ -56,6 +61,8 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(MergeOrder(list(d["fleet_ids"]), d["new_id"]))
             elif kind == "dissolve":
                 out.append(DissolveOrder(d["fleet_id"], dict(d.get("new_ids", {}))))
+            elif kind == "skip_explore":
+                out.append(SkipExploreOrder(list(d["hexes"])))
             elif kind == "move":
                 out.append(MoveOrder(d["fleet_id"], d.get("destination"), d.get("route")))
             else:
