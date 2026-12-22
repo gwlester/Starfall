@@ -42,33 +42,38 @@ Create an online game based on an old board game.
 
 ## Open questions
 
-### R22-1. Changing IP
+### R28. Announcements and chat (planned item 0)
 
-You wrote that you can't change the IP after the initial allocation. I read it as "can't change the production plan after submitting", and the production plan now stays changeable (Change button) until the turn ends. Did you mean something else?
-   - **Answer:**
+R28-1. **Announcements: where.** Recommend: an "Announcements" box at the top of the lobby after sign-in, newest first, each with a "dismiss" (per user). Automatic ones per player: a game you are in started, ended (with the result), you were kicked, you were let back in, it is your turn after a resolution you missed. A small count badge on the game page links back to them.
 
-## Built, waiting for your answers
+- **Answer:**
 
-### R27. AI takeover of a kicked player (built with the recommended answers; say if you want any changed)
+R28-2. **System announcements.** Recommend: on the admin page, write a message with an optional start and end time (e.g. "Down for maintenance 22:00–23:00"); shown to every signed-in user during that window, as a banner on every page until dismissed. No email for now (on AWS, email could come later).
 
-Already decided: the creator chooses what happens to a kicked player (AI takes over, empire removed, or frozen), and how many times a kicked player may rejoin (default 0).
+- **Answer:**
 
-R27-1. **Which AI.** Recommend: the creator picks the takeover AI level at creation (cowardly, cautious, balanced, aggressive or random; default balanced).
-   - **Answer:**
+R28-3. **Game chat: who can read.** Fog of war and unmet players make an open channel awkward: a comment would reveal who exists. Recommend: one game-wide channel; every player reads it, but the sender appears as each reader sees them ("Unknown 2" in gray until met). Plus private messages to a player you have met. Kicked/resigned players can read but not post.
 
-R27-2. **Resigning.** Recommend: a player can resign from the game page at any time; it counts like a kick (same policy), so with "AI takes over" their empire plays on.
-   - **Answer:**
+- **Answer:**
 
-R27-3. **Rejoining.** Recommend: on the game's details page the creator can "let back in" a kicked or resigned player while they have rejoins left; the AI hands the empire back from the next turn. Not possible with "empire removed".
-   - **Answer:**
+R28-4. **Game chat: events.** Recommend these events appear in the channel: game started, player kicked, resigned, let back in, eliminated, game over. For an unmet player the line reads "an unknown empire left the game". Turn resolutions are not posted (too noisy); the History panel keeps them.
 
-R27-4. **Telling the others.** Recommend: players who have met them get a report line ("Terrans left the game; an AI now plays their empire" / "... their empire is frozen" / "... removed"); players who have not met them hear nothing.
-   - **Answer:**
+- **Answer:**
 
-R27-5. **End of the game (from R2-5: "until only 1 human player, and also end on no human players").** Recommend: a game that started with two or more humans ends when one human or none is left; a game started with one human (solo against AI) ends when that human leaves. Kicked, resigned and taken-over players do not count as humans. Right?
-   - **Answer:**
+R28-5. **Limits and moderation.** Recommend: comments up to 500 characters, plain text only (no links clickable), at most 10 per minute per player; the creator and admins can delete a comment; each player can mute another player for themselves.
+
+- **Answer:**
+
+R28-6. **Delivery.** Recommend: new messages arrive with the game page's existing 15-second check (no WebSockets; cheaper on AWS). A count of unread messages shows on the Chat panel heading and in the lobby game list.
+
+- **Answer:**
 
 ## Planned: game features (in order)
+
+### 0. Announcement and Chat
+
+1. A per player announcements of game start/end and system announcements added by admin (e.g. will be down for maintenance).
+2. A game level "chat" wit events (player kicked out, elminated, rejoined, etc) as well as "comments" left by players.
 
 ### 1. Rule G advantage effects
 
@@ -129,4 +134,4 @@ Maps can be either private to them or public.  Public ones need approval.  Priva
 
 ---
 
-New items go at the end of the matching section unless you say otherwise. The full question-and-answer history (rounds 1–26 and every "Decisions Added" note) is in `Prompts/Done.md`, section "Decision history".
+New items go at the end of the matching section unless you say otherwise. The full question-and-answer history (rounds 1–27 and every "Decisions Added" note) is in `Prompts/Done.md`, section "Decision history".

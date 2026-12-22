@@ -1191,3 +1191,28 @@ R26-6. **Order of work.** Recommend: storage, accounts and sign-in, admin screen
 - **R26-3:** the first user (named after `$USER`, all roles) signs in with their **Linux system password**, checked through PAM. **Changed (user, same day):** an admin can mark any user as signing in through this machine's PAM; it is then used for that user whether the sign-in is local or remote. The first user is marked so. (PAM can check only the password of the account the server runs as, unless the server runs as root. The local server is plain HTTP, so the password crosses the LAN unencrypted.)
 - Humans and unmet players: a seat is a race or a Human (creator picks: each player chooses, by entry point, or random); Humans choose name and color (not a race's, not gray, clearly different); unmet players gray and "Unknown n"; contact at a shared star, in combat or by sighting; private names and colors for met players (Players panel); lobby hides others' choices. 204 tests.
 - AI takeover of players who leave: kicked (missed deadline) or resigned players follow the game policy (AI of the creator-chosen level, frozen, removed); creator can let them back in while rejoins are left; met players are told; the game ends when one human (or none, for solo games) is left. Resign button, "players who left" list, creation settings. 210 tests.
+
+## Round 22-1 and Round 27 - 2026-12-22: changing IP, AI takeover
+
+R22-1. **Changing IP.** Read as "can't change the production plan after submitting"; the plan stays changeable until the turn ends. Did you mean something else?
+   - **Answer:** nope, that is what I meant.
+
+R27-1. **Which AI.** Creator picks the takeover AI level at creation (default balanced).
+   - **Answer:** go with recommendation
+
+R27-2. **Resigning.** Resign at any time from the game page; counts like a kick.
+   - **Answer:** go with recommendation
+
+R27-3. **Rejoining.** Creator can "let back in" while rejoins are left; not with "empire removed".
+   - **Answer:** go with recommendation
+
+R27-4. **Telling the others.** Met players get a report line; unmet players hear nothing.
+   - **Answer:** go with recommendation
+
+R27-5. **End of the game.** Started with 2+ humans: ends at 1 or 0 humans; solo: ends when the human leaves. Left players do not count as humans.
+   - **Answer:** go with recommendation
+
+### Decisions Added (Rounds 22-1 and 27) - 2026-12-22
+- **R22-1:** confirmed; the production plan stays changeable until the turn ends (as built).
+- **R27-1–R27-5:** as recommended and as built (commit aa7ac34).
+- New planned item 0, "Announcement and Chat", added by the user ahead of rule G; questions in round 28.
