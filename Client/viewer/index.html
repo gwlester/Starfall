@@ -206,6 +206,12 @@ function describe(e) {
     case "exploration_failed": return `Exploration at ${e.hex} failed, lost ${JSON.stringify(e.lost)}`;
     case "sighting": return `Ships of ${e.fleet_owner} seen at ${e.star}`;
     case "order_rejected": return `Order rejected: ${e.reason}`;
+    case "battle": {
+      const lost = Object.entries(e.rounds.reduce((a, r) => { for (const [o, t] of Object.entries(r.destroyed)) for (const [k, n] of Object.entries(t)) { a[o] = a[o] || {}; a[o][k] = (a[o][k] || 0) + n; } return a; }, {}))
+        .map(([o, t]) => o + " lost " + Object.entries(t).map(([k, n]) => n + " " + k).join(", ")).join("; ");
+      const wd = e.withdrew.map(w => w.player + " withdrew to " + w.to).join("; ");
+      return `Battle at ${e.star}: ${e.rounds.length} round(s). ${lost || "no losses"}${wd ? ". " + wd : ""}.`;
+    }
     case "turn_end": return `— end of turn ${e.turn} —`;
     default: return e.type;
   }

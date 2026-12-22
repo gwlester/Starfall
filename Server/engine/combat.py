@@ -1,0 +1,416 @@
+"""Ship combat (turn-resolution section 5)."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from . import hexgrid, pathfinding
+from .gamemap import GameMap
+from .movement import are_enemies
+from .orders import OrderSet, StandingOrder
+from .rules import standard
+from .state import Fleet, Game
+
+WARSHIP_CLASS = {"corvette": 1, "cruiser": 2, "dreadnought": 3}
+UNARMED = ("scout", "transport", "transport_cet")
+SHIP_CLASS = {"scout": 0, "transport": 0, "transport_cet": 0, **WARSHIP_CLASS}
+MAX_ROUNDS = 200
+STALEMATE_ROUNDS = 3
+TARGETING = ("spread", "strongest", "weakest")
+
+
+# -- standing orders ---------------------------------------------------------------
+
+def check_standing(so: StandingOrder) -> str | None:
+    if so.targeting is not None and so.targeting not in TARGETING:
+        return f"targeting must be one of {TARGETING}"
+    if so.withdraw is not None:
+        w = so.withdraw
+        mode = w.get("mode")
+        if mode not in ("never", "rounds", "ratio"):
+            return "withdraw mode must be never, rounds or ratio"
+        if mode == "rounds" and not (isinstance(w.get("n"), int) and w["n"] >= 1):
+            return "withdraw after N rounds needs n >= 1"
+        if mode == "ratio" and not (isinstance(w.get("ratio"), (int, float)) and w["ratio"] > 0):
+            return "withdraw ratio must be positive"
+    if so.colony_attack is not None:
+        c = so.colony_attack
+        if not isinstance(c.get("attack"), bool):
+            return "colony_attack.attack must be true or false"
+        if c.get("stop_after") is not None and not (isinstance(c["stop_after"], int) and c["stop_after"] >= 1):
+            return "colony_attack.stop_after must be a whole number >= 1"
+    return None
+
+
+def apply_standing_orders(game: Game, order_sets: dict[str, OrderSet]) -> list[dict]:
+    events = []
+    for pid in sorted(order_sets):
+        for o in order_sets[pid].orders:
+            if not isinstance(o, StandingOrder):
+                continue
+            err = check_standing(o)
+            if err:
+                events.append({"type": "order_rejected", "player": pid, "index": 0, "reason": err})
+                continue
+            st = game.player(pid).standing
+            for key in ("targeting", "withdraw", "colony_attack", "destroy_factories"):
+                v = getattr(o, key)
+                if v is not None:
+                    st[key] = v
+    return events
+
+
+# -- hit chances -------------------------------------------------------------------------
+
+_TABLE = None
+
+
+def _spec(attacker_class: int, target_class: int) -> str:
+    global _TABLE
+    if _TABLE is None:
+        _TABLE = standard()["attack_table"]["table"]
+    return _TABLE[str(attacker_class)][str(target_class)]
+
+
+def hit_probability(attacker_class: int, target_class: int) -> float:
+    spec = _spec(attacker_class, target_class)
+    if spec == "auto":
+        return 1.0
+    if spec == "none":
+        return 0.0
+    if spec == "2d6_10":
+        return 3 / 36
+    return int(spec.split(":")[1]) / 6
+
+
+def _roll_hit(game: Game, attacker_class: int, target_class: int, purpose: str) -> bool:
+    spec = _spec(attacker_class, target_class)
+    if spec == "auto":
+        return True
+    if spec == "none":
+        return False
+    if spec == "2d6_10":
+        a = game.rng.roll(6, purpose)
+        b = game.rng.roll(6, purpose)
+        return a + b == 10
+    return game.rng.roll(6, purpose) <= int(spec.split(":")[1])
+
+
+# -- battle model -------------------------------------------------------------------------
+
+@dataclass(eq=False)
+class Unit:
+    id: str
+    owner: str
+    fleet_id: str
+    type: str
+    cls: int
+
+    @property
+    def armed(self) -> bool:
+        return self.type in WARSHIP_CLASS
+
+
+@dataclass
+class Battle:
+    hex: str
+    star: str
+    sides: list[str]
+    arrived: set[str] = field(default_factory=set)
+    units: list[Unit] = field(default_factory=list)
+    rounds: int = 0
+    quiet_rounds: int = 0
+    log: list[dict] = field(default_factory=list)
+    withdrew: list[dict] = field(default_factory=list)
+
+
+def _units_of(game: Game, hex_label: str, pid: str) -> list[Unit]:
+    units = []
+    for f in sorted(game.fleets.values(), key=lambda f: f.id):
+        if f.owner == pid and f.hex == hex_label:
+            for t in sorted(f.ships):
+                for i in range(f.ships[t]):
+                    units.append(Unit(f"{f.id}:{t}:{i}", pid, f.id, t, SHIP_CLASS[t]))
+    return units
+
+
+def _alive(b: Battle, pid: str) -> list[Unit]:
+    return [u for u in b.units if u.owner == pid]
+
+
+def _warships(b: Battle, pid: str) -> list[Unit]:
+    return [u for u in b.units if u.owner == pid and u.armed]
+
+
+def strength(b: Battle, pid: str) -> float:
+    """Expected kills per round of `pid`'s warships against the enemy ships present."""
+    enemies = [u for u in b.units if are_enemies_ids(pid, u.owner)]
+    if not enemies:
+        return 0.0
+    total = 0.0
+    for w in _warships(b, pid):
+        total += sum(hit_probability(w.cls, e.cls) for e in enemies) / len(enemies)
+    return total
+
+
+def are_enemies_ids(a: str, b: str) -> bool:
+    return a != b  # alliances arrive later
+
+
+def find_battle_hexes(game: Game, gmap: GameMap, skip: set[str] = frozenset()) -> list[str]:
+    by_hex: dict[str, set[str]] = {}
+    for f in game.fleets.values():
+        if f.hex and gmap.is_star(hexgrid.parse(f.hex)):
+            by_hex.setdefault(f.hex, set()).add(f.owner)
+    return sorted(h for h, owners in by_hex.items() if len(owners) >= 2 and h not in skip)
+
+
+# -- the battle itself -----------------------------------------------------------------------
+
+def _plan_targets(game: Game, b: Battle) -> dict[str, Unit]:
+    """Pick a target for every warship (unit id -> target unit), per the owner's targeting order."""
+    plan: dict[str, Unit] = {}
+    rr: dict[tuple[str, int], int] = {}
+    for pid in sorted(b.sides):
+        mode = game.player(pid).standing.get("targeting", "spread")
+        enemies = [u for u in b.units if are_enemies_ids(pid, u.owner)]
+        for w in sorted(_warships(b, pid), key=lambda u: u.id):
+            able = [e for e in enemies if hit_probability(w.cls, e.cls) > 0]
+            armed_able = [e for e in able if e.armed]
+            pool = armed_able or able
+            if not pool:
+                continue
+            if mode == "strongest":
+                pool = sorted(pool, key=lambda e: (-e.cls, e.id))
+                plan[w.id] = pool[0]
+            elif mode == "weakest":
+                pool = sorted(pool, key=lambda e: (e.cls, e.id))
+                plan[w.id] = pool[0]
+            else:  # spread: round robin, strongest class first
+                pool = sorted(pool, key=lambda e: (-e.cls, e.id))
+                k = (pid, w.cls)
+                plan[w.id] = pool[rr.get(k, 0) % len(pool)]
+                rr[k] = rr.get(k, 0) + 1
+    return plan
+
+
+def _fire_round(game: Game, b: Battle) -> dict[str, list[Unit]]:
+    """One barrage round. Returns the units destroyed, grouped by the owner that lost them."""
+    plan = _plan_targets(game, b)
+    killed_by_side: dict[str, set[str]] = {pid: set() for pid in b.sides}
+    destroyed: dict[str, Unit] = {}
+    for pid in sorted(b.sides):
+        isw = "improved_ship_weaponry" in game.player(pid).techs
+        shooters = [w for w in _warships(b, pid) if w.id in plan]
+        shooters.sort(key=lambda w: (plan[w.id].id, w.id))     # grouped by target
+        for w in shooters:
+            t = plan[w.id]
+            if t.id in killed_by_side[pid]:
+                continue                                       # target already dead: shot lost
+            purpose = f"combat {b.hex} r{b.rounds + 1} {w.id}->{t.id}"
+            hit = _roll_hit(game, w.cls, t.cls, purpose)
+            if not hit and isw:
+                hit = _roll_hit(game, w.cls, t.cls, purpose + " (second shot)")
+            if hit:
+                killed_by_side[pid].add(t.id)
+                destroyed[t.id] = t
+    out: dict[str, list[Unit]] = {}
+    for u in destroyed.values():
+        out.setdefault(u.owner, []).append(u)
+    return out
+
+
+def _remove_units(game: Game, b: Battle, dead: list[Unit]) -> None:
+    gone = {u.id for u in dead}
+    for u in dead:
+        f = game.fleets[u.fleet_id]
+        f.ships[u.type] -= 1
+        if f.ships[u.type] == 0:
+            del f.ships[u.type]
+    for fid in {u.fleet_id for u in dead}:
+        if not game.fleets[fid].ships:
+            del game.fleets[fid]
+    b.units = [u for u in b.units if u.id not in gone]
+
+
+def _should_withdraw(game: Game, b: Battle, pid: str, has_colony: bool) -> bool:
+    enemies_armed = any(u.armed for u in b.units if are_enemies_ids(pid, u.owner))
+    if not enemies_armed:
+        return False
+    if not _warships(b, pid):
+        return True                                            # unarmed side leaves at the first chance
+    if has_colony and pid not in b.arrived:
+        return False                                           # defending our own colony: never
+    w = game.player(pid).standing.get("withdraw", {"mode": "ratio", "ratio": 3.0})
+    if w["mode"] == "never":
+        return False
+    if w["mode"] == "rounds":
+        return b.rounds >= w["n"]
+    mine = strength(b, pid)
+    theirs = sum(strength(b, e) for e in b.sides if are_enemies_ids(pid, e) and _alive(b, e))
+    return theirs > 0 and (mine == 0 or theirs >= w["ratio"] * mine)
+
+
+def _own_colony_here(game: Game, hex_label: str, pid: str) -> bool:
+    s = game.system_at(hex_label)
+    return any(p.colony and p.colony.owner == pid and p.colony.conqueror is None for p in (s.planets or []))
+
+
+def _withdraw_order(game: Game, b: Battle) -> list[str]:
+    """Sides in the order they decide: arrivals first, fewer warships first, ties by a logged roll."""
+    live = [p for p in b.sides if _alive(b, p)]
+    keyed = []
+    for p in live:
+        keyed.append((0 if p in b.arrived else 1, len(_warships(b, p)),
+                      game.rng.roll(1000, f"withdraw order tie {b.hex}"), p))
+    return [k[3] for k in sorted(keyed)]
+
+
+def resolve_battle(game: Game, gmap: GameMap, hex_label: str) -> dict:
+    system = game.system_at(hex_label)
+    sides = sorted({f.owner for f in game.fleets.values() if f.hex == hex_label})
+    b = Battle(hex_label, system.name, sides)
+    b.arrived = {f.owner for f in game.fleets.values() if f.hex == hex_label and f.arrived_turn == game.turn}
+    for pid in sides:
+        b.units += _units_of(game, hex_label, pid)
+    start = {pid: _count(b, pid) for pid in sides}
+
+    # 5.1: nobody has warships -> no battle; arrivals leave.
+    if not any(u.armed for u in b.units):
+        leavers = _no_warship_leavers(game, b)
+        for pid in leavers:
+            b.withdrew.append(_retreat(game, gmap, b, pid))
+        return _battle_event(game, b, start, "no_warships")
+
+    outcome = "decided"
+    while True:
+        if b.rounds >= MAX_ROUNDS:
+            outcome = "round_limit"
+            break
+        dead_by_owner = _fire_round(game, b)
+        b.rounds += 1
+        dead = [u for us in dead_by_owner.values() for u in us]
+        b.log.append({"round": b.rounds, "destroyed": {o: _count_units(us) for o, us in dead_by_owner.items()}})
+        _remove_units(game, b, dead)
+        b.quiet_rounds = 0 if dead else b.quiet_rounds + 1
+
+        live = [p for p in b.sides if _alive(b, p)]
+        if len(live) <= 1:
+            break
+        if not any(u.armed for u in b.units):
+            # only unarmed ships left everywhere: arrivals withdraw
+            for pid in _no_warship_leavers(game, b):
+                b.withdrew.append(_retreat(game, gmap, b, pid))
+            outcome = "no_warships_left"
+            break
+        for pid in _withdraw_order(game, b):
+            if not _alive(b, pid) or len([p for p in b.sides if _alive(b, p)]) <= 1:
+                continue
+            if _should_withdraw(game, b, pid, _own_colony_here(game, hex_label, pid)):
+                b.withdrew.append(_retreat(game, gmap, b, pid))
+        live = [p for p in b.sides if _alive(b, p)]
+        if len(live) <= 1:
+            break
+        if b.quiet_rounds >= STALEMATE_ROUNDS:
+            cands = [p for p in live if p in b.arrived]
+            if not cands:
+                outcome = "stalemate"
+                break
+            loser = min(cands, key=lambda p: (len(_warships(b, p)), game.rng.roll(1000, "stalemate tie"), p))
+            b.withdrew.append(_retreat(game, gmap, b, loser))
+            b.quiet_rounds = 0
+            outcome = "stalemate_withdrawal"
+    return _battle_event(game, b, start, outcome)
+
+
+def _no_warship_leavers(game: Game, b: Battle) -> list[str]:
+    live = [p for p in b.sides if _alive(b, p)]
+    arrivals = [p for p in live if p in b.arrived]
+    if len(arrivals) == len(live):          # everyone arrived: fewer ships leaves; a tie, all leave
+        counts = {p: len(_alive(b, p)) for p in live}
+        fewest = min(counts.values())
+        losers = [p for p in live if counts[p] == fewest]
+        return losers if len(losers) < len(live) or len(live) == 1 else live
+    return arrivals
+
+
+def _count(b: Battle, pid: str) -> dict[str, int]:
+    return _count_units(_alive(b, pid))
+
+
+def _count_units(units: list[Unit]) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for u in units:
+        out[u.type] = out.get(u.type, 0) + 1
+    return out
+
+
+def _battle_event(game: Game, b: Battle, start: dict, outcome: str) -> dict:
+    return {
+        "type": "battle", "hex": b.hex, "star": b.star, "participants": list(b.sides),
+        "arrived": sorted(b.arrived), "start": start, "rounds": b.log, "outcome": outcome,
+        "withdrew": b.withdrew,
+        "survivors": {p: _count(b, p) for p in b.sides if _alive(b, p)},
+    }
+
+
+# -- retreat ---------------------------------------------------------------------------------------
+
+def _support_hexes(game: Game, gmap: GameMap, pid: str) -> list[hexgrid.Hex]:
+    srcs = [hexgrid.parse(s.hex) for s, pl in game.colonies_of(pid) if pl.colony.conqueror is None]
+    return srcs or [gmap.entry_hexes[game.player(pid).entry]]
+
+
+def _retreat(game: Game, gmap: GameMap, b: Battle, pid: str) -> dict:
+    here = hexgrid.parse(b.hex)
+    support = _support_hexes(game, gmap, pid)
+    options = hexgrid.neighbors(here)
+    ranked = []
+    for h in options:
+        nearest = min(hexgrid.distance(h, s) for s in support)
+        ranked.append(((h in gmap.clouds), gmap.is_star(h), -nearest,
+                       game.rng.roll(1000, f"retreat tiebreak {pid} {b.hex}"), h))
+    ranked.sort()
+    dest = ranked[0][4]
+    moved = []
+    for f in sorted(game.fleets.values(), key=lambda f: f.id):
+        if f.owner == pid and f.hex == b.hex:
+            f.hex = hexgrid.label(dest)
+            f.arrived_turn = game.turn
+            f.last_star = b.hex
+            _give_retreat_destination(game, gmap, f, here, dest)
+            moved.append(f.id)
+    b.units = [u for u in b.units if u.owner != pid]
+    return {"player": pid, "to": hexgrid.label(dest), "fleets": moved}
+
+
+def _give_retreat_destination(game: Game, gmap: GameMap, f: Fleet, left: hexgrid.Hex, pos: hexgrid.Hex) -> None:
+    f.destination, f.route = None, []
+    own = [hexgrid.parse(s.hex) for s, pl in game.colonies_of(f.owner) if pl.colony.conqueror is None]
+    own = [h for h in own if h != left]
+    stars = [s.hex for s in gmap.stars.values() if s.hex != left]
+    for pool in (own, stars):
+        if not pool:
+            continue
+        goal = min(pool, key=lambda h: (hexgrid.distance(pos, h), h))
+        route = pathfinding.default_route(gmap, pos, goal)
+        if route and len(route) > 1:
+            f.destination = hexgrid.label(goal)
+            f.route = [hexgrid.label(h) for h in route[1:]]
+            return
+
+
+def resolve_combat(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet] | None = None) -> list[dict]:
+    """Fight every battle this turn. Hexes are taken in label order; retreats into another star
+    hex can cause one further battle there (up to 3 passes)."""
+    events: list[dict] = []
+    fought: set[str] = set()
+    for _ in range(3):
+        todo = find_battle_hexes(game, gmap, fought)
+        if not todo:
+            break
+        for h in todo:
+            if len({f.owner for f in game.fleets.values() if f.hex == h}) < 2:
+                continue
+            events.append(resolve_battle(game, gmap, h))
+            fought.add(h)
+    return events

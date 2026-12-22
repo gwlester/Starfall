@@ -40,6 +40,16 @@ class Settings:
         return cls(**d)
 
 
+def default_standing() -> dict:
+    """Standing orders applied when a player has set none (turn-resolution 5.4 and 6)."""
+    return {
+        "targeting": "spread",                         # spread | strongest | weakest
+        "withdraw": {"mode": "ratio", "ratio": 3.0},   # never | rounds (n) | ratio (ratio)
+        "colony_attack": {"attack": True, "stop_after": None},
+        "destroy_factories": False,
+    }
+
+
 @dataclass
 class Player:
     id: str
@@ -55,6 +65,7 @@ class Player:
     opening_ip: int = 0                    # unspent bonus IP before the opening purchase
     opening_done: bool = False
     advantage: Optional[str] = None        # optional rule G advantage id
+    standing: dict = field(default_factory=default_standing)
 
     @property
     def is_ai(self) -> bool:
