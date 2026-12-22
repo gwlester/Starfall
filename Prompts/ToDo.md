@@ -52,7 +52,7 @@ The four races' advantages (Beavers, Bwbach, Alp, Badgers) are assigned but have
 
 ### 2. Optional rules
 
-Including the Draconis guards (rule H2), and the expanded tech variant in the engine.
+Including the Draconis guards (rule H2), and the expanded tech variant in the engine. The two remaining rule H ways to win come with them: the guarded central system (with H2) and the secret target color (with rule D).
 
 ### 3. Conqueror destroys factories
 
