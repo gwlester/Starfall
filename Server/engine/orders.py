@@ -70,6 +70,15 @@ class DebarkOrder:
 
 
 @dataclass
+class RavageOrder:
+    """Kill people of a colony this player holds as conqueror (rule 4.4.10). Each corvette at the star can kill 1 million
+    a turn, each cruiser 3, each dreadnought 5; a larger count is cut to that limit."""
+    star: str
+    planet: int
+    count: int
+
+
+@dataclass
 class ProductionOrder:
     """What a player spends in a production phase. `colonies` is a list of dicts, one per colony being spent:
     {"star": name, "planet": index, "emigrate": n, "ships": {type: n}, "installations": {type: n}, "research": {tech: ip}}
@@ -100,6 +109,8 @@ def parse(items: list[dict]) -> OrderSet:
             elif kind == "standing":
                 out.append(StandingOrder(d.get("targeting"), d.get("withdraw"), d.get("colony_attack"),
                                          d.get("destroy_factories")))
+            elif kind == "ravage":
+                out.append(RavageOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
             elif kind == "production":
                 out.append(ProductionOrder([dict(c) for c in d["colonies"]]))
             elif kind == "move":

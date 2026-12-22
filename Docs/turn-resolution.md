@@ -12,7 +12,7 @@ This document describes how one game turn is submitted and resolved on the serve
 1. **Open.** The server publishes each player's view (section 10) and opens order submission. The deadline clock starts.
 2. **Submit.** Each human submits an order set. They may resubmit freely until resolution; the last one wins. AI players produce their orders at resolution time, from their own view only.
 3. **Resolve.** Resolution starts when every human still in the game has submitted, or when the deadline passes. A human with no submission at the deadline is kicked, and their position is handled by the creator's setting (AI takeover, removal or freeze). A frozen position gets "no new orders" and keeps its standing orders.
-4. **Phases**, in order: movement, exploration, ship combat, colony attacks, debarking, end of turn (sections 3–8).
+4. **Phases**, in order: movement, exploration, ship combat, colony attacks, ravaging (6a), debarking, end of turn, production of due colonies (sections 3–9).
 5. **Production.** After every 4th turn there is a production phase (section 9), with its own submission. It uses the game's normal turn deadline. Missing a production submission never gets a player kicked.
 6. **Game end.** After the final turn, or when one or no humans remain. Scoring per `scoring` in the rules data.
 
@@ -29,7 +29,7 @@ An order set holds only *intents*. The server validates every order against the 
 | Explore | per star hex: explore (default) or skip, to protect scouts and transports |
 | Standing orders | per task force or star hex: targeting, withdrawal, colony attack; defaults in section 5.4 |
 | Debark | transports in a star hex → a known planet, with a count. Or the conditional form: "land up to N on the best planet of type terran / sub-terran / any, if there is one", applied after exploration |
-| Conqueror actions | destroy factories or population on conquered colonies |
+| Conqueror actions | `ravage`: kill population of a held colony (section 6a). Destroying a held colony's factories is not built yet |
 | Command posts | place or move, only when the visible command posts option is on |
 
 **Destinations persist.** A ship keeps moving toward its destination on later turns without new orders until it arrives.
@@ -131,6 +131,16 @@ Colony attacks happen after all ship battles, in star hexes where the attacker i
 4. **Defender's factories.** After each round, the defender's standing order may destroy their own factories. The default is never.
 5. **Conquest.** The colony is conquered when all bases are destroyed and at least one attacking warship is in the hex.
 6. **Several colonies** in one hex are attacked one after another, largest population first.
+
+## 6a. Ravaging (rule 4.4.10)
+
+A player holding a colony as conqueror may order its people killed: `ravage` (star, planet, count).
+
+- It runs after colony attacks, so a colony conquered this turn can be ravaged in the same turn.
+- Limit per turn, from the player's warships at that star: 1 million per corvette, 3 per cruiser, 5 per dreadnought. Several orders at one star share the limit, in the order given. A larger count is cut to the limit.
+- At submission the colony must be a known enemy colony that no third player holds. When the order runs, the player must hold it as conqueror; otherwise nothing happens and the player is told why.
+- A colony ravaged to 0 is abandoned (its factories go with it).
+- Both the ravager and the owner see the result in their reports.
 
 ## 7. Debarking
 

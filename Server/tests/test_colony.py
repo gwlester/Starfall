@@ -283,3 +283,80 @@ def test_players_view_shows_sides():
     v = view.player_view(g, M, "p1")
     assert v["players"][0]["side"] == "beavers" and v["players"][1]["side"] == "alp"   # entries 1 and 3
     assert v["players"][0]["color"] == "#a0693a"
+
+
+# -- ravaging (rule 4.4.10) ----------------------------------------------------------------------
+
+def held(g, pop=20, factories=4):
+    s = system_with(g, [("terran", 60, False)])
+    s.planets[0].colony = Colony(owner="p2", population=pop, factories=factories, conqueror="p1", conquered_turn=1)
+    return s.planets[0]
+
+
+def rav(n, planet=0, star=HEX):
+    return orders.RavageOrder(star, planet, n)
+
+
+def test_ravage_kills_up_to_the_warship_limit():
+    g = new_game()
+    pl = held(g)
+    put(g, "w", "p1", {"corvette": 2, "cruiser": 1, "scout": 3})          # 2*1 + 1*3 = 5 million a turn; scouts do nothing
+    ev = colony.ravage(g, {"p1": os_(rav(9))})
+    assert ev[0]["type"] == "ravaged" and ev[0]["killed"] == 5 and ev[0]["asked"] == 9
+    assert pl.colony.population == 15 and set(ev[0]["participants"]) == {"p1", "p2"}
+
+
+def test_ravage_orders_at_one_star_share_the_limit_and_dreadnoughts_kill_five():
+    g = new_game()
+    s = system_with(g, [("terran", 60, False), ("sub_terran", 40, False)])
+    for i in (0, 1):
+        s.planets[i].colony = Colony(owner="p2", population=20, conqueror="p1", conquered_turn=1)
+    put(g, "w", "p1", {"dreadnought": 1, "corvette": 1})                  # 6 a turn
+    ev = colony.ravage(g, {"p1": os_(rav(4, 0), rav(4, 1))})
+    assert [e["killed"] for e in ev] == [4, 2]
+
+
+def test_ravage_to_zero_abandons_the_colony():
+    g = new_game()
+    pl = held(g, pop=3)
+    put(g, "w", "p1", {"cruiser": 2})
+    ev = colony.ravage(g, {"p1": os_(rav(10))})
+    assert ev[0]["killed"] == 3 and pl.colony is None and ev[1]["type"] == "colony_abandoned"
+
+
+def test_ravage_needs_a_held_colony_and_warships():
+    g = new_game()
+    pl = held(g)
+    pl.colony.conqueror = None                                              # not (or no longer) conquered
+    put(g, "w", "p1", {"corvette": 2})
+    ev = colony.ravage(g, {"p1": os_(rav(2))})
+    assert ev[0]["type"] == "ravage_failed" and pl.colony.population == 20
+    pl.colony.conqueror = "p1"
+    g.fleets.clear()
+    put(g, "s", "p1", {"scout": 2})
+    assert colony.ravage(g, {"p1": os_(rav(2))})[0]["type"] == "ravage_failed"
+
+
+def test_ravage_checks_at_submission():
+    g = new_game()
+    held(g)
+    assert colony.check_ravage(g, "p1", rav(0))
+    assert colony.check_ravage(g, "p1", rav(2, planet=3))
+    assert colony.check_ravage(g, "p2", rav(2)) == "that colony is held by someone else"
+    assert colony.check_ravage(g, "p1", rav(2)) is None
+    g.systems[HEX].planets[0].colony.conqueror = None
+    assert colony.check_ravage(g, "p1", rav(2)) is None                     # may be conquered later this turn
+    g.systems[HEX].planets[0].colony.owner = "p1"
+    assert colony.check_ravage(g, "p1", rav(2)) == "you cannot ravage your own colony"
+
+
+def test_ravage_runs_in_resolve_turn_and_shows_in_both_reports():
+    g = new_game()
+    pl = held(g)
+    put(g, "w", "p1", {"corvette": 3})
+    os1 = orders.parse([{"type": "ravage", "star": HEX, "planet": 0, "count": 2}])
+    assert turn.validate_orders(g, M, "p1", os1) == []
+    ev = turn.resolve_turn(g, M, {"p1": os1})
+    assert pl.colony.population == 18
+    for pid in ("p1", "p2"):
+        assert any(e["type"] == "ravaged" for e in view.report_for(ev, pid))

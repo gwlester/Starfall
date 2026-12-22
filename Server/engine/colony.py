@@ -290,6 +290,67 @@ def _colony_round(game, system, pid, owner, warships, attackers, bases, rnd):
     return list(killed_ships.values()), list(killed_bases.values())
 
 
+# -- ravaging (rule 4.4.10) -----------------------------------------------------------------------
+
+RAVAGE_RATE = {"corvette": 1, "cruiser": 3, "dreadnought": 5}
+
+
+def ravage_limit(game: Game, star: str, pid: str) -> int:
+    """How many million people this player's warships at `star` can kill this turn."""
+    return sum(RAVAGE_RATE.get(t, 0) * n for f in game.fleets.values() if f.owner == pid and f.at == star
+               for t, n in f.ships.items())
+
+
+def check_ravage(game: Game, pid: str, o) -> str | None:
+    """Checks at submission time. The colony may still be under attack (conquest is checked when the order runs)."""
+    if o.count < 1:
+        return "ravage needs a count of at least 1 million"
+    system = game.systems.get(o.star)
+    if system is None or pid not in system.explored_by or not system.planets:
+        return f"you know no planets at {o.star}"
+    if not (0 <= o.planet < len(system.planets)) or system.planets[o.planet].colony is None:
+        return f"there is no colony at {o.star} planet {o.planet + 1}"
+    c = system.planets[o.planet].colony
+    if c.owner == pid and c.conqueror is None:
+        return "you cannot ravage your own colony"
+    if c.conqueror not in (None, pid):
+        return f"that colony is held by someone else"
+    return None
+
+
+def ravage(game: Game, order_sets: dict[str, OrderSet]) -> list[dict]:
+    """Run ravage orders after colony attacks, so a colony conquered this turn can be ravaged at once. Orders for the
+    same star share the player's limit, in the order given."""
+    from .orders import RavageOrder
+    events = []
+    for pid in sorted(order_sets):
+        used: dict[str, int] = {}
+        for o in order_sets[pid].orders:
+            if not isinstance(o, RavageOrder):
+                continue
+            system = game.systems.get(o.star)
+            pl = system.planets[o.planet] if system and system.planets and 0 <= o.planet < len(system.planets) else None
+            c = pl.colony if pl else None
+            if c is None or c.conqueror != pid:
+                events.append({"type": "ravage_failed", "player": pid, "star": o.star, "planet": o.planet,
+                               "reason": "you do not hold that colony as conqueror"})
+                continue
+            left = ravage_limit(game, o.star, pid) - used.get(o.star, 0)
+            killed = max(0, min(o.count, left, c.population))
+            if not killed:
+                events.append({"type": "ravage_failed", "player": pid, "star": o.star, "planet": o.planet,
+                               "reason": "no warships left there to do it"})
+                continue
+            used[o.star] = used.get(o.star, 0) + killed
+            c.population -= killed
+            events.append({"type": "ravaged", "participants": [pid, c.owner], "by": pid, "owner": c.owner, "star": o.star,
+                           "planet": o.planet, "killed": killed, "asked": o.count, "population": c.population})
+            if c.population <= 0:
+                pl.colony = None
+                events.append({"type": "colony_abandoned", "participants": [pid, c.owner], "star": o.star, "planet": o.planet})
+    return events
+
+
 # -- end of turn ---------------------------------------------------------------------------------------
 
 def end_of_turn(game: Game, gmap: GameMap) -> list[dict]:

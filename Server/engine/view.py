@@ -117,7 +117,9 @@ def report_for(events: list[dict], pid: str) -> list[dict]:
             out.append(e)
         elif t in ("production", "research") and e.get("player") == pid:
             out.append(e)
-        elif t in ("debarked", "debark_failed") and e.get("player") == pid:
+        elif t == "ravaged" and pid in e.get("participants", []):
+            out.append(e)
+        elif t in ("debarked", "debark_failed", "ravage_failed") and e.get("player") == pid:
             out.append(e)
         elif t == "turn_end":
             out.append(e)

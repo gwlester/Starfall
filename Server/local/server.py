@@ -49,7 +49,8 @@ DEV_USERS = {"player1": "p1", "player2": "p2", "player3": "p3"}  # admin/creator
 
 
 _TYPE_NAMES = {"MoveOrder": "move", "DebarkOrder": "debark", "SplitOrder": "split", "MergeOrder": "merge",
-               "DissolveOrder": "dissolve", "StandingOrder": "standing", "SkipExploreOrder": "skip_explore"}
+               "DissolveOrder": "dissolve", "StandingOrder": "standing", "SkipExploreOrder": "skip_explore",
+               "RavageOrder": "ravage"}
 
 
 class Demo:
