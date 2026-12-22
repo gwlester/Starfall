@@ -1,0 +1,182 @@
+# Turn Resolution Design
+
+Status: **draft for review**. Open points are marked **(Q R10-n)** and answered in `Prompts/ToDo.md`, Round 10.
+
+This document describes how one game turn is submitted and resolved on the server. It is the contract for the engine (`Server/engine/`). Rules numbers come from `Server/data/rules_standard.json`.
+
+## 1. Turn lifecycle
+
+1. **Open.** The server publishes each player's view (section 10) and opens order submission. The deadline clock starts.
+2. **Submit.** Each human submits an order set. They may resubmit freely until resolution; the last one wins. AI players produce their orders at resolution time, from their own view only.
+3. **Resolve.** Resolution starts when every human still in the game has submitted, or when the deadline passes. A human with no submission at the deadline is kicked, and their position is handled by the creator's setting (AI takeover, removal or freeze). A frozen position gets "no new orders" and keeps its standing orders.
+4. **Phases**, in order: movement, exploration, ship combat, colony attacks, debarking, end of turn (sections 3–8).
+5. **Production.** After every 4th turn there is a production phase (section 9), with its own submission. **(Q R10-2)**
+6. **Game end.** After the final turn, or when one or no humans remain. Scoring per `scoring` in the rules data.
+
+Resolution is deterministic given the stored game state, the orders and the game's random seed. The seed is generated from a secure source at game creation and never sent to clients. Every roll is logged with its purpose, so finished games can be replayed exactly.
+
+## 2. Orders
+
+An order set holds only *intents*. The server validates every order against the player's own state and knowledge. An invalid order is rejected at submission with a reason; it is never silently dropped at resolution.
+
+| Order | Content |
+|---|---|
+| Move | ship group or task force → destination star (or any hex, once the player has Unlimited Ship Communication), plus an optional route (list of hexes) |
+| Task force | form, merge, split or dissolve; at most 15 task forces |
+| Explore | per star hex: explore (default) or skip, to protect scouts and transports |
+| Standing orders | per task force or star hex: targeting, withdrawal, colony attack; defaults in section 5.4 |
+| Debark | transports in a star hex → planet, with a count. Conditional form **(Q R10-1)** |
+| Conqueror actions | destroy factories or population on conquered colonies |
+| Command posts | place or move, only when the visible command posts option is on |
+
+**Destinations persist.** A ship keeps moving toward its destination on later turns without new orders until it arrives **(Q R10-7)**.
+
+### 2.1 Route legality (the communication rule)
+
+Without Unlimited Ship Communication:
+
+- A destination may be set only while the ship is in a star hex (or entering the map). It may not be the star the ship last left.
+- A ship in transit may change destination only when its route passes through a star hex, and the change takes effect from that hex.
+- **Routes must be shortest, with allowed detours.** Let *A* be the set of star hexes (other than the destination) and cloud hexes that the route avoids. The route is legal if its length equals the shortest distance in the map with *A* removed. This allows detours around stars and clouds, and nothing else. If no route is given, the server picks one of the shortest routes, avoiding clouds if that costs no extra hexes.
+
+With Unlimited Ship Communication, any route and any destination hex may be set each turn.
+
+### 2.2 Command range
+
+For non-scouts without Unlimited Ship Range, every hex where a ship *ends* this turn must be within 8 hexes (12 with Advanced Ship Range in the expanded variant) of a range source.
+
+- **Range sources:** any own colony (hidden mode, the default), or own command posts (visible mode, a game option). In both modes the own entry hex also counts.
+- Range sources are measured at the start of the turn.
+- A move that ends out of range is rejected at submission.
+- **Range lost mid-game:** if a ship is out of range at the start of a turn because a colony was lost, its only legal order is to move back into range by the shortest route.
+
+## 3. Movement
+
+Movement is simultaneous and continuous in time. Each ship with speed *s* takes its *k*-th step at time *k/s* (k = 1…s), so the turn runs from time 0 to 1.
+
+- **Same time.** Events at the same time happen together.
+- **Clouds.**
+  - A ship may enter a cloud hex only if it began the turn adjacent to it. Entering a cloud ends its move.
+  - A ship that begins the turn inside a cloud moves 1 hex: one step at time 1.
+  - A ship leaving a cloud at the start of its turn moves at full speed.
+- **First turn.** The entry hex counts as the first step.
+- **Stopping at enemies.** When a ship enters a star hex at time *t* and an enemy ship is there at time *t*, the ship stops and loses the rest of its move. "There at time *t*" covers both stopped enemy ships and ones entering at the same moment. Ships of different players that meet outside star hexes ignore each other.
+- **Arrival.** A ship that reaches its destination stops there.
+- **Who "arrived this turn".** This is recorded per ship and star hex. It is used for withdrawal order in combat (section 5).
+
+## 4. Exploration
+
+For each player and each star hex where that player has a ship that has stopped (not just passed through), unless the player chose to skip that hex:
+
+1. **Risk.** Applies if the player has not explored this star before. Roll a d6 for each scout and transport, unless a warship of the same player is present. A roll of 1 destroys the ship; a destroyed transport's passengers die.
+2. **Planets.** If at least one ship of the player is still there, the player learns the planets.
+   - **Card decks:** the first time anyone explores a star, its card is drawn from that color's shuffled deck and bound to the star.
+   - **Random generator:** the system is generated the first time anyone explores it.
+3. **Contacts.** The player learns which enemy ships are in the hex and which enemy colonies are there. Size, factories and bases stay hidden; a planet shield is revealed.
+
+**Passing ships.** A colony owner is told about every enemy ship that entered or passed through a star hex holding one of their colonies this turn.
+
+## 5. Ship combat
+
+A battle happens in every star hex that holds warships of one player and ships of at least one other player, or ships of two or more players where at least one side has warships. Battles in different hexes are independent.
+
+### 5.1 No warships on any side
+
+If ships of several players share a star hex and none of them has warships, there is no battle. Ships that arrived this turn are moved out (section 5.5). If all arrived this turn, the side with fewer ships moves out; on a tie, all of them do.
+
+### 5.2 Barrage round
+
+1. **Targets.** Each warship of each side picks a target among enemy ships by its standing order (5.4).
+2. **Fire.** All sides fire at once. Within one side, warships fire one by one, in an order grouped by target. Once a target is destroyed, other warships aimed at it lose their shot this round.
+   - Hit chance comes from the attack table.
+   - With Improved Ship Weaponry, a miss is followed at once by one more shot at the same target.
+   - Ships destroyed by enemy fire this round still fire this round.
+3. **Remove.** Destroyed ships are removed after all sides have fired.
+
+### 5.3 After each round
+
+- **Withdrawal.** Each side checks its withdrawal order.
+  - Sides decide in this order: those that arrived this turn first. If several sides arrived, fewer warships goes first; a remaining tie is decided by a logged roll.
+  - A side that withdraws leaves at once and is out of the battle. Later sides see the new situation before deciding.
+- **End of battle.** The battle ends when ships of only one player remain, or when no side has warships left. In the second case, the sides that arrived this turn withdraw.
+- **Stalemate cap.** If 3 rounds in a row destroy nothing, the side that arrived this turn withdraws. If both arrived, the side with fewer warships withdraws. **(Q R10-4)**
+
+### 5.4 Standing orders (defaults)
+
+- **Targeting:** spread fire evenly over enemy ships, warships first. Options: focus the strongest, or focus the weakest.
+- **Withdraw:** when enemy combat strength is at least 3× ours after a round. Never when defending a star hex that holds our own colony. Options: never, after N rounds, or at an X:1 ratio.
+- **Combat strength:** the sum over warships of the expected kills per round against the opposing mix. It is computed from the attack table.
+- **Unarmed ships:** scouts and transports withdraw with their side. If their side has no warships left, they withdraw at the first chance.
+
+### 5.5 Retreat hex
+
+Withdrawing ships of one side go together to one adjacent hex chosen by the server. In keeping with the original, where the opponent chooses, the server picks the adjacent hex that is farthest from the retreating player's nearest colony. Ties are broken by a logged roll.
+
+Retreated ships get the default destination: the nearest star holding an own colony, other than the star just left. Failing that, the nearest star other than the one just left. **(Q R10-5)**
+
+### 5.6 More than two players in one star
+
+All sides fight in the same rounds. Each warship picks targets among all enemies. **(Q R10-3)**
+
+## 6. Colony attacks
+
+Colony attacks happen after all ship battles, in star hexes where the attacker is the only player with ships left.
+
+1. **Whether to attack.** The colony-attack standing order decides it. The default is to attack every enemy colony where we have warships.
+2. **Shielded colonies** can't be attacked. **Undefended colonies** (no bases, no shield) are conquered at once.
+3. **Rounds.** Otherwise barrage rounds are fought between our warships and the colony's missile bases. The first round is mandatory, and there is no retreat. After each round the attacker may stop, by the "stop after N rounds" order; the default is to continue.
+4. **Defender's factories.** After each round, the defender's standing order may destroy their own factories. The default is never.
+5. **Conquest.** The colony is conquered when all bases are destroyed and at least one attacking warship is in the hex.
+6. **Several colonies** in one hex are attacked one after another, largest population first.
+
+## 7. Debarking
+
+Debark orders are applied after combat and colony attacks.
+
+- A transport must be in the planet's star hex.
+- The planet must be empty or hold an own colony.
+- Barren planets need Controlled Environment, and only transports built after that tech was acquired may settle them.
+- An order that is no longer possible, because the transport died or the planet was taken, is skipped and reported.
+
+**(Q R10-1)** Debark orders for planets the player doesn't know yet.
+
+## 8. End of turn
+
+- **Capacity.** Population over a planet's capacity dies.
+- **Sieges and conquest.** Status is updated. A conquered colony with no conqueror warship left in its hex reverts to its owner. A third player who now holds the hex becomes the conqueror, and the "no IP in the next production" rule applies.
+- **Abandoned colonies** (no population) are removed and their factories destroyed.
+- **Draconis guards** (rule H2): no state change here; they are replenished at production.
+- The turn counter advances. If the turn number is a multiple of 4 (and not the final turn), the production phase follows.
+
+## 9. Production phase
+
+1. **Server computes and publishes**, for each of the player's colonies: growth, IP available, emigration bonus limit, capacity and what can be bought.
+2. **Player submits** spending per colony:
+   - transports (emigrants are auto-loaded);
+   - ships, factories, bases and shields;
+   - research contributions;
+   - which conqueror-held colonies build what.
+3. **Validation.**
+   - A colony can't spend more than its own IP.
+   - Only research may be pooled across colonies.
+   - Items need their tech, but a tech completed earlier in the same submission counts.
+4. **Applied in order:** growth, IP, emigration and bonus, purchases, research progress.
+   - Unspent IP is lost.
+   - Population over capacity that hasn't emigrated is lost.
+   - Conquered colonies yield no IP in the first production after conquest, and do not grow.
+5. **New ships** appear in the colony's star hex.
+
+The default for a missed production submission: unspent IP goes to the research the player funded most recently, or is lost if there is none.
+
+## 10. What each player sees
+
+A player's view holds only:
+
+- **Own state:** all of it.
+- **The map and star colors.** With the random generator's hidden-colors option, unexplored stars show no color.
+- **Planets** of stars the player has explored.
+- **Enemy ships** seen this turn: in star hexes where the player has ships, and passing through the player's colony hexes. Ships are shown by type and count. Task forces are opened up only in battle.
+- **Enemy colonies** found by exploration: owner and shield only, unless conquered or attacked.
+- **This turn's report:** own movement results, exploration rolls, battles the player took part in round by round, colony attacks, debarking, and production results.
+
+Nothing else leaves the server. AI players get the same view.
