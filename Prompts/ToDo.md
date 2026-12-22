@@ -62,16 +62,7 @@ The other half of rule 4.4.10: the holder of a conquered colony may destroy its 
 
 Only if playtesting shows a need (R16-1).
 
-### 5. Tutorial mode
-
-- A scripted practice game: fixed map seed, one learner against a passive AI, no deadline, can restart. Available to every account, including join-only.
-- A step-by-step guide prompts each action: select a fleet, split it, move to a star, land colonists, plan production, end the turn.
-- Checked in two places:
-  - the screen checks each click at once (right fleet selected, right star tapped), highlights the next button, explains a wrong click on the spot, and covers steps that send nothing, such as opening a star card;
-  - the server checks the orders actually sent against the expected ones (the final word, the same check the real game uses).
-- Each step is written once as data (prompt, what to highlight, the screen check, the expected orders) and used by both.
-
-### 6. Random disasters
+### 5. Random disasters
 
 Optional game setting, off by default: plague, meteor impact, asteroid impact, massive solar flare. Effects and odds to be decided.
 
@@ -81,32 +72,40 @@ Also Add Medical Research.
 
 Suggest names for levels.  Each level reduces likehood of plauge and reduces deaths from plauge until that plauge is "cured".  Cure time is 1 + (plauge_level - medical_level).  Plauge kills (1 + plauge_level) * 1,000,000 people per turn.
 
-### 6.b Capture the Flag Game
+### 6. Capture the Flag Game
 
 1. Iniital staring position has a star added with one planet -- desginated the capital.
 2. A play can transer the capital to any colony - via a transport from the current capital to the colony.
 3. While in transist, no order can be issued -- unles they have the unlimited communication tech.
 4. If that capital star is caputured the player is emlimnated.
 
+### 7. Tutorial mode
+
+- A scripted practice game: fixed map seed, one learner against a passive AI, no deadline, can restart. Available to every account, including join-only.
+- A step-by-step guide prompts each action: select a fleet, split it, move to a star, land colonists, plan production, end the turn.
+- Checked in two places:
+  - the screen checks each click at once (right fleet selected, right star tapped), highlights the next button, explains a wrong click on the spot, and covers steps that send nothing, such as opening a star card;
+  - the server checks the orders actually sent against the expected ones (the final word, the same check the real game uses).
+- Each step is written once as data (prompt, what to highlight, the screen check, the expected orders) and used by both.
 
 ## Planned: platform
 
-### 7. Real backend on AWS (at the stable gate)
+### 8. Real backend on AWS (at the stable gate)
 
 - Lambda handlers over `Server/app/`, DynamoDB storage adapter (tested with `moto`).
 - Cognito sign-in; roles `join` (default: join unstarted games only), `view`, `creator`, `admin` (round 24).
 - Feedback in DynamoDB with an admin-only page.
 - Terraform; Lambda on Python 3.14.
 
-### 8. Real client
+### 9. Real client
 
 Svelte PWA client with selectable art sets.
 
-### 9. Real-galaxy map
+### 10. Real-galaxy map
 
 A second map built from real nearby stars.
 
-### 10. Allow Game Creators to submit star maps 
+### 11. Allow Game Creators to submit star maps 
 
 Maps can be either private to them or public.  Public ones need approval.  Private ones can be used in private games they create (i.e. players are either AI or invited).
 
