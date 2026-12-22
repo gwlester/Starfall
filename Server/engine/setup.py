@@ -101,7 +101,7 @@ def create_game(settings: Settings, seats: list[Seat], seed: Optional[str] = Non
 
 
 def _assign_advantages(game: Game) -> None:
-    advantages = ["adv_1", "adv_2", "adv_3", "adv_4"]  # one per entry position (rule G)
+    advantages = ["beavers", "bwbach", "alp", "badgers"]  # one per entry position (rule G)
     mode = game.settings.racial_advantages
     if mode == "by_seat":
         for p in game.players:

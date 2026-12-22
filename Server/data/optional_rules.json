@@ -27,7 +27,29 @@
   },
   {
    "id": "G_racial_advantages",
-   "summary": "Each entry position gets an advantage: 1 starts with industrial technology (factories cost 3); 2 gets higher planet capacities by star color (red/orange +10, yellow +5); 3 grows terran at 1/4 but every other type counts one class worse; 4 fires first in combat rounds."
+   "summary": "Each entry position gets a distinct advantage (see advantages). Assignment by seat, by player choice or at random, set by the creator.",
+   "advantages": [
+    {
+     "id": "beavers",
+     "entry": 1,
+     "summary": "Starts with Industrial Technology researched; factories cost 3 IP whatever the industrial level."
+    },
+    {
+     "id": "bwbach",
+     "entry": 2,
+     "summary": "Higher planet capacities by star color: red and orange +10 million, yellow +5, green and blue +0."
+    },
+    {
+     "id": "alp",
+     "entry": 3,
+     "summary": "Terran planets grow 1 million per 4 (instead of 5); every other planet type counts as one class worse; barren planets can never be colonized."
+    },
+    {
+     "id": "badgers",
+     "entry": 4,
+     "summary": "In the first barrage round of each battle, fires first: the opponent shoots only with the survivors."
+    }
+   ]
   },
   {
    "id": "H_victory",
