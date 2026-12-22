@@ -1153,3 +1153,27 @@ R25-4. **Lobby list.** Recommend a list of games you are in (with "your move" / 
 
 R25-5. **Opening purchase screen.** The 25 bonus IP purchase (scouts, corvettes, level 1 research) is skipped in the demo. Recommend it becomes the first screen of a standard game before turn 1. OK?
    - **Answer:**
+
+## Round 26 - 2026-12-22: accounts, admin screen, storage
+
+Your notes: we need a way to create user accounts; the server first creates one user, named after the person who starts it, with all permissions; the admin screen (grant permissions) comes together with the create-game screen.
+
+**Storage today:** nothing is stored. The dev server keeps one demo game in memory, and it is gone on restart. No SQLite and no DynamoDB Local yet. (DynamoDB Local needs Java, which is not installed here.)
+
+R26-1. **Local storage.** Recommend SQLite (built into Python, nothing to install), in one file `Server/local/data/starfall.db` (not committed), behind a storage interface shaped like the DynamoDB tables (users, games, game state, orders, move log, feedback). The DynamoDB version is written at the stable gate and tested with `moto` (pure Python, no Java). OK?
+   - **Answer:**
+
+R26-2. **Local accounts.** Recommend: sign up with user name, email and password (password stored as a salted PBKDF2 hash; no email is sent locally). A new account gets the `join` role only (R24-1). Sign-in gives a session cookie. On AWS, Cognito takes over sign-up, email check and passwords; the roles stay in our users table. OK?
+   - **Answer:**
+
+R26-3. **First user.** Recommend: when the database is empty, the server creates a user named after the person who starts it (the login name, `$USER`), with every role (`join`, `view`, `creator`, `admin`), and prints a one-time password in the terminal; you change it on your account screen. OK?
+   - **Answer:**
+
+R26-4. **Admin screen.** Recommend: list of users (name, email, roles, created, last seen) with a check box per role; disable or re-enable an account; reset a password (prints a new one-time password); the feedback list with a "done" mark (R24-2). An admin cannot remove their own `admin` role. OK? Anything to add?
+   - **Answer:**
+
+R26-5. **Dev user picker.** The player1–player3 picker in the top bar goes away once sign-in exists. Recommend keeping a `--dev` start option that still allows it, for quick tests. OK?
+   - **Answer:**
+
+R26-6. **Order of work.** Recommend: storage, accounts and sign-in, admin screen, then the create-game screen and lobby (round 25), built and shipped together. OK?
+   - **Answer:**
