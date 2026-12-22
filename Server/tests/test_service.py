@@ -1,0 +1,169 @@
+import pytest
+
+from app import auth
+from app.service import Service
+from app.storage import ConflictError, SqliteStorage
+
+
+@pytest.fixture
+def svc(monkeypatch):
+    monkeypatch.setattr(auth, "ITERATIONS", 1000)                     # fast hashing in tests
+    s = Service(SqliteStorage(":memory:"))
+    s.bootstrap("boss")
+    return s
+
+
+def user(svc, name, roles=("join",)):
+    svc.signup(name, f"{name}@x.org", "password123")
+    u = svc.store.get_user(name)
+    u["roles"] = list(roles)
+    svc.store.put_user(u)
+    return u
+
+
+def test_bootstrap_makes_one_pam_user_with_every_role(svc):
+    u = svc.store.get_user("boss")
+    assert u["roles"] == list(auth.ROLES) and u["system_auth"] and u["pw_hash"] is None
+    assert svc.bootstrap("other") is None and svc.store.count_users() == 1
+
+
+def test_signup_gives_join_only_and_signin_checks_the_password(svc):
+    st, out = svc.signup("Alice", "alice@x.org", "password123")
+    assert out["ok"] and out["user"]["roles"] == ["join"] and out["token"]
+    assert svc.session_user(out["token"])["name"] == "alice"
+    assert not svc.signup("alice", "a@x.org", "password123")[1]["ok"]          # names are case-insensitive
+    assert not svc.signup("bo", "a@x.org", "password123")[1]["ok"]
+    assert not svc.signup("carol", "nope", "password123")[1]["ok"]
+    assert not svc.signup("carol", "c@x.org", "short")[1]["ok"]
+    assert not svc.signin("alice", "wrong-password", local=True)[1]["ok"]
+    assert svc.signin("ALICE", "password123", local=False)[1]["ok"]
+
+
+def test_pam_users_use_pam_only_from_anywhere(svc, monkeypatch):
+    calls = []
+    monkeypatch.setattr(auth, "system_password_ok", lambda n, p, service="login": calls.append((n, p)) or p == "os-pw")
+    assert svc.signin("boss", "os-pw", local=False)[1]["ok"]
+    assert not svc.signin("boss", "nope", local=True)[1]["ok"]
+    assert calls == [("boss", "os-pw"), ("boss", "nope")]
+    boss = svc.store.get_user("boss")
+    user(svc, "dave")
+    assert svc.admin_update_user(boss, "dave", system_auth=True)[1]["ok"]
+    assert not svc.signin("dave", "password123", local=False)[1]["ok"]          # the game password no longer works
+    assert svc.signin("dave", "os-pw", local=False)[1]["ok"]
+    assert not svc.change_password(svc.store.get_user("dave"), "os-pw", "newpassword1", True)[1]["ok"]
+
+
+def test_admin_roles_disable_reset_and_self_protection(svc):
+    boss = svc.store.get_user("boss")
+    eve = user(svc, "eve")
+    assert svc.admin_users(eve)[0] == 403
+    assert svc.admin_update_user(boss, "eve", roles=["join", "creator", "bogus"])[1]["user"]["roles"] == ["join", "creator"]
+    assert not svc.admin_update_user(boss, "boss", roles=["join"])[1]["ok"]
+    assert not svc.admin_update_user(boss, "boss", disabled=True)[1]["ok"]
+    tok = svc.signin("eve", "password123", local=True)[1]["token"]
+    svc.admin_update_user(boss, "eve", disabled=True)
+    assert svc.session_user(tok) is None and not svc.signin("eve", "password123", local=True)[1]["ok"]
+    svc.admin_update_user(boss, "eve", disabled=False)
+    pw = svc.admin_reset_password(boss, "eve")[1]["password"]
+    assert svc.signin("eve", pw, local=False)[1]["ok"]
+
+
+def test_feedback_goes_to_the_admin_list(svc):
+    boss = svc.store.get_user("boss")
+    eve = user(svc, "eve")
+    assert svc.feedback(eve, None, {"kind": "idea", "text": "more stars"})[1]["ok"]
+    fb = svc.admin_feedback(boss)[1]["feedback"]
+    assert fb[0]["text"] == "more stars" and not fb[0]["done"]
+    svc.admin_feedback_done(boss, fb[0]["id"], True)
+    assert svc.admin_feedback(boss)[1]["feedback"][0]["done"]
+
+
+def make_game(svc, creator, **kw):
+    body = {"name": "G", "seats": [{"kind": "open"}, {"kind": "open"}, {"kind": "ai", "ai_level": "cowardly"}],
+            "settings": {"opening_purchase": False}} | kw
+    st, out = svc.create_game(creator, body)
+    assert out.get("ok"), out
+    return out["id"]
+
+
+def test_lobby_visibility_join_and_start(svc):
+    boss = svc.store.get_user("boss")
+    joe = user(svc, "joe")
+    viewer = user(svc, "vic", roles=("join", "view"))
+    assert svc.create_game(joe, {"seats": [{}, {}]})[0] == 403                    # join only: may not create
+    gid = make_game(svc, boss)
+    assert [g["id"] for g in svc.list_games(joe)[1]["open"]] == [gid]
+    assert not svc.join(joe, gid, 0, None)[1]["ok"]                               # boss sits there
+    assert svc.join(joe, gid, 1, 2)[1]["ok"]
+    assert not svc.join(viewer, gid, 1, None)[1]["ok"]
+    assert svc.start(joe, gid)[0] == 403
+    assert svc.start(boss, gid)[1]["ok"]
+    assert svc.list_games(joe)[1]["mine"][0]["status"] == "running"
+    assert svc.list_games(viewer)[1]["others"][0]["id"] == gid                    # view role lists started games
+    assert svc.list_games(user(svc, "kim"))[1] == {"mine": [], "open": [], "others": []}
+    assert not svc.join(viewer, gid, 1, None)[1]["ok"]                            # too late to join
+    v = svc.play(joe, gid, "view", {})[1]
+    assert v["me"]["id"] == "p2" and v["turn"] == 1 and v["players"][1]["side"]
+
+
+def test_invite_only_games_and_empty_seats(svc):
+    boss = svc.store.get_user("boss")
+    ann, bob = user(svc, "ann"), user(svc, "bob")
+    gid = make_game(svc, boss, visibility="invite",
+                    seats=[{"kind": "open"}, {"kind": "invite", "invite": "ann"}, {"kind": "open"}])
+    assert svc.list_games(bob)[1]["open"] == [] and svc.list_games(ann)[1]["open"][0]["id"] == gid
+    assert not svc.join(bob, gid, 2, None)[1]["ok"]
+    assert svc.join(ann, gid, 1, None)[1]["ok"]
+    assert svc.start(boss, gid, "drop")[1]["ok"]
+    rec = svc.store.get_game(gid)
+    assert len(rec["meta"]["seats"]) == 2                                          # the empty open seat was dropped
+
+
+def test_turn_resolves_when_every_human_has_ended_it_and_state_survives_a_restart(svc):
+    boss = svc.store.get_user("boss")
+    joe = user(svc, "joe")
+    gid = make_game(svc, boss)
+    svc.join(joe, gid, 1, None)
+    svc.start(boss, gid)
+    out = svc.play(boss, gid, "end_turn", {})[1]
+    assert out["turn"] == 1 and out["waiting"] == ["joe"]
+    assert svc.play(joe, gid, "end_turn", {})[1]["turn"] >= 2
+    fresh = Service(svc.store)                                                      # a new process, same database
+    assert fresh.play(joe, gid, "view", {})[1]["turn"] == svc.play(joe, gid, "view", {})[1]["turn"]
+    assert fresh.play(joe, gid, "report", {})[1]["turns"]
+
+
+def test_opening_purchase_option(svc):
+    boss = svc.store.get_user("boss")
+    gid = make_game(svc, boss, seats=[{"kind": "open"}, {"kind": "ai"}], settings={"opening_purchase": True})
+    svc.start(boss, gid)
+    v = svc.play(boss, gid, "view", {})[1]
+    assert v["phase"] == "opening" and v["opening"] == {"ip": 25}
+    assert not svc.play(boss, gid, "end_turn", {})[1]["ok"]
+    assert not svc.play(boss, gid, "opening", {"buy": {"corvettes": 9}})[1]["ok"]
+    assert svc.play(boss, gid, "opening", {"buy": {"scouts": 2, "corvettes": 2}})[1]["ok"]
+    v = svc.play(boss, gid, "view", {})[1]
+    assert v["phase"] == "orders" and v["opening"] is None
+
+
+def test_deadline_kicks_who_did_not_move(svc):
+    boss = svc.store.get_user("boss")
+    joe = user(svc, "joe")
+    gid = make_game(svc, boss, settings={"opening_purchase": False, "deadline_days": 1, "kicked_policy": "ai"})
+    svc.join(joe, gid, 1, None)
+    svc.start(boss, gid)
+    svc.play(boss, gid, "end_turn", {})
+    assert svc.check_deadlines() == []
+    import time
+    assert svc.check_deadlines(now=time.time() + 2 * 86400) == [gid]
+    v = svc.play(boss, gid, "view", {})[1]
+    assert v["turn"] >= 2 and next(p for p in v["players"] if p["id"] == "p2")["ai"]
+
+
+def test_optimistic_locking():
+    st = SqliteStorage(":memory:")
+    g = {"id": "a1", "meta": {}, "body": {}}
+    st.put_game(g)
+    st.put_game(g, expect_version=1)
+    with pytest.raises(ConflictError):
+        st.put_game(g, expect_version=1)

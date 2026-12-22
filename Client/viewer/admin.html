@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starfall · Admin</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #070b14; color: #d8e0f0; font: 14px system-ui, sans-serif; }
+  header { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #1d2a44; }
+  main { max-width: 1100px; margin: 0 auto; padding: 10px 12px 40px; }
+  button { background: #14203a; color: #d8e0f0; border: 1px solid #2c4170; border-radius: 6px; padding: 4px 8px; font: inherit; }
+  h2 { font-size: 13px; color: #8fb0ff; text-transform: uppercase; letter-spacing: .06em; margin: 18px 0 6px; border-bottom: 1px solid #1d2a44; padding-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; } td, th { border-bottom: 1px solid #1d2a44; padding: 5px 6px; text-align: left; vertical-align: top; }
+  th { color: #9fb0d6; font-weight: normal; font-size: 12px; } tr.off td { opacity: .5; }
+  .err { color: #ff8a8a; } .ok { color: #8be28b; } .muted { color: #7f8db0; } a { color: #8fb0ff; }
+  .wrap { overflow-x: auto; } .fb.done { opacity: .5; } .fb { border: 1px solid #1d2a44; border-radius: 8px; padding: 6px 8px; margin: 6px 0; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header><a href="/">&larr; Games</a> <b>Starfall admin</b> <span id="who" class="muted"></span></header>
+<main>
+  <h2>Users</h2>
+  <p class="muted" id="pamNote"></p>
+  <div class="wrap"><table id="users"></table></div>
+  <div id="msg"></div>
+  <h2>Feedback</h2>
+  <label><input type="checkbox" id="showDone"> show done</label>
+  <div id="fb"></div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const dev = localStorage.getItem("devUser") || "";
+const ROLES = ["join", "view", "creator", "admin"];
+const ROLE_HELP = { join: "join games that have not started", view: "see games in play and finished games", creator: "create games", admin: "this screen" };
+async function api(path, body) {
+  const headers = { "Content-Type": "application/json" }; if (dev) headers["X-Dev-User"] = dev;
+  const r = await fetch(path, body === undefined ? { headers } : { method: "POST", headers, body: JSON.stringify(body) });
+  return r.json();
+}
+const when = t => t ? new Date(t * 1000).toLocaleString() : "never";
+let ME = null;
+const say = (t, bad) => { $("msg").className = bad ? "err" : "ok"; $("msg").textContent = t; };
+
+async function users() {
+  const r = await api("/api/admin/users");
+  if (r.error) { document.querySelector("main").innerHTML = `<p class="err">${esc(r.error)}</p>`; return; }
+  $("pamNote").textContent = `"System password" users sign in with this computer's account password through PAM, from anywhere. The server runs as '${r.server_account}': ${r.pam_note}`;
+  let h = `<tr><th>User</th><th>Email</th>${ROLES.map(x => `<th title="${ROLE_HELP[x]}">${x}</th>`).join("")}<th title="sign in with this computer's account password (PAM)">system password</th><th>Disabled</th><th>Created</th><th>Last sign-in</th><th></th></tr>`;
+  for (const u of r.users) {
+    h += `<tr class="${u.disabled ? "off" : ""}" data-u="${esc(u.name)}"><td><b>${esc(u.name)}</b>${u.name === ME.name ? " (you)" : ""}</td><td>${esc(u.email)}</td>
+      ${ROLES.map(x => `<td><input type="checkbox" class="role" value="${x}" ${u.roles.includes(x) ? "checked" : ""}></td>`).join("")}
+      <td><input type="checkbox" class="pam" ${u.system_auth ? "checked" : ""}></td>
+      <td><input type="checkbox" class="dis" ${u.disabled ? "checked" : ""}></td>
+      <td>${when(u.created)}</td><td>${when(u.last_seen)}</td>
+      <td><button class="reset">Reset password</button></td></tr>`;
+  }
+  $("users").innerHTML = h;
+  $("users").querySelectorAll("tr[data-u]").forEach(tr => {
+    const name = tr.dataset.u, url = `/api/admin/users/${encodeURIComponent(name)}`;
+    const done = async r => { if (r.ok) { say(`Saved ${name}.`); } else say((r.errors || [r.error]).join("; "), true); users(); };
+    tr.querySelectorAll(".role").forEach(c => c.onchange = async () => done(await api(url, { roles: [...tr.querySelectorAll(".role:checked")].map(x => x.value) })));
+    tr.querySelector(".pam").onchange = async e => done(await api(url, { system_auth: e.target.checked }));
+    tr.querySelector(".dis").onchange = async e => done(await api(url, { disabled: e.target.checked }));
+    tr.querySelector(".reset").onclick = async () => {
+      if (!confirm(`Give ${name} a new password? Their current password (or system password) stops working and they are signed out.`)) return;
+      const r = await api(url + "/reset", {});
+      if (r.ok) { say(`New password for ${name}: ${r.password}  (shown once; give it to them, they can change it on their account page)`); users(); } else say(r.error, true);
+    };
+  });
+}
+
+async function feedback() {
+  const r = await api("/api/admin/feedback");
+  const all = (r.feedback || []).filter(f => $("showDone").checked || !f.done);
+  $("fb").innerHTML = all.map(f => `<div class="fb ${f.done ? "done" : ""}"><b>${esc(f.kind)}</b> from ${esc(f.user)} · ${when(f.time)}${f.game ? ` · game ${esc(f.game)}${f.turn ? " turn " + f.turn : ""}` : ""}${f.context ? " · " + esc(f.context) : ""}
+    <label style="float:right"><input type="checkbox" data-fb="${f.id}" ${f.done ? "checked" : ""}> done</label>\n${esc(f.text)}</div>`).join("") || `<p class="muted">Nothing here.</p>`;
+  $("fb").querySelectorAll("[data-fb]").forEach(c => c.onchange = async () => { await api(`/api/admin/feedback/${c.dataset.fb}`, { done: c.checked }); feedback(); });
+}
+$("showDone").onchange = feedback;
+
+(async () => {
+  ME = (await api("/api/me")).user;
+  if (!ME) { location.href = "/"; return; }
+  $("who").textContent = ME.name;
+  await users(); await feedback();
+})();
+</script>
+</body>
+</html>

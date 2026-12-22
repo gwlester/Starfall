@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build and run Starfall locally. Usage: ./run.sh [setup|test|build|run|all|status]
+# Build and run Starfall locally. Usage: ./run.sh [setup|test|build|run|dev|all|status] [--https]
+#   run: accounts and lobby.  dev: also test users player1..3 and a demo game.  --https: self-signed HTTPS.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVER="$ROOT/Server"
@@ -39,7 +40,7 @@ test_all() {
 
 build() {
   say "Build"
-  (cd "$SERVER" && "$PY" -m compileall -q engine lambdas local)
+  (cd "$SERVER" && "$PY" -m compileall -q engine app lambdas local)
   echo "Server: OK"
   if [ -f "$CLIENT/package.json" ]; then
     (cd "$CLIENT" && npm run build)
@@ -52,8 +53,8 @@ run() {
   pids=()
   trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT INT TERM
   if [ -f "$SERVER/local/server.py" ]; then
-    say "Local server (http://0.0.0.0:8080, reachable on the LAN)"
-    (cd "$SERVER" && "$PY" -m local.server) &
+    say "Local server (port 8080, reachable on the LAN)"
+    (cd "$SERVER" && "$PY" -m local.server "$@") &
     pids+=($!)
   else
     echo "Local server: not written yet (Server/local/server.py)"
@@ -83,8 +84,9 @@ case "${1:-all}" in
   setup)  setup ;;
   test)   setup; test_all ;;
   build)  setup; build ;;
-  run)    setup; run ;;
-  all)    setup; build; test_all; run ;;
+  run)    setup; shift; run "$@" ;;
+  dev)    setup; shift; run --dev "$@" ;;
+  all)    setup; build; test_all; shift || true; run "$@" ;;
   status) status ;;
-  *) echo "Usage: $0 [setup|test|build|run|all|status]"; exit 2 ;;
+  *) echo "Usage: $0 [setup|test|build|run|dev|all|status] [--https]"; exit 2 ;;
 esac

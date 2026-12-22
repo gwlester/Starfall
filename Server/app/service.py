@@ -1,0 +1,621 @@
+"""Accounts, lobby, game creation, turns and the admin screen (ToDo rounds 24-26).
+
+Framework-free: every public method takes the signed-in user (a dict, or None) plus plain arguments and returns
+(status, json). The local server maps HTTP onto these; the Lambda handlers will do the same.
+
+Roles (R24-1): `join` (the default for a new account: may join games that have not started), `view` (may also list
+started and finished games), `creator` (may create games), `admin` (this screen). Everyone sees their own games.
+"""
+from __future__ import annotations
+
+import getpass
+import secrets
+import threading
+import time
+
+from engine import gamemap, rules, setup
+from engine.state import AI_LEVELS, Settings
+
+from . import auth
+from .play import GameRun
+from .storage import Storage
+
+KICKED_POLICIES = ("ai", "remove", "freeze")
+LOBBY_DAYS = 30                       # unstarted games are deleted after this (R25-3)
+SEAT_KINDS = ("open", "invite", "ai")
+
+
+def _now() -> float:
+    return time.time()
+
+
+def public_user(u: dict) -> dict:
+    return {"name": u["name"], "email": u.get("email", ""), "roles": list(u.get("roles", [])),
+            "disabled": bool(u.get("disabled")), "system_auth": bool(u.get("system_auth")),
+            "has_password": bool(u.get("pw_hash")), "created": u.get("created"), "last_seen": u.get("last_seen")}
+
+
+def has(u: dict | None, role: str) -> bool:
+    return bool(u) and not u.get("disabled") and role in u.get("roles", [])
+
+
+class Service:
+    def __init__(self, store: Storage, log=None, dev: bool = False):
+        self.store = store
+        self.log = log or (lambda *a, **k: None)
+        self.dev = dev
+        self.lock = threading.RLock()
+        self.maps: dict[str, gamemap.GameMap] = {}
+        self.runs: dict[str, tuple[int, GameRun]] = {}       # game id -> (version, run): cache of loaded games
+
+    # -- first start --------------------------------------------------------------------------------------
+    def bootstrap(self, os_user: str | None = None) -> str | None:
+        """With no users yet, create one named after the person running the server, with every role, who signs in
+        with their Linux password through PAM (R26-3). Returns the name created, if any."""
+        if self.store.count_users():
+            return None
+        name = (os_user or getpass.getuser()).lower()
+        self.store.put_user({"name": name, "email": "", "roles": list(auth.ROLES), "pw_hash": None,
+                             "system_auth": True, "disabled": False, "created": _now(), "last_seen": None})
+        self.log("bootstrap_user", user=name)
+        return name
+
+    def ensure_dev_user(self, name: str) -> dict:
+        u = self.store.get_user(name)
+        if not u:
+            u = {"name": name, "email": f"{name}@example.invalid", "roles": ["join", "creator"],
+                 "pw_hash": auth.hash_password(name + "-dev"), "system_auth": False, "disabled": False,
+                 "created": _now(), "last_seen": None}
+            self.store.put_user(u)
+        return u
+
+    # -- accounts -----------------------------------------------------------------------------------------
+    def signup(self, name: str, email: str, password: str):
+        name = (name or "").strip()
+        err = auth.check_name(name) or auth.check_new_password(password)
+        if not err and not auth.EMAIL_RE.match(email or ""):
+            err = "email: that does not look like an email address"
+        if err:
+            return 200, {"ok": False, "errors": [err]}
+        with self.lock:
+            if self.store.get_user(name):
+                return 200, {"ok": False, "errors": ["that user name is taken"]}
+            self.store.put_user({"name": name.lower(), "email": email.strip(), "roles": ["join"],
+                                 "pw_hash": auth.hash_password(password), "system_auth": False, "disabled": False,
+                                 "created": _now(), "last_seen": None})
+        self.log("signup", user=name.lower())
+        return self.signin(name, password, local=False)
+
+    def signin(self, name: str, password: str, local: bool):
+        u = self.store.get_user((name or "").strip())
+        ok = False
+        if u and not u.get("disabled"):
+            if u.get("system_auth"):                   # an admin marked this user: PAM only, from anywhere
+                ok = auth.system_password_ok(u["name"], password or "")
+            else:
+                ok = auth.check_password(password or "", u.get("pw_hash"))
+        if not ok:
+            self.log("signin_failed", "warning", user=(name or "").lower(), local=local)
+            return 200, {"ok": False, "errors": ["wrong user name or password"]}
+        s = auth.new_session(u["name"])
+        self.store.put_session(s)
+        u["last_seen"] = _now()
+        self.store.put_user(u)
+        self.log("signin", user=u["name"])
+        return 200, {"ok": True, "token": s["token"], "user": public_user(u)}
+
+    def session_user(self, token: str | None) -> dict | None:
+        if not token:
+            return None
+        s = self.store.get_session(token)
+        if not s or s["expires"] < _now():
+            return None
+        u = self.store.get_user(s["user"])
+        return None if not u or u.get("disabled") else u
+
+    def signout(self, token: str | None):
+        if token:
+            self.store.delete_session(token)
+        return 200, {"ok": True}
+
+    def me(self, u):
+        if not u:
+            return 200, {"user": None, "dev": self.dev}
+        return 200, {"user": public_user(u), "dev": self.dev}
+
+    def change_password(self, u, current: str, new: str, local: bool):
+        if not u:
+            return 401, {"error": "sign in first"}
+        if u.get("system_auth"):
+            return 200, {"ok": False, "errors": ["your password is this computer's account password; change it there"]}
+        good = auth.check_password(current or "", u.get("pw_hash"))
+        if not good:
+            return 200, {"ok": False, "errors": ["current password is wrong"]}
+        err = auth.check_new_password(new)
+        if err:
+            return 200, {"ok": False, "errors": [err]}
+        u["pw_hash"] = auth.hash_password(new)
+        self.store.put_user(u)
+        self.log("password_changed", user=u["name"])
+        return 200, {"ok": True}
+
+    # -- admin ----------------------------------------------------------------------------------------------
+    def admin_users(self, u):
+        if not has(u, "admin"):
+            return 403, {"error": "admin only"}
+        return 200, {"users": [public_user(x) for x in self.store.list_users()], "server_account": getpass.getuser(),
+                     "pam_note": "PAM can check only the password of the account the server runs as, unless it runs as root."}
+
+    def admin_update_user(self, u, name: str, roles=None, disabled=None, system_auth=None):
+        if not has(u, "admin"):
+            return 403, {"error": "admin only"}
+        t = self.store.get_user(name)
+        if not t:
+            return 404, {"error": "no such user"}
+        if roles is not None:
+            roles = [r for r in auth.ROLES if r in roles]
+            if t["name"] == u["name"] and "admin" not in roles:
+                return 200, {"ok": False, "errors": ["you cannot remove your own admin role"]}
+            t["roles"] = roles
+        if disabled is not None:
+            if t["name"] == u["name"] and disabled:
+                return 200, {"ok": False, "errors": ["you cannot disable your own account"]}
+            t["disabled"] = bool(disabled)
+            if t["disabled"]:
+                self.store.delete_sessions_of(t["name"])
+        if system_auth is not None:
+            if t["name"] == u["name"] and not system_auth and not t.get("pw_hash"):
+                return 200, {"ok": False, "errors": ["set a game password first (reset it), or you could not sign in"]}
+            t["system_auth"] = bool(system_auth)
+            self.store.delete_sessions_of(t["name"])
+        self.store.put_user(t)
+        self.log("admin_user_changed", by=u["name"], user=t["name"], roles=t["roles"], disabled=t["disabled"],
+                 system_auth=t.get("system_auth"))
+        return 200, {"ok": True, "user": public_user(t)}
+
+    def admin_reset_password(self, u, name: str):
+        if not has(u, "admin"):
+            return 403, {"error": "admin only"}
+        t = self.store.get_user(name)
+        if not t:
+            return 404, {"error": "no such user"}
+        pw = secrets.token_urlsafe(9)
+        t["pw_hash"] = auth.hash_password(pw)
+        t["system_auth"] = False                       # the new password is a game password
+        self.store.put_user(t)
+        self.store.delete_sessions_of(t["name"])
+        self.log("admin_password_reset", by=u["name"], user=t["name"])
+        return 200, {"ok": True, "password": pw}
+
+    def admin_feedback(self, u):
+        if not has(u, "admin"):
+            return 403, {"error": "admin only"}
+        return 200, {"feedback": self.store.list_feedback()}
+
+    def admin_feedback_done(self, u, fid: int, done: bool):
+        if not has(u, "admin"):
+            return 403, {"error": "admin only"}
+        return 200, {"ok": self.store.set_feedback_done(int(fid), done)}
+
+    def feedback(self, u, gid: str | None, body: dict):
+        if not u:
+            return 401, {"error": "sign in first"}
+        text = str(body.get("text", "")).strip()
+        kind = body.get("kind", "other")
+        if not text:
+            return 200, {"ok": False, "errors": ["write something first"]}
+        if len(text) > 4000:
+            return 200, {"ok": False, "errors": ["at most 4000 characters"]}
+        rec = {"time": _now(), "user": u["name"], "game": gid, "turn": None, "player": None,
+               "kind": kind if kind in ("bug", "idea", "rules", "other") else "other", "text": text,
+               "context": str(body.get("context", ""))[:200], "done": False}
+        if gid:
+            try:
+                run, meta = self._run(gid)
+                rec["turn"] = run.game.turn
+                rec["player"] = self._pid_of(meta, u["name"])
+            except KeyError:
+                pass
+        self.store.add_feedback(rec)
+        self.log("feedback", user=u["name"], kind=rec["kind"], chars=len(text))
+        return 200, {"ok": True}
+
+    # -- lobby --------------------------------------------------------------------------------------------
+    def _map(self, map_id: str) -> gamemap.GameMap:
+        if map_id not in self.maps:
+            self.maps[map_id] = gamemap.load(map_id)
+        return self.maps[map_id]
+
+    @staticmethod
+    def _pid_of(meta: dict, user: str) -> str | None:
+        for i, s in enumerate(meta["seats"]):
+            if s.get("user") == user:
+                return f"p{i + 1}"
+        return None
+
+    def _summary(self, rec: dict, u: dict) -> dict:
+        m = rec["meta"]
+        me = self._pid_of(m, u["name"])
+        return {"id": rec["id"], "name": m["name"], "creator": m["creator"], "status": m["status"],
+                "visibility": m["visibility"], "created": m["created"], "turn": m.get("turn"),
+                "turns": m["settings"]["turns"], "seats": self._seats_out(m), "me": me,
+                "my_move": bool(me and me in m.get("waiting", [])), "deadline": m.get("deadline"),
+                "deadline_days": m["settings"].get("deadline_days"), "side_choice": m.get("side_choice", "pick"),
+                "phase": m.get("phase"), "can_manage": m["creator"] == u["name"] or has(u, "admin")}
+
+    @staticmethod
+    def _seats_out(m: dict) -> list[dict]:
+        sides = {sd["entry"]: sd for sd in rules.sides()}
+        out = []
+        for i, s in enumerate(m["seats"]):
+            sd = sides.get(s.get("entry"))
+            out.append({"seat": i, "kind": s["kind"], "user": s.get("user"), "invite": s.get("invite"),
+                        "ai_level": s.get("ai_level"), "entry": s.get("entry"),
+                        "side": sd["name"] if sd else None, "color": sd["color"] if sd else None})
+        return out
+
+    def list_games(self, u):
+        if not u:
+            return 401, {"error": "sign in first"}
+        mine, open_, others = [], [], []
+        for rec in self.store.list_games():
+            m = rec["meta"]
+            if self._pid_of(m, u["name"]) or m["creator"] == u["name"]:
+                mine.append(self._summary(rec, u))
+            elif m["status"] == "lobby" and has(u, "join") and (
+                    m["visibility"] == "public" or any(s.get("invite") == u["name"] for s in m["seats"])):
+                open_.append(self._summary(rec, u))
+            elif m["status"] != "lobby" and (has(u, "view") or has(u, "admin")):
+                others.append(self._summary(rec, u))
+        return 200, {"mine": mine, "open": open_, "others": others}
+
+    def creation_options(self, u):
+        return 200, {"maps": [{"id": "original", "name": "Original map"}], "ai_levels": list(AI_LEVELS) + ["random"],
+                     "sides": rules.sides(), "optional_rules": rules.optional_rules()["rules"],
+                     "kicked_policies": list(KICKED_POLICIES), "scenarios": ["standard", "space_gamer_2"]}
+
+    def create_game(self, u, body: dict):
+        if not has(u, "creator"):
+            return 403, {"error": "you need the creator role to create games"}
+        errors = []
+        name = str(body.get("name", "")).strip()[:60] or f"{u['name']}'s game"
+        seats_in = body.get("seats") or []
+        if not 2 <= len(seats_in) <= 4:
+            errors.append("a game has 2 to 4 seats")
+        seats = []
+        for i, s in enumerate(seats_in):
+            kind = s.get("kind", "open")
+            if kind not in SEAT_KINDS:
+                errors.append(f"seat {i + 1}: unknown kind {kind!r}")
+                continue
+            seat = {"kind": kind, "user": None, "invite": None, "ai_level": None, "entry": None}
+            if kind == "ai":
+                lvl = s.get("ai_level", "balanced")
+                if lvl not in AI_LEVELS + ("random",):
+                    errors.append(f"seat {i + 1}: unknown AI level {lvl!r}")
+                seat["ai_level"] = lvl
+            elif kind == "invite":
+                who = str(s.get("invite", "")).strip().lower()
+                if not self.store.get_user(who):
+                    errors.append(f"seat {i + 1}: no user called {who!r}")
+                seat["invite"] = who
+            if s.get("entry") is not None:
+                seat["entry"] = int(s["entry"])
+            seats.append(seat)
+        if body.get("creator_plays", True):                 # the creator takes the first human seat
+            human = next((s for s in seats if s["kind"] in ("open", "invite") and
+                          (s["kind"] == "open" or s["invite"] == u["name"])), None)
+            if human is None:
+                errors.append("leave an open seat for yourself, or untick 'I play in this game'")
+            else:
+                human["user"] = u["name"]
+        st = body.get("settings") or {}
+        try:
+            settings = Settings(
+                turns=int(st.get("turns", 44)),
+                deadline_days=(int(st["deadline_days"]) if st.get("deadline_days") else None),
+                scenario=st.get("scenario", "standard"), star_source=st.get("star_source", "cards"),
+                optional_rules=list(st.get("optional_rules", [])), kicked_policy=st.get("kicked_policy", "ai"),
+                opening_purchase=bool(st.get("opening_purchase", True)), expanded_tech=bool(st.get("expanded_tech", False)))
+        except (TypeError, ValueError) as e:
+            return 200, {"ok": False, "errors": [f"settings: {e}"]}
+        if not 10 <= settings.turns <= 44:
+            errors.append("game length: 10 to 44 turns")
+        if settings.deadline_days is not None and not 1 <= settings.deadline_days <= 30:
+            errors.append("turn deadline: 1 to 30 days, or none")
+        if settings.kicked_policy not in KICKED_POLICIES:
+            errors.append("unknown choice for a kicked player")
+        entries = [s["entry"] for s in seats if s["entry"] is not None]
+        if len(entries) != len(set(entries)) or not set(entries) <= {1, 2, 3, 4}:
+            errors.append("each side (entry point 1-4) can be taken once")
+        if errors:
+            return 200, {"ok": False, "errors": errors}
+        gid = secrets.token_hex(4)
+        meta = {"name": name, "creator": u["name"], "created": _now(), "status": "lobby",
+                "visibility": "invite" if body.get("visibility") == "invite" else "public",
+                "side_choice": "random" if body.get("side_choice") == "random" else "pick",
+                "settings": settings.to_dict(), "seats": seats, "turn": None, "deadline": None, "waiting": [],
+                "ready": [], "phase": None}
+        self.store.put_game({"id": gid, "meta": meta, "body": {}})
+        self.log("game_created", game=gid, by=u["name"], seats=[s["kind"] for s in seats])
+        return 200, {"ok": True, "id": gid}
+
+    def get_lobby(self, u, gid):
+        if not u:
+            return 401, {"error": "sign in first"}
+        rec = self.store.get_game(gid)
+        if not rec:
+            return 404, {"error": "no such game"}
+        return 200, self._summary(rec, u) | {"settings": rec["meta"]["settings"]}
+
+    def join(self, u, gid, seat: int, entry: int | None):
+        if not has(u, "join"):
+            return 403, {"error": "you need the join role"}
+        with self.lock:
+            rec = self.store.get_game(gid)
+            if not rec:
+                return 404, {"error": "no such game"}
+            m = rec["meta"]
+            if m["status"] != "lobby":
+                return 200, {"ok": False, "errors": ["this game has started"]}
+            if self._pid_of(m, u["name"]):
+                return 200, {"ok": False, "errors": ["you already have a seat"]}
+            if not (isinstance(seat, int) and 0 <= seat < len(m["seats"])):
+                return 200, {"ok": False, "errors": ["no such seat"]}
+            s = m["seats"][seat]
+            if s["user"] or s["kind"] == "ai" or (s["kind"] == "invite" and s["invite"] != u["name"]):
+                return 200, {"ok": False, "errors": ["that seat is not free for you"]}
+            if m["visibility"] == "invite" and not any(x.get("invite") == u["name"] for x in m["seats"]):
+                return 200, {"ok": False, "errors": ["this game is by invitation"]}
+            if entry is not None and m.get("side_choice") == "pick":
+                if entry not in (1, 2, 3, 4) or any(x.get("entry") == entry for i, x in enumerate(m["seats"]) if i != seat):
+                    return 200, {"ok": False, "errors": ["that side is taken"]}
+                s["entry"] = entry
+            s["user"] = u["name"]
+            self.store.put_game(rec, expect_version=rec["version"])
+        self.log("game_joined", game=gid, user=u["name"], seat=seat)
+        return 200, {"ok": True}
+
+    def leave(self, u, gid):
+        with self.lock:
+            rec = self.store.get_game(gid)
+            if not rec or not u:
+                return 404, {"error": "no such game"}
+            m = rec["meta"]
+            if m["status"] != "lobby":
+                return 200, {"ok": False, "errors": ["the game has started"]}
+            for s in m["seats"]:
+                if s.get("user") == u["name"]:
+                    s["user"] = None
+                    if m.get("side_choice") == "pick" and s["kind"] != "ai":
+                        s["entry"] = None
+            self.store.put_game(rec, expect_version=rec["version"])
+        return 200, {"ok": True}
+
+    def delete_game(self, u, gid):
+        rec = self.store.get_game(gid)
+        if not rec:
+            return 404, {"error": "no such game"}
+        if rec["meta"]["creator"] != u["name"] and not has(u, "admin"):
+            return 403, {"error": "only the creator or an admin"}
+        self.store.delete_game(gid)
+        self.runs.pop(gid, None)
+        self.log("game_deleted", game=gid, by=u["name"])
+        return 200, {"ok": True}
+
+    def start(self, u, gid, empty: str = "ai"):
+        """Start a game. Empty human seats become balanced AI seats (`empty="ai"`) or are dropped (`"drop"`)."""
+        with self.lock:
+            rec = self.store.get_game(gid)
+            if not rec:
+                return 404, {"error": "no such game"}
+            m = rec["meta"]
+            if m["creator"] != u["name"] and not has(u, "admin"):
+                return 403, {"error": "only the creator can start the game"}
+            if m["status"] != "lobby":
+                return 200, {"ok": False, "errors": ["already started"]}
+            seats = []
+            for s in m["seats"]:
+                if s["kind"] == "ai" or s.get("user"):
+                    seats.append(s)
+                elif empty == "ai":
+                    seats.append(dict(s, kind="ai", ai_level="balanced", invite=None))
+            if len(seats) < 2:
+                return 200, {"ok": False, "errors": ["a game needs at least 2 seats"]}
+            settings = Settings.from_dict(m["settings"])
+            rng = secrets.SystemRandom()
+            taken = {s["entry"] for s in seats if s.get("entry")}
+            if m.get("side_choice") == "random":
+                free = [1, 2, 3, 4]
+                rng.shuffle(free)
+                for s in seats:
+                    s["entry"] = free.pop()
+            else:
+                free = [e for e in setup.DEFAULT_ENTRIES[len(seats)] + [1, 2, 3, 4] if e not in taken]
+                for s in seats:
+                    if not s.get("entry"):
+                        s["entry"] = free.pop(0)
+                        taken.add(s["entry"])
+                        free = [e for e in free if e not in taken]
+            settings.entries = [s["entry"] for s in seats]
+            eng_seats = [setup.Seat(s["user"], user_id=s["user"]) if s.get("user")
+                         else setup.Seat(f"AI {i + 1}", ai_level=s["ai_level"]) for i, s in enumerate(seats)]
+            try:
+                game = setup.create_game(settings, eng_seats, game_id=gid)
+            except setup.SetupError as e:
+                return 200, {"ok": False, "errors": [str(e)]}
+            for i, p in enumerate(game.players):        # AI seats get a readable name with their level
+                if p.is_ai:
+                    p.name = f"AI {i + 1} ({p.ai_level})"
+            run = GameRun(game, self._map(settings.map_id), log=self.log)
+            if game.phase == "opening" and not settings.opening_purchase:
+                run.opening_defaults(pids=[p.id for p in game.players])
+            else:
+                run.opening_defaults()
+            m["seats"] = seats
+            m["status"] = "running"
+            m["started"] = _now()
+            m["settings"] = settings.to_dict()
+            rec["body"] = run.to_body()
+            m["deadline"] = _now() + settings.deadline_days * 86400 if settings.deadline_days else None
+            self._after_change(m, run)
+            self.store.put_game(rec, expect_version=rec["version"])
+            self.runs[gid] = (rec["version"], run)
+        self.log("game_started", game=gid, by=u["name"], seats=len(seats))
+        return 200, {"ok": True}
+
+    # -- playing ------------------------------------------------------------------------------------------
+    def _run(self, gid) -> tuple[GameRun, dict]:
+        rec = self.store.get_game(gid)
+        if not rec or rec["meta"]["status"] == "lobby":
+            raise KeyError(gid)
+        cached = self.runs.get(gid)
+        if cached and cached[0] == rec["version"]:
+            return cached[1], rec["meta"]
+        m = rec["meta"]
+        run = GameRun.from_body(rec["body"], self._map(m["settings"]["map_id"]), log=self.log)
+        self.runs[gid] = (rec["version"], run)
+        return run, m
+
+    def _save(self, gid, run: GameRun, meta: dict):
+        rec = {"id": gid, "meta": meta, "body": run.to_body()}
+        self.store.put_game(rec, expect_version=self.runs[gid][0])
+        self.runs[gid] = (rec["version"], run)
+
+    def _after_change(self, m: dict, run: GameRun):
+        """Bring the lobby record up to date with the game (turn, phase, who still has to move, deadline)."""
+        m["turn"], m["phase"] = run.game.turn, run.game.phase
+        if run.game.phase == "finished":
+            m["status"] = "finished"
+            m["waiting"] = []
+            m["deadline"] = None
+            return
+        ready = set(m.get("ready", []))
+        if run.game.phase == "opening":
+            m["waiting"] = [p.id for p in run.humans() if not p.opening_done]
+        else:
+            m["waiting"] = run.waiting_for(ready)
+
+    def _advance(self, gid, run: GameRun, m: dict, force: bool = False) -> int:
+        """Resolve turns while every human has ended theirs (or cannot act). Returns how many were resolved."""
+        n = 0
+        while run.game.phase not in ("finished", "opening") and n < 100:
+            ready = set(m.get("ready", []))
+            if not force and run.waiting_for(ready):
+                break
+            run.resolve_one()
+            n += 1
+            force = False
+            m["ready"] = []
+            d = run.game.settings.deadline_days
+            m["deadline"] = _now() + d * 86400 if d else None
+            if not run.humans():                       # all-AI game (or everyone kicked): stop after one turn per call
+                break
+        self._after_change(m, run)
+        return n
+
+    def play(self, u, gid, action: str, body: dict, query: dict | None = None):
+        """Every in-game call: view, map, report, route, orders, production, reorganize, rename, opening, end_turn,
+        force_turn."""
+        if not u:
+            return 401, {"error": "sign in first"}
+        with self.lock:
+            try:
+                run, m = self._run(gid)
+            except KeyError:
+                return 404, {"error": "no such game, or it has not started"}
+            pid = self._pid_of(m, u["name"])
+            if action == "map":
+                return run.get_static_map()
+            if pid is None:
+                return 403, {"error": "you have no seat in this game"}
+            p = run.game.player(pid)
+            q = query or {}
+            if action == "view":
+                st, v = run.get_view(pid)
+                v["game"] = {"id": gid, "name": m["name"], "deadline": m.get("deadline"), "waiting": m.get("waiting", []),
+                             "ready": pid in m.get("ready", []), "can_force": self.dev and (m["creator"] == u["name"] or has(u, "admin")),
+                             "status": m["status"]}
+                return st, v
+            if action == "report":
+                return run.get_report(pid)
+            if action == "route":
+                return run.route_preview(pid, q.get("fleet", ""), q.get("to") or q.get("dest", ""))
+            if p.status != "active" or p.is_ai:
+                return 200, {"ok": False, "errors": ["you are no longer playing in this game"]}
+            changed = True
+            if action == "orders":
+                st, out = run.post_orders(pid, body.get("orders", []))
+            elif action == "production":
+                st, out = run.post_production(pid, body.get("colonies", []))
+            elif action == "reorganize":
+                st, out = run.reorganize(pid, body.get("orders", []))
+            elif action == "rename":
+                st, out = run.rename(pid, body.get("fleet_id", ""), body.get("name", ""))
+            elif action == "opening":
+                st, out = run.opening(pid, body.get("buy") or {})
+                if out.get("ok"):
+                    self._advance(gid, run, m)
+            elif action in ("end_turn", "force_turn"):
+                if run.game.phase == "opening":
+                    return 200, {"ok": False, "errors": ["make your opening purchase first"]}
+                if action == "force_turn" and not (self.dev and (m["creator"] == u["name"] or has(u, "admin"))):
+                    return 403, {"error": "only the creator, on a dev server"}
+                turn_before = run.game.turn
+                if pid not in m["ready"]:
+                    m["ready"].append(pid)
+                n = self._advance(gid, run, m, force=action == "force_turn")
+                st, out = 200, {"ok": True, "turn": run.game.turn, "phase": run.game.phase, "resolved": n,
+                                "auto_skipped": max(0, n - 1), "waiting": [run.game.player(x).name for x in m["waiting"]]
+                                if run.game.turn == turn_before else []}
+            else:
+                return 404, {"error": "unknown action"}
+            if changed:
+                if action != "end_turn":
+                    self._after_change(m, run)
+                self._save(gid, run, m)
+            return st, out
+
+    # -- deadlines -----------------------------------------------------------------------------------------
+    def check_deadlines(self, now: float | None = None) -> list[str]:
+        """Resolve overdue turns: whoever could act and did not end their turn is kicked (with the game's policy).
+        Called every minute by the local server (EventBridge on AWS). Returns the games resolved."""
+        now = now or _now()
+        done = []
+        for rec in self.store.list_games():
+            m = rec["meta"]
+            if m["status"] == "lobby" and m["created"] < now - LOBBY_DAYS * 86400:
+                self.store.delete_game(rec["id"])
+                self.log("lobby_expired", game=rec["id"])
+                continue
+            if m["status"] != "running" or not m.get("deadline") or m["deadline"] > now:
+                continue
+            with self.lock:
+                run, m = self._run(rec["id"])
+                if run.game.phase == "opening":
+                    run.opening_defaults(pids=[p.id for p in run.game.players])
+                else:
+                    for pid in run.waiting_for(set(m.get("ready", []))):
+                        self._kick(run, pid)
+                self._advance(rec["id"], run, m, force=True)
+                self._save(rec["id"], run, m)
+            done.append(rec["id"])
+        return done
+
+    def _kick(self, run: GameRun, pid: str):
+        p = run.game.player(pid)
+        policy = run.game.settings.kicked_policy
+        self.log("player_kicked", game=run.game.id, player=pid, policy=policy)
+        if policy == "ai":
+            p.ai_level = "balanced"                    # the empire plays on as a balanced AI
+            return
+        p.status = "kicked"
+        if policy == "remove":
+            for f in list(run.game.fleets_of(pid)):
+                del run.game.fleets[f.id]
+            for s in run.game.systems.values():
+                for pl in s.planets or []:
+                    if pl.colony and pl.colony.owner == pid:
+                        pl.colony = None
+                    elif pl.colony and pl.colony.conqueror == pid:
+                        pl.colony.conqueror = pl.colony.conquered_turn = None

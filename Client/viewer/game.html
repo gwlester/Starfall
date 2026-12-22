@@ -34,7 +34,7 @@
   .card { border: 1px solid; border-radius: 8px; margin: 0; padding: 0 8px 6px; background: #0e1730; font-size: 13px; }
   .cardHead { margin: 0 -8px 6px; padding: 5px 8px; border-radius: 8px 8px 0 0; }
   .planet { margin: 3px 0; }
-  #fbDialog, #prodDialog { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 50; display: flex; align-items: center; justify-content: center; }
+  #openDialog, #fbDialog, #prodDialog { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 50; display: flex; align-items: center; justify-content: center; }
   .prodBox { width: min(720px, 96vw); }
   .pcol { border: 1px solid #2c4170; border-radius: 8px; padding: 6px 8px; margin: 8px 0; }
   .prow { margin: 3px 0; } .prow.off { opacity: .5; } .prow input[type=number] { width: 5em; } .prow select { background: #14203a; color: #d8e0f0; border: 1px solid #2c4170; border-radius: 6px; padding: 3px; }
@@ -55,11 +55,12 @@
 <body>
 <canvas id="map"></canvas>
 <div id="bar">
-  <b>Starfall</b>
-  <select id="user"></select>
+  <a href="/" class="muted" title="Back to your games">&larr; Games</a> <b>Starfall</b>
+  <select id="user" style="display:none" title="Dev mode: act as this test user"></select>
   <span id="turn" class="muted"></span>
   <button id="send" class="primary" disabled>Send orders</button>
-  <button id="end">End turn (dev)</button>
+  <button id="end">End turn</button>
+  <button id="force" style="display:none" title="Dev server: resolve the turn now without waiting for the others">Force turn</button>
   <button id="fbBtn" title="Tell us about a bug, an idea or a rule question">Feedback</button>
   <span id="msg" class="muted"></span>
 </div>
@@ -69,14 +70,21 @@
 const COLORS = { blue: "#4aa3ff", green: "#3ddc84", yellow: "#ffe45c", orange: "#ff9a3c", red: "#ff5252" };
 let OWNER_COLORS = {};
 const cv = document.getElementById("map"), ctx = cv.getContext("2d");
-let MAP = null, VIEW = null, REPORT = null, user = localStorage.getItem("devUser") || "player1";
+const GID = new URLSearchParams(location.search).get("g");
+let MAP = null, VIEW = null, REPORT = null, user = localStorage.getItem("devUser") || "";
 let cam = { x: 0, y: 0, k: 0.7 };               // world->screen: screen = (world - cam) * k
 const openTurns = new Set();
 let starSel = null, selected = null, draft = { moves: {}, debarks: {}, ravage: {}, reorg: [] }, preview = null, msg = "", cloudLayer = null;
 
 const $ = id => document.getElementById(id);
+// Every call goes to this game: "/api/view" -> "/api/g/<id>/view". Sign-in is the session cookie; on a dev server the
+// test-user picker adds X-Dev-User.
 const api = async (path, opts = {}) => {
-  const r = await fetch(path, { ...opts, headers: { "X-Dev-User": user, "Content-Type": "application/json" } });
+  const url = path.replace(/^\/api\//, `/api/g/${GID}/`);
+  const headers = { "Content-Type": "application/json" };
+  if (user) headers["X-Dev-User"] = user;
+  const r = await fetch(url, { ...opts, headers });
+  if (r.status === 401) { location.href = "/"; return {}; }
   return r.json();
 };
 
@@ -631,7 +639,14 @@ function render() {
   if (VIEW) for (const p of VIEW.players) OWNER_COLORS[p.id] = p.color;
   draw();
   if (!VIEW) return;
-  $("turn").textContent = `${sideName(VIEW.me.id)} · Turn ${VIEW.turn} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}`;
+  const G = VIEW.game || {};
+  const wait = G.ready ? ` · turn ended, waiting for ${(G.waiting || []).map(sideName).join(", ") || "the others"}` : "";
+  const dl = G.deadline ? ` · deadline ${new Date(G.deadline * 1000).toLocaleString()}` : "";
+  $("turn").textContent = `${G.name ? G.name + " · " : ""}${sideName(VIEW.me.id)} · Turn ${VIEW.turn}${VIEW.phase === "finished" ? " (game over)" : ""} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}${dl}${wait}`;
+  $("force").style.display = G.can_force && VIEW.phase !== "finished" ? "" : "none";
+  $("end").disabled = VIEW.phase === "finished" || VIEW.phase === "opening";
+  document.title = `Starfall · ${G.name || "game"}`;
+  renderOpening();
   const mineFleets = VIEW.fleets.filter(f => f.mine);
   let pbanner = "";
   if (VIEW.production && VIEW.production.colonies.length) {
@@ -765,8 +780,44 @@ $("end").onclick = async () => {
   }
   const r = await api("/api/end_turn", { method: "POST", body: "{}" });
   await load();
-  say(r.auto_skipped ? `Turn resolved. ${r.auto_skipped} more turn${r.auto_skipped > 1 ? "s were" : " was"} skipped automatically because you had nothing you could do. It is now turn ${r.turn}.` : "Turn resolved.");
+  sayEnd(r);
 };
+function sayEnd(r) {
+  if (r.ok === false) return say((r.errors || [r.error]).join("; "), true);
+  if (!r.resolved) return say(`Turn ended. Waiting for ${r.waiting.length ? r.waiting.join(", ") : "the others"}.`);
+  say(r.auto_skipped ? `Turn resolved. ${r.auto_skipped} more turn${r.auto_skipped > 1 ? "s were" : " was"} skipped automatically because you had nothing you could do. It is now turn ${r.turn}.` : `Turn resolved. It is now turn ${r.turn}.`);
+}
+$("force").onclick = async () => {
+  if (!confirm("Resolve this turn now, without waiting for the other players?")) return;
+  const r = await api("/api/force_turn", { method: "POST", body: "{}" }); await load(); sayEnd(r);
+};
+// keep an eye on the game while waiting for others
+setInterval(async () => { if (VIEW && VIEW.game && VIEW.game.ready && !PROD && !$("mgDialog") && !$("openDialog")) { const t = VIEW.turn; await load(true); if (VIEW && VIEW.turn !== t) say(`Turn resolved. It is now turn ${VIEW.turn}.`); } }, 15000);
+
+// ---- Opening purchase (25 bonus IP before turn 1) ----
+function renderOpening() {
+  let d = $("openDialog");
+  if (!VIEW || !VIEW.opening) { if (d) d.remove(); return; }
+  if (d) return;
+  d = document.createElement("div"); d.id = "openDialog"; document.body.appendChild(d);
+  const lvl1 = Object.values(VIEW.research.tracks).flat().filter(t => t.level === 1 && t.status !== "owned");
+  d.innerHTML = `<div class="mgBox prodBox"><h3 style="margin-top:0">Opening purchase</h3>
+    <div class="muted">Before turn 1 you have ${VIEW.opening.ip} IP to spend on scouts (3 each, 5 a pair), corvettes (8) and level 1 research. Unspent IP is lost.</div>
+    <div class="prow">Scouts <input type="number" min="0" value="0" id="opS"></div>
+    <div class="prow">Corvettes <input type="number" min="0" value="0" id="opC"></div>
+    ${lvl1.map(t => `<div class="prow">${esc(t.id.replace(/_/g, " "))} <input type="number" min="0" max="${t.cost}" value="0" data-tech="${t.id}"> <span class="muted">of ${t.cost} IP · ${esc(t.effect || "")}</span></div>`).join("")}
+    <div><b id="opTot"></b></div><div id="opMsg" class="err"></div>
+    <button id="opGo" class="primary">Buy</button></div>`;
+  const total = () => { const sc = +$("opS").value || 0, co = +$("opC").value || 0; let t = Math.floor(sc / 2) * 5 + (sc % 2) * 3 + co * 8; d.querySelectorAll("[data-tech]").forEach(i => t += +i.value || 0); return t; };
+  const upd = () => { const t = total(); $("opTot").textContent = `Spending ${t} of ${VIEW.opening.ip} IP`; $("opTot").className = t > VIEW.opening.ip ? "err" : ""; };
+  d.querySelectorAll("input").forEach(i => i.oninput = upd); upd();
+  $("opGo").onclick = async () => {
+    const research = {}; d.querySelectorAll("[data-tech]").forEach(i => { if (+i.value) research[i.dataset.tech] = +i.value; });
+    const r = await api("/api/opening", { method: "POST", body: JSON.stringify({ buy: { scouts: +$("opS").value || 0, corvettes: +$("opC").value || 0, research } }) });
+    if (r.ok) { d.remove(); await load(); say(VIEW.phase === "opening" ? "Purchase made. Waiting for the other players' purchases." : "Purchase made. Turn 1 begins."); }
+    else $("opMsg").textContent = (r.errors || [r.error]).join("; ");
+  };
+}
 $("user").onchange = async e => { user = e.target.value; localStorage.setItem("devUser", user); selected = null; await load(); };
 
 // pan, zoom, tap
@@ -792,9 +843,14 @@ cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.clientX, e.clie
 function zoomAt(sx, sy, f) { const w = toWorld(sx, sy); cam.k = Math.max(0.25, Math.min(4, cam.k * f)); cam.x = w.x - sx / cam.k; cam.y = w.y - sy / cam.k; draw(); }
 
 (async function init() {
-  const users = (await (await fetch("/api/users")).json()).users;
-  $("user").innerHTML = users.map(u => `<option ${u === user ? "selected" : ""}>${u}</option>`).join("");
-  MAP = await (await fetch("/api/map")).json();
+  if (!GID) { location.href = "/"; return; }
+  const users = (await (await fetch("/api/dev/users")).json()).users;
+  if (users.length) {
+    if (!users.includes(user)) user = "";
+    $("user").innerHTML = `<option value="">(signed-in user)</option>` + users.map(u => `<option ${u === user ? "selected" : ""}>${u}</option>`).join("");
+    $("user").style.display = "";
+  } else user = "";
+  MAP = await api("/api/map");
   addEventListener("resize", resize); resize();
   await load();
   const m = /star=([A-Za-z]+)/.exec(location.hash); if (m && starByName(m[1])) { starSel = m[1]; render(); }    // e.g. #star=Canis opens that card

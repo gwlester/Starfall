@@ -31,6 +31,7 @@ class Settings:
     rejoin_limit: int = 0
     entries: Optional[list[int]] = None   # entry number per seat; None = default for player count
     racial_advantages: str = "by_seat"    # "chosen", "by_seat" or "random" (used with optional rule G)
+    opening_purchase: bool = True         # standard scenario: players spend the 25 bonus IP before turn 1 (else it is skipped)
 
     def to_dict(self) -> dict:
         return asdict(self)

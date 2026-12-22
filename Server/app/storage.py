@@ -1,0 +1,150 @@
+"""Storage behind one small interface (ToDo R26-1).
+
+The tables follow the planned DynamoDB layout: users, sessions, games (lobby data, the engine state, the orders waiting
+for the turn and each player's history), and feedback. `SqliteStorage` is the local version; a DynamoDB version with
+the same methods comes at the stable gate.
+
+Every record is a plain dict. Games carry a `version` number: `put_game` with `expect_version` fails if someone else
+saved the game in between (optimistic locking, as DynamoDB will do it).
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+from pathlib import Path
+
+
+class ConflictError(RuntimeError):
+    pass
+
+
+class Storage:
+    """The interface. All methods take and return plain dicts (or lists of them)."""
+
+    # users
+    def get_user(self, name: str) -> dict | None: raise NotImplementedError
+    def put_user(self, user: dict) -> None: raise NotImplementedError
+    def list_users(self) -> list[dict]: raise NotImplementedError
+    def count_users(self) -> int: raise NotImplementedError
+    # sessions
+    def get_session(self, token: str) -> dict | None: raise NotImplementedError
+    def put_session(self, s: dict) -> None: raise NotImplementedError
+    def delete_session(self, token: str) -> None: raise NotImplementedError
+    def delete_sessions_of(self, user: str) -> None: raise NotImplementedError
+    # games
+    def get_game(self, gid: str) -> dict | None: raise NotImplementedError
+    def put_game(self, g: dict, expect_version: int | None = None) -> None: raise NotImplementedError
+    def list_games(self) -> list[dict]: raise NotImplementedError
+    def delete_game(self, gid: str) -> None: raise NotImplementedError
+    # feedback
+    def add_feedback(self, f: dict) -> int: raise NotImplementedError
+    def list_feedback(self) -> list[dict]: raise NotImplementedError
+    def set_feedback_done(self, fid: int, done: bool) -> bool: raise NotImplementedError
+
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS users    (name TEXT PRIMARY KEY, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user TEXT NOT NULL, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS games    (id TEXT PRIMARY KEY, version INTEGER NOT NULL, meta TEXT NOT NULL, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL);
+"""
+
+
+class SqliteStorage(Storage):
+    """One SQLite file (or ":memory:" for tests). A game row keeps its lobby data (`meta`) apart from the large
+    engine state and history (`body`), so the lobby list does not read every game's state."""
+
+    def __init__(self, path: str | Path):
+        if str(path) != ":memory:":
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
+        self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.executescript(_SCHEMA)
+        self.lock = threading.Lock()
+
+    def _one(self, sql, args):
+        with self.lock:
+            row = self.db.execute(sql, args).fetchone()
+        return row
+
+    def _all(self, sql, args=()):
+        with self.lock:
+            return self.db.execute(sql, args).fetchall()
+
+    def _exec(self, sql, args=()):
+        with self.lock:
+            return self.db.execute(sql, args)
+
+    # users
+    def get_user(self, name):
+        r = self._one("SELECT data FROM users WHERE name = ?", (name.lower(),))
+        return json.loads(r[0]) if r else None
+
+    def put_user(self, user):
+        self._exec("INSERT OR REPLACE INTO users (name, data) VALUES (?, ?)", (user["name"].lower(), json.dumps(user)))
+
+    def list_users(self):
+        return [json.loads(r[0]) for r in self._all("SELECT data FROM users ORDER BY name")]
+
+    def count_users(self):
+        return self._one("SELECT COUNT(*) FROM users", ())[0]
+
+    # sessions
+    def get_session(self, token):
+        r = self._one("SELECT data FROM sessions WHERE token = ?", (token,))
+        return json.loads(r[0]) if r else None
+
+    def put_session(self, s):
+        self._exec("INSERT OR REPLACE INTO sessions (token, user, data) VALUES (?, ?, ?)",
+                   (s["token"], s["user"].lower(), json.dumps(s)))
+
+    def delete_session(self, token):
+        self._exec("DELETE FROM sessions WHERE token = ?", (token,))
+
+    def delete_sessions_of(self, user):
+        self._exec("DELETE FROM sessions WHERE user = ?", (user.lower(),))
+
+    # games
+    def get_game(self, gid):
+        r = self._one("SELECT version, meta, body FROM games WHERE id = ?", (gid,))
+        if not r:
+            return None
+        return {"id": gid, "version": r[0], "meta": json.loads(r[1]), "body": json.loads(r[2])}
+
+    def put_game(self, g, expect_version=None):
+        meta, body = json.dumps(g["meta"]), json.dumps(g["body"])
+        with self.lock:
+            cur = self.db.execute("SELECT version FROM games WHERE id = ?", (g["id"],)).fetchone()
+            have = cur[0] if cur else None
+            if expect_version is not None and have != expect_version:
+                raise ConflictError(f"game {g['id']} changed (version {have}, expected {expect_version})")
+            new = (have or 0) + 1
+            self.db.execute("INSERT OR REPLACE INTO games (id, version, meta, body) VALUES (?, ?, ?, ?)",
+                            (g["id"], new, meta, body))
+        g["version"] = new
+
+    def list_games(self):
+        return [{"id": r[0], "version": r[1], "meta": json.loads(r[2])}
+                for r in self._all("SELECT id, version, meta FROM games ORDER BY id")]
+
+    def delete_game(self, gid):
+        self._exec("DELETE FROM games WHERE id = ?", (gid,))
+
+    # feedback
+    def add_feedback(self, f):
+        with self.lock:
+            cur = self.db.execute("INSERT INTO feedback (data) VALUES (?)", (json.dumps(f),))
+            return cur.lastrowid
+
+    def list_feedback(self):
+        return [dict(json.loads(r[1]), id=r[0]) for r in self._all("SELECT id, data FROM feedback ORDER BY id DESC")]
+
+    def set_feedback_done(self, fid, done):
+        r = self._one("SELECT data FROM feedback WHERE id = ?", (fid,))
+        if not r:
+            return False
+        d = json.loads(r[0])
+        d["done"] = bool(done)
+        self._exec("UPDATE feedback SET data = ? WHERE id = ?", (json.dumps(d), fid))
+        return True
