@@ -24,3 +24,8 @@
 - Data: `Server/local/data/starfall.db` (SQLite). Delete it to start over.
 - Log: `Server/local/logs/server.log` (JSON lines, emptied at each start).
 - Turn deadlines are checked every minute.
+
+## Sessions
+
+- No cookies. Sign-in returns a token; pages send it as `Authorization: Bearer <token>` (`Client/viewer/session.js`).
+- The token is kept in the browser's local storage. If site storage is blocked as well, it travels between pages in the URL fragment (`#auth=…`), which is never sent to the server; signing in again is needed after closing the tab.

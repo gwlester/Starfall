@@ -35,14 +35,14 @@
   <button id="outBtn" style="display:none">Sign out</button>
 </header>
 <main id="main"></main>
+<script src="/session.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let ME = null, DEV = [], OPTS = null, dev = localStorage.getItem("devUser") || "";
+let ME = null, DEV = [], OPTS = null, dev = SF.pref("devUser") || "";
 async function api(path, body) {
-  const headers = { "Content-Type": "application/json" };
-  if (dev) headers["X-Dev-User"] = dev;
+  const headers = SF.headers(dev);
   const r = await fetch(path, body === undefined ? { headers } : { method: "POST", headers, body: JSON.stringify(body) });
   return r.json();
 }
@@ -60,6 +60,7 @@ async function boot() {
   ME = (await api("/api/me")).user;
   $("who").textContent = ME ? `${ME.name}${dev ? " (dev)" : ""}` : "";
   $("adminLink").style.display = can("admin") ? "" : "none";
+  $("adminLink").href = SF.link("/admin.html");
   $("acctLink").style.display = ME && !dev ? "" : "none";
   $("outBtn").style.display = ME && !dev ? "" : "none";
   if (!ME) return signInPage();
@@ -69,8 +70,8 @@ async function boot() {
   if (location.hash === "#account") return accountPage();
   return listPage();
 }
-$("devUser").onchange = e => { dev = e.target.value; localStorage.setItem("devUser", dev); boot(); };
-$("outBtn").onclick = async () => { await api("/api/signout", {}); location.hash = ""; boot(); };
+$("devUser").onchange = e => { dev = e.target.value; SF.pref("devUser", dev); boot(); };
+$("outBtn").onclick = async () => { await api("/api/signout", {}); SF.setToken(null); location.hash = ""; boot(); };
 $("acctLink").onclick = e => { e.preventDefault(); location.hash = "account"; };
 addEventListener("hashchange", boot);
 
@@ -88,9 +89,9 @@ function signInPage() {
     <div class="row"><button id="suGo">Create account</button></div><div id="suMsg" class="err"></div>
     <p class="muted">A new account can join games that have not started. An admin can give you more (see games in play, create games).</p>
     ${DEV.length ? `<p class="muted">Dev server: or pick a test user at the top right.</p>` : ""}</div>`;
-  const si = async () => { const r = await api("/api/signin", { name: $("siName").value, password: $("siPw").value }); if (r.ok) boot(); else $("siMsg").textContent = r.errors.join("; "); };
+  const si = async () => { const r = await api("/api/signin", { name: $("siName").value, password: $("siPw").value }); if (r.ok) { SF.setToken(r.token); boot(); } else $("siMsg").textContent = r.errors.join("; "); };
   $("siGo").onclick = si; $("siPw").onkeydown = e => { if (e.key === "Enter") si(); };
-  $("suGo").onclick = async () => { const r = await api("/api/signup", { name: $("suName").value, email: $("suMail").value, password: $("suPw").value }); if (r.ok) boot(); else $("suMsg").textContent = r.errors.join("; "); };
+  $("suGo").onclick = async () => { const r = await api("/api/signup", { name: $("suName").value, email: $("suMail").value, password: $("suPw").value }); if (r.ok) { SF.setToken(r.token); boot(); } else $("suMsg").textContent = r.errors.join("; "); };
 }
 
 // ---- account ----
@@ -113,7 +114,7 @@ function seatsText(g) {
 function gameCard(g) {
   const state = g.status === "lobby" ? "not started" : g.status === "finished" ? "finished" : `turn ${g.turn} of ${g.turns}${g.phase === "opening" ? " (opening purchase)" : ""}`;
   const mv = g.status === "running" && g.me ? (g.my_move ? ` · <span class="due">your move</span>` : ` · <span class="muted">waiting for others</span>`) : "";
-  const open = g.status !== "lobby" && g.me ? `<a href="/game.html?g=${g.id}">Play</a>` : `<a href="#game=${g.id}">Details</a>`;
+  const open = g.status !== "lobby" && g.me ? `<a href="${SF.link("/game.html?g=" + g.id)}">Play</a>` : `<a href="#game=${g.id}">Details</a>`;
   return `<div class="card"><b>${esc(g.name)}</b> <span class="muted">by ${esc(g.creator)} · ${state}${g.visibility === "invite" ? " · invitation only" : ""}${g.deadline_days ? ` · ${g.deadline_days}-day turns` : " · no deadline"}</span>${mv}
     <div>${seatsText(g)}</div><div class="row">${open} ${g.status !== "lobby" && g.me ? `<a href="#game=${g.id}">Details</a>` : ""}</div></div>`;
 }
@@ -149,7 +150,7 @@ async function gamePage(gid) {
     if (g.me) h += `<button id="leave">Leave this game</button>`;
     if (g.can_manage) h += `<select id="empty"><option value="ai">empty seats become AI (balanced)</option><option value="drop">drop empty seats</option></select><button class="primary" id="start">Start the game</button><button id="del">Delete</button>`;
     h += `</div>`;
-  } else if (g.me) h += `<div class="row"><a href="/game.html?g=${g.id}">Play &rarr;</a></div>`;
+  } else if (g.me) h += `<div class="row"><a href="${SF.link("/game.html?g=" + g.id)}">Play &rarr;</a></div>`;
   else if (g.can_manage) h += `<div class="row"><button id="del">Delete</button></div>`;
   h += `<div id="gMsg" class="err"></div>`;
   $("main").innerHTML = h;

@@ -21,12 +21,10 @@ import threading
 import time
 import traceback
 from datetime import datetime, timezone
-from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from app import auth
 from app.service import Service
 from app.storage import SqliteStorage
 
@@ -35,7 +33,6 @@ LOG_PATH = Path(os.environ.get("STARFALL_LOG", ROOT / "Server" / "local" / "logs
 DB_PATH = Path(os.environ.get("STARFALL_DB", ROOT / "Server" / "local" / "data" / "starfall.db"))
 VIEWER_DIR = ROOT / "Client" / "viewer"
 TLS_DIR = ROOT / "Server" / "local" / "tls"
-COOKIE = "sf_session"
 DEV_USERS = ("player1", "player2", "player3")
 # Demo game seats in dev mode: dev user names or "ai:<level>".
 SEATS = [x.strip() for x in os.environ.get("STARFALL_SEATS", "player1,player2,player3,ai:balanced").split(",") if x.strip()]
@@ -94,22 +91,19 @@ class Handler(BaseHTTPRequestHandler):
             raise
 
     # -- helpers ------------------------------------------------------------------------------------------
-    def _send(self, status, body, ctype="application/json", cookie: str | None = None):
+    def _send(self, status, body, ctype="application/json"):
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
-        if cookie is not None:
-            max_age = auth.SESSION_DAYS * 86400 if cookie else 0
-            flags = "; Secure" if self.secure else ""
-            self.send_header("Set-Cookie", f"{COOKIE}={cookie}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age}{flags}")
         self.end_headers()
         self.wfile.write(data)
 
     def _token(self):
-        c = SimpleCookie(self.headers.get("Cookie") or "")
-        return c[COOKIE].value if COOKIE in c else None
+        """The session token from 'Authorization: Bearer <token>' (no cookies: many people block them)."""
+        h = self.headers.get("Authorization") or ""
+        return h[7:].strip() if h[:7].lower() == "bearer " else None
 
     def _local(self) -> bool:
         return self.client_address[0] in ("127.0.0.1", "::1")
@@ -175,13 +169,13 @@ class Handler(BaseHTTPRequestHandler):
         svc = self.svc
         if p == "/api/signin":
             st, out = svc.signin(body.get("name", ""), body.get("password", ""), local=self._local())
-            return self._send(st, {k: v for k, v in out.items() if k != "token"}, cookie=out.get("token"))
+            return self._send(st, out)                 # the page keeps out["token"] and sends it in a header
         if p == "/api/signup":
             st, out = svc.signup(body.get("name", ""), body.get("email", ""), body.get("password", ""))
-            return self._send(st, {k: v for k, v in out.items() if k != "token"}, cookie=out.get("token"))
+            return self._send(st, out)
         if p == "/api/signout":
             st, out = svc.signout(self._token())
-            return self._send(st, out, cookie="")
+            return self._send(st, out)
         u = self._me()
         if u is None:
             return self._send(401, {"error": "sign in first"})

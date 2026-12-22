@@ -18,7 +18,7 @@
 </style>
 </head>
 <body>
-<header><a href="/">&larr; Games</a> <b>Starfall admin</b> <span id="who" class="muted"></span></header>
+<header><a href="/" id="homeLink">&larr; Games</a> <b>Starfall admin</b> <span id="who" class="muted"></span></header>
 <main>
   <h2>Users</h2>
   <p class="muted" id="pamNote"></p>
@@ -28,15 +28,16 @@
   <label><input type="checkbox" id="showDone"> show done</label>
   <div id="fb"></div>
 </main>
+<script src="/session.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const dev = localStorage.getItem("devUser") || "";
+const dev = SF.pref("devUser") || "";
 const ROLES = ["join", "view", "creator", "admin"];
 const ROLE_HELP = { join: "join games that have not started", view: "see games in play and finished games", creator: "create games", admin: "this screen" };
 async function api(path, body) {
-  const headers = { "Content-Type": "application/json" }; if (dev) headers["X-Dev-User"] = dev;
+  const headers = SF.headers(dev);
   const r = await fetch(path, body === undefined ? { headers } : { method: "POST", headers, body: JSON.stringify(body) });
   return r.json();
 }
@@ -83,7 +84,8 @@ $("showDone").onchange = feedback;
 
 (async () => {
   ME = (await api("/api/me")).user;
-  if (!ME) { location.href = "/"; return; }
+  $("homeLink").href = SF.link("/");
+  if (!ME) { SF.go("/"); return; }
   $("who").textContent = ME.name;
   await users(); await feedback();
 })();

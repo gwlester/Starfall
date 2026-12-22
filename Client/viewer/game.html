@@ -55,7 +55,7 @@
 <body>
 <canvas id="map"></canvas>
 <div id="bar">
-  <a href="/" class="muted" title="Back to your games">&larr; Games</a> <b>Starfall</b>
+  <a href="/" id="homeLink" class="muted" title="Back to your games">&larr; Games</a> <b>Starfall</b>
   <select id="user" style="display:none" title="Dev mode: act as this test user"></select>
   <span id="turn" class="muted"></span>
   <button id="send" class="primary" disabled>Send orders</button>
@@ -65,13 +65,14 @@
   <span id="msg" class="muted"></span>
 </div>
 <div id="panel"></div>
+<script src="/session.js"></script>
 <script>
 "use strict";
 const COLORS = { blue: "#4aa3ff", green: "#3ddc84", yellow: "#ffe45c", orange: "#ff9a3c", red: "#ff5252" };
 let OWNER_COLORS = {};
 const cv = document.getElementById("map"), ctx = cv.getContext("2d");
 const GID = new URLSearchParams(location.search).get("g");
-let MAP = null, VIEW = null, REPORT = null, user = localStorage.getItem("devUser") || "";
+let MAP = null, VIEW = null, REPORT = null, user = SF.pref("devUser") || "";
 let cam = { x: 0, y: 0, k: 0.7 };               // world->screen: screen = (world - cam) * k
 const openTurns = new Set();
 let starSel = null, selected = null, draft = { moves: {}, debarks: {}, ravage: {}, reorg: [] }, preview = null, msg = "", cloudLayer = null;
@@ -81,10 +82,8 @@ const $ = id => document.getElementById(id);
 // test-user picker adds X-Dev-User.
 const api = async (path, opts = {}) => {
   const url = path.replace(/^\/api\//, `/api/g/${GID}/`);
-  const headers = { "Content-Type": "application/json" };
-  if (user) headers["X-Dev-User"] = user;
-  const r = await fetch(url, { ...opts, headers });
-  if (r.status === 401) { location.href = "/"; return {}; }
+  const r = await fetch(url, { ...opts, headers: SF.headers(user) });
+  if (r.status === 401) { SF.go("/"); return {}; }
   return r.json();
 };
 
@@ -632,7 +631,7 @@ async function applyManage() {
 }
 
 // Collapsible side-panel sections; which ones are closed is remembered between visits.
-const closedSecs = new Set(JSON.parse(localStorage.getItem("closedSecs") || "[]"));
+const closedSecs = new Set(JSON.parse(SF.pref("closedSecs") || "[]"));
 const sec = (id, title, body) => `<details class="sec" data-sec="${id}" ${closedSecs.has(id) ? "" : "open"}><summary>${title}</summary>${body}</details>`;
 
 function render() {
@@ -692,7 +691,7 @@ function render() {
   showStarPop();
   document.querySelectorAll("details.sec").forEach(d => d.ontoggle = () => {
     d.open ? closedSecs.delete(d.dataset.sec) : closedSecs.add(d.dataset.sec);
-    localStorage.setItem("closedSecs", JSON.stringify([...closedSecs]));
+    SF.pref("closedSecs", JSON.stringify([...closedSecs]));
   });
   document.querySelectorAll("details.tech").forEach(d => d.ontoggle = () => { d.open ? openTechs.add(d.dataset.tech) : openTechs.delete(d.dataset.tech); });
   document.querySelectorAll("details.turn").forEach(d => d.ontoggle = () => { d.open ? openTurns.add(+d.dataset.turn) : openTurns.delete(+d.dataset.turn); });
@@ -818,7 +817,7 @@ function renderOpening() {
     else $("opMsg").textContent = (r.errors || [r.error]).join("; ");
   };
 }
-$("user").onchange = async e => { user = e.target.value; localStorage.setItem("devUser", user); selected = null; await load(); };
+$("user").onchange = async e => { user = e.target.value; SF.pref("devUser", user); selected = null; await load(); };
 
 // pan, zoom, tap
 let drag = null; const pointers = new Map(); let pinch = null;
@@ -843,7 +842,8 @@ cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.clientX, e.clie
 function zoomAt(sx, sy, f) { const w = toWorld(sx, sy); cam.k = Math.max(0.25, Math.min(4, cam.k * f)); cam.x = w.x - sx / cam.k; cam.y = w.y - sy / cam.k; draw(); }
 
 (async function init() {
-  if (!GID) { location.href = "/"; return; }
+  $("homeLink").href = SF.link("/");
+  if (!GID) { SF.go("/"); return; }
   const users = (await (await fetch("/api/dev/users")).json()).users;
   if (users.length) {
     if (!users.includes(user)) user = "";
