@@ -558,7 +558,8 @@ R7-1. **R6-1 to R6-4 are still unanswered** (just above section B). They decide 
 - **R6-4:** the same for colony attacks.
 
 "Go with recommendations" on R6-1 to R6-4 is enough, or tell me what to change.
-   - **Answer:**
+
+- **Answer:** go with recommendations for all, sorry I missed them.
 
 R7-2. **Movement display without hex outlines.** Since the map has no hex outlines, suggest:
 - When a ship or task force is selected, its reachable hexes this turn get a soft tint.
@@ -567,10 +568,56 @@ R7-2. **Movement display without hex outlines.** Since the map has no hex outlin
 - The hex under the finger or mouse gets a subtle highlight.
 
 OK?
-   - **Answer:**
+   - **Answer:** never show hex or hex outline, go with only:
+        - The planned route is drawn as a dotted line with step dots.
+        - The command-range limit is a faint boundary line.
+
 
 R7-3. **Neutral side (rule H2).** Its dreadnoughts never move. They fight anyone entering Draconis and regenerate to 5 at each production turn if the attack failed. Is that the right reading? ("If attempts to conquer the system fail, lost neutral death stars are replenished.")
-   - **Answer:**
+   - **Answer:** go with recommendation.
 
 R7-4. **AI players and the hidden-information rules.** AI players get exactly the same fog-of-war view as a human: no cheating AI, even at the "aggressive" level. Difficulty comes from better decisions only. OK? (Alternative: a "hard" level that gets small bonuses, such as extra starting IP.)
+   - **Answer:** yes, go with recommendations
+
+
+---
+
+# Decisions Added (folded from round 7, 2026-12-22)
+
+- **Turns (R6-1 to R6-4):** all orders are submitted and resolved simultaneously. Movement resolves step by step, and a ship stops on entering a star hex that holds enemy ships. Then exploration, ship combat, colony attacks and debarking, in that order.
+- **Combat:** in each contested star, both sides fire at once each round. The side that arrived this turn withdraws first; if both arrived, the side with fewer warships does.
+- **Combat orders:** targeting, withdrawal and colony attacks come from standing orders, with defaults. The server picks the retreat hex.
+- **Map display:** hexes and hex outlines are never shown. The planned route is a dotted line with step dots, and the command range is a faint boundary line. No reachable-area tint and no hover highlight.
+- **Neutral Draconis guards (H2):** 5 dreadnoughts that never move and fight anyone who enters. They are replenished to 5 at each production turn if not conquered.
+- **AI:** same fog of war as humans, no cheating. Difficulty comes only from better decisions.
+
+# Round 8: Questions and Suggestions
+
+R8-1. **Picking a destination without visible hexes.** Until a player has Unlimited Ship Communication, destinations must be stars anyway, so the player taps a star. After that tech, suggest the player taps any point on the map and the server snaps it invisibly to the hex underneath. The route line shows where the ship will end up. OK?
+   - **Answer:**
+
+R8-2. **Showing this turn's reach.** Without a tint, suggest the route's step dots are solid for this turn's movement and hollow for later turns, so the player sees where the ship stops this turn. OK?
+   - **Answer:**
+
+R8-3. **Default standing orders.** Suggested defaults when a player sets none:
+- **Targeting:** spread fire evenly, warships first.
+- **Withdraw:** when the enemy's total combat strength is at least 3× ours after a round. Never withdraw if we are defending a star with our own colony.
+- **Colony attack:** attack if we have warships there, and keep going until bases are gone or our warships are.
+- **Defender destroying own factories:** never by default.
+OK, or change any?
+   - **Answer:**
+
+R8-4. **Step 3 (engine).** All design questions are now answered. Say "go" when ready. Model: Opus 5.5 for the turn-resolution design, then Sonnet 5.5 for the bulk of coding and tests. Planned order:
+1. Hex grid and pathfinding.
+2. Game state and setup.
+3. Orders and their validation.
+4. Movement.
+5. Exploration.
+6. Combat.
+7. Colonization.
+8. Production and research.
+9. Scoring.
+10. Per-player views (fog of war).
+
+Each piece comes with pytest tests.
    - **Answer:**
