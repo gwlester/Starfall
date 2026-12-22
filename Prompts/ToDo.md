@@ -42,51 +42,13 @@ Create an online game based on an old board game.
 
 ## Open questions
 
-### R32. Rule G racial advantages (planned item 1)
-
-The original rule G (Boardgamer article) gives each entry point an advantage; here each race carries one (decided earlier):
-- **Beavers:** start with Industrial Technology; factories cost 3 IP whatever the industrial level (normally 4; 3 only with Robotic Industry).
-- **Bwbach:** planet capacities by star color: red and orange +10 million, yellow +5, green and blue +0.
-- **Alp:** terran planets grow by 1/4 of the population (normally 1/5); every other planet type counts as one type worse, except for victory; so barren planets can never be colonized.
-- **Badgers:** in combat they fire before the opponent instead of at the same time (ships they destroy do not shoot back).
-
-R32-1. **On or off.** Rule G stays a game-creation option (as now), off by default like the original game; with it off, races only differ in name and color. OK, or on by default?
-
-- **Answer:**
-
-R32-2. **Humans.** Humans have no race, so no advantage. Recommend: a Human player picks one of the four advantages not held by a race in that game (each advantage once per game); with "random" races, a Human gets a free one at random. Or: Humans get none (the price of choosing your own name and color), or a new fifth advantage?
-
-- **Answer:**
-
-R32-3. **Beavers.** Recommend: Industrial Technology is owned from the start (so the next industrial level can be researched at once), and factories always cost 3 IP, also in the opening purchase. OK?
-
-- **Answer:**
-
-R32-4. **Bwbach.** Recommend: the bonus belongs to the colony's owner: a Bwbach colony on a red planet of capacity 40 holds 50; another player's colony there holds 40; a colony Bwbach conquers keeps its owner's capacity. Star cards show it to the Bwbach player as "40 (+10 for you)". OK?
-
-- **Answer:**
-
-R32-5. **Alp, "one type worse".** Recommend: for Alp only, sub-terran planets grow like minimal-terran (no growth), minimal-terran planets need CET transports like barren ones, and barren planets cannot be colonized at all; capacity, industry and points stay those of the real type. OK?
-
-- **Answer:**
-
-R32-6. **Badgers.** The article says Badgers fire before the opponent in combat (every barrage round); our data file had "first round only", which I read as a transcription slip. Recommend: every round, and also in colony attacks (Badger ships fire before the missile bases; Badger missile bases fire before attacking ships). OK?
-
-- **Answer:**
-
-R32-7. **Who knows.** Recommend: your own advantage shows on the game page (Players panel); another player's shows once you have met them (their race is known then). The create form and the lobby explain the four advantages. OK?
-
-- **Answer:**
-
-R32-8. **The AI.** Recommend: AIs play under the same rules (the engine enforces them) with small tuning: Beavers build more factories, Alp avoid sub-terran and minimal planets, Bwbach prefer red and orange stars, Badgers attack at slightly worse odds. OK?
-
-- **Answer:**
+None right now.
 
 ## Planned: game features (in order)
 
 ### 1. Rule G advantage effects
 
-The four races' advantages (Beavers, Bwbach, Alp, Badgers) are assigned but have no effect yet.
+Decided (R32): optional, off by default; Humans have no advantage; Beavers own Industrial Technology from the start and pay 3 IP per factory; Bwbach capacity bonus (red/orange +10, yellow +5) belongs to the colony owner and shows on star cards; Alp terran growth 1/4, other types one worse (sub-terran no growth, minimal needs CET, barren never), real type for capacity, industry and points; Badgers fire first in every barrage round, ship battles and colony attacks; own advantage shown, others' once met; AIs tuned lightly per race.
 
 ### 2. Optional rules
 
@@ -150,4 +112,4 @@ Maps can be either private to them or public.  Public ones need approval.  Priva
 
 ---
 
-New items go at the end of the matching section unless you say otherwise. The full question-and-answer history (rounds 1–31 and every "Decisions Added" note) is in `Prompts/Done.md`, section "Decision history".
+New items go at the end of the matching section unless you say otherwise. The full question-and-answer history (rounds 1–32 and every "Decisions Added" note) is in `Prompts/Done.md`, section "Decision history".
