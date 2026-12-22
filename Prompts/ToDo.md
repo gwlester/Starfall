@@ -42,31 +42,7 @@ Create an online game based on an old board game.
 
 ## Open questions
 
-### R28. Announcements and chat (planned item 0)
-
-R28-1. **Announcements: where.** Recommend: an "Announcements" box at the top of the lobby after sign-in, newest first, each with a "dismiss" (per user). Automatic ones per player: a game you are in started, ended (with the result), you were kicked, you were let back in, it is your turn after a resolution you missed. A small count badge on the game page links back to them.
-
-- **Answer:**
-
-R28-2. **System announcements.** Recommend: on the admin page, write a message with an optional start and end time (e.g. "Down for maintenance 22:00–23:00"); shown to every signed-in user during that window, as a banner on every page until dismissed. No email for now (on AWS, email could come later).
-
-- **Answer:**
-
-R28-3. **Game chat: who can read.** Fog of war and unmet players make an open channel awkward: a comment would reveal who exists. Recommend: one game-wide channel; every player reads it, but the sender appears as each reader sees them ("Unknown 2" in gray until met). Plus private messages to a player you have met. Kicked/resigned players can read but not post.
-
-- **Answer:**
-
-R28-4. **Game chat: events.** Recommend these events appear in the channel: game started, player kicked, resigned, let back in, eliminated, game over. For an unmet player the line reads "an unknown empire left the game". Turn resolutions are not posted (too noisy); the History panel keeps them.
-
-- **Answer:**
-
-R28-5. **Limits and moderation.** Recommend: comments up to 500 characters, plain text only (no links clickable), at most 10 per minute per player; the creator and admins can delete a comment; each player can mute another player for themselves.
-
-- **Answer:**
-
-R28-6. **Delivery.** Recommend: new messages arrive with the game page's existing 15-second check (no WebSockets; cheaper on AWS). A count of unread messages shows on the Chat panel heading and in the lobby game list.
-
-- **Answer:**
+None right now.
 
 ## Planned: game features (in order)
 
@@ -134,4 +110,4 @@ Maps can be either private to them or public.  Public ones need approval.  Priva
 
 ---
 
-New items go at the end of the matching section unless you say otherwise. The full question-and-answer history (rounds 1–27 and every "Decisions Added" note) is in `Prompts/Done.md`, section "Decision history".
+New items go at the end of the matching section unless you say otherwise. The full question-and-answer history (rounds 1–28 and every "Decisions Added" note) is in `Prompts/Done.md`, section "Decision history".

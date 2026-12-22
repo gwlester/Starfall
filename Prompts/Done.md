@@ -1216,3 +1216,33 @@ R27-5. **End of the game.** Started with 2+ humans: ends at 1 or 0 humans; solo:
 - **R22-1:** confirmed; the production plan stays changeable until the turn ends (as built).
 - **R27-1–R27-5:** as recommended and as built (commit aa7ac34).
 - New planned item 0, "Announcement and Chat", added by the user ahead of rule G; questions in round 28.
+
+## Round 28 - 2026-12-22: announcements and chat
+
+R28-1. **Announcements: where.** Recommend: an "Announcements" box at the top of the lobby after sign-in, newest first, each with a "dismiss" (per user). Automatic ones per player: a game you are in started, ended (with the result), you were kicked, you were let back in, it is your turn after a resolution you missed. A small count badge on the game page links back to them.
+
+- **Answer:** go with recommendation
+
+R28-2. **System announcements.** Recommend: on the admin page, write a message with an optional start and end time (e.g. "Down for maintenance 22:00–23:00"); shown to every signed-in user during that window, as a banner on every page until dismissed. No email for now (on AWS, email could come later).
+
+- **Answer:**  go with recommendation
+
+R28-3. **Game chat: who can read.** Fog of war and unmet players make an open channel awkward: a comment would reveal who exists. Recommend: one game-wide channel; every player reads it, but the sender appears as each reader sees them ("Unknown 2" in gray until met). Plus private messages to a player you have met. Kicked/resigned players can read but not post.
+
+- **Answer:**  go with recommendation.
+
+R28-4. **Game chat: events.** Recommend these events appear in the channel: game started, player kicked, resigned, let back in, eliminated, game over. For an unmet player the line reads "an unknown empire left the game". Turn resolutions are not posted (too noisy); the History panel keeps them.
+
+- **Answer:**   go with recommendation. The "date" on each event should be the turn #.
+
+R28-5. **Limits and moderation.** Recommend: comments up to 500 characters, plain text only (no links clickable), at most 10 per minute per player; the creator and admins can delete a comment; each player can mute another player for themselves.
+
+- **Answer:**  go with recommendation.
+
+R28-6. **Delivery.** Recommend: new messages arrive with the game page's existing 15-second check (no WebSockets; cheaper on AWS). A count of unread messages shows on the Chat panel heading and in the lobby game list.
+
+- **Answer:**   go with recommendation.
+
+### Decisions Added (Round 28) - 2026-12-22
+- **R28-1–R28-3, R28-5, R28-6:** as recommended.
+- **R28-4:** as recommended; each chat event is dated by turn number, not clock time.
