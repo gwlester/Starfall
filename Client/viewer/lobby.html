@@ -110,6 +110,26 @@ function accountPage() {
   if ($("pwGo")) $("pwGo").onclick = async () => { const r = await api("/api/me/password", { current: $("pwOld").value, new: $("pwNew").value }); $("pwMsg").className = r.ok ? "ok" : "err"; $("pwMsg").textContent = r.ok ? "Password changed." : r.errors.join("; "); };
 }
 
+// ---- race or Human picker (used when creating, joining and changing your seat) ----
+const ENTRY_OPTS = (taken, cur) => `<option value="">entry point: any</option>` + [1, 2, 3, 4].map(e => `<option value="${e}" ${taken.includes(e) ? "disabled" : ""} ${e === cur ? "selected" : ""}>entry point ${e}${taken.includes(e) ? " (taken)" : ""}</option>`).join("");
+function identPicker(takenRaces, cur) {
+  cur = cur || {};
+  const races = OPTS.sides.map(sd => `<option value="${sd.id}" ${takenRaces.includes(sd.id) ? "disabled" : ""} ${cur.race === sd.id ? "selected" : ""}>${esc(sd.name)}${takenRaces.includes(sd.id) ? " (taken)" : ""}</option>`).join("");
+  const human = cur.race === "human";
+  return `<span class="ident"><select class="ir"><option value="">race: any free one</option>${races}<option value="human" ${human ? "selected" : ""}>Human (your own name and color)</option></select>
+    <span class="ih" ${human ? "" : 'style="display:none"'}><input class="ihn" placeholder="your people's name" maxlength="24" value="${esc(cur.human_name || "")}" style="width:11em">
+    <input type="color" class="ihc" value="${cur.color || "#e8b4a0"}" title="your color (not a race's color, not gray)"></span></span>`;
+}
+function wireIdent(root) {
+  root.querySelectorAll(".ident").forEach(el => { const r = el.querySelector(".ir"); r.onchange = () => { el.querySelector(".ih").style.display = r.value === "human" ? "" : "none"; }; });
+}
+function readIdent(root) {
+  const el = root.querySelector(".ident"); if (!el) return null;
+  const race = el.querySelector(".ir").value;
+  return race === "human" ? { race, name: el.querySelector(".ihn").value, color: el.querySelector(".ihc").value } : { race: race || null };
+}
+const RACE_MODES = { pick: "each player picks a race or Human", by_seat: "set by entry point", random: "assigned at random" };
+
 // ---- game lists ----
 function seatsText(g) {
   return g.seats.map(s => `<span class="seat" ${s.color ? `style="border-color:${s.color}"` : ""}>${s.kind === "ai" ? `AI (${esc(s.ai_level)})` : s.user ? esc(s.user) : s.kind === "invite" ? `invited: ${esc(s.invite)}` : "open"}${s.side ? ` · ${esc(s.side)}` : ""}</span>`).join("");
@@ -136,17 +156,19 @@ async function gamePage(gid) {
   const g = await api(`/api/games/${gid}`);
   if (g.error) { $("main").innerHTML = `<p class="err">${esc(g.error)}</p><p><a href="#">&larr; Games</a></p>`; return; }
   const st = g.settings;
-  const freeSides = (OPTS || (OPTS = await api("/api/options"))).sides.filter(sd => !g.seats.some(s => s.entry === sd.entry));
+  OPTS = OPTS || await api("/api/options");
+  const pickRace = g.race_choice === "pick";
   let h = `<p><a href="#">&larr; Games</a></p><h2>${esc(g.name)}</h2>
-    <div class="card"><span class="muted">Created by ${esc(g.creator)} on ${when(g.created)} · ${g.visibility === "invite" ? "invitation only" : "public"} · sides: ${g.side_choice === "random" ? "assigned at random at the start" : "chosen by each player"}</span><br>
+    <div class="card"><span class="muted">Created by ${esc(g.creator)} on ${when(g.created)} · ${g.visibility === "invite" ? "invitation only" : "public"} · races: ${RACE_MODES[g.race_choice]} · entry points: ${g.side_choice === "random" ? "assigned at random at the start" : "chosen by each player"}</span><br>
     ${st.turns} turns · ${st.deadline_days ? st.deadline_days + "-day turn deadline" : "no deadline"} · scenario ${esc(st.scenario)} · stars from ${esc(st.star_source)} · opening purchase ${st.opening_purchase ? "on" : "off"} · kicked player: ${esc({ ai: "an AI takes over", remove: "empire removed", freeze: "empire frozen" }[st.kicked_policy])}${st.optional_rules.length ? " · optional rules: " + esc(st.optional_rules.join(", ")) : ""}</div>`;
   h += `<h2>Seats</h2>`;
   g.seats.forEach(s => {
     const mine = s.user === ME.name;
     const free = g.status === "lobby" && !g.me && !s.user && (s.kind === "open" || (s.kind === "invite" && s.invite === ME.name));
     h += `<div class="card">Seat ${s.seat + 1}: ${s.kind === "ai" ? `AI (${esc(s.ai_level)})` : s.user ? `<b>${esc(s.user)}</b>${mine ? " (you)" : ""}` : s.kind === "invite" ? `waiting for ${esc(s.invite)}` : "open"}
-      ${s.side ? ` · <span style="color:${s.color}">${esc(s.side)}</span>` : ""}
-      ${free ? `<div class="row">${g.side_choice === "pick" ? `<select data-side="${s.seat}"><option value="">side: any</option>${freeSides.map(sd => `<option value="${sd.entry}">${esc(sd.name)}</option>`).join("")}</select>` : ""}<button class="primary" data-join="${s.seat}">Take this seat</button></div>` : ""}</div>`;
+      ${mine ? ` · <span style="color:${s.color || "#9fb0d6"}">${esc(s.side || (pickRace ? "race: any free one" : "race given at the start"))}</span>${s.entry ? ` · entry point ${s.entry}` : ""}` : s.user && s.chosen ? ` <span class="muted">· side chosen</span>` : ""}
+      ${free ? `<div class="row" data-joinrow="${s.seat}">${pickRace ? identPicker(g.taken.races) : ""}${g.side_choice === "pick" ? `<select class="ent">${ENTRY_OPTS(g.taken.entries)}</select>` : ""}<button class="primary" data-join="${s.seat}">Take this seat</button></div>` : ""}
+      ${mine && g.status === "lobby" && (pickRace || g.side_choice === "pick") ? `<div class="row" id="myRow">${pickRace ? identPicker(g.taken.races, { race: s.race, human_name: s.human_name, color: s.color }) : ""}${g.side_choice === "pick" ? `<select class="ent">${ENTRY_OPTS(g.taken.entries, s.entry)}</select>` : ""}<button id="saveMine">Save my choice</button></div>` : ""}</div>`;
   });
   if (g.status === "lobby") {
     h += `<div class="row">`;
@@ -158,10 +180,15 @@ async function gamePage(gid) {
   h += `<div id="gMsg" class="err"></div>`;
   $("main").innerHTML = h;
   const msg = r => { if (r.ok) gamePage(gid); else $("gMsg").textContent = (r.errors || [r.error]).join("; "); };
+  wireIdent($("main"));
   document.querySelectorAll("[data-join]").forEach(b => b.onclick = async () => {
-    const sel = document.querySelector(`[data-side="${b.dataset.join}"]`);
-    msg(await api(`/api/games/${gid}/join`, { seat: +b.dataset.join, entry: sel && sel.value ? +sel.value : null }));
+    const row = document.querySelector(`[data-joinrow="${b.dataset.join}"]`), ent = row.querySelector(".ent");
+    msg(await api(`/api/games/${gid}/join`, { seat: +b.dataset.join, entry: ent && ent.value ? +ent.value : null, identity: readIdent(row) }));
   });
+  if ($("saveMine")) $("saveMine").onclick = async () => {
+    const row = $("myRow"), ent = row.querySelector(".ent");
+    msg(await api(`/api/games/${gid}/identity`, { entry: ent && ent.value ? +ent.value : null, identity: readIdent(row) }));
+  };
   if ($("leave")) $("leave").onclick = async () => msg(await api(`/api/games/${gid}/leave`, {}));
   if ($("start")) $("start").onclick = async () => { if (confirm("Start the game now? Nobody can join after this.")) msg(await api(`/api/games/${gid}/start`, { empty: $("empty").value })); };
   if ($("del")) $("del").onclick = async () => { if (confirm("Delete this game for everyone?")) { const r = await api(`/api/games/${gid}/delete`, {}); if (r.ok) location.hash = ""; else msg(r); } };
@@ -174,14 +201,17 @@ async function createPage() {
     <select class="sk"><option value="open">open</option><option value="invite">invite a user</option><option value="ai" ${i >= 2 ? "selected" : ""}>AI</option></select>
     <input class="si" placeholder="user name" style="display:none">
     <select class="sl" ${i >= 2 ? "" : 'style="display:none"'}>${OPTS.ai_levels.map(l => `<option ${l === "balanced" ? "selected" : ""}>${l}</option>`).join("")}</select>
-    <select class="se"><option value="">side: any</option>${OPTS.sides.map(sd => `<option value="${sd.entry}">${esc(sd.name)}</option>`).join("")}</select></div>`;
+    <select class="se">${ENTRY_OPTS([])}</select>
+    <select class="sr" ${i >= 2 ? "" : 'style="display:none"'} title="AI race"><option value="">race: any free one</option>${OPTS.sides.map(sd => `<option value="${sd.id}">${esc(sd.name)}</option>`).join("")}</select></div>`;
   $("main").innerHTML = `<p><a href="#">&larr; Games</a></p><h2>Create a game</h2>
     <div class="row"><label>Name</label><input id="cName" value="${esc(ME.name)}'s game" maxlength="60"></div>
     <div class="row"><label>Map</label><select id="cMap">${OPTS.maps.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}</select></div>
     <div class="row"><label>Players</label><select id="cN"><option>2</option><option selected>3</option><option>4</option></select>
       <label style="min-width:0"><input type="checkbox" id="cPlay" checked> I play in this game (first open seat)</label></div>
     <div id="cSeats"></div>
-    <div class="row"><label>Sides</label><select id="cSide"><option value="pick">each player picks</option><option value="random">assigned at random at the start</option></select></div>
+    <div class="row"><label>Races</label><select id="cRace"><option value="pick">each player picks a race or Human</option><option value="by_seat">set by entry point</option><option value="random">assigned at random</option></select></div>
+    <div class="row" id="cMeRow"><label>Your side</label>${identPicker([])}</div>
+    <div class="row"><label>Entry points</label><select id="cSide"><option value="pick">each player picks</option><option value="random">assigned at random at the start</option></select></div>
     <div class="row"><label>Who can join</label><select id="cVis"><option value="public">anyone (open seats)</option><option value="invite">invited users only</option></select></div>
     <div class="row"><label>Turn deadline</label><select id="cDl"><option value="">none (test game)</option>${[1, 2, 3, 5, 7, 10, 14, 21, 30].map(d => `<option value="${d}" ${d === 3 ? "selected" : ""}>${d} day${d > 1 ? "s" : ""}</option>`).join("")}</select></div>
     <div class="row"><label>Game length</label><input id="cTurns" type="number" min="10" max="44" value="44"> turns</div>
@@ -193,14 +223,17 @@ async function createPage() {
     <p class="muted">Optional rules are recorded, but most of their effects are not built yet.</p>
     <div class="row"><button class="primary" id="cGo">Create</button></div><div id="cMsg" class="err"></div>`;
   const seats = () => { const n = +$("cN").value; $("cSeats").innerHTML = Array.from({ length: n }, (_, i) => seatRow(i)).join("");
-    document.querySelectorAll("[data-seat]").forEach(r => { const k = r.querySelector(".sk"); k.onchange = () => { r.querySelector(".si").style.display = k.value === "invite" ? "" : "none"; r.querySelector(".sl").style.display = k.value === "ai" ? "" : "none"; }; }); };
-  $("cN").onchange = seats; seats();
+    document.querySelectorAll("[data-seat]").forEach(r => { const k = r.querySelector(".sk"); k.onchange = () => { r.querySelector(".si").style.display = k.value === "invite" ? "" : "none"; r.querySelector(".sl").style.display = r.querySelector(".sr").style.display = k.value === "ai" ? "" : "none"; }; }); };
+  $("cN").onchange = seats; seats(); wireIdent($("main"));
+  const meRow = () => { $("cMeRow").style.display = $("cPlay").checked && $("cRace").value === "pick" ? "" : "none"; };
+  $("cRace").onchange = meRow; $("cPlay").onchange = meRow;
   $("cScen").onchange = () => { $("cOpen").disabled = $("cScen").value !== "standard"; };
   $("cGo").onclick = async () => {
     const body = { name: $("cName").value, creator_plays: $("cPlay").checked, side_choice: $("cSide").value, visibility: $("cVis").value,
-      seats: [...document.querySelectorAll("[data-seat]")].map(r => ({ kind: r.querySelector(".sk").value, invite: r.querySelector(".si").value, ai_level: r.querySelector(".sl").value, entry: r.querySelector(".se").value ? +r.querySelector(".se").value : null })),
+      seats: [...document.querySelectorAll("[data-seat]")].map(r => ({ kind: r.querySelector(".sk").value, invite: r.querySelector(".si").value, ai_level: r.querySelector(".sl").value, entry: r.querySelector(".se").value ? +r.querySelector(".se").value : null, race: r.querySelector(".sr").value || null })),
+      me: $("cPlay").checked && $("cRace").value === "pick" ? readIdent($("cMeRow")) : null,
       settings: { map_id: $("cMap").value, deadline_days: $("cDl").value ? +$("cDl").value : null, turns: +$("cTurns").value, scenario: $("cScen").value, opening_purchase: $("cOpen").checked,
-        star_source: $("cStars").value, kicked_policy: $("cKick").value, optional_rules: [...document.querySelectorAll(".orule:checked")].map(c => c.value) } };
+        star_source: $("cStars").value, kicked_policy: $("cKick").value, race_choice: $("cRace").value, optional_rules: [...document.querySelectorAll(".orule:checked")].map(c => c.value) } };
     const r = await api("/api/games", body);
     if (r.ok) location.hash = "game=" + r.id; else $("cMsg").textContent = (r.errors || [r.error]).join("; ");
   };

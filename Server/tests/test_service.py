@@ -103,7 +103,7 @@ def test_lobby_visibility_join_and_start(svc):
     assert svc.list_games(user(svc, "kim"))[1] == {"mine": [], "open": [], "others": []}
     assert not svc.join(viewer, gid, 1, None)[1]["ok"]                            # too late to join
     v = svc.play(joe, gid, "view", {})[1]
-    assert v["me"]["id"] == "p2" and v["turn"] == 1 and v["players"][1]["side"]
+    assert v["me"]["id"] == "p2" and v["turn"] == 1 and v["players"][1]["me"] and v["players"][1]["side_name"]
 
 
 def test_invite_only_games_and_empty_seats(svc):
@@ -157,7 +157,8 @@ def test_deadline_kicks_who_did_not_move(svc):
     import time
     assert svc.check_deadlines(now=time.time() + 2 * 86400) == [gid]
     v = svc.play(boss, gid, "view", {})[1]
-    assert v["turn"] >= 2 and next(p for p in v["players"] if p["id"] == "p2")["ai"]
+    run, _m = svc._run(gid)
+    assert v["turn"] >= 2 and run.game.player("p2").is_ai
 
 
 def test_optimistic_locking():
@@ -200,3 +201,27 @@ def test_session_hard_limit_and_cleanup(svc, monkeypatch):
     t[0] += 3600
     svc.check_deadlines(now=t[0])
     assert svc.store.get_session(tok2) is None                       # expired sessions are cleaned up
+
+
+def test_lobby_race_and_human_choices_are_private_and_used_at_start(svc):
+    boss = svc.store.get_user("boss")
+    ann, bob = user(svc, "ann"), user(svc, "bob")
+    st, out = svc.create_game(boss, {"seats": [{"kind": "open"}, {"kind": "open"}, {"kind": "open"}],
+                                     "me": {"race": "alp"}, "settings": {"opening_purchase": False}})
+    gid = out["id"]
+    assert not svc.join(ann, gid, 1, None, {"race": "alp"})[1]["ok"]                 # taken
+    assert not svc.join(ann, gid, 1, None, {"race": "human", "name": "Badgers", "color": "#b48cff"})[1]["ok"]
+    assert svc.join(ann, gid, 1, None, {"race": "human", "name": "Terrans", "color": "#b48cff"})[1]["ok"]
+    assert not svc.join(bob, gid, 2, None, {"race": "human", "name": "Others", "color": "#b58dfe"})[1]["ok"]  # too alike
+    assert svc.join(bob, gid, 2, None, None)[1]["ok"]
+    lob = svc.get_lobby(bob, gid)[1]
+    assert lob["taken"]["races"] == ["alp"]                                           # taken, but not by whom
+    assert all(s["race"] is None for s in lob["seats"] if not s["mine"])
+    assert svc.set_identity(bob, gid, None, {"race": "badgers"})[1]["ok"]
+    svc.start(boss, gid)
+    run, _ = svc._run(gid)
+    assert [p.race for p in run.game.players] == ["alp", None, "badgers"]
+    assert run.game.player("p2").title == "Terrans"
+    v = svc.play(bob, gid, "view", {})[1]
+    assert [p["side_name"] for p in v["players"]] == ["Unknown 1", "Unknown 2", "Badgers"]
+    assert not svc.play(bob, gid, "label", {"player": "p1", "name": "Green"})[1]["ok"]   # not met yet

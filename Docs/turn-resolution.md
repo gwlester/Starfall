@@ -193,6 +193,13 @@ A player's view holds only:
 - **Enemy ships** seen this turn: in star hexes where the player has ships, and passing through the player's colony hexes. Ships are shown by type and count. Task forces are opened up only in battle.
 - **Enemy colonies** found by exploration: owner and shield only, unless conquered or attacked.
 - **This turn's report:** own movement results, exploration rolls, battles the player took part in round by round, colony attacks, debarking, and production results.
+- **Other players** (`engine/identity.py`):
+  - A seat is one of the four races or a Human. The game's creator chooses how races are given out: each player picks (race or Human), by entry point, or at random. With rule G, a race's advantage goes with the race; Humans have none.
+  - A Human picks their own name and color: not a race's name or color, not gray, not "Unknown ...", and clearly different (RGB distance 60 or more) from the other players' colors. Defaults: "Humans 1", "Humans 2" ..., flesh pink first.
+  - Players not met yet are gray and called "Unknown 1", "Unknown 2" ...; their race, AI status and entry point are hidden.
+  - Two players meet when their fleets or colonies share a star at the end of a turn, when they fight (battle, colony attack, conquest, ravage), or when one sights the other's ships. Both get a "contact" report entry.
+  - Once met, a player shows their real name and color. Each player may give any met player a private name and color, which nobody else sees.
+  - In the lobby, a seat's race, Human name and entry point are shown only to its own player; the pickers show which races and entry points are taken, not by whom.
 
 Nothing else leaves the server. AI players get the same view.
 

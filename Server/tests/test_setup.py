@@ -135,10 +135,10 @@ def test_space_gamer_2_scenario():
     assert sum(len(v) for v in g.decks.values()) == 78 - 4
 
 
-def test_racial_advantages_by_seat_and_random():
-    g = make(4, optional_rules=["G_racial_advantages"])
+def test_racial_advantages_follow_the_race():
+    g = make(4, optional_rules=["G_racial_advantages"], race_choice="by_seat")
     assert [p.advantage for p in g.players] == ["beavers", "bwbach", "alp", "badgers"]
-    r = make(4, optional_rules=["G_racial_advantages"], racial_advantages="random")
+    r = make(4, optional_rules=["G_racial_advantages"], race_choice="random")
     assert sorted(p.advantage for p in r.players) == sorted(["beavers", "bwbach", "alp", "badgers"])
 
 

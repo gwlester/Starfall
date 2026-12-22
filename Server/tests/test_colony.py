@@ -278,11 +278,12 @@ def test_turn_runner_conquers_then_lands_colonists_and_reports_privately():
     assert not any(e["type"] in ("colony_attack", "debarked") for e in view.report_for(ev, "p3"))
 
 
-def test_players_view_shows_sides():
+def test_players_view_shows_me_and_hides_players_not_met():
     g = new_game()
     v = view.player_view(g, M, "p1")
-    assert v["players"][0]["side"] == "beavers" and v["players"][1]["side"] == "alp"   # entries 1 and 3
-    assert v["players"][0]["color"] == "#a0693a"
+    me, other = v["players"]
+    assert me["me"] and me["race"] in ("beavers", "bwbach", "alp", "badgers") and me["side_name"] != "Unknown 1"
+    assert not other["met"] and other["side_name"] == "Unknown 1" and other["color"] == "#8a8f99" and other["race"] is None
 
 
 # -- ravaging (rule 4.4.10) ----------------------------------------------------------------------

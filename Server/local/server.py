@@ -190,7 +190,9 @@ class Handler(BaseHTTPRequestHandler):
         if m and m.group(2):
             gid, act = m.groups()
             if act == "join":
-                return self._send(*svc.join(u, gid, body.get("seat"), body.get("entry")))
+                return self._send(*svc.join(u, gid, body.get("seat"), body.get("entry"), body.get("identity")))
+            if act == "identity":
+                return self._send(*svc.set_identity(u, gid, body.get("entry"), body.get("identity")))
             if act == "leave":
                 return self._send(*svc.leave(u, gid))
             if act == "start":

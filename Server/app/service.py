@@ -13,7 +13,7 @@ import secrets
 import threading
 import time
 
-from engine import gamemap, rules, setup
+from engine import gamemap, identity, rules, setup
 from engine.state import AI_LEVELS, Settings
 
 from . import auth
@@ -244,21 +244,70 @@ class Service:
         me = self._pid_of(m, u["name"])
         return {"id": rec["id"], "name": m["name"], "creator": m["creator"], "status": m["status"],
                 "visibility": m["visibility"], "created": m["created"], "turn": m.get("turn"),
-                "turns": m["settings"]["turns"], "seats": self._seats_out(m), "me": me,
+                "turns": m["settings"]["turns"], "seats": self._seats_out(m, u["name"]), "me": me,
+                "race_choice": m["settings"].get("race_choice", "pick"), "taken": self._taken(m, None if not me else int(me[1:]) - 1),
                 "my_move": bool(me and me in m.get("waiting", [])), "deadline": m.get("deadline"),
                 "deadline_days": m["settings"].get("deadline_days"), "side_choice": m.get("side_choice", "pick"),
                 "phase": m.get("phase"), "can_manage": m["creator"] == u["name"] or has(u, "admin")}
 
     @staticmethod
-    def _seats_out(m: dict) -> list[dict]:
-        sides = {sd["entry"]: sd for sd in rules.sides()}
+    def _seats_out(m: dict, viewer: str | None = None) -> list[dict]:
+        """Seats for the lobby. Who plays which race, Human or entry point stays hidden from the others (they meet in
+        the game); only your own seat shows it."""
+        races = identity.races()
         out = []
         for i, s in enumerate(m["seats"]):
-            sd = sides.get(s.get("entry"))
-            out.append({"seat": i, "kind": s["kind"], "user": s.get("user"), "invite": s.get("invite"),
-                        "ai_level": s.get("ai_level"), "entry": s.get("entry"),
-                        "side": sd["name"] if sd else None, "color": sd["color"] if sd else None})
+            mine = viewer is not None and s.get("user") == viewer
+            row = {"seat": i, "kind": s["kind"], "user": s.get("user"), "invite": s.get("invite"),
+                   "ai_level": s.get("ai_level"), "mine": mine, "chosen": bool(s.get("race")),
+                   "entry": None, "race": None, "side": None, "color": None, "human_name": None}
+            if mine:
+                r = s.get("race")
+                row.update(entry=s.get("entry"), race=r, human_name=s.get("human_name"),
+                           side=races[r]["name"] if r in races else (s.get("human_name") or "Human") if r == "human" else None,
+                           color=races[r]["color"] if r in races else s.get("human_color") if r == "human" else None)
+            out.append(row)
         return out
+
+    @staticmethod
+    def _taken(m: dict, except_seat: int | None = None) -> dict:
+        """Races and entry points other seats hold (for the pickers), without saying who."""
+        races, entries = [], []
+        for i, s in enumerate(m["seats"]):
+            if i == except_seat:
+                continue
+            if s.get("race") and s["race"] != "human":
+                races.append(s["race"])
+            if s.get("entry"):
+                entries.append(s["entry"])
+        return {"races": races, "entries": entries}
+
+    def _check_identity(self, m: dict, seat: int, ident: dict | None) -> tuple[str | None, dict]:
+        """Validate a seat's race / Human choice. Returns (error, fields to store)."""
+        if not ident:
+            return None, {}
+        if m["settings"].get("race_choice", "pick") != "pick":
+            return None, {}                            # races are given out at the start
+        race = ident.get("race") or None
+        if race is None:
+            return None, {"race": None, "human_name": None, "human_color": None}
+        if race != "human":
+            if race not in identity.races():
+                return "unknown race", {}
+            if race in self._taken(m, seat)["races"]:
+                return "that race is taken", {}
+            return None, {"race": race, "human_name": None, "human_color": None}
+        name = (ident.get("name") or "").strip()
+        color = (ident.get("color") or "").lower()
+        others = [x for i, x in enumerate(m["seats"]) if i != seat and x.get("race") == "human"]
+        taken_colors = [x["human_color"] for x in others if x.get("human_color")]
+        taken_names = [x["human_name"] for x in others if x.get("human_name")]
+        if name or color:
+            err = identity.check_human(name or "Humans", color or identity.free_human_color(taken_colors),
+                                       taken_colors, taken_names)
+            if err:
+                return err, {}
+        return None, {"race": "human", "human_name": name or None, "human_color": color or None}
 
     def list_games(self, u):
         if not u:
@@ -294,7 +343,8 @@ class Service:
             if kind not in SEAT_KINDS:
                 errors.append(f"seat {i + 1}: unknown kind {kind!r}")
                 continue
-            seat = {"kind": kind, "user": None, "invite": None, "ai_level": None, "entry": None}
+            seat = {"kind": kind, "user": None, "invite": None, "ai_level": None, "entry": None,
+                    "race": None, "human_name": None, "human_color": None}
             if kind == "ai":
                 lvl = s.get("ai_level", "balanced")
                 if lvl not in AI_LEVELS + ("random",):
@@ -307,6 +357,8 @@ class Service:
                 seat["invite"] = who
             if s.get("entry") is not None:
                 seat["entry"] = int(s["entry"])
+            if kind == "ai" and s.get("race") in identity.races():
+                seat["race"] = s["race"]
             seats.append(seat)
         if body.get("creator_plays", True):                 # the creator takes the first human seat
             human = next((s for s in seats if s["kind"] in ("open", "invite") and
@@ -322,18 +374,31 @@ class Service:
                 deadline_days=(int(st["deadline_days"]) if st.get("deadline_days") else None),
                 scenario=st.get("scenario", "standard"), star_source=st.get("star_source", "cards"),
                 optional_rules=list(st.get("optional_rules", [])), kicked_policy=st.get("kicked_policy", "ai"),
-                opening_purchase=bool(st.get("opening_purchase", True)), expanded_tech=bool(st.get("expanded_tech", False)))
+                opening_purchase=bool(st.get("opening_purchase", True)), expanded_tech=bool(st.get("expanded_tech", False)),
+                race_choice=st.get("race_choice", "pick"))
         except (TypeError, ValueError) as e:
             return 200, {"ok": False, "errors": [f"settings: {e}"]}
         if not 10 <= settings.turns <= 44:
             errors.append("game length: 10 to 44 turns")
         if settings.deadline_days is not None and not 1 <= settings.deadline_days <= 30:
             errors.append("turn deadline: 1 to 30 days, or none")
+        if settings.race_choice not in ("pick", "by_seat", "random"):
+            errors.append("races: pick, by_seat or random")
         if settings.kicked_policy not in KICKED_POLICIES:
             errors.append("unknown choice for a kicked player")
         entries = [s["entry"] for s in seats if s["entry"] is not None]
         if len(entries) != len(set(entries)) or not set(entries) <= {1, 2, 3, 4}:
             errors.append("each side (entry point 1-4) can be taken once")
+        if not errors and body.get("me") and body.get("creator_plays", True):
+            meta_try = {"settings": settings.to_dict(), "seats": seats}
+            idx = next(i for i, x in enumerate(seats) if x.get("user") == u["name"])
+            err, fields = self._check_identity(meta_try, idx, body["me"])
+            if err:
+                errors.append(f"your side: {err}")
+            seats[idx].update(fields)
+        ai_races = [x["race"] for x in seats if x.get("race") and x["race"] != "human"]
+        if len(ai_races) != len(set(ai_races)):
+            errors.append("each race can be taken by one seat")
         if errors:
             return 200, {"ok": False, "errors": errors}
         gid = secrets.token_hex(4)
@@ -354,7 +419,7 @@ class Service:
             return 404, {"error": "no such game"}
         return 200, self._summary(rec, u) | {"settings": rec["meta"]["settings"]}
 
-    def join(self, u, gid, seat: int, entry: int | None):
+    def join(self, u, gid, seat: int, entry: int | None, ident: dict | None = None):
         if not has(u, "join"):
             return 403, {"error": "you need the join role"}
         with self.lock:
@@ -377,9 +442,36 @@ class Service:
                 if entry not in (1, 2, 3, 4) or any(x.get("entry") == entry for i, x in enumerate(m["seats"]) if i != seat):
                     return 200, {"ok": False, "errors": ["that side is taken"]}
                 s["entry"] = entry
+            err, fields = self._check_identity(m, seat, ident)
+            if err:
+                return 200, {"ok": False, "errors": [err]}
+            s.update(fields)
             s["user"] = u["name"]
             self.store.put_game(rec, expect_version=rec["version"])
         self.log("game_joined", game=gid, user=u["name"], seat=seat)
+        return 200, {"ok": True}
+
+    def set_identity(self, u, gid, entry: int | None, ident: dict | None):
+        """Change your own race / Human choice or entry point before the game starts."""
+        with self.lock:
+            rec = self.store.get_game(gid)
+            if not rec or not u:
+                return 404, {"error": "no such game"}
+            m = rec["meta"]
+            pid = self._pid_of(m, u["name"])
+            if m["status"] != "lobby" or not pid:
+                return 200, {"ok": False, "errors": ["only before the start, in your own seat"]}
+            seat = int(pid[1:]) - 1
+            s = m["seats"][seat]
+            if m.get("side_choice") == "pick":
+                if entry is not None and (entry not in (1, 2, 3, 4) or entry in self._taken(m, seat)["entries"]):
+                    return 200, {"ok": False, "errors": ["that entry point is taken"]}
+                s["entry"] = entry
+            err, fields = self._check_identity(m, seat, ident)
+            if err:
+                return 200, {"ok": False, "errors": [err]}
+            s.update(fields)
+            self.store.put_game(rec, expect_version=rec["version"])
         return 200, {"ok": True}
 
     def leave(self, u, gid):
@@ -393,6 +485,7 @@ class Service:
             for s in m["seats"]:
                 if s.get("user") == u["name"]:
                     s["user"] = None
+                    s["race"] = s["human_name"] = s["human_color"] = None
                     if m.get("side_choice") == "pick" and s["kind"] != "ai":
                         s["entry"] = None
             self.store.put_game(rec, expect_version=rec["version"])
@@ -444,8 +537,10 @@ class Service:
                         taken.add(s["entry"])
                         free = [e for e in free if e not in taken]
             settings.entries = [s["entry"] for s in seats]
-            eng_seats = [setup.Seat(s["user"], user_id=s["user"]) if s.get("user")
-                         else setup.Seat(f"AI {i + 1}", ai_level=s["ai_level"]) for i, s in enumerate(seats)]
+            def pick(s):
+                return {"race": s.get("race"), "human_name": s.get("human_name"), "human_color": s.get("human_color")}
+            eng_seats = [setup.Seat(s["user"], user_id=s["user"], **pick(s)) if s.get("user")
+                         else setup.Seat(f"AI {i + 1}", ai_level=s["ai_level"], **pick(s)) for i, s in enumerate(seats)]
             try:
                 game = setup.create_game(settings, eng_seats, game_id=gid)
             except setup.SetupError as e:
@@ -556,6 +651,9 @@ class Service:
                 st, out = run.post_production(pid, body.get("colonies", []))
             elif action == "reorganize":
                 st, out = run.reorganize(pid, body.get("orders", []))
+            elif action == "label":
+                err = identity.set_label(run.game, pid, body.get("player", ""), body.get("name"), body.get("color"))
+                st, out = 200, ({"ok": False, "errors": [err]} if err else {"ok": True})
             elif action == "rename":
                 st, out = run.rename(pid, body.get("fleet_id", ""), body.get("name", ""))
             elif action == "opening":

@@ -49,12 +49,7 @@ You wrote that you can't change the IP after the initial allocation. I read it a
 
 ## Building now
 
-### Humans and unmet players
-
-- A seat is one of the four races or a Human (R19-3). How races are given out is a game-creation choice: each player picks, by entry point, or random.
-- Humans pick their own name and color; not a race's name or color, not gray, and clearly different from the other players' colors. Humans have no rule G advantage.
-- Players you have not met are gray and nameless ("Unknown 1" ...). Met: your fleets or colonies share a star with theirs at the end of a turn, you fight them, or you sight their ships.
-- After contact you see their real name and color, and can give them your own private name and color.
+Nothing; the next item below is next.
 
 ## Planned: game features (in order)
 

@@ -50,6 +50,7 @@
   details.turn summary { cursor: pointer; color: #8fb0ff; }
   .err { color: #ff8a8a; } .ok { color: #8be28b; } .muted { color: #7f8db0; }
 .due{color:#ffd34d;font-weight:bold}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;border:1px solid #0008}
 </style>
 </head>
 <body>
@@ -423,6 +424,29 @@ function researchSection() {
 const prodTag = c => c.next_production == null ? `<span class="muted">no more production</span>`
   : c.due_now ? `<span class="due">produces at the end of this turn</span>`
   : `<span class="muted">settled turn ${c.founded_turn} · produces after turn ${c.next_production} (in ${c.next_production - VIEW.turn + 1} turns)</span>`;
+// ---- Players: you, the ones you have met (with your private name and color for them), and how many you have not ----
+function playersSection() {
+  const P = VIEW.players, met = P.filter(p => p.met && !p.me), unmet = P.filter(p => !p.met);
+  const me = P.find(p => p.me);
+  let h = `<div><span class="dot" style="background:${me.color}"></span> <b>${esc(me.side_name)}</b> <span class="muted">(you${me.human ? ", Human" : ""})</span></div>`;
+  for (const p of met) {
+    h += `<div class="colrow" data-pl="${p.id}"><span class="dot" style="background:${p.color}"></span> <b>${esc(p.side_name)}</b>
+      <span class="muted">${p.labelled ? `your name for ${esc(p.real_name)}` : p.human ? "Humans" : "race"}${p.ai ? " · AI" : ""}${p.status !== "active" ? " · " + esc(p.status) : ""}</span>
+      <div class="prow"><input class="labName" value="${esc(p.side_name)}" maxlength="24" style="width:9em" title="Your private name for them">
+      <input type="color" class="labColor" value="${p.color}" title="Your private color for them">
+      <button class="labSave">Save</button>${p.labelled ? ` <button class="labReset" title="Back to their own name and color">Reset</button>` : ""}</div></div>`;
+  }
+  h += `<div class="muted">${unmet.length ? `${unmet.length} player${unmet.length > 1 ? "s" : ""} not met yet (gray on the map).` : "You have met everyone."} Names and colors you give others are seen only by you.</div>`;
+  return sec("players", `Players (${met.length + 1} known of ${P.length})`, h);
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest(".labSave, .labReset"); if (!b) return;
+  const row = b.closest("[data-pl]"), body = { player: row.dataset.pl };
+  if (b.classList.contains("labSave")) { body.name = row.querySelector(".labName").value; body.color = row.querySelector(".labColor").value; }
+  const r = await api("/api/label", { method: "POST", body: JSON.stringify(body) });
+  if (r.ok) { await load(true); say("Saved. Only you see this name and color."); } else say((r.errors || [r.error]).join("; "), true);
+});
+
 function coloniesSection() {
   const C = VIEW.colonies || [];
   const body = !C.length ? `<div class="muted">None</div>` : C.map(c => {
@@ -677,7 +701,7 @@ function render() {
     h += `<div class="box"><button id="rename">Rename fleet</button> <button id="manage">Manage fleets here\u2026</button></div>` + colonizeBox(sel);
   }
   const seen = VIEW.fleets.filter(f => !f.mine);
-  h += coloniesSection() + researchSection();
+  h += playersSection() + coloniesSection() + researchSection();
   h += sec("planets", `Explored planets (${VIEW.systems.length} stars)`, VIEW.systems.length ? VIEW.systems.map(s => `<div><b style="color:${COLORS[s.color]}">${esc(s.name)}</b> ${coord(starByName(s.name).pos)}: ` + (s.planets.length ? s.planets.map(p => `${planetText(p)}${p.colony ? " [" + esc(sideName(p.colony.owner)) + (p.colony.population != null ? ", " + p.colony.population + " million" : "") + "]" : ""}`).join("; ") : "no planets") + `</div>`).join("") : `<div class="muted">None</div>`);
   h += sec("enemies", `Enemy ships seen (${seen.length})`, seen.length ? seen.map(f => `<div class="muted">${esc(sideName(f.owner))} at ${placeStar(f.at)}: ${esc(shipsText(f.ships))}</div>`).join("") : `<div class="muted">None</div>`);
   if (REPORT && REPORT.turns.length) {
@@ -721,6 +745,7 @@ function reportLines(events) {
       case "stopped": lines.push(`Fleet '${esc(e.name)}' stopped${e.star ? " at " + placeStar(e.star) : ""}${e.reason === "enemy" ? ": enemy ships are there" : e.reason === "range" ? ": it would leave command range" : ""}.`); done.add(e.fleet); break;
       case "explored": lines.push(`Explored '${esc(e.star)}': ` + (e.planets.length ? e.planets.map(p => planetText(p)).join("; ") : "no planets") + (e.lost && Object.keys(e.lost).length ? ` (lost ${Object.entries(e.lost).map(([k, n]) => n + " " + k).join(", ")})` : "") + "."); break;
       case "exploration_failed": lines.push(`The ships at ${placeStar(e.star)} were lost exploring; nothing was learned.`); break;
+      case "contact": lines.push(`First contact with ${esc(sideName(e.other))}${e.star ? ` at '${esc(e.star)}'` : ""}. Their name and color now show; you can rename them for yourself in Players.`); break;
       case "sighting": lines.push(`Ships of ${esc(sideName(e.fleet_owner))} (${esc(shipsText(e.ships))}) were seen at '${esc(e.star)}'.`); break;
       case "production": lines.push(`Production at '${esc(e.star)}' planet ${e.planet + 1}: growth +${e.growth}, ${e.ip} IP, spent ${e.spent}` + (e.emigrated ? `, ${e.emigrated} million emigrated (+${e.bonus} bonus)` : "") + (Object.keys(e.built).length ? `, built ${Object.entries(e.built).map(([k, n]) => n + " " + k.replace("_cet", "")).join(", ")}` : "") + (Object.keys(e.installed).length ? `, installed ${Object.entries(e.installed).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ")}` : "") + (e.lost_ip ? `, ${e.lost_ip} IP lost` : "") + (e.died ? `, ${e.died} million died of overcrowding` : "") + `.`); break;
       case "research": lines.push(`Research ${esc(e.tech.replace(/_/g, " "))}: ${e.paid}/${e.cost} IP` + (e.acquired ? " - acquired!" : "") + `.`); break;
