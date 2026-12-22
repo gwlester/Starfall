@@ -1,7 +1,7 @@
 """Turn orchestration: runs the resolution phases in order."""
 from __future__ import annotations
 
-from . import colony, combat, exploration, fleets, identity, movement, production
+from . import colony, combat, exploration, fleets, identity, movement, production, seats
 from .gamemap import GameMap
 from .orders import OrderSet
 from .state import Game
@@ -43,12 +43,15 @@ def resolve_turn(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> 
     events += colony.end_of_turn(game, gmap)
     events += production.resolve_due(game, gmap, order_sets)
     events += identity.update_contacts(game, events)
+    events += seats.eliminate(game)
     events.append({"type": "turn_end", "turn": game.turn})
     for e in events:
         e["turn"] = game.turn          # every event says which turn it happened in
     game.turn += 1
     if game.turn > game.settings.turns:
         game.phase = "finished"
+        events.append({"type": "game_over", "reason": "turns", "turn": game.turn - 1,
+                       "humans_left": [p.id for p in seats.humans(game)], "participants": [p.id for p in game.players]})
     return events
 
 

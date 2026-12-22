@@ -66,6 +66,7 @@ async function boot() {
   $("outBtn").style.display = ME && !dev ? "" : "none";
   if (!ME) { SF.setToken(null); return signInPage(location.hash === "#expired"); }
   if (location.hash === "#expired") location.hash = "";
+  SF.banner(dev);
   const m = /game=([0-9a-f]+)/.exec(location.hash);
   if (m) return gamePage(m[1]);
   if (location.hash === "#create") return createPage();
@@ -136,19 +137,27 @@ function seatsText(g) {
 }
 function gameCard(g) {
   const state = g.status === "lobby" ? "not started" : g.status === "finished" ? "finished" : `turn ${g.turn} of ${g.turns}${g.phase === "opening" ? " (opening purchase)" : ""}`;
-  const mv = g.status === "running" && g.me ? (g.my_move ? ` · <span class="due">your move</span>` : ` · <span class="muted">waiting for others</span>`) : "";
+  const mv = (g.status === "running" && g.me ? (g.my_move ? ` · <span class="due">your move</span>` : ` · <span class="muted">waiting for others</span>`) : "")
+    + (g.unread ? ` · <span class="due" title="unread chat">💬 ${g.unread} new</span>` : "");
   const open = g.status !== "lobby" && g.me ? `<a href="${SF.link("/game.html?g=" + g.id)}">Play</a>` : `<a href="#game=${g.id}">Details</a>`;
   return `<div class="card"><b>${esc(g.name)}</b> <span class="muted">by ${esc(g.creator)} · ${state}${g.visibility === "invite" ? " · invitation only" : ""}${g.deadline_days ? ` · ${g.deadline_days}-day turns` : " · no deadline"}</span>${mv}
     <div>${seatsText(g)}</div><div class="row">${open} ${g.status !== "lobby" && g.me ? `<a href="#game=${g.id}">Details</a>` : ""}</div></div>`;
 }
+function noticesBox(N) {
+  const list = (N && N.notices) || [];
+  if (!list.length) return "";
+  return `<h2>Announcements (${list.length})</h2>` + list.map(n => `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1"><span class="muted">${when(n.time)}</span> ${esc(n.text)}</span>
+    ${n.game ? `<a href="${SF.link("/game.html?g=" + n.game)}">Open game</a>` : ""} <button data-dismiss="${n.id}">Dismiss</button></div>`).join("");
+}
 async function listPage() {
-  const L = await api("/api/games");
-  let h = `<div class="row">${can("creator") ? `<button class="primary" id="newGame">Create a game</button>` : `<span class="muted">Ask an admin for the creator role to create games.</span>`}</div>`;
+  const [L, N] = await Promise.all([api("/api/games"), api("/api/notices")]);
+  let h = noticesBox(N) + `<div class="row">${can("creator") ? `<button class="primary" id="newGame">Create a game</button>` : `<span class="muted">Ask an admin for the creator role to create games.</span>`}</div>`;
   h += `<h2>Your games (${L.mine.length})</h2>` + (L.mine.map(gameCard).join("") || `<div class="muted">None yet.</div>`);
   h += `<h2>Open games you can join (${L.open.length})</h2>` + (L.open.map(gameCard).join("") || `<div class="muted">None right now.</div>`);
   if (can("view") || can("admin")) h += `<h2>Other games (${L.others.length})</h2>` + (L.others.map(gameCard).join("") || `<div class="muted">None.</div>`);
   $("main").innerHTML = h;
   if ($("newGame")) $("newGame").onclick = () => { location.hash = "create"; };
+  $("main").querySelectorAll("[data-dismiss]").forEach(b => b.onclick = async () => { await api("/api/notices/dismiss", { id: +b.dataset.dismiss }); listPage(); });
 }
 
 // ---- one game (lobby details) ----

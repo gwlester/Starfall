@@ -1246,3 +1246,4 @@ R28-6. **Delivery.** Recommend: new messages arrive with the game page's existin
 ### Decisions Added (Round 28) - 2026-12-22
 - **R28-1–R28-3, R28-5, R28-6:** as recommended.
 - **R28-4:** as recommended; each chat event is dated by turn number, not clock time.
+- Announcements and chat (round 28): personal announcements in the lobby (game started/over, removed, let back in, eliminated, turn ready; one "turn ready" per game, cleared on opening it), admin announcements with start/end shown as a banner on every page, game chat (channel plus private messages to met players, senders as the reader sees them, turn-numbered event lines, 500 characters, 10 a minute, creator/admin removal, mute, unread counts, 15-second check). Also added: elimination (no fleets, no colonies) and a game_over event at the last turn. 225 tests.

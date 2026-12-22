@@ -67,6 +67,7 @@ GAME_RE = re.compile(r"^/api/g/([0-9a-f]+)/([a-z_]+)$")
 LOBBY_RE = re.compile(r"^/api/games/([0-9a-f]+)(?:/([a-z_]+))?$")
 ADMIN_USER_RE = re.compile(r"^/api/admin/users/([A-Za-z0-9_.-]+)(/reset)?$")
 ADMIN_FB_RE = re.compile(r"^/api/admin/feedback/(\d+)$")
+ADMIN_ANN_RE = re.compile(r"^/api/admin/announcements/(\d+)/delete$")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -154,12 +155,18 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*svc.admin_users(u))
         if p == "/api/admin/feedback":
             return self._send(*svc.admin_feedback(u))
+        if p == "/api/admin/announcements":
+            return self._send(*svc.admin_announcements(u))
+        if p == "/api/notices":
+            return self._send(*svc.notices(u))
         m = LOBBY_RE.match(p)
         if m and not m.group(2):
             return self._send(*svc.get_lobby(u, m.group(1)))
         m = GAME_RE.match(p)
         if m and m.group(2) in ("view", "map", "report", "route"):
             return self._send(*svc.play(u, m.group(1), m.group(2), {}, q))
+        if m and m.group(2) == "chat":
+            return self._send(*svc.chat(u, m.group(1), "chat", {}, q))
         return self._send(404, {"error": "not found"})
 
     def do_POST(self):
@@ -186,6 +193,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*svc.create_game(u, body))
         if p == "/api/feedback":
             return self._send(*svc.feedback(u, body.get("game"), body))
+        if p == "/api/notices/dismiss":
+            return self._send(*svc.dismiss(u, body.get("id"), body.get("system_id")))
+        if p == "/api/admin/announcements":
+            return self._send(*svc.admin_add_announcement(u, body.get("text"), body.get("start"), body.get("end")))
+        m = ADMIN_ANN_RE.match(p)
+        if m:
+            return self._send(*svc.admin_delete_announcement(u, int(m.group(1))))
         m = LOBBY_RE.match(p)
         if m and m.group(2):
             gid, act = m.groups()
@@ -205,6 +219,8 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             if m.group(2) == "feedback":
                 return self._send(*svc.feedback(u, m.group(1), body))
+            if m.group(2) in ("chat_post", "chat_delete", "chat_mute"):
+                return self._send(*svc.chat(u, m.group(1), m.group(2), body))
             return self._send(*svc.play(u, m.group(1), m.group(2), body))
         m = ADMIN_USER_RE.match(p)
         if m:

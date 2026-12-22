@@ -24,6 +24,15 @@
   <p class="muted" id="pamNote"></p>
   <div class="wrap"><table id="users"></table></div>
   <div id="msg"></div>
+  <h2>Announcements</h2>
+  <p class="muted">Shown to every signed-in user as a banner on every page, between the start and end (leave either empty for "now" / "until deleted"), until they dismiss it.</p>
+  <textarea id="annText" rows="2" maxlength="1000" style="width:100%;box-sizing:border-box;background:#0d1424;color:#d8e0f0;border:1px solid #2c4170;border-radius:6px;font:inherit;padding:6px" placeholder="e.g. Down for maintenance 22:00–23:00"></textarea>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0">
+    <label>Start <input type="datetime-local" id="annStart"></label>
+    <label>End <input type="datetime-local" id="annEnd"></label>
+    <button id="annAdd">Add announcement</button> <span id="annMsg"></span>
+  </div>
+  <div id="ann"></div>
   <h2>Feedback</h2>
   <label><input type="checkbox" id="showDone"> show done</label>
   <div id="fb"></div>
@@ -82,12 +91,26 @@ async function feedback() {
 }
 $("showDone").onchange = feedback;
 
+const epoch = v => v ? new Date(v).getTime() / 1000 : null;
+async function announcements() {
+  const r = await api("/api/admin/announcements");
+  $("ann").innerHTML = (r.announcements || []).map(n => `<div class="fb ${n.active ? "" : "done"}"><b>${n.active ? "showing" : (n.end && n.end * 1000 < Date.now() ? "ended" : "waiting")}</b> · ${n.start ? "from " + when(n.start) : "from the start"} · ${n.end ? "until " + when(n.end) : "until deleted"} · by ${esc(n.by)}
+    <button style="float:right" data-ann="${n.id}">Delete</button>\n${esc(n.text)}</div>`).join("") || `<p class="muted">No announcements.</p>`;
+  $("ann").querySelectorAll("[data-ann]").forEach(b => b.onclick = async () => { await api(`/api/admin/announcements/${b.dataset.ann}/delete`, {}); announcements(); SF.banner(dev); });
+}
+$("annAdd").onclick = async () => {
+  const r = await api("/api/admin/announcements", { text: $("annText").value, start: epoch($("annStart").value), end: epoch($("annEnd").value) });
+  $("annMsg").className = r.ok ? "ok" : "err"; $("annMsg").textContent = r.ok ? "Added." : (r.errors || [r.error]).join("; ");
+  if (r.ok) { $("annText").value = ""; announcements(); SF.banner(dev); }
+};
+
 (async () => {
   ME = (await api("/api/me")).user;
   $("homeLink").href = SF.link("/");
   if (!ME) { SF.go("/#expired"); return; }
   $("who").textContent = ME.name;
-  await users(); await feedback();
+  SF.banner(dev);
+  await users(); await announcements(); await feedback();
 })();
 </script>
 </body>

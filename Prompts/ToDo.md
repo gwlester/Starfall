@@ -44,12 +44,23 @@ Create an online game based on an old board game.
 
 None right now.
 
+## Built, waiting for your answers
+
+### R29. Announcements and chat (built as decided in round 28)
+
+R29-1. **Elimination.** The engine had no elimination yet, and the chat needs it. Built: at the end of a turn, a player with no fleets and no colonies left is eliminated (no orders, gone from the turn). An eliminated human stops counting as a human, so with one human left the game ends. Keep it?
+
+- **Answer:**
+
+R29-2. **The result in "game over".** There is no scoring yet, so "game over" says only why it ended (last turn played, too few humans). Recommend adding the original end-of-game scoring next (planned item 1a, before rule G), so the announcement and the game page show the standings. OK?
+
+- **Answer:**
+
+R29-3. **Who reads chat without a seat.** Built: the creator (if not playing) and admins can read the public channel with real names, to moderate; they cannot read private messages or post. OK?
+
+- **Answer:**
+
 ## Planned: game features (in order)
-
-### 0. Announcement and Chat
-
-1. A per player announcements of game start/end and system announcements added by admin (e.g. will be down for maintenance).
-2. A game level "chat" wit events (player kicked out, elminated, rejoined, etc) as well as "comments" left by players.
 
 ### 1. Rule G advantage effects
 

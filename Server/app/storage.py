@@ -1,7 +1,9 @@
 """Storage behind one small interface (ToDo R26-1).
 
 The tables follow the planned DynamoDB layout: users, sessions, games (lobby data, the engine state, the orders waiting
-for the turn and each player's history), and feedback. `SqliteStorage` is the local version; a DynamoDB version with
+for the turn and each player's history), feedback, notices (one user's announcements), system notices (the admin's,
+for everyone) and chat (one game's messages and events; kept apart from the game so a comment never collides with a
+turn being saved). `SqliteStorage` is the local version; a DynamoDB version with
 the same methods comes at the stable gate.
 
 Every record is a plain dict. Games carry a `version` number: `put_game` with `expect_version` fails if someone else
@@ -42,6 +44,19 @@ class Storage:
     def add_feedback(self, f: dict) -> int: raise NotImplementedError
     def list_feedback(self) -> list[dict]: raise NotImplementedError
     def set_feedback_done(self, fid: int, done: bool) -> bool: raise NotImplementedError
+    # notices (one user's announcements)
+    def add_notice(self, n: dict) -> int: raise NotImplementedError
+    def list_notices(self, user: str) -> list[dict]: raise NotImplementedError
+    def delete_notice(self, nid: int) -> None: raise NotImplementedError
+    # system notices (for everyone)
+    def add_system_notice(self, n: dict) -> int: raise NotImplementedError
+    def list_system_notices(self) -> list[dict]: raise NotImplementedError
+    def delete_system_notice(self, nid: int) -> None: raise NotImplementedError
+    # chat
+    def add_chat(self, gid: str, msg: dict) -> int: raise NotImplementedError
+    def list_chat(self, gid: str) -> list[dict]: raise NotImplementedError
+    def put_chat(self, msg: dict) -> None: raise NotImplementedError
+    def delete_chat_of(self, gid: str) -> None: raise NotImplementedError
 
 
 _SCHEMA = """
@@ -49,6 +64,11 @@ CREATE TABLE IF NOT EXISTS users    (name TEXT PRIMARY KEY, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user TEXT NOT NULL, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS games    (id TEXT PRIMARY KEY, version INTEGER NOT NULL, meta TEXT NOT NULL, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS notices  (id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT NOT NULL, data TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS notices_user ON notices (user);
+CREATE TABLE IF NOT EXISTS system_notices (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS chat     (id INTEGER PRIMARY KEY AUTOINCREMENT, game TEXT NOT NULL, data TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS chat_game ON chat (game, id);
 """
 
 
@@ -156,3 +176,42 @@ class SqliteStorage(Storage):
         d["done"] = bool(done)
         self._exec("UPDATE feedback SET data = ? WHERE id = ?", (json.dumps(d), fid))
         return True
+
+    # notices
+    def _insert(self, sql, args):
+        with self.lock:
+            return self.db.execute(sql, args).lastrowid
+
+    def add_notice(self, n):
+        return self._insert("INSERT INTO notices (user, data) VALUES (?, ?)", (n["user"].lower(), json.dumps(n)))
+
+    def list_notices(self, user):
+        return [dict(json.loads(r[1]), id=r[0])
+                for r in self._all("SELECT id, data FROM notices WHERE user = ? ORDER BY id DESC", (user.lower(),))]
+
+    def delete_notice(self, nid):
+        self._exec("DELETE FROM notices WHERE id = ?", (nid,))
+
+    def add_system_notice(self, n):
+        return self._insert("INSERT INTO system_notices (data) VALUES (?)", (json.dumps(n),))
+
+    def list_system_notices(self):
+        return [dict(json.loads(r[1]), id=r[0]) for r in self._all("SELECT id, data FROM system_notices ORDER BY id DESC")]
+
+    def delete_system_notice(self, nid):
+        self._exec("DELETE FROM system_notices WHERE id = ?", (nid,))
+
+    # chat
+    def add_chat(self, gid, msg):
+        return self._insert("INSERT INTO chat (game, data) VALUES (?, ?)", (gid, json.dumps(dict(msg, game=gid))))
+
+    def list_chat(self, gid):
+        return [dict(json.loads(r[1]), id=r[0])
+                for r in self._all("SELECT id, data FROM chat WHERE game = ? ORDER BY id", (gid,))]
+
+    def put_chat(self, msg):
+        d = {k: v for k, v in msg.items() if k != "id"}
+        self._exec("UPDATE chat SET data = ? WHERE id = ?", (json.dumps(d), msg["id"]))
+
+    def delete_chat_of(self, gid):
+        self._exec("DELETE FROM chat WHERE game = ?", (gid,))

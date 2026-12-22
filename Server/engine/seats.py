@@ -71,6 +71,22 @@ def rejoin(game: Game, pid: str) -> tuple[str | None, list[dict]]:
     return None, [{"type": "player_back", "participants": _audience(game, pid), "player": pid, "turn": game.turn}]
 
 
+def eliminate(game: Game) -> list[dict]:
+    """A player still in the game with no fleets and no colonies left is eliminated (ToDo R28-4)."""
+    out = []
+    for p in game.players:
+        if p.status != "active":
+            continue
+        if any(True for _ in game.fleets_of(p.id)):
+            continue
+        if any(pl.colony and pl.colony.owner == p.id for s in game.systems.values() for pl in s.planets or []):
+            continue
+        p.status = "eliminated"
+        out.append({"type": "player_eliminated", "participants": _audience(game, p.id), "player": p.id,
+                    "turn": game.turn})
+    return out
+
+
 def check_end(game: Game) -> list[dict]:
     """End the game for lack of humans: a game that started with two or more humans ends when one or none is left;
     a solo game ends when its human leaves."""

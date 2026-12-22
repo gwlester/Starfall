@@ -19,6 +19,7 @@ from engine.state import AI_LEVELS, Settings
 from . import auth
 from .play import GameRun
 from .storage import Storage
+from .talk import Talk
 
 KICKED_POLICIES = ("ai", "remove", "freeze")
 LOBBY_DAYS = 30                       # unstarted games are deleted after this (R25-3)
@@ -39,7 +40,7 @@ def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service:
+class Service(Talk):
     def __init__(self, store: Storage, log=None, dev: bool = False):
         self.store = store
         self.log = log or (lambda *a, **k: None)
@@ -248,7 +249,8 @@ class Service:
                 "race_choice": m["settings"].get("race_choice", "pick"), "taken": self._taken(m, None if not me else int(me[1:]) - 1),
                 "my_move": bool(me and me in m.get("waiting", [])), "deadline": m.get("deadline"),
                 "deadline_days": m["settings"].get("deadline_days"), "side_choice": m.get("side_choice", "pick"),
-                "phase": m.get("phase"), "can_manage": m["creator"] == u["name"] or has(u, "admin")}
+                "phase": m.get("phase"), "can_manage": m["creator"] == u["name"] or has(u, "admin"),
+                "unread": self.chat_unread(u, rec["id"], me) if me and m["status"] != "lobby" else 0}
 
     @staticmethod
     def _seats_out(m: dict, viewer: str | None = None) -> list[dict]:
@@ -531,6 +533,7 @@ class Service:
         if rec["meta"]["creator"] != u["name"] and not has(u, "admin"):
             return 403, {"error": "only the creator or an admin"}
         self.store.delete_game(gid)
+        self.store.delete_chat_of(gid)
         self.runs.pop(gid, None)
         self.log("game_deleted", game=gid, by=u["name"])
         return 200, {"ok": True}
@@ -593,8 +596,10 @@ class Service:
             rec["body"] = run.to_body()
             m["deadline"] = _now() + settings.deadline_days * 86400 if settings.deadline_days else None
             self._after_change(m, run)
+            run.new_events = []
             self.store.put_game(rec, expect_version=rec["version"])
             self.runs[gid] = (rec["version"], run)
+            self._game_started(gid, run, m)
         self.log("game_started", game=gid, by=u["name"], seats=len(seats))
         return 200, {"ok": True}
 
@@ -615,6 +620,7 @@ class Service:
         rec = {"id": gid, "meta": meta, "body": run.to_body()}
         self.store.put_game(rec, expect_version=self.runs[gid][0])
         self.runs[gid] = (rec["version"], run)
+        self._publish(gid, run, meta)
 
     def _after_change(self, m: dict, run: GameRun):
         """Bring the lobby record up to date with the game (turn, phase, who still has to move, deadline)."""
@@ -669,10 +675,12 @@ class Service:
             p = run.game.player(pid)
             q = query or {}
             if action == "view":
+                self._clear_notices(u["name"], gid, "your_turn")
                 st, v = run.get_view(pid)
                 v["game"] = {"id": gid, "name": m["name"], "deadline": m.get("deadline"), "waiting": m.get("waiting", []),
                              "ready": pid in m.get("ready", []), "can_force": self.dev and (m["creator"] == u["name"] or has(u, "admin")),
-                             "status": m["status"], "kicked_policy": run.game.settings.kicked_policy}
+                             "status": m["status"], "kicked_policy": run.game.settings.kicked_policy,
+                             "notices": self.notice_count(u), "chat_unread": self.chat_unread(u, gid, pid)}
                 return st, v
             if action == "report":
                 return run.get_report(pid)

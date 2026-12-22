@@ -27,6 +27,7 @@ class GameRun:
         self.prod_pending: dict[str, orders.ProductionOrder] = prod_pending or {}
         self.history: dict[str, list[dict]] = history or {}
         self.log = log or (lambda *a, **k: None)
+        self.new_events: list[dict] = []           # recorded since the last save (the service posts them to chat)
 
     # -- storage --------------------------------------------------------------------------------------
     def to_body(self) -> dict:
@@ -154,6 +155,7 @@ class GameRun:
 
     # -- resolution -------------------------------------------------------------------------------------
     def _record(self, events, turn_no):
+        self.new_events += events
         for p in self.game.players:
             mine = view.report_for(events, p.id)
             hist = self.history.setdefault(p.id, [])

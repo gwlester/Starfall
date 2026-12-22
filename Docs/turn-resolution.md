@@ -209,6 +209,9 @@ Nothing else leaves the server. AI players get the same view.
 - Players who have met the leaver get a report line; the others hear nothing.
 - The creator may let a player back in from the game's details page while rejoins are left (game setting, default 0); not after "removed". The AI hands the empire back at once.
 - A game that started with two or more humans ends when one or none is left; a solo game ends when its human leaves. Players who left, or whose empire an AI plays, do not count as humans.
+- **Elimination:** at the end of a turn, a player still in the game with no fleets and no colonies is eliminated (`player_eliminated`). An eliminated human no longer counts as a human for the rule above.
+- **Last turn:** when the last turn is resolved the game ends with a `game_over` event (reason `turns`).
+- These events, and the start of the game, also go to the game chat and to the players' announcements (`Server/app/talk.py`).
 
 ## 11. Alliances and diplomacy (game option)
 

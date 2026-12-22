@@ -50,6 +50,13 @@
   details.turn summary { cursor: pointer; color: #8fb0ff; }
   .err { color: #ff8a8a; } .ok { color: #8be28b; } .muted { color: #7f8db0; }
 .due{color:#ffd34d;font-weight:bold}
+  #chatLog { max-height: 260px; overflow-y: auto; border: 1px solid #1d2a44; border-radius: 6px; padding: 4px 6px; margin-bottom: 4px; }
+  .cm { margin: 3px 0; overflow-wrap: anywhere; white-space: pre-wrap; } .cm.ev { color: #9fb0d6; font-style: italic; } .cm.priv { background: #17203a; border-radius: 4px; }
+  .cm button { padding: 0 5px; font-size: 11px; margin-left: 4px; } #chatText { width: 100%; box-sizing: border-box; background: #14203a; color: #d8e0f0; border: 1px solid #2c4170; border-radius: 6px; font: inherit; padding: 4px; }
+  #chatTo { background: #14203a; color: #d8e0f0; border: 1px solid #2c4170; border-radius: 6px; padding: 3px; }
+  #noticeBadge { color: #ffd34d; text-decoration: none; }
+  #sysNotes { position: absolute; top: 44px; left: 0; right: 0; z-index: 30; }
+  @media (min-width: 900px) { #sysNotes { right: 341px; } }
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;border:1px solid #0008}
 </style>
 </head>
@@ -64,9 +71,11 @@
   <button id="force" style="display:none" title="Dev server: resolve the turn now without waiting for the others">Force turn</button>
   <button id="resign" title="Leave this game">Resign</button>
   <button id="fbBtn" title="Tell us about a bug, an idea or a rule question">Feedback</button>
+  <a id="noticeBadge" href="/" style="display:none" title="Announcements waiting in the lobby"></a>
   <span id="msg" class="muted"></span>
 </div>
 <div id="panel"></div>
+<div id="sysNotes"></div>
 <script src="/session.js"></script>
 <script>
 "use strict";
@@ -707,7 +716,7 @@ function render() {
     h += `<div class="box"><button id="rename">Rename fleet</button> <button id="manage">Manage fleets here\u2026</button></div>` + colonizeBox(sel);
   }
   const seen = VIEW.fleets.filter(f => !f.mine);
-  h += playersSection() + coloniesSection() + researchSection();
+  h += playersSection() + chatSection() + coloniesSection() + researchSection();
   h += sec("planets", `Explored planets (${VIEW.systems.length} stars)`, VIEW.systems.length ? VIEW.systems.map(s => `<div><b style="color:${COLORS[s.color]}">${esc(s.name)}</b> ${coord(starByName(s.name).pos)}: ` + (s.planets.length ? s.planets.map(p => `${planetText(p)}${p.colony ? " [" + esc(sideName(p.colony.owner)) + (p.colony.population != null ? ", " + p.colony.population + " million" : "") + "]" : ""}`).join("; ") : "no planets") + `</div>`).join("") : `<div class="muted">None</div>`);
   h += sec("enemies", `Enemy ships seen (${seen.length})`, seen.length ? seen.map(f => `<div class="muted">${esc(sideName(f.owner))} at ${placeStar(f.at)}: ${esc(shipsText(f.ships))}</div>`).join("") : `<div class="muted">None</div>`);
   if (REPORT && REPORT.turns.length) {
@@ -720,7 +729,9 @@ function render() {
     });
     h += sec("history", "History", hist);
   } else h += sec("history", "History", `<div class="muted">None yet</div>`);
+  const typing = document.activeElement === $("chatText");
   $("panel").innerHTML = h;
+  placeChat(typing);
   showStarPop();
   document.querySelectorAll("details.sec").forEach(d => d.ontoggle = () => {
     d.open ? closedSecs.delete(d.dataset.sec) : closedSecs.add(d.dataset.sec);
@@ -753,7 +764,8 @@ function reportLines(events) {
       case "exploration_failed": lines.push(`The ships at ${placeStar(e.star)} were lost exploring; nothing was learned.`); break;
       case "player_left": lines.push(e.player === VIEW.me.id ? `You ${e.how === "resigned" ? "resigned" : "were removed for missing the deadline"}.` : `${esc(sideName(e.player))} ${e.how === "resigned" ? "resigned" : "was removed for missing the deadline"}; ${{ ai: "an AI now plays their empire", freeze: "their empire is frozen", remove: "their empire is gone" }[e.policy]}.`); break;
       case "player_back": lines.push(e.player === VIEW.me.id ? "You are back in the game." : `${esc(sideName(e.player))} is back in the game.`); break;
-      case "game_over": lines.push(`The game is over: ${e.humans_left.length ? "only one human player is left" : "no human players are left"}.`); break;
+      case "game_over": lines.push(`The game is over: ${e.reason === "turns" ? `the last turn (${e.turn}) has been played` : e.humans_left.length ? "only one human player is left" : "no human players are left"}.`); break;
+      case "player_eliminated": lines.push(e.player === VIEW.me.id ? "Your empire was eliminated: no fleets and no colonies are left." : `${esc(sideName(e.player))} was eliminated.`); break;
       case "contact": lines.push(`First contact with ${esc(sideName(e.other))}${e.star ? ` at '${esc(e.star)}'` : ""}. Their name and color now show; you can rename them for yourself in Players.`); break;
       case "sighting": lines.push(`Ships of ${esc(sideName(e.fleet_owner))} (${esc(shipsText(e.ships))}) were seen at '${esc(e.star)}'.`); break;
       case "production": lines.push(`Production at '${esc(e.star)}' planet ${e.planet + 1}: growth +${e.growth}, ${e.ip} IP, spent ${e.spent}` + (e.emigrated ? `, ${e.emigrated} million emigrated (+${e.bonus} bonus)` : "") + (Object.keys(e.built).length ? `, built ${Object.entries(e.built).map(([k, n]) => n + " " + k.replace("_cet", "")).join(", ")}` : "") + (Object.keys(e.installed).length ? `, installed ${Object.entries(e.installed).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ")}` : "") + (e.lost_ip ? `, ${e.lost_ip} IP lost` : "") + (e.died ? `, ${e.died} million died of overcrowding` : "") + `.`); break;
@@ -790,6 +802,85 @@ $("send").onclick = async () => {
   const r = await api("/api/orders", { method: "POST", body: JSON.stringify({ orders: draftOrders() }) });
   if (r.ok) { say("Orders accepted."); $("send").disabled = true; await load(true); } else say((r.errors || []).map(e => e[1]).join("; "), true);
 };
+// ---- Chat (R28-3 to R28-6): one channel per game plus private messages to players you have met ----
+let CHAT = null;
+const chatForm = document.createElement("div");
+chatForm.innerHTML = `<div id="chatNoPost" class="muted">You can read the chat but no longer post.</div><div id="chatPost"><div class="prow">To <select id="chatTo"></select> <span id="chatCount" class="muted"></span></div>
+  <textarea id="chatText" rows="2" maxlength="500" placeholder="Say something (plain text, at most 500 characters)"></textarea>
+  <div class="prow"><button id="chatSend">Send</button> <span id="chatMsg" class="err"></span></div></div><div id="chatMuted" class="muted"></div>`;
+const chatOpen = () => !closedSecs.has("chat") && document.visibilityState === "visible";
+function chatSection() {
+  const n = CHAT ? CHAT.unread : 0;
+  return sec("chat", `Chat${n ? ` <span class="due">(${n} new)</span>` : ""}`, `<div id="chatLog"></div><div id="chatFormSlot"></div>`);
+}
+function chatLine(m) {
+  if (m.kind === "event") return `<div class="cm ev">Turn ${m.turn} · ${esc(m.text)}</div>`;
+  const who = p => `<b style="color:${p.color}">${esc(p.name)}</b>`;
+  const tools = (!m.from.me && !m.deleted ? `<button data-mute="${m.from.id}" title="Hide their comments (only for you)">mute</button>` : "")
+    + (CHAT.can_moderate && !m.deleted ? `<button data-del="${m.id}" title="Remove this comment for everyone">remove</button>` : "");
+  return `<div class="cm ${m.to ? "priv" : ""}"><span class="muted">Turn ${m.turn}</span> ${who(m.from)}${m.to ? ` → ${who(m.to)} <span class="muted">(private)</span>` : ""}: `
+    + (m.deleted ? `<span class="muted">(comment removed)</span>` : esc(m.text)) + tools + `</div>`;
+}
+function placeChat(refocus) {
+  const log = $("chatLog"), slot = $("chatFormSlot");
+  if (!log || !CHAT) return;
+  const keep = log.dataset.seen && log.scrollHeight - log.scrollTop - log.clientHeight > 30 ? log.scrollTop : null;   // reading back: stay there
+  log.innerHTML = CHAT.messages.map(chatLine).join("") || `<div class="muted">No messages yet.</div>`;
+  log.scrollTop = keep ?? log.scrollHeight;
+  log.dataset.seen = "1";
+  if (slot) slot.replaceWith(chatForm);
+  $("chatPost").style.display = CHAT.can_post ? "" : "none";
+  $("chatNoPost").style.display = CHAT.can_post ? "none" : "";
+  const to = $("chatTo"), cur = to.value;
+  to.innerHTML = `<option value="">everyone</option>` + CHAT.private_to.map(p => `<option value="${p.id}">${esc(p.name)} (private)</option>`).join("");
+  if ([...to.options].some(o => o.value === cur)) to.value = cur;
+  $("chatMuted").innerHTML = CHAT.muted.length ? "Muted: " + CHAT.muted.map(p => `${esc(sideName(p))} <button data-unmute="${p}">unmute</button>`).join(" ") : "";
+  if (refocus) $("chatText").focus();
+}
+async function loadChat(background) {
+  const was = BG; if (background) BG = true;
+  try {
+    const r = await api(`/api/chat?mark=${chatOpen() ? 1 : ""}`);
+    if (!r.messages) return;
+    const before = CHAT ? CHAT.unread : -1;
+    CHAT = r;
+    const s = document.querySelector('details[data-sec="chat"] > summary');
+    if (s) s.innerHTML = `Chat${r.unread ? ` <span class="due">(${r.unread} new)</span>` : ""}`;
+    const typing = document.activeElement === $("chatText");
+    placeChat(typing);
+    if (background && before >= 0 && r.unread > before && !chatOpen()) say(`New chat message${r.unread > 1 ? "s" : ""} (${r.unread}).`);
+  } finally { BG = was; }
+}
+async function noticeBadge() {
+  const was = BG; BG = true;
+  try {
+    $("sysNotes").style.top = $("bar").getBoundingClientRect().bottom + "px";    // the bar wraps on narrow screens
+    const r = await SF.banner(user, $("sysNotes"));
+    const n = r && r.notices ? r.notices.length : 0, b = $("noticeBadge");
+    b.style.display = n ? "" : "none"; b.textContent = `📣 ${n}`; b.href = SF.link("/");
+  } finally { BG = was; }
+}
+document.addEventListener("input", e => { if (e.target.id === "chatText") $("chatCount").textContent = `${e.target.value.length}/500`; });
+document.addEventListener("keydown", e => { if (e.target.id === "chatText" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("chatSend").click(); } });
+document.addEventListener("click", async e => {
+  const t = e.target;
+  if (t.id === "chatSend") {
+    const text = $("chatText").value.trim(); if (!text) return;
+    const r = await api("/api/chat_post", { method: "POST", body: JSON.stringify({ text, to: $("chatTo").value || null }) });
+    if (r.ok) { $("chatText").value = ""; $("chatCount").textContent = ""; $("chatMsg").textContent = ""; await loadChat(); $("chatText").focus(); }
+    else $("chatMsg").textContent = (r.errors || [r.error]).join("; ");
+  } else if (t.dataset && (t.dataset.mute || t.dataset.unmute)) {
+    await api("/api/chat_mute", { method: "POST", body: JSON.stringify({ player: t.dataset.mute || t.dataset.unmute, on: !!t.dataset.mute }) });
+    await loadChat();
+  } else if (t.dataset && t.dataset.del) {
+    if (!confirm("Remove this comment for everyone?")) return;
+    await api("/api/chat_delete", { method: "POST", body: JSON.stringify({ id: +t.dataset.del }) });
+    await loadChat();
+  }
+});
+document.addEventListener("toggle", e => { if (e.target.dataset && e.target.dataset.sec === "chat" && e.target.open) loadChat(); }, true);
+setInterval(() => { if (VIEW) { loadChat(true); noticeBadge(); } }, 15000);
+
 // ---- Feedback ----
 $("fbBtn").onclick = () => {
   if ($("fbDialog")) return;
@@ -860,7 +951,7 @@ function renderOpening() {
     else $("opMsg").textContent = (r.errors || [r.error]).join("; ");
   };
 }
-$("user").onchange = async e => { user = e.target.value; SF.pref("devUser", user); selected = null; await load(); };
+$("user").onchange = async e => { user = e.target.value; SF.pref("devUser", user); selected = null; CHAT = null; await load(); await loadChat(); noticeBadge(); };
 
 // pan, zoom, tap
 let drag = null; const pointers = new Map(); let pinch = null;
@@ -897,6 +988,7 @@ function zoomAt(sx, sy, f) { const w = toWorld(sx, sy); cam.k = Math.max(0.25, M
   MAP = await api("/api/map");
   addEventListener("resize", resize); resize();
   await load();
+  await loadChat(); noticeBadge();
   const m = /star=([A-Za-z]+)/.exec(location.hash); if (m && starByName(m[1])) { starSel = m[1]; render(); }    // e.g. #star=Canis opens that card
   animate();
 })();

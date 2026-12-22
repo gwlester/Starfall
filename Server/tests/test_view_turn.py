@@ -48,6 +48,7 @@ def test_resolve_turn_runs_phases_and_reports_are_private():
     g.player("p1").techs += ["unlimited_ship_communication", "unlimited_ship_range", "speed_8"]
     g.fleets.clear()
     g.fleets["m"] = Fleet("m", "p1", {"corvette": 1}, (s.pos[0] + 1.0, s.pos[1]))
+    g.fleets["far"] = Fleet("far", "p2", {"scout": 1}, (s.pos[0] + 20.0, s.pos[1] + 20.0))   # p2 stays in the game
     ev = turn.resolve_turn(g, M, {"p1": orders.OrderSet([orders.MoveOrder("m", "Canis")])})
     assert g.turn == 2
     mine = view.report_for(ev, "p1")
