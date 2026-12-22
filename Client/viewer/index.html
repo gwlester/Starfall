@@ -30,7 +30,8 @@
   .chip { background: #1d2e55; border-radius: 6px; padding: 4px 8px; margin: 4px 0; cursor: grab; user-select: none; }
   .chip.pk { outline: 2px solid #ffd34d; }
   .mgName { width: 9em; background: #14203a; color: #d8e0f0; border: 1px solid #2c4170; border-radius: 6px; padding: 2px; }
-  .card { border: 1px solid; border-radius: 8px; margin: 6px 0 10px; padding: 0 8px 6px; background: #0e1730; }
+  #starPop { position: fixed; z-index: 20; width: 250px; display: none; box-shadow: 0 6px 24px rgba(0,0,0,.6); border-radius: 8px; }
+  .card { border: 1px solid; border-radius: 8px; margin: 0; padding: 0 8px 6px; background: #0e1730; font-size: 13px; }
   .cardHead { margin: 0 -8px 6px; padding: 5px 8px; border-radius: 8px 8px 0 0; }
   .planet { margin: 3px 0; }
   details.turn { margin: 4px 0; border-top: 1px solid #1d2a44; padding-top: 3px; }
@@ -122,6 +123,7 @@ function animate() { draw(); setTimeout(() => requestAnimationFrame(animate), 40
 
 function draw() {
   if (!MAP) return;
+  placeStarPop();
   ctx.clearRect(0, 0, cv.width, cv.height);
   // clouds: one continuous soft layer (prebuilt in world coordinates), no hex outlines
   if (!cloudLayer) cloudLayer = buildClouds();
@@ -279,6 +281,22 @@ async function clickAt(sx, sy) {
 }
 
 function say(t, bad) { msg = t; const m = $("msg"); m.textContent = t; m.className = bad ? "err" : "muted"; }
+
+function showStarPop() {
+  let d = $("starPop");
+  if (!d) { d = document.createElement("div"); d.id = "starPop"; document.body.appendChild(d); }
+  if (!starSel || !VIEW) { d.style.display = "none"; return; }
+  d.innerHTML = starCard(starSel); d.style.display = "block"; placeStarPop();
+}
+function placeStarPop() {
+  const d = $("starPop"); if (!d || d.style.display === "none" || !starSel) return;
+  const st = starByName(starSel), s = scr(st.pos), w = d.offsetWidth, h = d.offsetHeight;
+  const panelW = innerWidth >= 900 ? 340 : 0, top = $("bar").offsetHeight;
+  let x = s.x + 16, y = s.y - 12;
+  if (x + w > innerWidth - panelW - 6) x = s.x - 16 - w;          // flip to the left side near the right edge
+  x = Math.max(4, x); y = Math.max(top + 4, Math.min(y, innerHeight - h - 4));
+  d.style.left = x + "px"; d.style.top = y + "px";
+}
 
 function starCard(name) {
   if (!name) return "";
@@ -442,7 +460,7 @@ function render() {
   if (!VIEW) return;
   $("turn").textContent = `${sideName(VIEW.me.id)} · Turn ${VIEW.turn} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}`;
   const mineFleets = VIEW.fleets.filter(f => f.mine);
-  let h = starCard(starSel) + `<h3>Your fleets</h3>`;
+  let h = `<h3>Your fleets</h3>`;
   for (const f of mineFleets) {
     const ships = shipsText(f.ships);
     const mv = draft.moves[f.id] && draft.moves[f.id] !== f.destination ? ` <span class="ok">→ ${placeDest(draft.moves[f.id])} (unsent)</span>` : "";
@@ -468,6 +486,7 @@ function render() {
     });
   }
   $("panel").innerHTML = h;
+  showStarPop();
   document.querySelectorAll("details.turn").forEach(d => d.ontoggle = () => { d.open ? openTurns.add(+d.dataset.turn) : openTurns.delete(+d.dataset.turn); });
   document.querySelectorAll(".fleet").forEach(el => el.onclick = () => { selected = el.dataset.id; preview = null; render(); });
   const mg = $("manage"); if (mg) mg.onclick = openManage;
@@ -562,6 +581,7 @@ function zoomAt(sx, sy, f) { const w = toWorld(sx, sy); cam.k = Math.max(0.25, M
   MAP = await (await fetch("/api/map")).json();
   addEventListener("resize", resize); resize();
   await load();
+  const m = /star=([A-Za-z]+)/.exec(location.hash); if (m && starByName(m[1])) { starSel = m[1]; render(); }    // e.g. #star=Canis opens that card
   animate();
 })();
 </script>
