@@ -947,10 +947,35 @@ In `Server/engine/colony.py`, run by the turn runner after combat. 129 tests pas
 # Round 18: Questions
 
 R18-1. **Destroying conquered population** (rule 4.4.10: 1 million per corvette, 3 per cruiser, 5 per dreadnought per turn). It needs an order. Suggest a `ravage` order: choose a conquered colony and a number, limited by the rates above. OK? Or leave it out of v1?
-   - **Answer:**
+   - **Answer:** ok
 
 R18-2. **Conquered colonies and the conqueror's research and ships.** A conquered colony produces IP for the conqueror from the second production onward, and builds ships and funds research for them. This is built when production arrives. No question, just so you know.
-   - **Answer:**
+   - **Answer:** ok
 
 R18-3. **Next piece: production and research** (growth, IP, emigration with the bonus, purchases, research with level and prerequisite rules, tech effects like factory limits and barren colonization, production submission and the 4-turn cycle). It's big and has many rules; I'd start with the calculations and tests first, then the order handling. Go?
+   - **Answer:** go
+
+
+---
+
+# Decisions Added (folded from round 18 and your viewer notes, 2026-12-22)
+
+- **Round 18:** add the `ravage` order (destroy conquered population: 1 million per corvette, 3 per cruiser, 5 per dreadnought per turn). Go ahead with production and research.
+- **Viewer notes:**
+  - No grid numbers. Places show as the star name, or as (X, Y) from the center of the map (east and north positive; X counts columns, Y counts rows, with half steps in alternate columns).
+  - Fleets have names (defaults "Scouts", "Corvettes", "Transports", "Task Force"; a player can rename any of their fleets; unique per player).
+  - Text reads "Fleet 'name' at (X, Y) in transit to 'star'" and "Fleet 'name' arrived at 'star'".
+  - Clouds look good.
+  - Colonizing: your question showed there was no way to do it in the viewer.
+
+# How to colonize (viewer)
+
+1. Move a fleet with transports to a star (click the fleet, click the star, **Send orders**, **End turn (dev)**) until it arrives. An escort of warships protects the transports during the first exploration there.
+2. Click the fleet. A **Colonize** box appears under it.
+3. Choose how many colonists, and a planet (listed once the star is explored) or "Best ... planet found".
+4. Press **Colonize**, then **Send orders**, then **End turn (dev)**. Colonists land at the end of the turn.
+
+You can also pick "Best ... planet found" before the fleet reaches an unexplored star, but the fleet has to be at the star at the end of the turn (so move there first).
+
+R19-1. **Coordinates.** I used X = column number minus 16 (so the west edge is -16 and the east edge is +15) and Y = rows north of the middle row (half steps in the odd columns). Prefer something else, such as light-years from the center (one hex is about 1/8 light-year), or whole numbers only?
    - **Answer:**

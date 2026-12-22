@@ -380,7 +380,8 @@ def _retreat(game: Game, gmap: GameMap, b: Battle, pid: str) -> dict:
             _give_retreat_destination(game, gmap, f, here, dest)
             moved.append(f.id)
     b.units = [u for u in b.units if u.owner != pid]
-    return {"player": pid, "to": hexgrid.label(dest), "fleets": moved}
+    return {"player": pid, "to": hexgrid.label(dest), "fleets": moved,
+            "names": [game.fleets[i].name for i in moved]}
 
 
 def _give_retreat_destination(game: Game, gmap: GameMap, f: Fleet, left: hexgrid.Hex, pos: hexgrid.Hex) -> None:

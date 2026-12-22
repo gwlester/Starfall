@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 from fractions import Fraction
 
+from . import fleets as fleetnames
 from . import hexgrid, pathfinding, rules
 from .gamemap import GameMap
 from .orders import DissolveOrder, MergeOrder, MoveOrder, OrderSet, SplitOrder
@@ -91,12 +92,20 @@ def _apply_reorg(game: Game, pid: str, order) -> str | None:
                 return f"fleet {f.id} has only {f.ships.get(t, 0)} {t}"
         if sum(order.ships.values()) == f.total():
             return "cannot split off every ship"
+        try:
+            name = fleetnames.clean_name(order.name) if order.name else None
+        except ValueError as e:
+            return str(e)
+        if name and fleetnames.name_taken(game, pid, name):
+            return f"you already have a fleet called '{name}'"
         for t, n in order.ships.items():
             f.ships[t] -= n
             if f.ships[t] == 0:
                 del f.ships[t]
+        name = name or fleetnames.default_name(game, pid, order.ships)
         game.fleets[order.new_id] = Fleet(
-            order.new_id, pid, dict(order.ships), f.hex, f.destination, list(f.route), f.last_star, False, f.arrived_turn
+            order.new_id, pid, dict(order.ships), f.hex, f.destination, list(f.route), f.last_star, False, f.arrived_turn,
+            name,
         )
         return None
     if isinstance(order, MergeOrder):
@@ -119,10 +128,17 @@ def _apply_reorg(game: Game, pid: str, order) -> str | None:
             for t, n in f.ships.items():
                 ships[t] = ships.get(t, 0) + n
         base = fleets[0]
+        try:
+            name = fleetnames.clean_name(order.name) if order.name else None
+        except ValueError as e:
+            return str(e)
         for i in ids:
             del game.fleets[i]
+        if name and fleetnames.name_taken(game, pid, name):
+            return f"you already have a fleet called '{name}'"
+        name = name or fleetnames.default_name(game, pid, ships, task_force=True)
         game.fleets[order.new_id] = Fleet(order.new_id, pid, ships, base.hex, None, [], base.last_star, True,
-                                          max((f.arrived_turn or 0) for f in fleets) or None)
+                                          max((f.arrived_turn or 0) for f in fleets) or None, name)
         return None
     if isinstance(order, DissolveOrder):
         f = game.fleets.get(order.fleet_id)
@@ -135,7 +151,8 @@ def _apply_reorg(game: Game, pid: str, order) -> str | None:
             return "new fleet ids clash with existing fleets"
         del game.fleets[f.id]
         for t, n in f.ships.items():
-            game.fleets[new_ids[t]] = Fleet(new_ids[t], pid, {t: n}, f.hex, None, [], f.last_star, False, f.arrived_turn)
+            game.fleets[new_ids[t]] = Fleet(new_ids[t], pid, {t: n}, f.hex, None, [], f.last_star, False, f.arrived_turn,
+                                            fleetnames.default_name(game, pid, {t: n}))
         return None
     return None
 
@@ -261,7 +278,7 @@ def resolve_movement(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet])
         if is_range_limited(f) and range_limit(game, f.owner) is not None:
             while path and not in_range(game, gmap, f.owner, path[-1]):
                 path.pop()
-                events.append({"type": "stopped", "fleet": fid, "owner": f.owner, "reason": "range"})
+                events.append({"type": "stopped", "fleet": fid, "name": f.name, "owner": f.owner, "reason": "range"})
         if path:
             plans[fid] = path
 
@@ -284,7 +301,7 @@ def resolve_movement(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet])
             if f.hex is not None and gmap.is_star(hexgrid.parse(f.hex)):
                 f.last_star = f.hex
             nxt = plans[fid][taken[fid]]
-            events.append({"type": "move", "fleet": fid, "owner": f.owner, "from": f.hex, "to": hexgrid.label(nxt)})
+            events.append({"type": "move", "fleet": fid, "name": f.name, "owner": f.owner, "from": f.hex, "to": hexgrid.label(nxt)})
             f.hex = hexgrid.label(nxt)
             f.route = f.route[1:]
             taken[fid] += 1
@@ -296,13 +313,13 @@ def resolve_movement(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet])
                 continue
             if any(o.id != fid and o.hex == f.hex and are_enemies(game, f.owner, o.owner) for o in game.fleets.values()):
                 if taken[fid] < len(plans[fid]) or f.route:
-                    events.append({"type": "stopped", "fleet": fid, "owner": f.owner, "hex": f.hex, "reason": "enemy"})
+                    events.append({"type": "stopped", "fleet": fid, "name": f.name, "owner": f.owner, "hex": f.hex, "reason": "enemy"})
                 stopped.add(fid)
 
     for fid in moved_this_turn:
         f = game.fleets[fid]
         f.arrived_turn = game.turn
         if not f.route and f.destination is not None and f.hex == f.destination:
-            events.append({"type": "arrived", "fleet": fid, "owner": f.owner, "hex": f.hex})
+            events.append({"type": "arrived", "fleet": fid, "name": f.name, "owner": f.owner, "hex": f.hex})
             f.destination = None
     return events

@@ -84,6 +84,7 @@ class Fleet:
     last_star: Optional[str] = None        # star hex last departed (cannot be the next destination)
     is_task_force: bool = False
     arrived_turn: Optional[int] = None     # turn the fleet last entered its current hex
+    name: str = ""                         # player-chosen name, unique per player
 
     def count(self, ship_type: str) -> int:
         return self.ships.get(ship_type, 0)
