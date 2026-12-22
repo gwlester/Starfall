@@ -8,6 +8,6 @@ Agreed work not built yet, in order. New items go at the back unless the user sa
 4. Optional rules, including the Draconis guards (rule H2), and the expanded tech variant in the engine.
 5. Conqueror may destroy a held colony's factories (the other half of rule 4.4.10).
 6. Per-fleet standing orders, only if playtesting shows a need (R16-1).
-7. Real backend: Lambda handlers, DynamoDB storage, Cognito sign-in with roles (self-registered accounts get join permission only, not view; see ToDo round 24). Svelte PWA client with art sets. Terraform and AWS at the stable gate (Lambda on Python 3.14).
+7. Real backend: Lambda handlers, DynamoDB storage, Cognito sign-in with roles (roles `join` (default: join unstarted games only), `view`, `creator`, `admin`; ToDo round 24); feedback in DynamoDB with an admin-only page. Svelte PWA client with art sets. Terraform and AWS at the stable gate (Lambda on Python 3.14).
 8. Real-galaxy map.
 9. Optional random disasters (a game setting, off by default): plague, meteor impact, asteroid impact, massive solar flare. Effects and odds to be decided.

@@ -1124,7 +1124,11 @@ R23-6. **The 25 IP opening purchase and the Space Gamer #2 start.** These are on
 Built now: a **Feedback** button in the viewer's top bar (kind: bug, idea, rules, other; up to 4000 characters). The dev server appends each one to `Server/local/feedback/feedback.jsonl` (kept across restarts, not committed) with the user, player, game, turn and the star that was open. Added `Prompts/WishList.md`, with random disasters (plague, meteor impact, asteroid impact, massive solar flare) at the back.
 
 R24-1. **Self-registered permissions on AWS.** I read "join permission, not view" as: a self-registered account can join a game it is invited to (link or code) but cannot browse the list of open games or watch replays; an admin grants **view** (browse open games, replays), and **creator** and **admin** stay as before. Roles then are `join` (default), `view`, `creator`, `admin`. Is that what you mean?
-   - **Answer:**
+   - **Answer:** yes, they can join unstarted created games only.
 
 R24-2. **Feedback on AWS.** Recommend: stored in DynamoDB, listed on an admin-only page with a "done" mark; no email (avoids setting up SES). OK?
-   - **Answer:**
+   - **Answer:** yes
+
+### Decisions Added (Round 24) - 2026-12-22
+- **R24-1:** roles are `join` (the default for self-registered accounts), `view`, `creator` and `admin`. `join` can see and join only games that have been created but not started (public ones in the list, invite-only ones through their link or code), plus their own games. Games that have started or finished, and replays, need `view` (granted by an admin). No live spectating in any case (fog of war).
+- **R24-2:** feedback on AWS is stored in DynamoDB and listed on an admin-only page with a "done" mark; no email.
