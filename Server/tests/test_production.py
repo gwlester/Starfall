@@ -306,3 +306,20 @@ def test_research_tracks_and_colony_list_in_the_player_view():
     colonize(g, "Indi", 0, "p1", 5, conqueror="p2", conquered_turn=1)
     cs = {(c["star"], c["planet"]): c["status"] for c in view.player_view(g, M, "p1")["colonies"]}
     assert cs == {("Canis", 0): "own", ("Canis", 1): "held", ("Indi", 0): "conquered"}
+
+
+def test_factories_can_be_bought_in_the_same_phase_as_industrial_technology():
+    g = new_game()
+    c = colonize(g, "Canis", 0, "p1", 30)                                  # 36 IP
+    entry = {"star": "Canis", "planet": 0, "research": {"industrial_technology": 25}, "installations": {"factory": 2}}
+    run(g, "p1", entry)                                                    # 25 for the tech, 2 x 4 for factories
+    assert "industrial_technology" in g.player("p1").techs and c.factories == 2
+
+
+def test_status_offers_every_item_so_the_screen_can_unlock_them_mid_plan():
+    g = new_game()
+    colonize(g, "Canis", 0, "p1", 30)
+    row = production.status(g, M, "p1")["colonies"][0]
+    assert row["ships"] == ["scout", "corvette"] and row["installations"] == []
+    assert set(row["ship_options"]) == set(production.SHIP_TYPES) and set(row["installation_options"]) == set(production.INSTALLATIONS)
+    assert production.status(g, M, "p1")["costs"]["requires"]["installations"]["factory"] == "industrial_technology"

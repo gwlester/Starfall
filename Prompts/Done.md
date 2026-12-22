@@ -26,3 +26,4 @@
 - Production and research: engine (`production.py`: growth, IP, emigration with bonus, ships, installations, research with prerequisites, defaults for a missed submission), dev server endpoint and viewer production dialog; production phase follows turns 4, 8 ... 40. 159 tests.
 - Viewer: Colonies panel; research grouped by track with each tech collapsible (owned, in progress, available, locked shown under their track); all panels always shown ('None' when empty). 162 tests.
 - Fleet reorganization now applies immediately on any turn (fixes stacked reorganizations conflicting in one order set).
+- Production screen offers every ship and installation, enabling those whose tech the current plan's research completes (spend in the same phase); live factory cost and limit. 164 tests.

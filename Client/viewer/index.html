@@ -37,7 +37,7 @@
   #prodDialog { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 50; display: flex; align-items: center; justify-content: center; }
   .prodBox { width: min(720px, 96vw); }
   .pcol { border: 1px solid #2c4170; border-radius: 8px; padding: 6px 8px; margin: 8px 0; }
-  .prow { margin: 3px 0; } .prow input[type=number] { width: 5em; } .prow select { background: #14203a; color: #d8e0f0; border: 1px solid #2c4170; border-radius: 6px; padding: 3px; }
+  .prow { margin: 3px 0; } .prow.off { opacity: .5; } .prow input[type=number] { width: 5em; } .prow select { background: #14203a; color: #d8e0f0; border: 1px solid #2c4170; border-radius: 6px; padding: 3px; }
   details.tech { margin: 2px 0; } details.tech > summary { cursor: pointer; } details.tech.locked > summary { opacity: .6; }
   details.tech.owned .ti { color: #6adf8a; } details.tech.in_progress .ti, details.tech.available .ti { color: #ffd34d; }
   .colrow { margin: 4px 0; }
@@ -407,10 +407,20 @@ function colonySpend(c, o) {
   const e = o.emigrate || 0, bonus = e ? Math.min(Math.floor(e / 3), c.bonus_limit) : 0;
   let t = e + bonus;
   for (const [k, n] of Object.entries(o.ships || {})) t += shipCost(k, n);
-  for (const [k, n] of Object.entries(o.installations || {})) t += n * VIEW.production.costs.installations[k];
+  for (const [k, n] of Object.entries(o.installations || {})) t += n * (k === "factory" ? factoryCostJs(PROD ? techsAfterPlan() : new Set(VIEW.production.techs)) : VIEW.production.costs.installations[k]);
   for (const ip of Object.values(o.research || {})) t += ip;
   return { total: t, transports: e + bonus, bonus };
 }
+// Techs this plan would complete (research is paid first, so they can be used for purchases in the same phase).
+function techsAfterPlan() {
+  const P = VIEW.production, done = new Set(P.techs), total = {};
+  for (const o of Object.values(PROD.orders)) for (const [t, ip] of Object.entries(o.research)) total[t] = (total[t] || 0) + ip;
+  const info = Object.fromEntries(P.research.map(r => [r.id, r]));
+  for (let pass = 0; pass < 6; pass++) for (const [t, ip] of Object.entries(total)) { const r = info[t]; if (r && !done.has(t) && ip > 0 && r.paid + ip >= r.cost) done.add(t); }
+  return done;
+}
+const factoryLimitJs = (techs, pop) => techs.has("robotic_industry") ? null : !techs.has("industrial_technology") ? 0 : pop * (techs.has("improved_industrial_technology") ? 2 : 1);
+const factoryCostJs = techs => techs.has("robotic_industry") ? 3 : 4;
 function openProduction() {
   const P = VIEW.production;
   PROD = { orders: {}, msg: "" };
@@ -434,8 +444,15 @@ function renderProduction() {
       ${c.conquered ? `<span class="err">conquered colony</span> ` : ""}${c.besieged ? `<span class="err">besieged: no ships</span> ` : ""}${!c.pays_ip ? `<span class="err">no IP this time (recently conquered)</span>` : ""}
       <div>IP: <b>${c.ip}</b> <span class="spend" data-k="${ckey(c)}"></span></div>`;
     if (c.can_emigrate) h += `<div class="prow">Emigrate <input type="number" min="0" max="${c.population_after_growth}" value="${o.emigrate}" data-k="${ckey(c)}" data-f="emigrate"> million <span class="muted emi" data-k="${ckey(c)}"></span><span class="muted"> (bonus limit ${c.bonus_limit})</span></div>`;
-    for (const t of c.ships) h += `<div class="prow">${SHIP_LABEL[t]} <input type="number" min="0" value="${o.ships[t] || 0}" data-k="${ckey(c)}" data-f="ships" data-t="${t}"> <span class="muted">${P.costs.ships[t].cost} IP each${P.costs.ships[t].pair ? `, ${P.costs.ships[t].pair} per pair` : ""}</span></div>`;
-    for (const t of c.installations) h += `<div class="prow">${INST_LABEL[t]} <input type="number" min="0" value="${o.installations[t] || 0}" data-k="${ckey(c)}" data-f="installations" data-t="${t}"> <span class="muted">${t === "factory" ? c.factory_cost : P.costs.installations[t]} IP each${t === "factory" && c.factory_limit != null ? `, at most ${c.factory_limit} in total` : ""}</span></div>`;
+    const have = new Set([...techsAfterPlan(), ...c.techs]), gained = t => !P.techs.includes(t) && !c.techs.includes(t);
+    for (const t of c.ship_options) {
+      const req = P.costs.requires.ships[t], ok = !req || have.has(req);
+      h += `<div class="prow ${ok ? "" : "off"}">${SHIP_LABEL[t]} <input type="number" min="0" value="${o.ships[t] || 0}" ${ok ? "" : "disabled"} data-k="${ckey(c)}" data-f="ships" data-t="${t}"> <span class="muted">${P.costs.ships[t].cost} IP each${P.costs.ships[t].pair ? `, ${P.costs.ships[t].pair} per pair` : ""}${ok ? (req && gained(req) ? ` · unlocked by this plan's research` : "") : ` · needs ${req.replace(/_/g, " ")}`}</span></div>`;
+    }
+    for (const t of c.installation_options) {
+      const req = P.costs.requires.installations[t], ok = have.has(req), lim = t === "factory" ? factoryLimitJs(have, c.population_after_growth) : null;
+      h += `<div class="prow ${ok ? "" : "off"}">${INST_LABEL[t]} <input type="number" min="0" value="${o.installations[t] || 0}" ${ok ? "" : "disabled"} data-k="${ckey(c)}" data-f="installations" data-t="${t}"> <span class="muted">${t === "factory" ? factoryCostJs(have) : P.costs.installations[t]} IP each${t === "factory" && ok && lim != null ? `, at most ${lim} in total (${c.factories} now)` : ""}${ok ? (gained(req) ? ` · unlocked by this plan's research` : "") : ` · needs ${req.replace(/_/g, " ")}`}</span></div>`;
+    }
     h += `<div class="prow">Research <select data-k="${ckey(c)}" data-f="rtech"><option value="">(none)</option>${P.research.map(r => `<option value="${r.id}" ${o.research[r.id] ? "selected" : ""}>${esc(r.id.replace(/_/g, " "))} (${r.cost - r.paid} IP to go)</option>`).join("")}</select>
       <input type="number" min="0" value="${Object.values(o.research)[0] || 0}" data-k="${ckey(c)}" data-f="rip"> IP</div></div>`;
   }
@@ -458,7 +475,12 @@ function renderProduction() {
     else if (f === "ships" || f === "installations") o[f][el.dataset.t] = n;
     else {
       const row = el.closest(".prow"), tech = row.querySelector("select").value, ip = Math.max(0, parseInt(row.querySelector("input").value || "0", 10) || 0);
+      const before = [...techsAfterPlan()].sort().join();
       o.research = tech && ip ? { [tech]: ip } : {};
+      if ([...techsAfterPlan()].sort().join() !== before || f === "rtech") { const y = d.querySelector(".prodBox").scrollTop; renderProduction();
+        const nd = $("prodDialog"); nd.querySelector(".prodBox").scrollTop = y;
+        const again = nd.querySelector(`[data-k="${el.dataset.k}"][data-f="${f}"]`); if (again) { again.focus(); if (again.setSelectionRange) { const n = again.value.length; again.setSelectionRange(n, n); } }
+        return; }
     }
     refresh();
   });

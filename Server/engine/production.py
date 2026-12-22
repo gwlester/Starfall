@@ -178,11 +178,17 @@ def status(game: Game, gmap: GameMap, pid: str) -> dict:
             "can_emigrate": not conquered,
             "ships": [t for t in SHIP_TYPES if not besieged and _ship_ok(t, ctechs)],
             "installations": [] if conquered else [t for t in INSTALLATIONS if _inst_ok(t, techs)],
+            # everything the colony could ever build, so the screen can offer items whose tech this very plan completes
+            "ship_options": [] if besieged else list(SHIP_TYPES),
+            "installation_options": [] if conquered else list(INSTALLATIONS),
+            "techs": sorted(ctechs),
             "factory_limit": factory_limit(techs, pop), "factory_cost": factory_cost(techs),
         })
     std = rules.standard()
     costs = {"ships": {t: {"cost": std["ship_types"][t]["cost"], "pair": std["ship_types"][t].get("cost_pair")} for t in SHIP_TYPES},
              "installations": {t: (factory_cost(techs) if t == "factory" else std["installations"][t]["cost"]) for t in INSTALLATIONS}}
+    costs["requires"] = {"ships": {t: std["ship_types"][t]["requires"] for t in SHIP_TYPES},
+                         "installations": {t: std["installations"][t]["requires"] for t in INSTALLATIONS}}
     return {"production_turn": ptn, "colonies": rows, "research": research_available(game, pid),
             "techs": sorted(techs), "costs": costs}
 
