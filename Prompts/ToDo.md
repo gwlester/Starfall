@@ -621,7 +621,8 @@ R8-4. **Step 3 (engine).** All design questions are now answered. Say "go" when 
 10. Per-player views (fog of war).
 
 Each piece comes with pytest tests.
-   - **Answer:**
+
+- **Answer:** yes, go with Opus 5.5 for the turn-resolution design, then Sonnet 5.5 for the bulk of coding and tests.
 
 
 ---
@@ -641,4 +642,49 @@ Each piece comes with pytest tests.
 R8-4 (start step 3, the engine) is still open. Please answer it there.
 
 R9-1. **Design note before code.** Suggest that the first piece of step 3 is a short public design doc, `Docs/turn-resolution.md`. It would cover the order phases, the simultaneous movement steps, the combat round algorithm, the standing-order defaults and what each player is told. You review it in the same Answer style before I write the engine around it. Cost: one extra review round; benefit: cheap to change. OK, or skip straight to code?
+   - **Answer:** go with recommendation
+
+
+---
+
+# Decisions Added (folded from round 9, 2026-12-22)
+
+- **Step 3 is go:** Opus 5.5 for the turn-resolution design, then Sonnet 5.5 for the bulk of coding and tests.
+- **Design doc first:** [Docs/turn-resolution.md](../Docs/turn-resolution.md) is written (draft). Please review it; the open points are below.
+- **Hardware (your note):** this laptop has an Intel Arc 130T/140T integrated GPU and an Intel NPU, with OpenVINO in `/opt/npu-dictate`. We may use them (see R10-9 and R10-10).
+
+# Round 10: Turn-Resolution Design Review
+
+Please read [Docs/turn-resolution.md](../Docs/turn-resolution.md). Comment on anything there, plus these points:
+
+R10-1. **Debarking at unexplored stars.** In the original, transports arrive, the star is explored, and colonists land, all in the same turn. Online, orders are written before exploration, so the player doesn't yet know the planets. Options:
+- (a) **Conditional debark orders** (recommended): "land up to N on the best planet of type terran / sub-terran / any, if there is one". The server applies it after exploration.
+- (b) Landing only on known planets, which costs a one-turn delay at new stars.
+   - **Answer:**
+
+R10-2. **Production as its own submission round.** Players need to see growth and IP before spending, so production needs a second submission after every 4th turn. Suggest it uses the same deadline as normal turns (or half, at least 1 day). A missed production submission puts the IP into the research funded most recently, and the player is **not** kicked for missing a production round. OK?
+   - **Answer:**
+
+R10-3. **Battles with 3 or more players in one star.** All sides fight in the same rounds, and each side targets any enemy. (The original only covers two at a time.) OK? Do you want alliances or diplomacy at all? The original has none. Suggest none for v1, plus an in-game message board between players.
+   - **Answer:**
+
+R10-4. **Stalemates.** A corvette can't hurt a dreadnought, so a battle could go on forever. Suggest: after 3 rounds in a row with no kills, the side that arrived this turn withdraws. OK?
+   - **Answer:**
+
+R10-5. **Retreated ships' new destination.** Default: the nearest star with an own colony other than the one just left; failing that, the nearest other star. Players can change it next turn under the usual rules. OK?
+   - **Answer:**
+
+R10-6. **Exploring by default.** Every star hex where the player's ships stop is explored unless they mark it "skip". OK?
+   - **Answer:**
+
+R10-7. **Destinations persist.** Ships keep heading to their destination over several turns without new orders. OK?
+   - **Answer:**
+
+R10-8. **Colony attack order.** Several colonies in one hex are attacked largest population first. OK?
+   - **Answer:**
+
+R10-9. **Use the GPU for concept art.** Run a free, local image model (Stable Diffusion through OpenVINO on the Arc GPU) to make concept art for the three art styles, then I convert the chosen designs to SVG. That keeps it free and on this machine. It needs a model download of about 2–5 GB. OK to set this up when we reach the art step?
+   - **Answer:**
+
+R10-10. **Use the NPU/GPU for AI players (later).** v1 AI is rule-based on the CPU, which is plenty. Later, an optional stronger AI could be trained by self-play on this laptop, then exported small enough to run on the CPU in Lambda. Park this as a phase 2 idea?
    - **Answer:**
