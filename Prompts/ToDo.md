@@ -79,7 +79,11 @@ Suggest names for levels.  Each level reduces likehood of plauge and reduces dea
 3. While in transist, no order can be issued -- unles they have the unlimited communication tech.
 4. If that capital star is caputured the player is emlimnated.
 
-### 7. Tutorial mode
+### 7. Real client
+
+Svelte PWA client with selectable art sets.
+
+### 8. Tutorial mode
 
 - A scripted practice game: fixed map seed, one learner against a passive AI, no deadline, can restart. Available to every account, including join-only.
 - A step-by-step guide prompts each action: select a fleet, split it, move to a star, land colonists, plan production, end the turn.
@@ -88,26 +92,23 @@ Suggest names for levels.  Each level reduces likehood of plauge and reduces dea
   - the server checks the orders actually sent against the expected ones (the final word, the same check the real game uses).
 - Each step is written once as data (prompt, what to highlight, the screen check, the expected orders) and used by both.
 
+
+### 9. Real-galaxy map
+
+A second map built from real nearby stars.
+
+### 10. Allow Game Creators to submit star maps 
+
+Maps can be either private to them or public.  Public ones need approval.  Private ones can be used in private games they create (i.e. players are either AI or invited).
+
 ## Planned: platform
 
-### 8. Real backend on AWS (at the stable gate)
+### 11. Real backend on AWS (at the stable gate)
 
 - Lambda handlers over `Server/app/`, DynamoDB storage adapter (tested with `moto`).
 - Cognito sign-in; roles `join` (default: join unstarted games only), `view`, `creator`, `admin` (round 24).
 - Feedback in DynamoDB with an admin-only page.
 - Terraform; Lambda on Python 3.14.
-
-### 9. Real client
-
-Svelte PWA client with selectable art sets.
-
-### 10. Real-galaxy map
-
-A second map built from real nearby stars.
-
-### 11. Allow Game Creators to submit star maps 
-
-Maps can be either private to them or public.  Public ones need approval.  Private ones can be used in private games they create (i.e. players are either AI or invited).
 
 ---
 
