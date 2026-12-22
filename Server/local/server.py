@@ -1,0 +1,161 @@
+"""Minimal local server for development: one demo game, dev login stub, JSON API, static viewer.
+
+DEV ONLY. The login is a stub: anyone who can reach the port can act as any test user.
+Run: ./run.sh run   (listens on 0.0.0.0:8080; override with PORT)
+"""
+from __future__ import annotations
+
+import json
+import os
+import socket
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from engine import gamemap, hexgrid, movement, orders, setup, turn, view
+from engine.state import Settings
+
+ROOT = Path(__file__).resolve().parents[2]
+VIEWER_DIR = ROOT / "Client" / "viewer"
+DEV_USERS = {"player1": "p1", "player2": "p2", "player3": "p3"}  # admin/creator have no seat
+
+
+class Demo:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.gmap = gamemap.load("original")
+        seats = [setup.Seat(n, user_id=n) for n in DEV_USERS]
+        self.game = setup.create_game(Settings(), seats, game_id="demo")
+        for p in self.game.players:               # demo: skip the opening purchase screen
+            setup.apply_opening_purchase(self.game, p.id, {})
+        self.pending: dict[str, orders.OrderSet] = {}
+        self.reports: dict[str, list[dict]] = {}
+
+    def pid_for(self, user: str | None) -> str | None:
+        return DEV_USERS.get(user or "")
+
+    # -- API actions (each returns (status, json)) ------------------------------------
+    def get_view(self, pid):
+        v = view.player_view(self.game, self.gmap, pid)
+        v["pending"] = [o.__dict__ for o in self.pending.get(pid, orders.OrderSet()).orders]
+        v["pending_types"] = [type(o).__name__ for o in self.pending.get(pid, orders.OrderSet()).orders]
+        return 200, v
+
+    def get_static_map(self):
+        return 200, view.static_map(self.gmap)
+
+    def get_report(self, pid):
+        return 200, {"turn": self.game.turn - 1, "events": self.reports.get(pid, [])}
+
+    def route_preview(self, pid, fleet_id, dest):
+        order = orders.MoveOrder(fleet_id, dest, None)
+        err, steps = movement._plan_move(self.game, self.gmap, pid, order)
+        if err:
+            return 200, {"error": err}
+        f = self.game.fleets[fleet_id]
+        start = None if f.hex is None else hexgrid.parse(f.hex)
+        k = movement.steps_this_turn(start, steps, movement.speed_of(self.game, pid), self.gmap.clouds)
+        return 200, {"steps": [hexgrid.label(h) for h in steps], "this_turn": k}
+
+    def post_orders(self, pid, items):
+        try:
+            os_ = orders.parse(items)
+        except orders.OrderParseError as e:
+            return 400, {"errors": [[0, str(e)]]}
+        errors = movement.validate_orders(self.game, self.gmap, pid, os_)
+        if errors:
+            return 200, {"ok": False, "errors": errors}
+        self.pending[pid] = os_
+        return 200, {"ok": True}
+
+    def end_turn(self):
+        events = turn.resolve_turn(self.game, self.gmap, self.pending)
+        self.pending = {}
+        self.reports = {p.id: view.report_for(events, p.id) for p in self.game.players}
+        return 200, {"turn": self.game.turn}
+
+
+class Handler(BaseHTTPRequestHandler):
+    demo: Demo
+
+    def log_message(self, fmt, *args):
+        pass
+
+    def _send(self, status, body, ctype="application/json"):
+        data = body if isinstance(body, bytes) else json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _user(self):
+        from urllib.parse import parse_qs, urlparse
+        q = parse_qs(urlparse(self.path).query)
+        return self.headers.get("X-Dev-User") or (q.get("user") or [None])[0]
+
+    def do_GET(self):
+        from urllib.parse import parse_qs, urlparse
+        u = urlparse(self.path)
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        d = self.demo
+        if u.path in ("/", "/index.html"):
+            return self._send(200, (VIEWER_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
+        if u.path == "/api/users":
+            return self._send(200, {"users": list(DEV_USERS)})
+        if u.path == "/api/map":
+            return self._send(*d.get_static_map())
+        pid = d.pid_for(self._user())
+        if pid is None:
+            return self._send(401, {"error": "log in as player1..player3"})
+        with d.lock:
+            if u.path == "/api/view":
+                return self._send(*d.get_view(pid))
+            if u.path == "/api/report":
+                return self._send(*d.get_report(pid))
+            if u.path == "/api/route":
+                return self._send(*d.route_preview(pid, q.get("fleet", ""), q.get("to", "")))
+        self._send(404, {"error": "not found"})
+
+    def do_POST(self):
+        d = self.demo
+        pid = d.pid_for(self._user())
+        if pid is None:
+            return self._send(401, {"error": "log in as player1..player3"})
+        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            body = json.loads(self.rfile.read(n) or b"{}")
+        except ValueError:
+            return self._send(400, {"error": "bad json"})
+        with d.lock:
+            if self.path == "/api/orders":
+                return self._send(*d.post_orders(pid, body.get("orders", [])))
+            if self.path == "/api/end_turn":
+                return self._send(*d.end_turn())
+        self._send(404, {"error": "not found"})
+
+
+def lan_ip() -> str:
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+
+
+def main():
+    port = int(os.environ.get("PORT", "8080"))
+    Handler.demo = Demo()
+    srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    print(f"Starfall local server: http://localhost:{port}  (LAN: http://{lan_ip()}:{port})", flush=True)
+    print("Dev users: " + ", ".join(DEV_USERS), flush=True)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

@@ -261,7 +261,7 @@ def resolve_movement(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet])
         if is_range_limited(f) and range_limit(game, f.owner) is not None:
             while path and not in_range(game, gmap, f.owner, path[-1]):
                 path.pop()
-                events.append({"type": "stopped", "fleet": fid, "reason": "range"})
+                events.append({"type": "stopped", "fleet": fid, "owner": f.owner, "reason": "range"})
         if path:
             plans[fid] = path
 
@@ -284,7 +284,7 @@ def resolve_movement(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet])
             if f.hex is not None and gmap.is_star(hexgrid.parse(f.hex)):
                 f.last_star = f.hex
             nxt = plans[fid][taken[fid]]
-            events.append({"type": "move", "fleet": fid, "from": f.hex, "to": hexgrid.label(nxt)})
+            events.append({"type": "move", "fleet": fid, "owner": f.owner, "from": f.hex, "to": hexgrid.label(nxt)})
             f.hex = hexgrid.label(nxt)
             f.route = f.route[1:]
             taken[fid] += 1
@@ -296,13 +296,13 @@ def resolve_movement(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet])
                 continue
             if any(o.id != fid and o.hex == f.hex and are_enemies(game, f.owner, o.owner) for o in game.fleets.values()):
                 if taken[fid] < len(plans[fid]) or f.route:
-                    events.append({"type": "stopped", "fleet": fid, "hex": f.hex, "reason": "enemy"})
+                    events.append({"type": "stopped", "fleet": fid, "owner": f.owner, "hex": f.hex, "reason": "enemy"})
                 stopped.add(fid)
 
     for fid in moved_this_turn:
         f = game.fleets[fid]
         f.arrived_turn = game.turn
         if not f.route and f.destination is not None and f.hex == f.destination:
-            events.append({"type": "arrived", "fleet": fid, "hex": f.hex})
+            events.append({"type": "arrived", "fleet": fid, "owner": f.owner, "hex": f.hex})
             f.destination = None
     return events

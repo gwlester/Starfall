@@ -12,3 +12,5 @@
 - Engine piece 2: rules data access, deterministic RNG (seed+counter, logged), game state (JSON round-trip), game setup (standard and Space Gamer #2 scenarios, shuffled decks, random AI level, advantages), opening purchase. 46 tests passing.
 - `run.sh` (setup/test/build/run/all/status) and VS Code tasks, settings and launch configs.
 - Engine piece 3: orders (split, merge, dissolve, move), validation (routes, destinations, command range, redirects), simultaneous movement with clouds, enemy stops, simultaneous arrivals, persisted routes. 70 tests passing. Space Gamer #2 start now places fleets at the home star.
+- Engine piece 4: exploration (risk, cards or random tables, contacts, sightings). `turn.py` (movement then exploration), `view.py` (basic fog of war and private reports). 88 tests.
+- Minimal dev viewer: `Server/local/server.py` (stdlib HTTP, dev login stub player1-3, LAN reachable) and `Client/viewer/index.html` (canvas map, no hex outlines, dotted routes with solid/hollow dots, command-range boundary, pan/zoom/pinch). `./run.sh run` starts it on port 8080.
