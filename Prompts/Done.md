@@ -19,3 +19,4 @@
 - Sides data (`Server/data/sides.json`: Beavers brown, Bwbach silver, Alp green, Badgers red) shown in the viewer. Engine piece 6: debarking (known planet or conditional "want"), colony attacks (bases, shields, conquest, stop-after-N, factory option), end-of-turn upkeep (capacity, conquest reversion/transfer, abandonment). 129 tests.
 - Viewer: clouds drawn as one continuous soft layer per cloud group (prebuilt blurred layer, cached), no longer a set of separate blobs.
 - Viewer and engine: fleet names (default names, rename, unique per player; shown in all reports), places shown as star names or (X, Y) from the map centre instead of grid labels, "Fleet 'name' at (X, Y) in transit to 'star'", "Fleet 'name' arrived at 'star'", Colonize panel (planet or best-planet-found, count). `turn.validate_orders` checks debark and standing orders at submission. 134 tests.
+- Viewer: End turn warns (confirm dialog) when orders are unsent or when no orders were sent this turn.

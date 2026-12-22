@@ -360,7 +360,15 @@ $("send").onclick = async () => {
   const r = await api("/api/orders", { method: "POST", body: JSON.stringify({ orders: draftOrders() }) });
   if (r.ok) { say("Orders accepted."); $("send").disabled = true; await load(true); } else say((r.errors || []).map(e => e[1]).join("; "), true);
 };
-$("end").onclick = async () => { await api("/api/end_turn", { method: "POST", body: "{}" }); say("Turn resolved."); await load(); };
+$("end").onclick = async () => {
+  const mine = VIEW.fleets.filter(f => f.mine);
+  if (!$("send").disabled) { if (!confirm("You have orders that have not been sent. End the turn WITHOUT them?")) return; }
+  else if (!(VIEW.pending || []).length && mine.length) {
+    const idle = mine.filter(f => !f.destination).length;
+    if (!confirm(`You have not sent any orders this turn${idle ? ` (${idle} of your ${mine.length} fleets are idle)` : ""}. End the turn anyway?`)) return;
+  }
+  await api("/api/end_turn", { method: "POST", body: "{}" }); say("Turn resolved."); await load();
+};
 $("user").onchange = async e => { user = e.target.value; localStorage.setItem("devUser", user); selected = null; await load(); };
 
 // pan, zoom, tap
