@@ -33,6 +33,23 @@ def _player_entry(p) -> dict:
             "side": side["id"], "side_name": side["name"], "color": side["color"]}
 
 
+def colonies_of(game: Game, pid: str) -> list[dict]:
+    """Colonies the player holds or has lost to a conqueror (the owner always knows their own)."""
+    out = []
+    for system in sorted(game.systems.values(), key=lambda s: s.name):
+        for i, pl in enumerate(system.planets or []):
+            c = pl.colony
+            if not c:
+                continue
+            if c.owner == pid or c.conqueror == pid:
+                out.append({"star": system.name, "planet": i, "type": pl.type, "capacity": pl.capacity,
+                            "mineral_rich": pl.mineral_rich, "population": c.population, "factories": c.factories,
+                            "missile_bases": c.missile_bases, "adv_missile_bases": c.adv_missile_bases, "shield": c.shield,
+                            "status": ("held" if c.conqueror == pid else "conquered" if c.conqueror else "own"),
+                            "other": c.owner if c.conqueror == pid else c.conqueror})
+    return out
+
+
 def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
     me = game.player(pid)
     my_stars = {f.at for f in game.fleets_of(pid) if f.at} | {s.name for s, _ in game.colonies_of(pid)}
@@ -77,6 +94,7 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
         "fleets": fleets,
         "systems": systems,
         "research": production.research_overview(game, pid),
+        "colonies": colonies_of(game, pid),
     }
 
 

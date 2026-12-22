@@ -38,6 +38,9 @@
   .prodBox { width: min(720px, 96vw); }
   .pcol { border: 1px solid #2c4170; border-radius: 8px; padding: 6px 8px; margin: 8px 0; }
   .prow { margin: 3px 0; } .prow input[type=number] { width: 5em; } .prow select { background: #14203a; color: #d8e0f0; border: 1px solid #2c4170; border-radius: 6px; padding: 3px; }
+  details.tech { margin: 2px 0; } details.tech > summary { cursor: pointer; } details.tech.locked > summary { opacity: .6; }
+  details.tech.owned .ti { color: #6adf8a; } details.tech.in_progress .ti, details.tech.available .ti { color: #ffd34d; }
+  .colrow { margin: 4px 0; }
   .rh { margin: 6px 0 2px; color: #8fb0ff; font-size: 12px; }
   .rbar { display: inline-block; width: 60px; height: 6px; background: #1d2a44; border-radius: 3px; vertical-align: middle; }
   .rbar > span { display: block; height: 100%; background: #6aa0ff; border-radius: 3px; }
@@ -365,25 +368,33 @@ function colonizeBox(f) {
 
 
 // ---- Research tracking ----
+const openTechs = new Set();
 function researchSection() {
   const R = VIEW.research;
-  if (!R) return "";
-  const eff = t => t.effect ? ` <span class="muted">${esc(t.effect)}</span>` : "";
+  if (!R) return sec("research", "Research", `<div class="muted">None</div>`);
   const nice = id => esc(id.replace(/_/g, " "));
   const bar = (paid, cost) => `<span class="rbar"><span style="width:${Math.min(100, Math.round(100 * paid / cost))}%"></span></span>`;
+  const ICON = { owned: "\u2713", in_progress: "\u25d0", available: "\u25cb", locked: "\u2715" };
   let h = "";
-  if (R.in_progress.length) h += `<div class="rh">In progress</div>` + R.in_progress.map(t => `<div>${nice(t.id)} ${bar(t.paid, t.cost)} <b>${t.paid}/${t.cost}</b> IP${t.halved ? ' <span class="ok">half price</span>' : ""}</div>`).join("");
-  h += `<div class="rh">Owned (${R.owned.length})</div>` + (R.owned.length ? ["ship_speed", "weapons", "technology"].map(tr => {
-    const xs = R.owned.filter(t => t.track === tr);
-    return xs.length ? `<div><span class="muted">${tr.replace("_", " ")}:</span> ${xs.map(t => nice(t.id)).join(", ")}</div>` : "";
-  }).join("") : `<div class="muted">nothing yet (base speed ${VIEW.me.speed})</div>`);
-  h += `<div class="rh">Available to research</div>` + (R.available.length ? ["ship_speed", "weapons", "technology"].map(tr => {
-    const xs = R.available.filter(t => t.track === tr && !t.paid);
-    return xs.length ? `<div class="muted">${tr.replace("_", " ")}</div>` + xs.map(t => `<div>${nice(t.id)} <b>${t.cost}</b> IP${t.halved ? ' <span class="ok">half price</span>' : ""}${eff(t)}</div>`).join("") : "";
-  }).join("") : `<div class="muted">nothing</div>`);
-  if (R.conquered_techs.length) h += `<div class="rh">Usable at conquered colonies</div><div>${R.conquered_techs.map(nice).join(", ")} <span class="muted">(research of these costs half)</span></div>`;
-  h += `<div class="rh">Locked</div>` + R.locked.map(t => `<div class="muted">${nice(t.id)} (${t.cost} IP) needs ${esc(t.needs)}</div>`).join("");
+  if (R.conquered_techs.length) h += `<div class="muted">Usable at conquered colonies, research half price: ${R.conquered_techs.map(nice).join(", ")}</div>`;
+  for (const [tr, label] of [["ship_speed", "Ship speed"], ["weapons", "Weapons"], ["technology", "Technology"]]) {
+    h += `<div class="rh">${label}</div>`;
+    for (const t of R.tracks[tr]) {
+      const state = { owned: "owned", in_progress: `${t.paid}/${t.cost} IP`, available: `${t.cost} IP${t.halved ? " (half price)" : ""}`, locked: "locked" }[t.status];
+      h += `<details class="tech ${t.status}" data-tech="${t.id}" ${openTechs.has(t.id) ? "open" : ""}><summary><span class="ti">${ICON[t.status]}</span> ${nice(t.id)} <span class="muted">level ${t.level} · ${state}</span>${t.status === "in_progress" ? " " + bar(t.paid, t.cost) : ""}</summary>`
+        + `<div class="muted">${t.effect ? esc(t.effect) + "<br>" : ""}${t.status === "locked" ? "Needs " + esc(t.needs) + `. Cost ${t.cost} IP (less with its prerequisite).` : t.status === "owned" ? "You have this." : `Cost ${t.cost} IP${t.base_cost !== t.cost ? ` (normally ${t.base_cost})` : ""}.`}</div></details>`;
+    }
+  }
   return sec("research", `Research (${R.owned.length} owned)`, h);
+}
+
+function coloniesSection() {
+  const C = VIEW.colonies || [];
+  const body = !C.length ? `<div class="muted">None</div>` : C.map(c => {
+    const tag = c.status === "held" ? ` <span class="ok">conquered from ${esc(sideName(c.other))}</span>` : c.status === "conquered" ? ` <span class="err">held by ${esc(sideName(c.other))}</span>` : "";
+    return `<div class="colrow"><b style="color:${COLORS[(starByName(c.star) || {}).color] || "#fff"}">${esc(c.star)}</b> planet ${c.planet + 1}: ${esc(PLANET[c.type])}${c.mineral_rich ? ", mineral-rich" : ""}${tag}<br><span class="muted">${c.population} of ${c.capacity} million · ${c.factories} factories · ${c.missile_bases + c.adv_missile_bases} missile bases${c.shield ? " · shielded" : ""}</span></div>`;
+  }).join("");
+  return sec("colonies", `Colonies (${C.length})`, body);
 }
 
 // ---- Production phase ----
@@ -605,11 +616,9 @@ function render() {
     h += `<div class="box"><button id="rename">Rename fleet</button> <button id="manage">Manage fleets here\u2026</button></div>` + colonizeBox(sel);
   }
   const seen = VIEW.fleets.filter(f => !f.mine);
-  if (seen.length) h += sec("enemies", `Enemy ships seen (${seen.length})`, seen.map(f => `<div class="muted">${esc(sideName(f.owner))} at ${placeStar(f.at)}: ${esc(shipsText(f.ships))}</div>`).join(""));
-  h += researchSection();
-  if (VIEW.systems.length) {
-    h += sec("planets", `Explored planets (${VIEW.systems.length} stars)`, VIEW.systems.map(s => `<div><b style="color:${COLORS[s.color]}">${esc(s.name)}</b> ${coord(starByName(s.name).pos)}: ` + (s.planets.length ? s.planets.map(p => `${planetText(p)}${p.colony ? " [" + esc(sideName(p.colony.owner)) + (p.colony.population != null ? ", " + p.colony.population + " million" : "") + "]" : ""}`).join("; ") : "no planets") + `</div>`).join(""));
-  }
+  h += coloniesSection() + researchSection();
+  h += sec("planets", `Explored planets (${VIEW.systems.length} stars)`, VIEW.systems.length ? VIEW.systems.map(s => `<div><b style="color:${COLORS[s.color]}">${esc(s.name)}</b> ${coord(starByName(s.name).pos)}: ` + (s.planets.length ? s.planets.map(p => `${planetText(p)}${p.colony ? " [" + esc(sideName(p.colony.owner)) + (p.colony.population != null ? ", " + p.colony.population + " million" : "") + "]" : ""}`).join("; ") : "no planets") + `</div>`).join("") : `<div class="muted">None</div>`);
+  h += sec("enemies", `Enemy ships seen (${seen.length})`, seen.length ? seen.map(f => `<div class="muted">${esc(sideName(f.owner))} at ${placeStar(f.at)}: ${esc(shipsText(f.ships))}</div>`).join("") : `<div class="muted">None</div>`);
   if (REPORT && REPORT.turns.length) {
     let hist = "";
     REPORT.turns.forEach((t, i) => {
@@ -619,13 +628,14 @@ function render() {
         (lines.length ? lines.map(x => `<div class="muted">${x}</div>`).join("") : `<div class="muted">Nothing happened.</div>`) + `</details>`;
     });
     h += sec("history", "History", hist);
-  }
+  } else h += sec("history", "History", `<div class="muted">None yet</div>`);
   $("panel").innerHTML = h;
   showStarPop();
   document.querySelectorAll("details.sec").forEach(d => d.ontoggle = () => {
     d.open ? closedSecs.delete(d.dataset.sec) : closedSecs.add(d.dataset.sec);
     localStorage.setItem("closedSecs", JSON.stringify([...closedSecs]));
   });
+  document.querySelectorAll("details.tech").forEach(d => d.ontoggle = () => { d.open ? openTechs.add(d.dataset.tech) : openTechs.delete(d.dataset.tech); });
   document.querySelectorAll("details.turn").forEach(d => d.ontoggle = () => { d.open ? openTurns.add(+d.dataset.turn) : openTurns.delete(+d.dataset.turn); });
   document.querySelectorAll(".fleet").forEach(el => el.onclick = () => { selected = el.dataset.id; preview = null; render(); });
   const po = $("prodOpen"); if (po) po.onclick = openProduction;

@@ -288,3 +288,21 @@ def test_research_overview_lists_owned_progress_available_and_locked():
     assert [o["id"] for o in ov["owned"]] == ["speed_3"]
     assert [r["id"] for r in ov["in_progress"]] == ["cruiser_tech"] and ov["in_progress"][0]["paid"] == 10
     assert "speed_4" in {a["id"] for a in ov["available"]} and "speed_7" in {l["id"] for l in ov["locked"]}
+
+
+def test_research_tracks_and_colony_list_in_the_player_view():
+    from engine import view
+    g = new_game()
+    g.player("p1").techs.append("speed_3")
+    g.player("p1").research_paid["cruiser_tech"] = 10
+    v = view.player_view(g, M, "p1")
+    assert v["colonies"] == []
+    tr = v["research"]["tracks"]
+    status = {t["id"]: t["status"] for rows in tr.values() for t in rows}
+    assert status["speed_3"] == "owned" and status["cruiser_tech"] == "in_progress" and status["speed_4"] == "available"
+    assert status["speed_7"] == "locked" and set(tr) == {"ship_speed", "weapons", "technology"}
+    colonize(g, "Canis", 0, "p1", 20)
+    colonize(g, "Canis", 1, "p2", 10, conqueror="p1", conquered_turn=1)
+    colonize(g, "Indi", 0, "p1", 5, conqueror="p2", conquered_turn=1)
+    cs = {(c["star"], c["planet"]): c["status"] for c in view.player_view(g, M, "p1")["colonies"]}
+    assert cs == {("Canis", 0): "own", ("Canis", 1): "held", ("Indi", 0): "conquered"}

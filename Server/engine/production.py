@@ -137,8 +137,21 @@ def research_overview(game: Game, pid: str) -> dict:
             locked.append({"id": tid, "track": it["track"], "level": it["level"], "cost": it["cost"],
                            "needs": f"a level {it['level'] - 1} item in {it['track'].replace('_', ' ')}"})
     locked.sort(key=lambda r: (r["track"], r["level"], r["id"]))
+    # every tech, grouped by track in level order, each with its own status
+    by_id = {a["id"]: a for a in avail}
+    tracks: dict[str, list[dict]] = {"ship_speed": [], "weapons": [], "technology": []}
+    for tid, it in sorted(items.items(), key=lambda kv: (kv[1]["level"], kv[0])):
+        row = {"id": tid, "level": it["level"], "effect": it.get("effect"), "base_cost": it["cost"], "paid": 0, "halved": False}
+        if tid in p.techs:
+            row.update(status="owned", cost=None)
+        elif tid in by_id:
+            a = by_id[tid]
+            row.update(status="in_progress" if a["paid"] else "available", cost=a["cost"], paid=a["paid"], halved=a["halved"])
+        else:
+            row.update(status="locked", cost=it["cost"], needs=f"a level {it['level'] - 1} item in {it['track'].replace('_', ' ')}")
+        tracks[it["track"]].append(row)
     return {"owned": owned, "in_progress": [a for a in avail if a["paid"]], "available": avail, "locked": locked,
-            "conquered_techs": sorted(conquered_techs(game, pid) - set(p.techs))}
+            "tracks": tracks, "conquered_techs": sorted(conquered_techs(game, pid) - set(p.techs))}
 
 
 # -- what a player is told before choosing ---------------------------------------------------------
