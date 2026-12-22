@@ -445,64 +445,132 @@ R6-4. **Colony attack decisions.** Same idea: a standing order to attack or not,
 ## B. Errata between documents
 
 R6-5. **Factory price.** The price schedule says 3 IP; the tech chart says 4 IP (3 with Robotic Industry). Recommend 4, and 3 with Robotic Industry.
-   - **Answer:**
+   - **Answer:** go with recommendation
 
 R6-6. **Factories need Industrial Technology?** The tech chart says yes, and the rules list only transports, scouts and corvettes as buyable without research. Recommend yes. (So the 25 IP start bonus can't buy factories.)
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R6-7. **Improved Ship Weaponry.** The rules say a missed shot may fire again once at the same target. The tech chart says "two barrages per attack". Recommend the rules version (re-fire on a miss).
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R6-8. **Clouds.** The rules say 7 clouds; the map has 8 groups. I'll use the map as drawn. OK?
-   - **Answer:**
+   - **Answer:** use map
 
 R6-9. **Emigration bonus wording.** "For every 3 million placed in transports, up to its bonus limit, +1 million is gained." Recommended reading: bonus = min(floor(emigrants ÷ 3), limit), where limit = growth + 3. OK?
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R6-10. **"Controlled Climate" vs "Controlled Environment" technology.** These are the same tech under two names. I'll use one name (our own wording later).
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R6-11. **Unlimited Ship Range reduced price** is "40 with 5 hex speed, up". Recommend: the 40 price applies with any speed of 5 or more.
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 ## C. Online simplifications
 
 R6-12. **Counter stock limits** (27 scouts, 136 transports, 42 corvettes, 42 cruisers, 27 dreadnoughts, 15 task forces). These were limits of the physical box. Recommend dropping the ship limits, but keeping a task-force cap of 15 as a UI sanity limit (or dropping it too). Which?
-   - **Answer:**
+
+- **Answer:**go with recommendation
 
 R6-13. **Command posts.** The original makes them visible markers, so they reveal your colonies. The server can check range secretly, so recommend the tournament rule by default: range is traced to any own colony (or the entry hex) and nothing is revealed, with visible command posts as a game toggle. Also: should a non-scout move that ends beyond range be **rejected** (recommended) rather than destroying the ship as in the original?
-   - **Answer:**
+
+- **Answer:** go with recommendations
 
 R6-14. **Ship destinations (communication rule).** The server enforces this: ships get a destination star and a shortest route, and the route can only change at star hexes until Unlimited Communication. The client offers only legal routes. OK?
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R6-15. **Borrowing star cards.** In the original, a card for an explored star is "lent" between players. Online: each player who explores the star sees the same planets. No change in effect, just confirming.
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R6-16. **Turn reports reveal.** In the original, battles are fought in front of everyone ("for convenience"). Online, only the participants see a battle. Same for "examine ships passing a colony": only the colony owner is told. OK?
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 ## D. Variants and names
 
 R6-17. **Expanded technology variant.** It adds immobile defence ships, Mega Missile Base, Improved Defense, Advanced Ship Range, Planet Climate Control and Scout +1 speed. Offer it as a game toggle? Note that its price list contradicts itself (Mega Missile Base 25 vs 30; recommend 30).
-   - **Answer:**
+
+- **Answer:** Offer as a toggle. go with recommendation for cost.
 
 R6-18. **Names in the expanded variant.** It has its own immobile "Cruiser" (fighter-strength), which clashes with our Cruiser. Recommend these immobile ships use: Patrol Boat (class 1), **Gunboat** (class 2) and **Monitor** (class 3), all historic naval terms. OK?
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R6-19. **Space Gamer #2 start** (a 40 M home colony at a yellow star, extra ships and techs). Offer it as a "quick start" scenario toggle?
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R6-20. **Star names.** These are real star names, which are public and fine to keep. The two source maps disagree on spelling (Kapetyn/Kapetin, Cephei/Caphei, Hamal/Hamai). I'll use Kapteyn (the real star's spelling), Cephei and Hamal. OK?
-   - **Answer:**
 
-R6-21. **Optional rule G (racial advantages)** is tied to entry hexes. With AI players and creator-chosen seats, should advantages be picked by the player, assigned by seat, or random?
-   - **Answer:**
+- **Answer:** go with recommendation
+
+R6-21. **Optional rule G (racial advantages)** is tied to entry hexes. With AI players and creator-chosen seats, should advantages be picked by the player, assigned by seat, or random? 
+
+- **Answer:** allow game creator to chose if picked by the player, assigned by seat, or random.
 
 R6-22. **Optional rule H2** (a central system guarded by neutral dreadnoughts) names Draconis (Q11), which is near the map center. Keep Draconis? Neutral ships would be a fifth "player" run by the server.
-   - **Answer:**
+   - **Answer:** Go with recommendation.
 
 ## E. Next step
 
 R6-23. Once these are answered, step 3 is the engine and tests in pure Python. Recommended model: **Opus 5.5** for the turn-resolution design (R6-1 to R6-4 make it subtle), then Sonnet 5.5 for the bulk of the coding and tests. Go?
+   - **Answer:** wait until I say go
+
+
+---
+
+# Decisions Added (folded from round 6, 2026-12-22)
+
+- **Errata:**
+  - Factories cost 4 IP (3 with Robotic Industry) and need Industrial Technology.
+  - Improved Ship Weaponry lets a warship that missed fire once more at the same target.
+  - Use the map's 8 clouds.
+  - Emigration bonus = min(floor(emigrants ÷ 3), growth + 3).
+  - One name for the Controlled Environment tech.
+  - Unlimited Ship Range costs 40 with any ship speed of 5 or more.
+- **Online simplifications:**
+  - No ship stock limits; task forces are capped at 15.
+  - Hidden command range is the default, traced to any own colony or the entry hex. Visible command posts are a toggle. A move that ends out of range is rejected.
+  - The server enforces destinations and routes.
+  - Every player who explores a star sees the same planets.
+  - Battles and colony sightings are reported only to the players involved.
+- **Variants:**
+  - The expanded technology variant is a game toggle, with Mega Missile Base at 30.
+  - Its immobile ships are Patrol Boat, Gunboat and Monitor.
+  - The Space Gamer #2 start is a "quick start" scenario toggle.
+  - Star names: Kapteyn, Cephei, Hamal. Done in the data and the extraction tool.
+  - Optional rule G: the creator chooses whether advantages are picked by the player, assigned by seat, or random.
+  - Optional rule H2: Draconis is the guarded system, and a server-run neutral side holds it.
+- **Step 3:** waits until you say go.
+
+# Round 7: Open Items
+
+R7-1. **R6-1 to R6-4 are still unanswered** (just above section B). They decide how a turn works online, so the engine can't start without them. In short:
+- **R6-1:** everyone submits orders and they resolve together (recommended), instead of players taking turns one after another.
+- **R6-2:** in a contested star, both sides fire at once each round.
+- **R6-3:** combat choices (targets, when to withdraw) come from standing orders you set ahead of time, with defaults.
+- **R6-4:** the same for colony attacks.
+
+"Go with recommendations" on R6-1 to R6-4 is enough, or tell me what to change.
+   - **Answer:**
+
+R7-2. **Movement display without hex outlines.** Since the map has no hex outlines, suggest:
+- When a ship or task force is selected, its reachable hexes this turn get a soft tint.
+- The planned route is drawn as a dotted line with step dots.
+- The command-range limit is a faint boundary line.
+- The hex under the finger or mouse gets a subtle highlight.
+
+OK?
+   - **Answer:**
+
+R7-3. **Neutral side (rule H2).** Its dreadnoughts never move. They fight anyone entering Draconis and regenerate to 5 at each production turn if the attack failed. Is that the right reading? ("If attempts to conquer the system fail, lost neutral death stars are replenished.")
+   - **Answer:**
+
+R7-4. **AI players and the hidden-information rules.** AI players get exactly the same fog-of-war view as a human: no cheating AI, even at the "aggressive" level. Difficulty comes from better decisions only. OK? (Alternative: a "hard" level that gets small bonuses, such as extra starting IP.)
    - **Answer:**

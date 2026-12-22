@@ -50,8 +50,7 @@
    "cost_with": {
     "robotic_industry": 3
    },
-   "requires": "industrial_technology",
-   "note": "price schedule says 3; tech chart says 4 (see errata)"
+   "requires": "industrial_technology"
   },
   "missile_base": {
    "cost": 4,
@@ -229,7 +228,8 @@
     "cost_with": {
      "speed_5": 40
     },
-    "effect": "no command range limit"
+    "effect": "no command range limit",
+    "cost_with_note": "reduced price applies with any ship speed of 5 or more"
    },
    {
     "id": "unlimited_ship_communication",
@@ -298,5 +298,13 @@
   "minimal_terran": 0,
   "barren": 0
  },
- "task_forces_max": 15
+ "task_forces_max": 15,
+ "improved_ship_weaponry": "A warship that misses may immediately fire once more at the same target.",
+ "emigration_bonus_formula": "bonus = min(floor(emigrants / 3), growth + 3)",
+ "stock_limits": {
+  "ships": null,
+  "task_forces": 15
+ },
+ "command_range_default": "hidden: traced to any own colony or own entry hex; visible command posts are a game toggle; moves ending out of range are rejected",
+ "clouds_note": "use the map as drawn (8 groups)"
 }
