@@ -34,6 +34,8 @@
   .card { border: 1px solid; border-radius: 8px; margin: 0; padding: 0 8px 6px; background: #0e1730; font-size: 13px; }
   .cardHead { margin: 0 -8px 6px; padding: 5px 8px; border-radius: 8px 8px 0 0; }
   .planet { margin: 3px 0; }
+  details.sec { margin: 6px 0; }
+  details.sec > summary { cursor: pointer; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #8fb0ff; padding: 4px 0; border-bottom: 1px solid #1d2a44; margin-bottom: 4px; }
   details.turn { margin: 4px 0; border-top: 1px solid #1d2a44; padding-top: 3px; }
   details.turn summary { cursor: pointer; color: #8fb0ff; }
   .err { color: #ff8a8a; } .ok { color: #8be28b; } .muted { color: #7f8db0; }
@@ -454,39 +456,48 @@ async function applyManage() {
   }
 }
 
+// Collapsible side-panel sections; which ones are closed is remembered between visits.
+const closedSecs = new Set(JSON.parse(localStorage.getItem("closedSecs") || "[]"));
+const sec = (id, title, body) => `<details class="sec" data-sec="${id}" ${closedSecs.has(id) ? "" : "open"}><summary>${title}</summary>${body}</details>`;
+
 function render() {
   if (VIEW) for (const p of VIEW.players) OWNER_COLORS[p.id] = p.color;
   draw();
   if (!VIEW) return;
   $("turn").textContent = `${sideName(VIEW.me.id)} · Turn ${VIEW.turn} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}`;
   const mineFleets = VIEW.fleets.filter(f => f.mine);
-  let h = `<h3>Your fleets</h3>`;
+  let fl = "";
   for (const f of mineFleets) {
     const ships = shipsText(f.ships);
     const mv = draft.moves[f.id] && draft.moves[f.id] !== f.destination ? ` <span class="ok">→ ${placeDest(draft.moves[f.id])} (unsent)</span>` : "";
-    h += `<div class="fleet ${selected === f.id ? "sel" : ""}" data-id="${esc(f.id)}"><span style="color:${OWNER_COLORS[f.owner] || "#fff"}">${fleetStatus(f)}</span>${mv}<br><span class="muted">${esc(ships)}</span></div>`;
+    fl += `<div class="fleet ${selected === f.id ? "sel" : ""}" data-id="${esc(f.id)}"><span style="color:${OWNER_COLORS[f.owner] || "#fff"}">${fleetStatus(f)}</span>${mv}<br><span class="muted">${esc(ships)}</span></div>`;
   }
+  let h = sec("fleets", `Fleets (${mineFleets.length})`, fl);
   const sel = mineFleets.find(f => f.id === selected);
   if (sel) {
     h += `<div class="box"><button id="rename">Rename fleet</button> <button id="manage">Manage fleets here\u2026</button></div>` + colonizeBox(sel);
   }
   const seen = VIEW.fleets.filter(f => !f.mine);
-  if (seen.length) { h += `<h3>Enemy ships seen</h3>`; for (const f of seen) h += `<div class="muted">${esc(sideName(f.owner))} at ${placeStar(f.at)}: ${esc(shipsText(f.ships))}</div>`; }
+  if (seen.length) h += sec("enemies", `Enemy ships seen (${seen.length})`, seen.map(f => `<div class="muted">${esc(sideName(f.owner))} at ${placeStar(f.at)}: ${esc(shipsText(f.ships))}</div>`).join(""));
   if (VIEW.systems.length) {
-    h += `<h3>Explored systems</h3>`;
-    for (const s of VIEW.systems) h += `<div><b style="color:${COLORS[s.color]}">${esc(s.name)}</b> ${coord(starByName(s.name).pos)}: ` + (s.planets.length ? s.planets.map(p => `${planetText(p)}${p.colony ? " [" + esc(sideName(p.colony.owner)) + (p.colony.population != null ? ", " + p.colony.population + " million" : "") + "]" : ""}`).join("; ") : "no planets") + `</div>`;
+    h += sec("planets", `Explored planets (${VIEW.systems.length} stars)`, VIEW.systems.map(s => `<div><b style="color:${COLORS[s.color]}">${esc(s.name)}</b> ${coord(starByName(s.name).pos)}: ` + (s.planets.length ? s.planets.map(p => `${planetText(p)}${p.colony ? " [" + esc(sideName(p.colony.owner)) + (p.colony.population != null ? ", " + p.colony.population + " million" : "") + "]" : ""}`).join("; ") : "no planets") + `</div>`).join(""));
   }
   if (REPORT && REPORT.turns.length) {
-    h += `<h3>History</h3>`;
+    let hist = "";
     REPORT.turns.forEach((t, i) => {
       const lines = reportLines(t.events);
       const open = i === 0 || openTurns.has(t.turn);
-      h += `<details class="turn" data-turn="${t.turn}" ${open ? "open" : ""}><summary>Turn ${t.turn} <span class="muted">(${lines.length ? lines.length + " item" + (lines.length > 1 ? "s" : "") : "quiet"})</span></summary>` +
+      hist += `<details class="turn" data-turn="${t.turn}" ${open ? "open" : ""}><summary>Turn ${t.turn} <span class="muted">(${lines.length ? lines.length + " item" + (lines.length > 1 ? "s" : "") : "quiet"})</span></summary>` +
         (lines.length ? lines.map(x => `<div class="muted">${x}</div>`).join("") : `<div class="muted">Nothing happened.</div>`) + `</details>`;
     });
+    h += sec("history", "History", hist);
   }
   $("panel").innerHTML = h;
   showStarPop();
+  document.querySelectorAll("details.sec").forEach(d => d.ontoggle = () => {
+    d.open ? closedSecs.delete(d.dataset.sec) : closedSecs.add(d.dataset.sec);
+    localStorage.setItem("closedSecs", JSON.stringify([...closedSecs]));
+  });
   document.querySelectorAll("details.turn").forEach(d => d.ontoggle = () => { d.open ? openTurns.add(+d.dataset.turn) : openTurns.delete(+d.dataset.turn); });
   document.querySelectorAll(".fleet").forEach(el => el.onclick = () => { selected = el.dataset.id; preview = null; render(); });
   const mg = $("manage"); if (mg) mg.onclick = openManage;
