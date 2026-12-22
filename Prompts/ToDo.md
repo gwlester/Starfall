@@ -76,9 +76,9 @@ Including the Draconis guards (rule H2), and the expanded tech variant in the en
 
 The other half of rule 4.4.10: the holder of a conquered colony may destroy its factories.
 
-### 4. Per-fleet standing orders
+### 4. Standing orders (panel and per-fleet overrides)
 
-Only if playtesting shows a need (R16-1).
+Decided (R35-1): a standing-orders panel for the whole empire, plus per-fleet overrides, built now.
 
 ### 5. Random disasters
 
