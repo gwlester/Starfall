@@ -867,16 +867,16 @@ Optional rule G gives each entry position (seat) a different advantage. List bel
 
 | # | Advantage | Suggested name | Your name |
 |---|---|---|---|
-| 1 | Starts with Industrial Technology already researched, and builds factories at 3 IP each whatever its industrial level | Industrialists | |
-| 2 | Higher planet capacities by star color: red and orange stars +10 million, yellow +5, green and blue +0 | Settlers | |
-| 3 | Terran planets grow at 1 million per 4 (instead of per 5), but every other planet type counts as one class worse (barren planets can never be colonized) | Gardeners | |
-| 4 | In combat, its barrage fires first each round; the opponent fires only afterwards, with the survivors (no simultaneous fire) | Vanguard | |
+| 1 | Starts with Industrial Technology already researched, and builds factories at 3 IP each whatever its industrial level | Industrialists | Beavers |
+| 2 | Higher planet capacities by star color: red and orange stars +10 million, yellow +5, green and blue +0 | Settlers | Bwbach |
+| 3 | Terran planets grow at 1 million per 4 (instead of per 5), but every other planet type counts as one class worse (barren planets can never be colonized) | Gardeners | Alp |
+| 4 | In combat, its barrage fires first each round; the opponent fires only afterwards, with the survivors (no simultaneous fire) | Vanguard | Badgers|
 
 R15-1. **Names.** Answer in the "Your name" column above, or here.
    - **Answer:**
 
 R15-2. **Balance check.** Advantage 4 is very strong (the other side loses ships before it fires). Advantage 3 is weak or strong depending on the map. Keep as written, or should I propose a balanced variant (e.g. advantage 4: fires first only in the first round of each battle)?
-   - **Answer:**
+   - **Answer:** go with recommendation
 
 
 ---
@@ -907,4 +907,20 @@ R16-2. **Attacker bias in simultaneous fire.** All sides fire at once, but withi
    - **Answer:**
 
 R16-3. **Next piece: colony attacks and debarking**, then production and research (so games can run past turn 4), then the AI. Carry on in that order?
+   - **Answer:**
+
+
+---
+
+# Decisions Added (folded from round 15, 2026-12-22)
+
+- **Rule G advantage names:** Beavers (1: industrial start, factories at 3 IP), Bwbach (2: higher planet capacities by star color), Alp (3: faster terran growth, other planets one class worse), Badgers (4). Renamed in the data and setup code.
+- **Badgers balance:** the advantage is limited to the first barrage round of each battle (the opponent shoots only with survivors in that round). The summary in `optional_rules.json` says so. The engine does not implement the four advantages yet; that comes with the optional rules work.
+- **Reminder closed:** names done.
+
+# Round 16 (continued): Still Open, plus a Question
+
+R16-1 to R16-3 above are unanswered. R16-3 is the one that decides what I do next; "go with recommendation" works for all three.
+
+R17-1. **Theme.** Beavers, Bwbach, Alp and Badgers read like four folklore creatures. Do you want the four player sides to have that theme (side names, colors, a small icon each, e.g. a beaver, a goblin, a night spirit, a badger), shown in the UI instead of "player 1" to "player 4"? Suggested colors: Beavers brown, Bwbach green, Alp violet, Badgers silver. The advantage then belongs to the side, which fits "by seat" assignment. If rule G is off, the sides still get names and colors but no advantages. OK?
    - **Answer:**

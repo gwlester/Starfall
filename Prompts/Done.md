@@ -15,3 +15,4 @@
 - Engine piece 4: exploration (risk, cards or random tables, contacts, sightings). `turn.py` (movement then exploration), `view.py` (basic fog of war and private reports). 88 tests.
 - Minimal dev viewer: `Server/local/server.py` (stdlib HTTP, dev login stub player1-3, LAN reachable) and `Client/viewer/index.html` (canvas map, no hex outlines, dotted routes with solid/hollow dots, command-range boundary, pan/zoom/pinch). `./run.sh run` starts it on port 8080.
 - Engine piece 5: ship combat (`engine/combat.py`): attack table, simultaneous barrage rounds, targeting modes, Improved Ship Weaponry re-fire, withdrawal by standing order, server-picked retreat hex and destination, stalemate rule, 3-sided battles, no-warship case, standing orders (player level). Turn runner runs combat after exploration. 109 tests.
+- Rule G advantages named (beavers, bwbach, alp, badgers); badgers limited to first round.

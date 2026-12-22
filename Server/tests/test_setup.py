@@ -137,9 +137,9 @@ def test_space_gamer_2_scenario():
 
 def test_racial_advantages_by_seat_and_random():
     g = make(4, optional_rules=["G_racial_advantages"])
-    assert [p.advantage for p in g.players] == ["adv_1", "adv_2", "adv_3", "adv_4"]
+    assert [p.advantage for p in g.players] == ["beavers", "bwbach", "alp", "badgers"]
     r = make(4, optional_rules=["G_racial_advantages"], racial_advantages="random")
-    assert sorted(p.advantage for p in r.players) == ["adv_1", "adv_2", "adv_3", "adv_4"]
+    assert sorted(p.advantage for p in r.players) == sorted(["beavers", "bwbach", "alp", "badgers"])
 
 
 def test_game_json_roundtrip():
