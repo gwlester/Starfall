@@ -1,0 +1,228 @@
+{
+ "description": "Expanded technology variant (optional). Adds immobile defence ships and more research. Internal ids for the immobile ships are placeholders until names are chosen.",
+ "ship_types": {
+  "patrol_boat": {
+   "warship": true,
+   "cost": 6,
+   "class": 1,
+   "mobile": false
+  },
+  "gunboat": {
+   "warship": true,
+   "cost": 15,
+   "class": 2,
+   "mobile": false,
+   "original_name": "Cruiser"
+  },
+  "monitor": {
+   "warship": true,
+   "cost": 30,
+   "class": 3,
+   "mobile": false
+  }
+ },
+ "installations": {
+  "mega_missile_base": {
+   "cost": 30,
+   "class": 3,
+   "note": "price schedule says 25, tech text says 30"
+  }
+ },
+ "research": {
+  "ship_speed": [
+   {
+    "id": "scout_speed_plus_1",
+    "level": 1,
+    "cost": 10
+   },
+   {
+    "id": "speed_3",
+    "level": 1,
+    "cost": 20
+   },
+   {
+    "id": "speed_4",
+    "level": 1,
+    "cost": 45,
+    "cost_with": {
+     "speed_3": 30
+    }
+   },
+   {
+    "id": "speed_5",
+    "level": 2,
+    "cost": 55,
+    "cost_with": {
+     "speed_4": 40
+    }
+   },
+   {
+    "id": "speed_6",
+    "level": 2,
+    "cost": 65,
+    "cost_with": {
+     "speed_5": 50
+    }
+   },
+   {
+    "id": "speed_7",
+    "level": 3,
+    "cost": 75,
+    "cost_with": {
+     "speed_6": 60
+    }
+   },
+   {
+    "id": "speed_8",
+    "level": 3,
+    "cost": 85,
+    "cost_with": {
+     "speed_7": 70
+    }
+   }
+  ],
+  "weapons": [
+   {
+    "id": "missile_base_tech",
+    "level": 1,
+    "cost": 15
+   },
+   {
+    "id": "patrol_boat_tech",
+    "level": 1,
+    "cost": 20
+   },
+   {
+    "id": "corvette_tech",
+    "level": 1,
+    "cost": 25
+   },
+   {
+    "id": "advanced_missile_base_tech",
+    "level": 2,
+    "cost": 40,
+    "cost_with": {
+     "missile_base_tech": 30
+    }
+   },
+   {
+    "id": "gunboat_tech",
+    "level": 2,
+    "cost": 50,
+    "cost_with": {
+     "patrol_boat_tech": 40
+    }
+   },
+   {
+    "id": "cruiser_tech",
+    "level": 2,
+    "cost": 60,
+    "cost_with": {
+     "corvette_tech": 50
+    }
+   },
+   {
+    "id": "mega_missile_base_tech",
+    "level": 3,
+    "cost": 70,
+    "cost_with": {
+     "advanced_missile_base_tech": 45
+    }
+   },
+   {
+    "id": "monitor_tech",
+    "level": 3,
+    "cost": 80,
+    "cost_with": {
+     "gunboat_tech": 60
+    }
+   },
+   {
+    "id": "dreadnought_tech",
+    "level": 3,
+    "cost": 100,
+    "cost_with": {
+     "cruiser_tech": 75
+    }
+   },
+   {
+    "id": "improved_ship_weaponry",
+    "level": 4,
+    "cost": 100
+   },
+   {
+    "id": "improved_defense",
+    "level": 4,
+    "cost": 125
+   },
+   {
+    "id": "planet_shield_tech",
+    "level": 4,
+    "cost": 150
+   }
+  ],
+  "technology": [
+   {
+    "id": "industrial_technology",
+    "level": 1,
+    "cost": 20
+   },
+   {
+    "id": "controlled_environment",
+    "level": 1,
+    "cost": 30
+   },
+   {
+    "id": "improved_industrial_technology",
+    "level": 2,
+    "cost": 55,
+    "cost_with": {
+     "industrial_technology": 40
+    }
+   },
+   {
+    "id": "advanced_ship_range",
+    "level": 2,
+    "cost": 65,
+    "cost_with": {
+     "speed_5": 50
+    },
+    "effect": "command range 12"
+   },
+   {
+    "id": "planet_climate_control",
+    "level": 2,
+    "cost": 80,
+    "cost_with": {
+     "controlled_environment": 60
+    },
+    "effect": "planet improves one class; item price 25 per planet"
+   },
+   {
+    "id": "unlimited_ship_communication",
+    "level": 3,
+    "cost": 90,
+    "cost_with": {
+     "speed_7": 70
+    }
+   },
+   {
+    "id": "robotic_industry",
+    "level": 3,
+    "cost": 105,
+    "cost_with": {
+     "improved_industrial_technology": 80
+    }
+   },
+   {
+    "id": "unlimited_ship_range",
+    "level": 3,
+    "cost": 125,
+    "cost_with": {
+     "advanced_ship_range": 90
+    }
+   }
+  ]
+ },
+ "notes": "In this variant corvettes need research. Attack table classes as standard: patrol boat = class 1, gunboat = class 2, monitor and mega missile base = class 3."
+}
