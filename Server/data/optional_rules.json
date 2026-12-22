@@ -1,0 +1,37 @@
+{
+ "description": "Optional rules (per-game toggles). Summaries in our own words.",
+ "rules": [
+  {
+   "id": "A_simple_growth",
+   "summary": "No emigration bonus. Terran growth = population/5 and sub-terran = population/10, rounded to nearest. Option: transports move in groups of 5 unless a colony is fully evacuated."
+  },
+  {
+   "id": "B_stronger_class2",
+   "summary": "Class-2 attackers (cruiser, advanced missile base) hit class-1 targets on 1-3 instead of 1-2."
+  },
+  {
+   "id": "C_robotic_cap",
+   "summary": "Robotic industry allows up to 4 factories per million population instead of unlimited."
+  },
+  {
+   "id": "D_weaker_shields",
+   "summary": "A planet shield shifts attacks against the colony one column weaker instead of blocking them; defending fire is not reduced; the shield falls once all bases are destroyed."
+  },
+  {
+   "id": "E_range_12",
+   "summary": "Unlimited Ship Range becomes Ship Range 12 hexes."
+  },
+  {
+   "id": "F_research_cap",
+   "summary": "A colony may put at most 1 IP per million population into research each production turn."
+  },
+  {
+   "id": "G_racial_advantages",
+   "summary": "Each entry position gets an advantage: 1 starts with industrial technology (factories cost 3); 2 gets higher planet capacities by star color (red/orange +10, yellow +5); 3 grows terran at 1/4 but every other type counts one class worse; 4 fires first in combat rounds."
+  },
+  {
+   "id": "H_victory",
+   "summary": "Alternative victory: (1) first to control 10 terran planets; (2) conquer a central system guarded by 5 neutral dreadnoughts that regenerate; (3) first to 500 million own population; (4) secret target colour drawn at start, requires rule D."
+  }
+ ]
+}

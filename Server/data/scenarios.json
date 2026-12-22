@@ -1,0 +1,39 @@
+{
+ "description": "Starting set-ups.",
+ "standard": {
+  "fleet": {
+   "scout": 4,
+   "corvette": 4,
+   "transport": 35
+  },
+  "bonus_ip": 25,
+  "bonus_ip_may_buy": [
+   "scout",
+   "corvette",
+   "level 1 research"
+  ],
+  "start": "enter at own entry hex on turn 1"
+ },
+ "space_gamer_2": {
+  "fleet": {
+   "transport": 10,
+   "scout": 6,
+   "corvette": 6,
+   "cruiser": 1
+  },
+  "research": [
+   "industrial_technology",
+   "speed_3"
+  ],
+  "home_colony": {
+   "population": 40
+  },
+  "home_stars": [
+   "G5",
+   "BB5",
+   "E17",
+   "AA19"
+  ],
+  "note": "Variant start: each player begins with a 40 million colony at a home yellow star."
+ }
+}

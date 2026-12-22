@@ -394,3 +394,115 @@ R5-3. **Step 2 and the model.** I'm running on Sonnet 5.5 and can't switch my ow
 
 Step 2 is the rules digest. To start, switch the session model with `/model` and tell me "go". Your last answer said "Sonnet", but my recommendation was Opus 5.5 for this step because it needs careful reading of charts and rules. Which do you want?
    - **Answer:**
+
+
+---
+
+# Decisions Added (2026-12-22, during step 2)
+
+- **Maps:** no hex outlines drawn on our maps (your note). The hex grid still exists for movement. The UI can show a hover or selection highlight of the hex under the pointer.
+
+# Step 2 Status (2026-12-22)
+
+Done on branch `work/rules-digest`:
+- **Private digest:** `Docs-private/rules-digest.md` (local only).
+- **Public data in `Server/data/`:**
+  - `maps/original.json`: 54 stars with hex and color, 8 cloud groups and 4 entry hexes, extracted by `Tools/extract_original_map.py` from the local PDF.
+  - `star_cards.json`: 78 cards.
+  - `random_star_systems.json`
+  - `rules_standard.json`: prices, attack table, research, movement, growth and scoring.
+  - `research_expanded.json`: the expanded technology variant.
+  - `scenarios.json`: the standard start and the Space Gamer #2 start.
+  - `optional_rules.json`: rules A–H, summarized in our words.
+
+The engine can't be finished until the questions below are answered. Errata items have a recommended answer, so "go with recommendation" is fine.
+
+# Round 6: Rules Errata and Online Adaptation
+
+## A. Turn structure (biggest design decision)
+
+R6-1. **Simultaneous vs sequential turns.** The original is sequential: player 1 does a whole turn, then player 2, and so on. With deadlines of several days, a sequential game takes up to 4× longer. **Recommend simultaneous turns:**
+1. All players submit orders.
+2. All movement resolves at once, step by step. Ships stop on entering a star hex that holds enemy ships, even if both arrive in the same step.
+3. Then exploration, combat, colony attacks and debarking run, in the original order.
+OK?
+   - **Answer:**
+
+R6-2. **Who is the "attacker" in simultaneous combat?** The original attacker is the moving player. Recommend: in each contested star hex, both sides fire at the same time each round, as in the original where destroyed ships still fire back. The side that arrived this turn withdraws first. If both arrived, the side with fewer warships withdraws first. OK?
+   - **Answer:**
+
+R6-3. **Combat decisions without being online.** The original lets players pick targets and decide each round whether to withdraw. Recommend standing orders set per task force or star hex:
+- **Targeting:** spread fire, focus the strongest, or focus the weakest.
+- **Withdraw rule:** never, after N rounds, or when outnumbered by X:1.
+- **Retreat hex:** the server picks the adjacent hex. The original lets the enemy choose it. Recommend the server picks the hex farthest from friendly support, which keeps the original's intent.
+
+Sensible defaults are applied when none are set. OK?
+   - **Answer:**
+
+R6-4. **Colony attack decisions.** Same idea: a standing order to attack or not, and "stop after N rounds". The defender's order to destroy their own factories if the colony is about to fall is also a standing order. OK?
+   - **Answer:**
+
+## B. Errata between documents
+
+R6-5. **Factory price.** The price schedule says 3 IP; the tech chart says 4 IP (3 with Robotic Industry). Recommend 4, and 3 with Robotic Industry.
+   - **Answer:**
+
+R6-6. **Factories need Industrial Technology?** The tech chart says yes, and the rules list only transports, scouts and corvettes as buyable without research. Recommend yes. (So the 25 IP start bonus can't buy factories.)
+   - **Answer:**
+
+R6-7. **Improved Ship Weaponry.** The rules say a missed shot may fire again once at the same target. The tech chart says "two barrages per attack". Recommend the rules version (re-fire on a miss).
+   - **Answer:**
+
+R6-8. **Clouds.** The rules say 7 clouds; the map has 8 groups. I'll use the map as drawn. OK?
+   - **Answer:**
+
+R6-9. **Emigration bonus wording.** "For every 3 million placed in transports, up to its bonus limit, +1 million is gained." Recommended reading: bonus = min(floor(emigrants ÷ 3), limit), where limit = growth + 3. OK?
+   - **Answer:**
+
+R6-10. **"Controlled Climate" vs "Controlled Environment" technology.** These are the same tech under two names. I'll use one name (our own wording later).
+   - **Answer:**
+
+R6-11. **Unlimited Ship Range reduced price** is "40 with 5 hex speed, up". Recommend: the 40 price applies with any speed of 5 or more.
+   - **Answer:**
+
+## C. Online simplifications
+
+R6-12. **Counter stock limits** (27 scouts, 136 transports, 42 corvettes, 42 cruisers, 27 dreadnoughts, 15 task forces). These were limits of the physical box. Recommend dropping the ship limits, but keeping a task-force cap of 15 as a UI sanity limit (or dropping it too). Which?
+   - **Answer:**
+
+R6-13. **Command posts.** The original makes them visible markers, so they reveal your colonies. The server can check range secretly, so recommend the tournament rule by default: range is traced to any own colony (or the entry hex) and nothing is revealed, with visible command posts as a game toggle. Also: should a non-scout move that ends beyond range be **rejected** (recommended) rather than destroying the ship as in the original?
+   - **Answer:**
+
+R6-14. **Ship destinations (communication rule).** The server enforces this: ships get a destination star and a shortest route, and the route can only change at star hexes until Unlimited Communication. The client offers only legal routes. OK?
+   - **Answer:**
+
+R6-15. **Borrowing star cards.** In the original, a card for an explored star is "lent" between players. Online: each player who explores the star sees the same planets. No change in effect, just confirming.
+   - **Answer:**
+
+R6-16. **Turn reports reveal.** In the original, battles are fought in front of everyone ("for convenience"). Online, only the participants see a battle. Same for "examine ships passing a colony": only the colony owner is told. OK?
+   - **Answer:**
+
+## D. Variants and names
+
+R6-17. **Expanded technology variant.** It adds immobile defence ships, Mega Missile Base, Improved Defense, Advanced Ship Range, Planet Climate Control and Scout +1 speed. Offer it as a game toggle? Note that its price list contradicts itself (Mega Missile Base 25 vs 30; recommend 30).
+   - **Answer:**
+
+R6-18. **Names in the expanded variant.** It has its own immobile "Cruiser" (fighter-strength), which clashes with our Cruiser. Recommend these immobile ships use: Patrol Boat (class 1), **Gunboat** (class 2) and **Monitor** (class 3), all historic naval terms. OK?
+   - **Answer:**
+
+R6-19. **Space Gamer #2 start** (a 40 M home colony at a yellow star, extra ships and techs). Offer it as a "quick start" scenario toggle?
+   - **Answer:**
+
+R6-20. **Star names.** These are real star names, which are public and fine to keep. The two source maps disagree on spelling (Kapetyn/Kapetin, Cephei/Caphei, Hamal/Hamai). I'll use Kapteyn (the real star's spelling), Cephei and Hamal. OK?
+   - **Answer:**
+
+R6-21. **Optional rule G (racial advantages)** is tied to entry hexes. With AI players and creator-chosen seats, should advantages be picked by the player, assigned by seat, or random?
+   - **Answer:**
+
+R6-22. **Optional rule H2** (a central system guarded by neutral dreadnoughts) names Draconis (Q11), which is near the map center. Keep Draconis? Neutral ships would be a fifth "player" run by the server.
+   - **Answer:**
+
+## E. Next step
+
+R6-23. Once these are answered, step 3 is the engine and tests in pure Python. Recommended model: **Opus 5.5** for the turn-resolution design (R6-1 to R6-4 make it subtle), then Sonnet 5.5 for the bulk of the coding and tests. Go?
+   - **Answer:**
