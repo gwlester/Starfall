@@ -17,3 +17,4 @@
 - Engine piece 5: ship combat (`engine/combat.py`): attack table, simultaneous barrage rounds, targeting modes, Improved Ship Weaponry re-fire, withdrawal by standing order, server-picked retreat hex and destination, stalemate rule, 3-sided battles, no-warship case, standing orders (player level). Turn runner runs combat after exploration. 109 tests.
 - Rule G advantages named (beavers, bwbach, alp, badgers); badgers limited to first round.
 - Sides data (`Server/data/sides.json`: Beavers brown, Bwbach silver, Alp green, Badgers red) shown in the viewer. Engine piece 6: debarking (known planet or conditional "want"), colony attacks (bases, shields, conquest, stop-after-N, factory option), end-of-turn upkeep (capacity, conquest reversion/transfer, abandonment). 129 tests.
+- Viewer: clouds drawn as one continuous soft layer per cloud group (prebuilt blurred layer, cached), no longer a set of separate blobs.

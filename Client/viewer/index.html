@@ -40,7 +40,7 @@ let OWNER_COLORS = {};
 const cv = document.getElementById("map"), ctx = cv.getContext("2d");
 let MAP = null, VIEW = null, REPORT = null, user = localStorage.getItem("devUser") || "player1";
 let cam = { x: 0, y: 0, k: 0.7 };               // world->screen: screen = (world - cam) * k
-let selected = null, draft = {}, preview = null, msg = "";
+let selected = null, draft = {}, preview = null, msg = "", cloudLayer = null;
 
 const $ = id => document.getElementById(id);
 const api = async (path, opts = {}) => {
@@ -69,17 +69,43 @@ function fit() {
 }
 function resize() { cv.width = innerWidth; cv.height = innerHeight; if (MAP && !cam.set) { fit(); cam.set = true; } draw(); }
 
+const CLOUD_PAD = 80;
+function hash01(str, salt) {                 // small deterministic noise so clouds look irregular but stable
+  let h = 2166136261 ^ salt;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 10000) / 10000;
+}
+function buildClouds() {
+  const g = MAP.geometry, c = document.createElement("canvas");
+  c.width = Math.ceil(g.width) + 2 * CLOUD_PAD; c.height = Math.ceil(g.height) + 2 * CLOUD_PAD;
+  const x = c.getContext("2d"), canFilter = "filter" in x;
+  x.translate(CLOUD_PAD, CLOUD_PAD);
+  const blobs = (alpha, color, rMin, rMax, count, salt) => {
+    for (const lab of MAP.clouds) {
+      const p = hexXY(lab);
+      for (let i = 0; i < count; i++) {
+        const a = hash01(lab, salt + i * 7) * 6.283, d = hash01(lab, salt + i * 13 + 1) * 26;
+        const r = rMin + hash01(lab, salt + i * 29 + 2) * (rMax - rMin);
+        const bx = p.x + Math.cos(a) * d, by = p.y + Math.sin(a) * d;
+        if (canFilter) { x.fillStyle = color; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill(); }
+        else { const gr = x.createRadialGradient(bx, by, 0, bx, by, r * 1.5); gr.addColorStop(0, color); gr.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gr; x.beginPath(); x.arc(bx, by, r * 1.5, 0, 7); x.fill(); }
+      }
+    }
+  };
+  if (canFilter) x.filter = "blur(16px)";
+  blobs(1, "rgb(120,140,200)", 34, 48, 3, 11);        // body: overlapping blobs merge into one mass
+  if (canFilter) x.filter = "blur(9px)";
+  blobs(1, "rgba(70,85,140,.30)", 16, 26, 3, 97);       // darker wisps give a little texture
+  return c;
+}
 function draw() {
   if (!MAP) return;
   ctx.clearRect(0, 0, cv.width, cv.height);
-  // clouds: soft translucent blobs, no hex outlines
-  ctx.save();
-  for (const c of MAP.clouds) {
-    const s = toScreen(hexXY(c)), r = 36 * cam.k;
-    const gr = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r);
-    gr.addColorStop(0, "rgba(120,140,190,.30)"); gr.addColorStop(1, "rgba(120,140,190,0)");
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, 7); ctx.fill();
-  }
+  // clouds: one continuous soft layer (prebuilt in world coordinates), no hex outlines
+  if (!cloudLayer) cloudLayer = buildClouds();
+  ctx.save(); ctx.globalAlpha = 0.34;
+  const o = toScreen({ x: -CLOUD_PAD, y: -CLOUD_PAD });
+  ctx.drawImage(cloudLayer, o.x, o.y, cloudLayer.width * cam.k, cloudLayer.height * cam.k);
   ctx.restore();
   // entry points
   for (const [n, h] of Object.entries(MAP.entries)) {
