@@ -152,6 +152,8 @@ def _place_home_colonies(game: Game, gmap, scen: dict) -> None:
         home = next(pl for pl in planets if pl.type == "terran" and pl.capacity >= HOME_MIN_CAPACITY)
         home.colony = Colony(owner=p.id, population=scen["home_colony"]["population"])
         system.explored_by.append(p.id)
+        for f in game.fleets_of(p.id):  # this start has the fleet already at the home star
+            f.hex = system.hex
 
 
 def _star_at_label(gmap, label: str):

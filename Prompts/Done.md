@@ -11,3 +11,4 @@
 - Engine piece 1: hex grid, map loading, pathfinding and route legality (`Server/engine/`), 29 pytest tests passing. Local test env: `cd Server && python3 -m venv --without-pip .venv && pip --python .venv/bin/python install pytest` (no `python3-venv` package on this box), run `.venv/bin/python -m pytest`.
 - Engine piece 2: rules data access, deterministic RNG (seed+counter, logged), game state (JSON round-trip), game setup (standard and Space Gamer #2 scenarios, shuffled decks, random AI level, advantages), opening purchase. 46 tests passing.
 - `run.sh` (setup/test/build/run/all/status) and VS Code tasks, settings and launch configs.
+- Engine piece 3: orders (split, merge, dissolve, move), validation (routes, destinations, command range, redirects), simultaneous movement with clouds, enemy stops, simultaneous arrivals, persisted routes. 70 tests passing. Space Gamer #2 start now places fleets at the home star.
