@@ -1,0 +1,31 @@
+# Copyrighted source material: local only, never committed
+Original Game Specs/
+Docs-private/
+Client/public/original-art/
+
+# Secrets and local state
+.env
+*.pem
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+.local-data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+.vite/
+playwright-report/
+test-results/
+
+# Editor/OS
+.DS_Store
+.idea/
