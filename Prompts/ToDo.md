@@ -832,10 +832,48 @@ R13-5. **Next piece: exploration** (risk roll, planets from card decks or the ra
 # Round 14: Please try the viewer, then answer
 
 R14-1. **Look and feel.** Try it on your desktop and phone. What do you want changed in the map view (colors, star sizes, labels, route lines, fleet markers, side panel)? Anything confusing?
-   - **Answer:**
+   - **Answer:**  Tell me how to run it.
 
 R14-2. **Next piece: combat** (barrage rounds, standing orders, withdrawal, retreat hex, stalemate rule) then colony attacks and debarking. Carry on, or would you rather get production and research in first so a game can run beyond turn 4? (Combat first is my recommendation, since movement now creates battles but can't resolve them.)
-   - **Answer:**
+   - **Answer:** go with recommendation
 
 R14-3. **Rule G names.** Reminder: the four racial advantages still have placeholder names (adv_1 to adv_4). When you have a moment, look at the summaries in `Server/data/optional_rules.json` (rule `G_racial_advantages`) and suggest names.
+   - **Answer:**  please list each set of advantages here so I can answer with a neame for each one.
+
+
+---
+
+# How to run the viewer
+
+Terminal:
+```
+cd ~/Projects/StellarConquest && ./run.sh run
+```
+Then open http://localhost:8080 in a browser. Stop with Ctrl+C.
+
+Phone or another computer on your network: open the `LAN:` address printed in the terminal.
+
+VS Code: Ctrl+Shift+P, "Tasks: Run Task", "Starfall: Run".
+
+Use: pick player1 in the top bar, click a fleet (side panel or map), click a star, **Send orders**, **End turn (dev)**.
+
+# Decisions Added (folded from round 14, 2026-12-22)
+
+- **Combat next** (barrage rounds, standing orders, withdrawal, retreat, stalemate), then colony attacks and debarking, then production and research.
+
+# Rule G: Racial Advantages, Please Name
+
+Optional rule G gives each entry position (seat) a different advantage. List below; give each a name. My suggestions are in brackets, so "use yours" is a valid answer.
+
+| # | Advantage | Suggested name | Your name |
+|---|---|---|---|
+| 1 | Starts with Industrial Technology already researched, and builds factories at 3 IP each whatever its industrial level | Industrialists | |
+| 2 | Higher planet capacities by star color: red and orange stars +10 million, yellow +5, green and blue +0 | Settlers | |
+| 3 | Terran planets grow at 1 million per 4 (instead of per 5), but every other planet type counts as one class worse (barren planets can never be colonized) | Gardeners | |
+| 4 | In combat, its barrage fires first each round; the opponent fires only afterwards, with the survivors (no simultaneous fire) | Vanguard | |
+
+R15-1. **Names.** Answer in the "Your name" column above, or here.
+   - **Answer:**
+
+R15-2. **Balance check.** Advantage 4 is very strong (the other side loses ships before it fires). Advantage 3 is weak or strong depending on the map. Keep as written, or should I propose a balanced variant (e.g. advantage 4: fires first only in the first round of each battle)?
    - **Answer:**
