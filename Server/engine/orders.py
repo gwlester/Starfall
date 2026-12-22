@@ -46,6 +46,15 @@ class SkipExploreOrder:
 
 
 @dataclass
+class StandingOrder:
+    """Changes to the player's standing orders; fields left None are unchanged."""
+    targeting: Optional[str] = None
+    withdraw: Optional[dict] = None
+    colony_attack: Optional[dict] = None
+    destroy_factories: Optional[bool] = None
+
+
+@dataclass
 class OrderSet:
     orders: list = field(default_factory=list)
 
@@ -63,6 +72,9 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(DissolveOrder(d["fleet_id"], dict(d.get("new_ids", {}))))
             elif kind == "skip_explore":
                 out.append(SkipExploreOrder(list(d["hexes"])))
+            elif kind == "standing":
+                out.append(StandingOrder(d.get("targeting"), d.get("withdraw"), d.get("colony_attack"),
+                                         d.get("destroy_factories")))
             elif kind == "move":
                 out.append(MoveOrder(d["fleet_id"], d.get("destination"), d.get("route")))
             else:

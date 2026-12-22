@@ -877,3 +877,34 @@ R15-1. **Names.** Answer in the "Your name" column above, or here.
 
 R15-2. **Balance check.** Advantage 4 is very strong (the other side loses ships before it fires). Advantage 3 is weak or strong depending on the map. Keep as written, or should I propose a balanced variant (e.g. advantage 4: fires first only in the first round of each battle)?
    - **Answer:**
+
+
+---
+
+# Decisions Added (folded from round 14 follow-ups, 2026-12-22)
+
+- Rule G names are waiting for your answer (see "Rule G: Racial Advantages, Please Name").
+
+# Status (2026-12-22): Engine Piece 5, Ship Combat
+
+Ship combat is in `Server/engine/combat.py`, run by the turn runner after exploration. 109 tests pass. What it does:
+- **Battles:** in every star hex with ships of two or more players and at least one warship. Hexes go in label order.
+- **Rounds:** every warship fires at a target chosen before the round, per the owner's targeting order (spread, strongest or weakest). All sides fire at once, and ships killed this round still fire. A shot aimed at a target already killed by the shooter's own side is lost. Improved Ship Weaponry gives a second shot on a miss.
+- **Withdrawal:** after each round, sides decide in order (arrivals first, fewer warships first, ties by a logged roll). Default: leave when the enemy's expected kills per round are at least 3× ours. A side with no warships left leaves at once. A side defending its own colony never leaves.
+- **Retreat:** the server picks the neighboring hex farthest from the side's nearest colony (avoiding stars and clouds if possible) and gives the ships a destination (the nearest own-colony star, else the nearest star).
+- **Stalemate:** 3 rounds with no kills makes the arriving side withdraw.
+- **No warships on any side:** no fight; arrivals are moved out (if all arrived, the side with fewer ships leaves).
+- **Three or more sides:** all fight in the same rounds.
+- **Standing orders:** set per player (targeting, withdrawal, colony attack, destroy factories) with the `standing` order. Per-fleet or per-star overrides are not built yet.
+- **Reports:** only the participants get the battle report.
+
+# Round 15: Questions
+
+R16-1. **Per-fleet standing orders.** At the moment standing orders apply to the whole player. Do you want overrides per fleet or task force (e.g. "this fleet never retreats")? It makes the order screen bigger. Suggest: add per-fleet overrides later, only if playtesting shows a need.
+   - **Answer:**
+
+R16-2. **Attacker bias in simultaneous fire.** All sides fire at once, but within one round a side's kills are counted before the other side's losses are removed, so there is no first-strike bonus. The only first-strike rule is optional advantage 4. OK?
+   - **Answer:**
+
+R16-3. **Next piece: colony attacks and debarking**, then production and research (so games can run past turn 4), then the AI. Carry on in that order?
+   - **Answer:**
