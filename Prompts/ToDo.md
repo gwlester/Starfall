@@ -978,4 +978,56 @@ R18-3. **Next piece: production and research** (growth, IP, emigration with the 
 You can also pick "Best ... planet found" before the fleet reaches an unexplored star, but the fleet has to be at the star at the end of the turn (so move there first).
 
 R19-1. **Coordinates.** I used X = column number minus 16 (so the west edge is -16 and the east edge is +15) and Y = rows north of the middle row (half steps in the odd columns). Prefer something else, such as light-years from the center (one hex is about 1/8 light-year), or whole numbers only?
+   - **Answer:** no need to limit ourselves to integers, use reals and make the paths striaght.
+
+
+---
+
+# Round 19 additions (2026-12-22, from your fleet-management and color notes)
+
+R19-2. **Fleet management popup.** The engine already does this with split, merge and dissolve orders (up to 15 per task force). I suggest a **Manage fleets** button that opens a popup, one column per fleet at the same star or hex, listing its ships by type with counts.
+   - Drag a ship (or a count, on touch and mouse) from one column to another to move it; a "+ New fleet" column creates a fleet. Dragging out the last ship of a fleet removes it.
+   - Ships of different speeds can share a fleet (it moves at the slowest speed), which the popup shows. A fleet over 15 ships is shown as invalid.
+   - Reorganizing only works for fleets in the same hex, and it takes effect at the start of movement like any other order, so a split fleet can move the same turn.
+   - The popup only builds the split, merge and dissolve orders; nothing changes until you press Send orders. On a phone the drag becomes tap a ship type, then tap a target fleet, then pick a count.
+   - OK? Build it in the throwaway viewer now, or wait for the Svelte client?
+   - **Answer:** build the throw away viewer -- fleets move at the slowest of any of the units.  Initial fleet organization should be allowed.
+
+R19-3. **Human, and unmet players in gray.** My reading of your note:
+   - A seat either picks a race (Beavers, Bwbach, Alp, Badgers) or stays **Human**. Humans have no rule G advantage. Their color is a flesh pink (suggest #e8b4a0), and they get a "human" look at the art step.
+   - You see your own side in its own color. Any player you have not met is **gray**, and their ships show as "unknown" ships. Met means one of your fleets or colonies has shared a star hex with theirs, or you have sighted their ships.
+   - Once met, a Human gets a color you pick or, by default, one of the four race colors unused in this game, so Humans look different from each other. A race keeps its own color.
+   - Each player names and colors the others independently. Your name for them (default "Humans 1", "Humans 2", ... or their race name) is stored only for you, and the other player never sees it.
+   - Is that right? Questions: (a) Should a race's name also stay hidden until met, so you see "Gray 1" until contact? I suggest yes, and the real name is revealed on contact. (b) Should a race (not a Human) show its true color to everyone once met? Suggest yes. (c) Is Human the default for a seat that picks no race, and do creators still assign advantage (rule G) by race only?
+   - **Answer:** (a) yes, (b) yes, (c) yes and yes
+
+
+# Decisions Added (round 19, 2026-12-22)
+
+- **R19-1:** coordinates are real numbers (X = columns east of center times 0.866, Y = hexes north of center; 1.0 is the distance between neighbouring hexes). Paths are drawn straight, bending only to go around stars and clouds. Movement itself still counts hexes (the step counts stay as they are); say if you want movement in true distances instead.
+- **R19-2:** built in the throwaway viewer (select a fleet, "Manage fleets here..."). All ships in a fleet move at the player's speed, which is the same for every ship type, so there is no slowest ship to worry about. Before the first turn, changes apply immediately; afterward they are orders that run at the start of movement (so the new fleets can't be moved until the next turn).
+- **R19-3:** (a) yes, (b) yes, (c) yes and yes. A seat is a race or Human. Humans: no rule G advantage, flesh-pink color. Unmet players are gray, and their names are hidden. After contact each player names and colors the others privately. Not built yet: it goes with the view and fog-of-war work after production.
+
+
+---
+
+# Round 20: Real travel distance (from "go with real travel distance", 2026-12-22)
+
+The Manage fleets button did nothing because the starting fleets are still off the map (waiting at the entry point) and the popup only handled fleets on the map. Fixed: it now works for fleets waiting to enter.
+
+Real travel distance is a change to how movement is counted, so here is how I'd do it. Today a ship with speed 2 moves 2 hexes a turn, and diagonal zigzags count as full hexes. Straight-line distance is up to 13% shorter than the hex count in some directions (for example two hexes in alternating directions are 1.73 apart, not 2).
+
+R20-1. **What a turn's movement is.** A fleet moves up to `speed` distance units along its route each turn (1.0 = distance between neighbouring hexes; speed 2 = 2.0 units). The route is the straight line (bending only around stars and clouds). Distances in rules stay as written (command range, colonization, and so on) but are measured the same real way. OK?
+   - **Answer:**
+
+R20-2. **Where fleets stop.** A fleet that runs out of movement stops **partway along the line**, at a real position that is not at a hex center or at a star. It stays in transit and continues next turn. A fleet at a real position still belongs to the hex it is inside (used for clouds and for which star it is "at"). Only a position inside a star's hex counts as being at that star, so exploring, battles and colonizing still happen only at stars. OK? (The alternative is to round down to the last whole hex, which keeps the old "positions are hexes" idea and is simpler.)
+   - **Answer:**
+
+R20-3. **Meeting enemies in space.** Today ships only fight when they end up in the same star hex. With real positions, I'd keep that: ships passing each other in open space don't see or fight each other, and a ship arriving at a star where an enemy is present at that moment stops there (as now). The arrival time is now the distance divided by speed. OK?
+   - **Answer:**
+
+R20-4. **Timing of the speed rule.** Entering a cloud still ends the move and speed inside a cloud is 1, but measured in distance: speed inside a cloud is 1.0 unit per turn. OK?
+   - **Answer:**
+
+R20-5. **Rule of thumb for existing tests and saved games.** This changes state (fleets get real positions) and rewrites most movement tests. I'd do it after production and research, on its own branch, so the production work is not blocked. OK, or do it first?
    - **Answer:**

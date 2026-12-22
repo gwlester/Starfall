@@ -21,6 +21,15 @@
   .fleet.sel { border-color: #ffd34d; background: #1a2238; }
   .box { border: 1px solid #1d2a44; border-radius: 6px; padding: 6px; margin: 6px 0; }
   input[type=number] { background: #14203a; color: #d8e0f0; border: 1px solid #2c4170; border-radius: 6px; padding: 4px; }
+  #mgDialog { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 50; display: flex; align-items: center; justify-content: center; }
+  .mgBox { background: #101a30; border: 1px solid #2c4170; border-radius: 10px; padding: 12px; max-width: 96vw; max-height: 92vh; overflow: auto; }
+  .mgCols { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .mgCol { min-width: 120px; min-height: 90px; border: 1px dashed #2c4170; border-radius: 8px; padding: 6px; }
+  .mgCol.empty { opacity: .6; }
+  .mgNew { display: flex; align-items: center; justify-content: center; text-align: center; color: #8fb0ff; }
+  .chip { background: #1d2e55; border-radius: 6px; padding: 4px 8px; margin: 4px 0; cursor: grab; user-select: none; }
+  .chip.pk { outline: 2px solid #ffd34d; }
+  .mgName { width: 9em; background: #14203a; color: #d8e0f0; border: 1px solid #2c4170; border-radius: 6px; padding: 2px; }
   .err { color: #ff8a8a; } .ok { color: #8be28b; } .muted { color: #7f8db0; }
 </style>
 </head>
@@ -42,7 +51,7 @@ let OWNER_COLORS = {};
 const cv = document.getElementById("map"), ctx = cv.getContext("2d");
 let MAP = null, VIEW = null, REPORT = null, user = localStorage.getItem("devUser") || "player1";
 let cam = { x: 0, y: 0, k: 0.7 };               // world->screen: screen = (world - cam) * k
-let selected = null, draft = { moves: {}, debarks: {} }, preview = null, msg = "", cloudLayer = null;
+let selected = null, draft = { moves: {}, debarks: {}, reorg: [] }, preview = null, msg = "", cloudLayer = null;
 
 const $ = id => document.getElementById(id);
 const api = async (path, opts = {}) => {
@@ -166,11 +175,13 @@ function drawRoutes() {
   for (const f of VIEW.fleets) if (f.mine && f.route && f.route.length) lines.push({ f, steps: f.route, start: f.hex, k: null });
   if (preview && preview.steps) { const f = VIEW.fleets.find(x => x.id === selected); if (f) lines.push({ f, steps: preview.steps, start: f.hex, k: preview.this_turn, preview: true }); }
   for (const l of lines) {
-    const pts = [l.start || VIEW.me.entry_hex, ...l.steps].filter((v, i, a) => !(i === 0 && !l.start && a[1] === v)).map(h => toScreen(hexXY(h)));
+    const raw = [l.start || VIEW.me.entry_hex, ...l.steps].filter((v, i, a) => !(i === 0 && !l.start && a[1] === v)).map(hexXY);
+    const tol = 0.9 * MAP.geometry.dy;
+    const keep = simplify(raw, tol), line = keep.map(toScreen);
     ctx.save(); ctx.strokeStyle = l.preview ? "#ffd34d" : "rgba(160,190,255,.7)"; ctx.lineWidth = 1.5; ctx.setLineDash([3, 5]);
-    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); ctx.setLineDash([]);
-    // step dots: solid for this turn, hollow for later turns
-    const stepsPts = pts.slice(l.start ? 1 : 0);
+    ctx.beginPath(); line.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); ctx.setLineDash([]);
+    // step dots (solid = this turn, hollow = later), laid on the straight line
+    const stepsPts = raw.slice(l.start ? 1 : 0).map(p => toScreen(snapToLine(p, keep)));
     const k = l.k ?? Math.min(VIEW.me.speed, stepsPts.length);
     stepsPts.forEach((p, i) => {
       ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7);
@@ -178,6 +189,25 @@ function drawRoutes() {
     });
     ctx.restore();
   }
+}
+
+function segDist(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy;
+  const t = L ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L)) : 0;
+  const q = { x: a.x + t * dx, y: a.y + t * dy };
+  return { d: Math.hypot(p.x - q.x, p.y - q.y), q };
+}
+function simplify(pts, tol) {          // Douglas-Peucker: keep only the points where the route really bends
+  if (pts.length < 3) return pts.slice();
+  let worst = 0, wi = 0;
+  for (let i = 1; i < pts.length - 1; i++) { const d = segDist(pts[i], pts[0], pts[pts.length - 1]).d; if (d > worst) { worst = d; wi = i; } }
+  if (worst <= tol) return [pts[0], pts[pts.length - 1]];
+  return [...simplify(pts.slice(0, wi + 1), tol).slice(0, -1), ...simplify(pts.slice(wi), tol)];
+}
+function snapToLine(p, line) {
+  let best = null;
+  for (let i = 0; i + 1 < line.length; i++) { const r = segDist(p, line[i], line[i + 1]); if (!best || r.d < best.d) best = r; }
+  return best ? best.q : p;
 }
 
 function nearestStar(sx, sy, maxPx = 22) {
@@ -195,8 +225,9 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 // ---- places: star names, or (X, Y) measured from the centre of the map (east and north are positive) ----
 const starAt = label => MAP.stars.find(st => st.hex === label);
 function coord(label) {
-  const h = parseHex(label), fmt = v => (Number.isInteger(v) ? String(v) : v.toFixed(1)).replace("-", "\u2212");
-  const x = h.col - 16, y = (h.col % 2 === 0 ? 11 : 10.5) - h.row;
+  // Real-valued map coordinates: 1.0 = the distance between neighbouring hexes; (0,0) = centre of the map; east and north positive.
+  const h = parseHex(label), fmt = v => v.toFixed(1).replace("-", "\u2212");
+  const x = (h.col - 16) * Math.sqrt(3) / 2, y = (h.col % 2 === 0 ? 11 : 10.5) - h.row;
   return `(${fmt(x)}, ${fmt(y)})`;
 }
 const place = label => { if (!label) return "?"; const st = starAt(label); return st ? `'${st.name}'` : coord(label); };
@@ -218,14 +249,15 @@ function fleetStatus(f) {
 // ---- orders being prepared ----
 function setDraftMove(fid, dest) { draft.moves[fid] = dest; delete draft.debarks[fid]; $("send").disabled = false; }
 function pendingToDraft() {
-  draft = { moves: {}, debarks: {} };
+  draft = { moves: {}, debarks: {}, reorg: [] };
   for (const o of VIEW.pending || []) {
+    if (["split", "merge", "dissolve"].includes(o.type)) draft.reorg.push(o);
     if (o.type === "move" && o.destination) draft.moves[o.fleet_id] = o.destination;
     if (o.type === "debark") draft.debarks[o.fleet_id] = { count: o.count, planet: o.planet, want: o.want };
   }
 }
 function draftOrders() {
-  const out = [];
+  const out = [...draft.reorg];
   for (const [fleet_id, destination] of Object.entries(draft.moves)) out.push({ type: "move", fleet_id, destination });
   for (const [fleet_id, d] of Object.entries(draft.debarks)) out.push({ type: "debark", fleet_id, count: d.count, planet: d.planet, want: d.want });
   return out;
@@ -281,11 +313,108 @@ function colonizeBox(f) {
   return h;
 }
 
+
+// ---- Manage fleets: drag ships between the fleets that share a place ----
+let MG = null;
+function openManage() {
+  const sel = fleetOf(selected);
+  if (!sel) { say("Select one of your fleets first.", true); return; }
+  const here = VIEW.fleets.filter(f => f.mine && (f.hex || null) === (sel.hex || null));
+  MG = { hex: sel.hex, cols: here.map(f => ({ id: f.id, name: f.name, orig: { ...f.ships }, ships: { ...f.ships } })), picked: null, nextNew: 1 };
+  renderManage();
+}
+function renderManage() {
+  let d = $("mgDialog");
+  if (!d) { d = document.createElement("div"); d.id = "mgDialog"; document.body.appendChild(d); }
+  if (!MG) { d.remove(); return; }
+  const immediate = VIEW.turn === 1;
+  let h = `<div class="mgBox"><h3 style="margin-top:0">Manage fleets ${MG.hex ? "at " + place(MG.hex) : "waiting to enter at " + coord(VIEW.me.entry_hex)}</h3>
+    <div class="muted">Drag a ship type onto another fleet, or tap a ship type then tap a fleet. All ships in a fleet move at your current speed (${VIEW.me.speed}).
+    ${immediate ? "Before the first turn, changes apply right away." : "Changes take effect at the start of movement, so new fleets cannot be given orders until next turn."}</div>
+    <div>Move <input id="mgN" type="number" min="1" value="${MG.n || 1}" style="width:4em"> ships at a time <label><input id="mgAll" type="checkbox" ${MG.all ? "checked" : ""}> all of that type</label></div><div class="mgCols">`;
+  MG.cols.forEach((c, i) => {
+    const total = Object.values(c.ships).reduce((a, b) => a + b, 0);
+    h += `<div class="mgCol ${total === 0 ? "empty" : ""}" data-i="${i}"><b>${c.id ? esc(c.name) : `<input class="mgName" data-i="${i}" placeholder="New fleet name" value="${esc(c.name)}">`}</b> <span class="muted">${total}</span>`;
+    for (const [t, n] of Object.entries(c.ships)) if (n > 0) h += `<div class="chip ${MG.picked && MG.picked.i === i && MG.picked.t === t ? "pk" : ""}" draggable="true" data-i="${i}" data-t="${t}">${n} ${esc(t.replace("_cet", ""))}</div>`;
+    h += `</div>`;
+  });
+  h += `<div class="mgCol mgNew" data-i="new">+ New fleet<br><span class="muted">drop here</span></div></div>
+    <div id="mgMsg" class="err"></div><button id="mgApply">${immediate ? "Apply now" : "Add to orders"}</button> <button id="mgClose">Cancel</button></div>`;
+  d.innerHTML = h;
+  const amount = (c, t) => MG.all ? c.ships[t] : Math.min(c.ships[t], Math.max(1, parseInt($("mgN").value || "1", 10)));
+  const move = (from, t, to) => {
+    const src = MG.cols[from.i]; MG.n = parseInt($("mgN").value || "1", 10); MG.all = $("mgAll").checked;
+    if (to === "new") { MG.cols.push({ id: null, name: "", orig: {}, ships: {}, key: MG.nextNew++ }); to = MG.cols.length - 1; }
+    if (to === from.i) return;
+    const k = amount(src, t); src.ships[t] -= k; MG.cols[to].ships[t] = (MG.cols[to].ships[t] || 0) + k; MG.picked = null;
+    MG.cols = MG.cols.filter(c => c.id || Object.values(c.ships).some(n => n > 0));
+    renderManage();
+  };
+  d.querySelectorAll(".chip").forEach(el => {
+    el.ondragstart = e => e.dataTransfer.setData("text/plain", el.dataset.i + "|" + el.dataset.t);
+    el.onclick = () => { MG.picked = { i: +el.dataset.i, t: el.dataset.t }; renderManage(); };
+  });
+  d.querySelectorAll(".mgCol").forEach(el => {
+    el.ondragover = e => e.preventDefault();
+    const target = el.dataset.i === "new" ? "new" : +el.dataset.i;
+    el.ondrop = e => { e.preventDefault(); const [i, t] = e.dataTransfer.getData("text/plain").split("|"); move({ i: +i }, t, target); };
+    el.onclick = e => { if (MG.picked && !e.target.classList.contains("chip") && !e.target.classList.contains("mgName")) move(MG.picked, MG.picked.t, target); };
+  });
+  d.querySelectorAll(".mgName").forEach(el => el.oninput = () => { MG.cols[+el.dataset.i].name = el.value; });
+  $("mgClose").onclick = () => { MG = null; renderManage(); };
+  $("mgApply").onclick = applyManage;
+}
+function manageOrders() {
+  const cols = MG.cols, out = [], uid = () => `${VIEW.me.id}-r${(Date.now() % 1e6).toString(36)}${out.length}${Math.floor(Math.random() * 1e3)}`;
+  const members = cols.map(() => []);                       // fleet ids that end up forming each column
+  cols.forEach((c, i) => { if (c.id && Object.values(c.ships).some(n => n > 0) && Object.keys(c.orig).length) members[i].push(c.id); });
+  // surplus (sources) and deficit (destinations) per ship type, matched greedily
+  const batches = cols.map(() => []);                       // per source: [{to, ships}]
+  const types = new Set(cols.flatMap(c => [...Object.keys(c.orig), ...Object.keys(c.ships)]));
+  for (const t of types) {
+    const have = cols.map(c => (c.orig[t] || 0) - (c.ships[t] || 0));   // >0 gives away, <0 receives
+    for (let to = 0; to < cols.length; to++) for (let from = 0; from < cols.length && have[to] < 0; from++) {
+      if (have[from] <= 0) continue;
+      const n = Math.min(have[from], -have[to]); have[from] -= n; have[to] += n;
+      let b = batches[from].find(x => x.to === to); if (!b) batches[from].push(b = { to, ships: {} }); b.ships[t] = (b.ships[t] || 0) + n;
+    }
+  }
+  const mergeIn = cols.map(() => []);
+  cols.forEach((c, from) => {
+    const emptied = !Object.values(c.ships).some(n => n > 0);
+    batches[from].forEach((b, k) => {
+      if (emptied && k === batches[from].length - 1) { mergeIn[b.to].push(c.id); members[from] = members[from].filter(x => x !== c.id); return; }
+      const id = uid(); out.push({ type: "split", fleet_id: c.id, ships: b.ships, new_id: id, name: null, _to: b.to }); mergeIn[b.to].push(id);
+    });
+  });
+  const merges = [];
+  cols.forEach((c, i) => {
+    const ids = [...members[i], ...mergeIn[i]];
+    const nm = c.name && c.name.trim() ? c.name.trim() : null;
+    if (ids.length > 1) merges.push({ type: "merge", fleet_ids: ids, new_id: uid(), name: nm });
+    else if (ids.length === 1 && !c.id) { const sp = out.find(o => o.new_id === ids[0]); if (sp) sp.name = nm; }
+  });
+  out.forEach(o => { delete o._to; });
+  return [...out, ...merges];
+}
+async function applyManage() {
+  const ords = manageOrders();
+  if (!ords.length) { MG = null; renderManage(); return; }
+  if (VIEW.turn === 1) {
+    const r = await api("/api/reorganize", { method: "POST", body: JSON.stringify({ orders: ords }) });
+    if (!r.ok) { $("mgMsg").textContent = (r.errors || []).map(e => e[1]).join("; "); return; }
+    MG = null; renderManage(); say("Fleets reorganized."); await load(true);
+  } else {
+    draft.reorg.push(...ords); $("send").disabled = false; MG = null; renderManage();
+    say("Reorganization planned. Press Send orders; it takes effect at the start of movement.");
+  }
+}
+
 function render() {
   if (VIEW) for (const p of VIEW.players) OWNER_COLORS[p.id] = p.color;
   draw();
   if (!VIEW) return;
-  $("turn").textContent = `${VIEW.me.side_name || ""} · Turn ${VIEW.turn} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}`;
+  $("turn").textContent = `${sideName(VIEW.me.id)} · Turn ${VIEW.turn} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}`;
   const mineFleets = VIEW.fleets.filter(f => f.mine);
   let h = `<h3>Your fleets</h3>`;
   for (const f of mineFleets) {
@@ -295,7 +424,7 @@ function render() {
   }
   const sel = mineFleets.find(f => f.id === selected);
   if (sel) {
-    h += `<div class="box"><button id="rename">Rename fleet</button></div>` + colonizeBox(sel);
+    h += `<div class="box"><button id="rename">Rename fleet</button> <button id="manage">Manage fleets here\u2026</button></div>` + colonizeBox(sel);
   }
   const seen = VIEW.fleets.filter(f => !f.mine);
   if (seen.length) { h += `<h3>Enemy ships seen</h3>`; for (const f of seen) h += `<div class="muted">${esc(sideName(f.owner))} at ${place(f.hex)}: ${esc(shipsText(f.ships))}</div>`; }
@@ -309,6 +438,7 @@ function render() {
   }
   $("panel").innerHTML = h;
   document.querySelectorAll(".fleet").forEach(el => el.onclick = () => { selected = el.dataset.id; preview = null; render(); });
+  const mg = $("manage"); if (mg) mg.onclick = openManage;
   const rn = $("rename");
   if (rn) rn.onclick = async () => {
     const f = fleetOf(selected), name = prompt("New name for this fleet:", f.name);
@@ -360,7 +490,15 @@ $("send").onclick = async () => {
   const r = await api("/api/orders", { method: "POST", body: JSON.stringify({ orders: draftOrders() }) });
   if (r.ok) { say("Orders accepted."); $("send").disabled = true; await load(true); } else say((r.errors || []).map(e => e[1]).join("; "), true);
 };
-$("end").onclick = async () => { await api("/api/end_turn", { method: "POST", body: "{}" }); say("Turn resolved."); await load(); };
+$("end").onclick = async () => {
+  const mine = VIEW.fleets.filter(f => f.mine);
+  if (!$("send").disabled) { if (!confirm("You have orders that have not been sent. End the turn WITHOUT them?")) return; }
+  else if (!(VIEW.pending || []).length && mine.length) {
+    const idle = mine.filter(f => !f.destination).length;
+    if (!confirm(`You have not sent any orders this turn${idle ? ` (${idle} of your ${mine.length} fleets are idle)` : ""}. End the turn anyway?`)) return;
+  }
+  await api("/api/end_turn", { method: "POST", body: "{}" }); say("Turn resolved."); await load();
+};
 $("user").onchange = async e => { user = e.target.value; localStorage.setItem("devUser", user); selected = null; await load(); };
 
 // pan, zoom, tap

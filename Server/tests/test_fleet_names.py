@@ -77,3 +77,18 @@ def test_validate_orders_checks_debark_and_standing():
     bad = orders.OrderSet([orders.DebarkOrder("t", 0, planet=0), orders.StandingOrder(targeting="nope")])
     errs = turn.validate_orders(g, M, "p1", bad)
     assert [i for i, _ in errs] == [0, 1]
+
+
+def test_reorganize_now_all_or_nothing():
+    g = new_game()
+    before = {k: dict(f.ships) for k, f in g.fleets.items()}
+    ok = orders.OrderSet([orders.SplitOrder("p1-f1", {"scout": 1}, "x1", "Lone")])
+    f1 = g.fleets["p1-f1"]
+    if f1.total() < 2:
+        pytest.skip("starting fleet too small")
+    assert fleets.reorganize_now(g, "p1", ok) == []
+    assert g.fleets["x1"].name == "Lone"
+    bad = orders.OrderSet([orders.SplitOrder("p1-f1", {"scout": 1}, "x2"), orders.MoveOrder("p1-f1", "L10")])
+    snapshot = {k: dict(f.ships) for k, f in g.fleets.items()}
+    assert fleets.reorganize_now(g, "p1", bad)
+    assert {k: dict(f.ships) for k, f in g.fleets.items()} == snapshot
