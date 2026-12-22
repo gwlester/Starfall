@@ -57,3 +57,26 @@ def ensure_names(game: Game) -> None:
     for f in sorted(game.fleets.values(), key=lambda f: f.id):
         if not f.name:
             f.name = default_name(game, f.owner, f.ships, f.is_task_force)
+
+
+def reorganize_now(game, pid: str, order_set) -> list[tuple[int, str]]:
+    """Apply split / merge / dissolve orders immediately (initial organization before the first turn).
+
+    All-or-nothing: returns the errors and leaves `game` untouched if any order fails.
+    """
+    from .orders import DissolveOrder, MergeOrder, SplitOrder
+    from .state import Game
+    from . import movement
+    trial = Game.from_dict(game.to_dict())
+    errors = []
+    for i, o in enumerate(order_set.orders):
+        if not isinstance(o, (SplitOrder, MergeOrder, DissolveOrder)):
+            errors.append((i, "only split, merge and dissolve orders are allowed here"))
+            continue
+        err = movement._apply_reorg(trial, pid, o)
+        if err:
+            errors.append((i, err))
+    if errors:
+        return errors
+    game.fleets = trial.fleets
+    return []

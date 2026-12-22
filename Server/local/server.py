@@ -73,6 +73,16 @@ class Demo:
         self.pending[pid] = os_
         return 200, {"ok": True}
 
+    def reorganize(self, pid, items):
+        if self.game.turn != 1:
+            return 200, {"ok": False, "errors": [[0, "immediate reorganization is only allowed before the first turn is resolved"]]}
+        try:
+            os_ = orders.parse(items)
+        except orders.OrderParseError as e:
+            return 400, {"errors": [[0, str(e)]]}
+        errors = fleets.reorganize_now(self.game, pid, os_)
+        return 200, ({"ok": False, "errors": errors} if errors else {"ok": True})
+
     def rename(self, pid, fleet_id, name):
         try:
             return 200, {"ok": True, "name": fleets.rename_fleet(self.game, pid, fleet_id, name)}
@@ -142,6 +152,8 @@ class Handler(BaseHTTPRequestHandler):
         with d.lock:
             if self.path == "/api/orders":
                 return self._send(*d.post_orders(pid, body.get("orders", [])))
+            if self.path == "/api/reorganize":
+                return self._send(*d.reorganize(pid, body.get("orders", [])))
             if self.path == "/api/rename":
                 return self._send(*d.rename(pid, body.get("fleet_id", ""), body.get("name", "")))
             if self.path == "/api/end_turn":
