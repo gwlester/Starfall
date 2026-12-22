@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Build and run Starfall locally. Usage: ./run.sh [setup|test|build|run|all|status]
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SERVER="$ROOT/Server"
+CLIENT="$ROOT/Client"
+VENV="$SERVER/.venv"
+PY="$VENV/bin/python"
+
+say() { printf '\n== %s ==\n' "$*"; }
+
+setup() {
+  say "Server environment"
+  if [ ! -x "$PY" ]; then
+    python3 -m venv --without-pip "$VENV"
+  fi
+  if ! "$PY" -c 'import pytest' 2>/dev/null; then
+    pip --python "$PY" install -q pytest
+  fi
+  if [ -f "$SERVER/requirements.txt" ]; then
+    pip --python "$PY" install -q -r "$SERVER/requirements.txt"
+  fi
+  if [ -f "$CLIENT/package.json" ]; then
+    say "Client dependencies"
+    (cd "$CLIENT" && npm install)
+  else
+    echo "Client: not created yet (skipped)"
+  fi
+}
+
+test_all() {
+  say "Server tests"
+  (cd "$SERVER" && "$PY" -m pytest -q)
+  if [ -f "$CLIENT/package.json" ] && grep -q '"test"' "$CLIENT/package.json"; then
+    say "Client tests"
+    (cd "$CLIENT" && npm test --silent)
+  fi
+}
+
+build() {
+  say "Build"
+  (cd "$SERVER" && "$PY" -m compileall -q engine lambdas local)
+  echo "Server: OK"
+  if [ -f "$CLIENT/package.json" ]; then
+    (cd "$CLIENT" && npm run build)
+  else
+    echo "Client: not created yet (skipped)"
+  fi
+}
+
+run() {
+  pids=()
+  trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT INT TERM
+  if [ -f "$SERVER/local/server.py" ]; then
+    say "Local server (http://0.0.0.0:8080, reachable on the LAN)"
+    (cd "$SERVER" && "$PY" -m local.server) &
+    pids+=($!)
+  else
+    echo "Local server: not written yet (Server/local/server.py)"
+  fi
+  if [ -f "$CLIENT/package.json" ]; then
+    say "Client dev server"
+    (cd "$CLIENT" && npm run dev -- --host) &
+    pids+=($!)
+  else
+    echo "Client: not created yet"
+  fi
+  if [ ${#pids[@]} -eq 0 ]; then
+    echo "Nothing to run yet. Use './run.sh test' to run the engine tests."
+    return 0
+  fi
+  wait
+}
+
+status() {
+  echo "Python: $(python3 --version)   Node: $(node --version 2>/dev/null || echo missing)"
+  [ -x "$PY" ] && echo "Server venv: ready" || echo "Server venv: missing (run ./run.sh setup)"
+  [ -f "$SERVER/local/server.py" ] && echo "Local server: present" || echo "Local server: not written yet"
+  [ -f "$CLIENT/package.json" ] && echo "Client: present" || echo "Client: not created yet"
+}
+
+case "${1:-all}" in
+  setup)  setup ;;
+  test)   setup; test_all ;;
+  build)  setup; build ;;
+  run)    setup; run ;;
+  all)    setup; build; test_all; run ;;
+  status) status ;;
+  *) echo "Usage: $0 [setup|test|build|run|all|status]"; exit 2 ;;
+esac

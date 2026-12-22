@@ -754,3 +754,27 @@ R11-5. **Switch model to start coding.** The design is done, so the bulk of the 
 # Ready for Step 3 Coding
 
 All answers are reviewed and folded in, and nothing blocks the engine. **Switch to Sonnet 5.5 (`/model`) and say "go".** I'll start with the hex grid, pathfinding and map loading, then game state, setup and movement. Each piece comes with pytest tests, on a `work/engine-*` branch merged to main.
+
+
+---
+
+# Status (2026-12-22): Engine Piece 2
+
+Game state, setup and the opening purchase are in `Server/engine/` (`state.py`, `setup.py`, `rng.py`, `rules.py`), with 46 passing tests. `./run.sh` builds, tests and runs; VS Code has matching tasks.
+
+# Round 12: Assumptions I made, and next steps
+
+R12-1. **Space Gamer #2 home colony.** The source doesn't say which planet holds the 40 million colony. I draw yellow cards until one has a terran planet of capacity 60 or more, put the colony there, and return the rejected cards to the deck. Each player's home star is the nearest of Canis, Bootis, Ceti and Scorpii to their entry hex. OK?
+   - **Answer:**
+
+R12-2. **Off-map start.** Starting fleets are stored with no hex ("waiting to enter"). On turn 1 they enter at the player's entry hex, and that counts as the first step of movement (rule 3.4). The fleets are 3 separate groups per player (scouts, corvettes, transports), which players can re-group with task force orders. OK?
+   - **Answer:**
+
+R12-3. **Rule G advantages.** The names are placeholders `adv_1` to `adv_4`, tied to entry positions (see `Server/data/optional_rules.json`). "Chosen" mode is not built yet. Fine to leave rule G until after the core engine?
+   - **Answer:**
+
+R12-4. **Local server and client.** `./run.sh run` has nothing to start yet. Suggested order after the core engine (orders, movement, exploration, combat, colonization, production, scoring, views): the local server, then the Svelte client. Or should a simple local server and a throwaway map viewer come first, so you can see and click something sooner? My recommendation: a minimal viewer first, right after movement, since it will catch design problems early.
+   - **Answer:**
+
+R12-5. **Next piece.** Orders and validation, then movement (the heart of the simultaneous design). Carry on?
+   - **Answer:**

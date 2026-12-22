@@ -28,6 +28,19 @@ Local development phase. Nothing is deployed to AWS yet. See [ProjectManagement/
 
 `Original Game Specs/` and `Docs-private/` hold copyrighted source material and working notes derived from it. They are not part of the repository.
 
+## Build and run
+
+```
+./run.sh setup    # create Server/.venv, install dependencies
+./run.sh test     # setup + run all tests
+./run.sh build    # setup + build
+./run.sh run      # setup + start local server and client dev server
+./run.sh all      # setup, build, test, run
+./run.sh status   # what exists so far
+```
+
+In VS Code: Terminal > Run Build Task (Ctrl+Shift+B) builds, Terminal > Run Test Task runs the tests, and Terminal > Run Task lists "Starfall: Run" and the rest. "Starfall: Debug tests" is in Run and Debug. The local server and client don't exist yet, so `run` currently reports that nothing is there to start.
+
 ## Requirements
 
 Python 3.14, Node 26. Terraform and the AWS CLI are needed only for deployment.

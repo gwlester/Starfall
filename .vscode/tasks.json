@@ -1,0 +1,39 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Starfall: Setup",
+      "type": "shell",
+      "command": "./run.sh setup",
+      "problemMatcher": []
+    },
+    {
+      "label": "Starfall: Test",
+      "type": "shell",
+      "command": "./run.sh test",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Starfall: Build",
+      "type": "shell",
+      "command": "./run.sh build",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Starfall: Run",
+      "type": "shell",
+      "command": "./run.sh run",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Starfall: Build, Test and Run",
+      "type": "shell",
+      "command": "./run.sh all",
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/Server/.venv/bin/python",
+  "python.testing.pytestEnabled": true,
+  "python.testing.pytestArgs": ["Server/tests"],
+  "python.testing.cwd": "${workspaceFolder}/Server",
+  "files.exclude": { "**/__pycache__": true, "**/.pytest_cache": true }
+}
