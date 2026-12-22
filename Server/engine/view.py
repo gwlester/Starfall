@@ -1,27 +1,29 @@
 """What a player is allowed to see (basic fog of war).
 
-Rules used here: all stars and their colors, clouds and entry hexes are public. A player sees:
-own fleets and colonies in full; planets of stars they have explored; enemy ships only in hexes
+Rules used here: all stars and their colors, clouds and entry points are public. A player sees:
+own fleets and colonies in full; planets of stars they have explored; enemy ships only at stars
 where they have a fleet or a colony; enemy colonies only as "owner + shield" in explored systems.
 """
 from __future__ import annotations
 
-from . import hexgrid, movement, rules
+from . import movement, rules
 from .gamemap import GameMap
 from .state import Game
 
-GEOMETRY = {"x0": 41.2, "dx": 48.4, "y_even": 51.7, "y_odd": 79.8, "dy": 56.25, "width": 1584.75, "height": 1224.75}
+
+def _pt(p) -> list[float]:
+    return [round(p[0], 3), round(p[1], 3)]
 
 
 def static_map(gmap: GameMap) -> dict:
+    lo_x, lo_y, hi_x, hi_y = gmap.bounds
     return {
         "id": gmap.id,
-        "geometry": GEOMETRY,
-        "columns": hexgrid.COLUMN_NAMES,
-        "stars": [{"name": s.name, "hex": hexgrid.label(s.hex), "color": s.color}
+        "bounds": [lo_x, lo_y, hi_x, hi_y],
+        "stars": [{"name": s.name, "pos": _pt(s.pos), "color": s.color}
                   for s in sorted(gmap.stars.values(), key=lambda s: s.name)],
-        "clouds": sorted(hexgrid.label(h) for h in gmap.clouds),
-        "entries": {str(k): hexgrid.label(v) for k, v in gmap.entry_hexes.items()},
+        "clouds": [[_pt(c) for c in cloud.centers] for cloud in gmap.clouds],      # blob centers, one list per cloud
+        "entries": {str(k): _pt(v) for k, v in gmap.entries.items()},
     }
 
 
@@ -33,17 +35,19 @@ def _player_entry(p) -> dict:
 
 def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
     me = game.player(pid)
-    my_hexes = {f.hex for f in game.fleets_of(pid) if f.hex} | {s.hex for s, _ in game.colonies_of(pid)}
+    my_stars = {f.at for f in game.fleets_of(pid) if f.at} | {s.name for s, _ in game.colonies_of(pid)}
 
     fleets = []
     for f in sorted(game.fleets.values(), key=lambda f: f.id):
         if f.owner == pid:
-            fleets.append({"id": f.id, "name": f.name, "owner": f.owner, "mine": True, "ships": dict(f.ships), "hex": f.hex,
-                           "destination": f.destination, "route": list(f.route), "task_force": f.is_task_force,
-                           "last_star": f.last_star})
-        elif f.hex in my_hexes:
-            fleets.append({"id": None, "owner": f.owner, "mine": False, "ships": dict(f.ships), "hex": f.hex,
-                           "task_force": False})
+            fleets.append({"id": f.id, "name": f.name, "owner": f.owner, "mine": True, "ships": dict(f.ships),
+                           "pos": _pt(f.pos) if f.pos else None, "at": f.at,
+                           "destination": f.destination, "route": [_pt(p) for p in f.route],
+                           "stops": [_pt(p) for p in movement.turn_stops(game, gmap, f)] if f.route else [],
+                           "task_force": f.is_task_force, "last_star": f.last_star})
+        elif f.at in my_stars:
+            fleets.append({"id": None, "owner": f.owner, "mine": False, "ships": dict(f.ships),
+                           "pos": _pt(f.pos), "at": f.at, "task_force": False})
 
     systems = []
     for s in sorted(game.systems.values(), key=lambda s: s.name):
@@ -60,7 +64,7 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
             elif c:
                 entry["colony"] = {"owner": c.owner, "shield": c.shield}
             planets.append(entry)
-        systems.append({"name": s.name, "hex": s.hex, "color": s.color, "planets": planets})
+        systems.append({"name": s.name, "color": s.color, "planets": planets})
 
     return {
         "game_id": game.id,
@@ -68,7 +72,7 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
         "phase": game.phase,
         "me": {"id": pid, "name": me.name, "entry": me.entry, "techs": list(me.techs),
                "speed": movement.speed_of(game, pid), "range": movement.range_limit(game, pid),
-               "entry_hex": hexgrid.label(gmap.entry_hexes[me.entry])},
+               "entry": _pt(gmap.entries[me.entry])},
         "players": [_player_entry(p) for p in game.players],
         "fleets": fleets,
         "systems": systems,

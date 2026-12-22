@@ -1,6 +1,6 @@
 import pytest
 
-from engine import fleets, gamemap, hexgrid, movement, orders, setup, turn
+from engine import fleets, gamemap, movement, orders, setup, turn
 from engine.state import Fleet, Settings
 
 M = gamemap.load("original")
@@ -42,7 +42,7 @@ def test_rename_validation():
 def test_split_merge_dissolve_names():
     g = new_game()
     g.fleets.clear()
-    g.fleets["a"] = Fleet("a", "p1", {"scout": 3, "corvette": 2}, "L10", name="Alpha")
+    g.fleets["a"] = Fleet("a", "p1", {"scout": 3, "corvette": 2}, M.stars["Canis"].pos, "Canis", name="Alpha")
     ops = orders.OrderSet([orders.SplitOrder("a", {"scout": 1}, "b", "Scout Pair")])
     assert movement.validate_orders(g, M, "p1", ops) == []
     movement._run_orders(g, M, "p1", ops)
@@ -61,17 +61,16 @@ def test_events_carry_fleet_names_and_old_fleets_get_names():
     g = new_game()
     g.fleets.clear()
     s = M.star_by_name("Canis")
-    ring = hexgrid.neighbors(s.hex)
     g.player("p1").techs += ["unlimited_ship_communication"]
-    g.fleets["m"] = Fleet("m", "p1", {"scout": 1}, hexgrid.label(ring[0]))       # no name set
-    ev = turn.resolve_turn(g, M, {"p1": orders.OrderSet([orders.MoveOrder("m", hexgrid.label(s.hex))])})
+    g.fleets["m"] = Fleet("m", "p1", {"scout": 1}, (s.pos[0] + 1.0, s.pos[1]))       # no name set
+    ev = turn.resolve_turn(g, M, {"p1": orders.OrderSet([orders.MoveOrder("m", "Canis")])})
     assert g.fleets["m"].name == "Scouts"
     assert all(e.get("name") == "Scouts" for e in ev if e["type"] in ("move", "arrived"))
 
 
 def test_validate_orders_checks_debark_and_standing():
     g = new_game()
-    g.fleets["t"] = Fleet("t", "p1", {"transport": 3}, "L10", name="T")
+    g.fleets["t"] = Fleet("t", "p1", {"transport": 3}, M.stars["Canis"].pos, "Canis", name="T")
     ok = orders.OrderSet([orders.DebarkOrder("t", 2, want="terran")])
     assert turn.validate_orders(g, M, "p1", ok) == []
     bad = orders.OrderSet([orders.DebarkOrder("t", 0, planet=0), orders.StandingOrder(targeting="nope")])

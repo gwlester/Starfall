@@ -2,14 +2,12 @@ from collections import Counter
 
 import pytest
 
-from engine import combat, gamemap, hexgrid, orders, setup, turn
+from engine import combat, gamemap, orders, setup, space, turn
 from engine.state import Colony, Fleet, Settings
 
-H = hexgrid.parse
-L = hexgrid.label
 M = gamemap.load("original")
 STAR = M.star_by_name("Canis")
-HEX = L(STAR.hex)
+HEX = STAR.name
 
 
 def new_game(n=2, seed="cb", **kw):
@@ -21,8 +19,8 @@ def new_game(n=2, seed="cb", **kw):
     return g
 
 
-def put(g, fid, owner, ships, hex_label=HEX, arrived=True, **kw):
-    g.fleets[fid] = Fleet(fid, owner, dict(ships), hex_label, arrived_turn=g.turn if arrived else None, **kw)
+def put(g, fid, owner, ships, star=HEX, arrived=True, **kw):
+    g.fleets[fid] = Fleet(fid, owner, dict(ships), M.stars[star].pos, star, arrived_turn=g.turn if arrived else None, **kw)
 
 
 def total(g, owner, t=None):
@@ -59,11 +57,11 @@ def test_no_battle_without_two_players_or_off_stars():
     g = new_game()
     put(g, "a", "p1", {"corvette": 3})
     assert fight(g) == []
-    put(g, "b", "p2", {"corvette": 3}, "A10")
+    put(g, "b", "p2", {"corvette": 3}, "Indi")
     assert fight(g) == []
-    # two players in the same non-star hex: ignore each other
-    put(g, "c", "p1", {"corvette": 1}, "C10")
-    put(g, "d", "p2", {"corvette": 1}, "C10")
+    # two players at the same spot in open space: ignore each other
+    g.fleets["c"] = Fleet("c", "p1", {"corvette": 1}, (0.3, 0.3))
+    g.fleets["d"] = Fleet("d", "p2", {"corvette": 1}, (0.3, 0.3))
     assert fight(g) == []
 
 
@@ -105,7 +103,7 @@ def test_no_effect_matchup_cannot_kill_and_stalemate_withdraws_arriver():
     # a corvette cannot hurt a dreadnought, so the dreadnought is untouched
     assert total(g, "p2", "dreadnought") == 1
     # the corvettes (who arrived) withdrew or died; the dreadnought holds the star
-    assert not any(f.hex == HEX for f in g.fleets.values() if f.owner == "p1")
+    assert not any(f.at == HEX for f in g.fleets.values() if f.owner == "p1")
 
 
 def test_stalemate_with_unkillable_sides_withdraws_arriver_after_three_quiet_rounds():
@@ -175,17 +173,17 @@ def test_improved_ship_weaponry_adds_a_second_shot_on_a_miss():
 
 # -- withdrawal and retreat --------------------------------------------------------------------------------
 
-def test_withdraw_ratio_and_retreat_goes_to_adjacent_hex_with_a_destination():
+def test_withdraw_ratio_and_retreat_goes_one_unit_away_with_a_destination():
     g = new_game(seed="wd")
     put(g, "a", "p1", {"dreadnought": 10})
     put(g, "b", "p2", {"corvette": 6}, arrived=True)
     g.player("p2").standing["withdraw"] = {"mode": "ratio", "ratio": 3.0}
     ev = fight(g)[0]
     wd = [w for w in ev["withdrew"] if w["player"] == "p2"]
-    assert wd and hexgrid.distance(H(wd[0]["to"]), STAR.hex) == 1
+    assert wd and abs(space.dist(tuple(wd[0]["to"]), STAR.pos) - 1.0) < 1e-2
     f = [f for f in g.fleets.values() if f.owner == "p2"]
     if f:
-        assert f[0].hex == wd[0]["to"] and f[0].last_star == HEX
+        assert f[0].at is None and space.dist(f[0].pos, tuple(wd[0]["to"])) < 1e-2 and f[0].last_star == HEX
         assert f[0].destination is not None and f[0].destination != HEX and f[0].route
 
 
@@ -202,18 +200,16 @@ def test_defender_with_own_colony_never_withdraws():
     assert total(g, "p2") == 0 or ev["outcome"] != "decided"
 
 
-def test_retreat_prefers_hex_far_from_support_and_avoids_stars_and_clouds():
+def test_retreat_goes_directly_away_from_support_and_avoids_stars_and_clouds():
     g = new_game(seed="rt")
     put(g, "a", "p1", {"dreadnought": 2})
     put(g, "b", "p2", {"corvette": 20}, arrived=True)    # corvettes cannot hurt dreadnoughts
     ev = fight(g)[0]
     wd = [w for w in ev["withdrew"] if w["player"] == "p2"][0]
-    to = H(wd["to"])
-    assert to not in M.clouds and not M.is_star(to)
-    support = M.entry_hexes[g.player("p2").entry]
-    best = max(hexgrid.distance(n, support) for n in hexgrid.neighbors(STAR.hex)
-               if n not in M.clouds and not M.is_star(n))
-    assert hexgrid.distance(to, support) == best
+    to = tuple(wd["to"])
+    assert not M.in_cloud(to) and M.star_near(to, space.STAR_RADIUS) is None
+    support = M.entries[g.player("p2").entry]
+    assert space.dist(to, support) > space.dist(STAR.pos, support)          # farther from home than the star was
 
 
 def test_unarmed_only_arrivals_are_moved_out_without_a_fight():
@@ -222,7 +218,7 @@ def test_unarmed_only_arrivals_are_moved_out_without_a_fight():
     put(g, "b", "p2", {"transport": 3}, arrived=True)
     ev = fight(g)[0]
     assert ev["outcome"] == "no_warships" and ev["rounds"] == []
-    assert g.fleets["b"].hex != HEX and g.fleets["a"].hex == HEX
+    assert g.fleets["b"].at != HEX and g.fleets["a"].at == HEX
 
 
 def test_unarmed_only_all_arrived_fewer_ships_leave():
@@ -230,7 +226,7 @@ def test_unarmed_only_all_arrived_fewer_ships_leave():
     put(g, "a", "p1", {"scout": 2})
     put(g, "b", "p2", {"transport": 5})
     fight(g)
-    assert g.fleets["a"].hex != HEX and g.fleets["b"].hex == HEX
+    assert g.fleets["a"].at != HEX and g.fleets["b"].at == HEX
 
 
 def test_unarmed_side_leaves_after_its_warships_die():
@@ -241,7 +237,7 @@ def test_unarmed_side_leaves_after_its_warships_die():
     ev = fight(g)[0]
     # after the corvette dies, the transports leave at the first chance (or die in round 1)
     assert total(g, "p2", "corvette") == 0
-    assert all(f.hex != HEX for f in g.fleets.values() if f.owner == "p2") or ev["outcome"] == "decided"
+    assert all(f.at != HEX for f in g.fleets.values() if f.owner == "p2") or ev["outcome"] == "decided"
 
 
 # -- three players, determinism, orders, reports ---------------------------------------------------------------
@@ -290,7 +286,7 @@ def test_turn_runner_includes_combat_and_private_reports():
     g = new_game(n=3, seed="tr")
     put(g, "a", "p1", {"corvette": 4})
     put(g, "b", "p2", {"corvette": 4})
-    put(g, "c", "p3", {"scout": 1}, "A10")
+    put(g, "c", "p3", {"scout": 1}, "Indi")
     ev = turn.resolve_turn(g, M, {})
     assert any(e["type"] == "battle" for e in ev)
     assert any(e["type"] == "battle" for e in view.report_for(ev, "p1"))

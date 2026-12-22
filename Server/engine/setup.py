@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from . import fleets as fleetnames
-from . import gamemap, hexgrid, rules
+from . import gamemap, rules, space
 from .rng import GameRng, new_seed
 from .state import AI_LEVELS, Colony, Fleet, Game, Planet, Player, Settings, StarSystem
 
@@ -50,7 +50,7 @@ def create_game(settings: Settings, seats: list[Seat], seed: Optional[str] = Non
 
     # Systems and (for card games) shuffled decks.
     systems = {
-        s.name: StarSystem(s.name, hexgrid.label(s.hex), s.color)
+        s.name: StarSystem(s.name, s.color)
         for s in sorted(gmap.stars.values(), key=lambda s: s.name)
     }
     decks: dict[str, list[str]] = {}
@@ -126,8 +126,8 @@ def _place_home_colonies(game: Game, gmap, scen: dict) -> None:
     """Space Gamer #2 start: a 40 million colony on a terran planet at a home yellow star."""
     homes = [_star_at_label(gmap, h) for h in scen["home_stars"]]
     by_entry = {}
-    for e, ehex in gmap.entry_hexes.items():
-        by_entry[e] = min(homes, key=lambda s: hexgrid.distance(ehex, s.hex))
+    for e, epos in gmap.entries.items():
+        by_entry[e] = min(homes, key=lambda s: space.dist(epos, s.pos))
     used = set()
     for p in game.players:
         star = by_entry[p.entry]
@@ -155,11 +155,12 @@ def _place_home_colonies(game: Game, gmap, scen: dict) -> None:
         home.colony = Colony(owner=p.id, population=scen["home_colony"]["population"])
         system.explored_by.append(p.id)
         for f in game.fleets_of(p.id):  # this start has the fleet already at the home star
-            f.hex = system.hex
+            f.pos, f.at = star.pos, star.name
 
 
 def _star_at_label(gmap, label: str):
-    return gmap.star_at(hexgrid.parse(label))
+    """A star named by its hex on the original board (used by the scenario data)."""
+    return gmap.star_near(gamemap._pt(label), 0.01)
 
 
 # -- opening purchase ------------------------------------------------------
@@ -209,7 +210,7 @@ def apply_opening_purchase(game: Game, player_id: str, buy: dict) -> None:
 
     for ship_type, n in (("scout", scouts), ("corvette", corvettes)):
         if n:
-            fleet = next((f for f in game.fleets_of(p.id) if f.hex is None and list(f.ships) == [ship_type]), None)
+            fleet = next((f for f in game.fleets_of(p.id) if f.pos is None and list(f.ships) == [ship_type]), None)
             if fleet:
                 fleet.ships[ship_type] += n
             else:

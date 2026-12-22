@@ -1,6 +1,6 @@
 """Game state. Plain dataclasses holding only JSON types, so a game serializes to one JSON document.
 
-Hexes are stored as labels ("L18"); use engine.hexgrid.parse for geometry.
+Places are real coordinates (x, y) in map units; a fleet that sits at a star also records the star's name (`at`).
 """
 from __future__ import annotations
 
@@ -78,13 +78,18 @@ class Fleet:
     id: str
     owner: str
     ships: dict[str, int]
-    hex: Optional[str]                     # None = still off the map, waiting to enter at the owner's entry hex
-    destination: Optional[str] = None
-    route: list[str] = field(default_factory=list)
-    last_star: Optional[str] = None        # star hex last departed (cannot be the next destination)
+    pos: Optional[tuple] = None            # (x, y); None = still off the map, waiting to enter at the owner's entry point
+    at: Optional[str] = None               # star name when the fleet is at a star (then pos is the star's position)
+    destination: Optional[str] = None      # star name the route leads to, if it ends at a star
+    route: list = field(default_factory=list)   # remaining waypoints [(x, y), ...]; off-map fleets start with the entry point
+    last_star: Optional[str] = None        # star last departed (cannot be the next destination)
     is_task_force: bool = False
-    arrived_turn: Optional[int] = None     # turn the fleet last entered its current hex
+    arrived_turn: Optional[int] = None     # turn the fleet last arrived somewhere
     name: str = ""                         # player-chosen name, unique per player
+
+    def __post_init__(self):
+        self.pos = tuple(self.pos) if self.pos is not None else None
+        self.route = [tuple(p) for p in self.route]
 
     def count(self, ship_type: str) -> int:
         return self.ships.get(ship_type, 0)
@@ -116,7 +121,6 @@ class Planet:
 @dataclass
 class StarSystem:
     name: str
-    hex: str
     color: str
     planets: Optional[list[Planet]] = None  # None until someone first explores the star
     card_id: Optional[str] = None
@@ -144,11 +148,8 @@ class Game:
                 return p
         raise KeyError(pid)
 
-    def system_at(self, hex_label: str) -> Optional[StarSystem]:
-        for s in self.systems.values():
-            if s.hex == hex_label:
-                return s
-        return None
+    def system_at(self, star_name: Optional[str]) -> Optional[StarSystem]:
+        return self.systems.get(star_name) if star_name else None
 
     def fleets_of(self, pid: str) -> list[Fleet]:
         return [f for f in self.fleets.values() if f.owner == pid]
@@ -182,7 +183,7 @@ class Game:
                     Planet(p["type"], p["capacity"], p["mineral_rich"], Colony(**p["colony"]) if p["colony"] else None)
                     for p in s["planets"]
                 ]
-            systems[name] = StarSystem(s["name"], s["hex"], s["color"], planets, s["card_id"], list(s["explored_by"]))
+            systems[name] = StarSystem(s["name"], s["color"], planets, s["card_id"], list(s["explored_by"]))
         return cls(
             id=d["id"],
             engine_version=d["engine_version"],

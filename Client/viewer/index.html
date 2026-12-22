@@ -59,24 +59,22 @@ const api = async (path, opts = {}) => {
   return r.json();
 };
 
-function parseHex(label) {
-  const m = /^([A-Z]+)(\d+)$/.exec(label);
-  return { col: MAP.columns.indexOf(m[1]), row: +m[2] };
-}
-function hexXY(label) {
-  const g = MAP.geometry, h = parseHex(label);
-  return { x: g.x0 + g.dx * h.col, y: (h.col % 2 === 0 ? g.y_even : g.y_odd) + g.dy * (h.row - 1) };
-}
+// World coordinates are real map units (east and north positive). We draw with S pixels per unit; y is flipped.
+const S = 48, MARGIN = 1.6;
+const pxOf = p => ({ x: (p[0] - MAP.bounds[0] + MARGIN) * S, y: (MAP.bounds[3] - p[1] + MARGIN) * S });
+const mapW = () => (MAP.bounds[2] - MAP.bounds[0] + 2 * MARGIN) * S, mapH = () => (MAP.bounds[3] - MAP.bounds[1] + 2 * MARGIN) * S;
+const unitsOfPx = q => [q.x / S + MAP.bounds[0] - MARGIN, MAP.bounds[3] + MARGIN - q.y / S];
 const toScreen = p => ({ x: (p.x - cam.x) * cam.k, y: (p.y - cam.y) * cam.k });
 const toWorld = (sx, sy) => ({ x: sx / cam.k + cam.x, y: sy / cam.k + cam.y });
+const scr = pos => toScreen(pxOf(pos));
 
 function fit() {
   // fit the whole map into the space not covered by the top bar and the side/bottom panel
-  const g = MAP.geometry, wide = innerWidth >= 900;
+  const W = mapW(), H = mapH(), wide = innerWidth >= 900;
   const top = $("bar").offsetHeight, w = innerWidth - (wide ? 340 : 0), h = innerHeight - top - (wide ? 0 : innerHeight * 0.35);
-  cam.k = Math.min(w / g.width, h / g.height) * 0.97;
-  cam.x = -(w / cam.k - g.width) / 2;
-  cam.y = -(top / cam.k) - (h / cam.k - g.height) / 2;
+  cam.k = Math.min(w / W, h / H) * 0.97;
+  cam.x = -(w / cam.k - W) / 2;
+  cam.y = -(top / cam.k) - (h / cam.k - H) / 2;
 }
 function resize() { cv.width = innerWidth; cv.height = innerHeight; if (MAP && !cam.set) { fit(); cam.set = true; } draw(); }
 
@@ -87,16 +85,16 @@ function hash01(str, salt) {                 // small deterministic noise so clo
   return ((h >>> 0) % 10000) / 10000;
 }
 function buildClouds() {
-  const g = MAP.geometry, c = document.createElement("canvas");
-  c.width = Math.ceil(g.width) + 2 * CLOUD_PAD; c.height = Math.ceil(g.height) + 2 * CLOUD_PAD;
+  const c = document.createElement("canvas"), k = S / 56.25;
+  c.width = Math.ceil(mapW()) + 2 * CLOUD_PAD; c.height = Math.ceil(mapH()) + 2 * CLOUD_PAD;
   const x = c.getContext("2d"), canFilter = "filter" in x;
   x.translate(CLOUD_PAD, CLOUD_PAD);
-  const blobs = (alpha, color, rMin, rMax, count, salt) => {
-    for (const lab of MAP.clouds) {
-      const p = hexXY(lab);
+  const blobs = (color, rMin, rMax, count, salt) => {
+    for (const cloud of MAP.clouds) for (const ctr of cloud) {
+      const p = pxOf(ctr), key = ctr.join(",");
       for (let i = 0; i < count; i++) {
-        const a = hash01(lab, salt + i * 7) * 6.283, d = hash01(lab, salt + i * 13 + 1) * 26;
-        const r = rMin + hash01(lab, salt + i * 29 + 2) * (rMax - rMin);
+        const a = hash01(key, salt + i * 7) * 6.283, d = hash01(key, salt + i * 13 + 1) * 26 * k;
+        const r = (rMin + hash01(key, salt + i * 29 + 2) * (rMax - rMin)) * k;
         const bx = p.x + Math.cos(a) * d, by = p.y + Math.sin(a) * d;
         if (canFilter) { x.fillStyle = color; x.beginPath(); x.arc(bx, by, r, 0, 7); x.fill(); }
         else { const gr = x.createRadialGradient(bx, by, 0, bx, by, r * 1.5); gr.addColorStop(0, color); gr.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gr; x.beginPath(); x.arc(bx, by, r * 1.5, 0, 7); x.fill(); }
@@ -104,9 +102,9 @@ function buildClouds() {
     }
   };
   if (canFilter) x.filter = "blur(16px)";
-  blobs(1, "rgb(120,140,200)", 34, 48, 3, 11);        // body: overlapping blobs merge into one mass
+  blobs("rgb(120,140,200)", 34, 48, 3, 11);        // body: overlapping blobs merge into one mass
   if (canFilter) x.filter = "blur(9px)";
-  blobs(1, "rgba(70,85,140,.30)", 16, 26, 3, 97);       // darker wisps give a little texture
+  blobs("rgba(70,85,140,.30)", 16, 26, 3, 97);       // darker wisps give a little texture
   return c;
 }
 function draw() {
@@ -119,8 +117,8 @@ function draw() {
   ctx.drawImage(cloudLayer, o.x, o.y, cloudLayer.width * cam.k, cloudLayer.height * cam.k);
   ctx.restore();
   // entry points
-  for (const [n, h] of Object.entries(MAP.entries)) {
-    const s = toScreen(hexXY(h));
+  for (const [n, pt] of Object.entries(MAP.entries)) {
+    const s = scr(pt);
     ctx.strokeStyle = "#5b6b94"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(s.x, s.y, 9 * cam.k + 3, 0, 7); ctx.stroke();
     ctx.fillStyle = "#5b6b94"; ctx.font = `${Math.max(10, 12 * cam.k)}px system-ui`; ctx.fillText("E" + n, s.x + 12 * cam.k, s.y - 8 * cam.k);
   }
@@ -130,24 +128,24 @@ function draw() {
   // stars
   const explored = new Set((VIEW?.systems || []).map(s => s.name));
   for (const st of MAP.stars) {
-    const s = toScreen(hexXY(st.hex));
+    const s = scr(st.pos);
     ctx.fillStyle = COLORS[st.color]; ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(3, 7 * cam.k), 0, 7); ctx.fill();
     if (explored.has(st.name)) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(5, 10 * cam.k), 0, 7); ctx.stroke(); }
     if (cam.k > 0.55) { ctx.fillStyle = "#aab6d6"; ctx.font = `${11 * Math.min(1.3, cam.k + .3)}px system-ui`; ctx.fillText(st.name, s.x + 9 * cam.k + 2, s.y + 4); }
   }
   // colonies
   for (const sys of VIEW?.systems || []) for (const pl of sys.planets) if (pl.colony) {
-    const s = toScreen(hexXY(sys.hex)); ctx.fillStyle = OWNER_COLORS[pl.colony.owner] || "#fff";
+    const s = scr(starByName(sys.name).pos); ctx.fillStyle = OWNER_COLORS[pl.colony.owner] || "#fff";
     ctx.fillRect(s.x - 5 * cam.k - 8, s.y - 14 * cam.k - 8, 8, 8);
   }
   // fleets
   const slots = {};
   for (const f of VIEW?.fleets || []) {
-    const at = f.hex || VIEW.me.entry_hex;
-    const n = slots[at] = (slots[at] || 0) + 1;
-    const s = toScreen(hexXY(at)); const x = s.x + 10 * cam.k + 4 + (n - 1) * 16, y = s.y + 10 * cam.k + 4;
+    const at = f.pos || VIEW.me.entry, key = f.at || at.join(",");
+    const n = slots[key] = (slots[key] || 0) + 1;
+    const s = scr(at); const x = s.x + 10 * cam.k + 4 + (n - 1) * 16, y = s.y + 10 * cam.k + 4;
     f._xy = { x, y };
-    ctx.fillStyle = OWNER_COLORS[f.owner] || "#fff"; ctx.globalAlpha = f.hex ? 1 : .55;
+    ctx.fillStyle = OWNER_COLORS[f.owner] || "#fff"; ctx.globalAlpha = f.pos ? 1 : .55;
     ctx.fillRect(x - 6, y - 6, 12, 12); ctx.globalAlpha = 1;
     if (selected === f.id) { ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 2; ctx.strokeRect(x - 8, y - 8, 16, 16); }
     ctx.fillStyle = "#000"; ctx.font = "bold 9px system-ui"; ctx.textAlign = "center";
@@ -157,62 +155,35 @@ function draw() {
 
 function drawRange() {
   if (!VIEW || VIEW.me.range == null) return;
-  // faint boundary line around each source of command range (own colonies and the entry hex)
-  const sources = [VIEW.me.entry_hex, ...VIEW.systems.filter(s => s.planets.some(p => p.colony && p.colony.owner === VIEW.me.id)).map(s => s.hex)];
-  const R = VIEW.me.range * MAP.geometry.dy * cam.k;
+  // faint boundary line around each source of command range (own colonies and the entry point)
+  const sources = [VIEW.me.entry, ...VIEW.systems.filter(s => s.planets.some(p => p.colony && p.colony.owner === VIEW.me.id)).map(s => starByName(s.name).pos)];
+  const R = VIEW.me.range * S * cam.k;
   ctx.save(); ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.setLineDash([2, 6]); ctx.lineWidth = 1.5;
-  for (const h of sources) {
-    const c = toScreen(hexXY(h)); ctx.beginPath();
-    for (let i = 0; i < 6; i++) { const a = (30 + 60 * i) * Math.PI / 180; const x = c.x + R * Math.cos(a), y = c.y + R * Math.sin(a); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-    ctx.closePath(); ctx.stroke();
-  }
+  for (const pt of sources) { const c = scr(pt); ctx.beginPath(); ctx.arc(c.x, c.y, R, 0, 7); ctx.stroke(); }
   ctx.restore();
 }
 
 function drawRoutes() {
   if (!VIEW) return;
   const lines = [];
-  for (const f of VIEW.fleets) if (f.mine && f.route && f.route.length) lines.push({ f, steps: f.route, start: f.hex, k: null });
-  if (preview && preview.steps) { const f = VIEW.fleets.find(x => x.id === selected); if (f) lines.push({ f, steps: preview.steps, start: f.hex, k: preview.this_turn, preview: true }); }
+  for (const f of VIEW.fleets) if (f.mine && f.route && f.route.length) lines.push({ start: f.pos || VIEW.me.entry, route: f.route, stops: f.stops || [] });
+  if (preview && preview.route) { const f = fleetOf(selected); if (f) lines.push({ start: f.pos || VIEW.me.entry, route: preview.route, stops: preview.stops || [], preview: true }); }
   for (const l of lines) {
-    const raw = [l.start || VIEW.me.entry_hex, ...l.steps].filter((v, i, a) => !(i === 0 && !l.start && a[1] === v)).map(hexXY);
-    const tol = 0.9 * MAP.geometry.dy;
-    const keep = simplify(raw, tol), line = keep.map(toScreen);
+    const pts = [l.start, ...l.route].map(scr);
     ctx.save(); ctx.strokeStyle = l.preview ? "#ffd34d" : "rgba(160,190,255,.7)"; ctx.lineWidth = 1.5; ctx.setLineDash([3, 5]);
-    ctx.beginPath(); line.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); ctx.setLineDash([]);
-    // step dots (solid = this turn, hollow = later), laid on the straight line
-    const stepsPts = raw.slice(l.start ? 1 : 0).map(p => toScreen(snapToLine(p, keep)));
-    const k = l.k ?? Math.min(VIEW.me.speed, stepsPts.length);
-    stepsPts.forEach((p, i) => {
-      ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7);
-      if (i < k) { ctx.fillStyle = ctx.strokeStyle; ctx.fill(); } else { ctx.lineWidth = 1.5; ctx.stroke(); }
+    ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); ctx.setLineDash([]);
+    // where the fleet will be at the end of each turn: solid = this turn, hollow = later turns
+    l.stops.map(scr).forEach((p, i) => {
+      ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, 7);
+      if (i === 0) { ctx.fillStyle = ctx.strokeStyle; ctx.fill(); } else { ctx.lineWidth = 1.5; ctx.stroke(); }
     });
     ctx.restore();
   }
 }
 
-function segDist(p, a, b) {
-  const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy;
-  const t = L ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L)) : 0;
-  const q = { x: a.x + t * dx, y: a.y + t * dy };
-  return { d: Math.hypot(p.x - q.x, p.y - q.y), q };
-}
-function simplify(pts, tol) {          // Douglas-Peucker: keep only the points where the route really bends
-  if (pts.length < 3) return pts.slice();
-  let worst = 0, wi = 0;
-  for (let i = 1; i < pts.length - 1; i++) { const d = segDist(pts[i], pts[0], pts[pts.length - 1]).d; if (d > worst) { worst = d; wi = i; } }
-  if (worst <= tol) return [pts[0], pts[pts.length - 1]];
-  return [...simplify(pts.slice(0, wi + 1), tol).slice(0, -1), ...simplify(pts.slice(wi), tol)];
-}
-function snapToLine(p, line) {
-  let best = null;
-  for (let i = 0; i + 1 < line.length; i++) { const r = segDist(p, line[i], line[i + 1]); if (!best || r.d < best.d) best = r; }
-  return best ? best.q : p;
-}
-
 function nearestStar(sx, sy, maxPx = 22) {
   let best = null, bd = maxPx * maxPx;
-  for (const st of MAP.stars) { const s = toScreen(hexXY(st.hex)); const d = (s.x - sx) ** 2 + (s.y - sy) ** 2; if (d < bd) { bd = d; best = st; } }
+  for (const st of MAP.stars) { const s = scr(st.pos); const d = (s.x - sx) ** 2 + (s.y - sy) ** 2; if (d < bd) { bd = d; best = st; } }
   return best;
 }
 function fleetAt(sx, sy) {
@@ -222,15 +193,14 @@ function fleetAt(sx, sy) {
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-// ---- places: star names, or (X, Y) measured from the centre of the map (east and north are positive) ----
-const starAt = label => MAP.stars.find(st => st.hex === label);
-function coord(label) {
-  // Real-valued map coordinates: 1.0 = the distance between neighbouring hexes; (0,0) = centre of the map; east and north positive.
-  const h = parseHex(label), fmt = v => v.toFixed(1).replace("-", "\u2212");
-  const x = (h.col - 16) * Math.sqrt(3) / 2, y = (h.col % 2 === 0 ? 11 : 10.5) - h.row;
-  return `(${fmt(x)}, ${fmt(y)})`;
-}
-const place = label => { if (!label) return "?"; const st = starAt(label); return st ? `'${st.name}'` : coord(label); };
+// ---- places: star names, or (X, Y) measured from the centre of the map (east and north are positive, 1.0 = one hex of the old board) ----
+const starByName = n => MAP.stars.find(st => st.name === n);
+const fmtN = v => v.toFixed(1).replace("-", "\u2212");
+const coord = pt => `(${fmtN(pt[0])}, ${fmtN(pt[1])})`;
+const placeStar = n => `'${n}'`;
+const placeOf = f => f.at ? placeStar(f.at) : coord(f.pos || VIEW.me.entry);
+// a destination may be a star name or a point
+const placeDest = d => !d ? "?" : typeof d === "string" ? placeStar(d) : coord(d);
 const sideName = pid => (VIEW.players.find(p => p.id === pid) || {}).side_name || pid;
 const fleetOf = id => VIEW.fleets.find(f => f.id === id);
 const nameOf = id => { const f = fleetOf(id); return f ? f.name : id; };
@@ -240,10 +210,10 @@ const planetText = p => `${PLANET[p.type]}, up to ${p.capacity} million${p.miner
 
 function fleetStatus(f) {
   const nm = `Fleet '${esc(f.name)}'`;
-  if (!f.hex) return `${nm} waiting to enter at ${coord(VIEW.me.entry_hex)}` + (f.destination ? ` for ${place(f.destination)}` : "");
-  if (f.destination && !starAt(f.hex)) return `${nm} at ${coord(f.hex)} in transit to ${place(f.destination)}`;
-  if (f.destination) return `${nm} at ${place(f.hex)} heading for ${place(f.destination)}`;
-  return `${nm} at ${place(f.hex)}`;
+  if (!f.pos) return `${nm} waiting to enter at ${coord(VIEW.me.entry)}` + (f.destination ? ` for ${placeDest(f.destination)}` : "");
+  if (f.at) return f.destination ? `${nm} at ${placeStar(f.at)} heading for ${placeDest(f.destination)}` : `${nm} at ${placeStar(f.at)}`;
+  const to = f.destination ? placeDest(f.destination) : f.route && f.route.length ? coord(f.route[f.route.length - 1]) : null;
+  return to ? `${nm} at ${coord(f.pos)} in transit to ${to}` : `${nm} at ${coord(f.pos)}`;
 }
 
 // ---- orders being prepared ----
@@ -263,16 +233,23 @@ function draftOrders() {
   return out;
 }
 
+async function planTo(dest, label) {
+  const q = typeof dest === "string" ? dest : dest.join(",");
+  const r = await api(`/api/route?fleet=${encodeURIComponent(selected)}&to=${encodeURIComponent(q)}`);
+  if (r.error) { say(r.error, true); preview = null; }
+  else { preview = { ...r, dest }; setDraftMove(selected, dest); say(`Fleet '${nameOf(selected)}' to ${label}: ${r.length} units, ${r.turns} turn${r.turns === 1 ? "" : "s"}. Press Send orders to confirm.`); }
+  render();
+}
 async function clickAt(sx, sy) {
   const f = fleetAt(sx, sy);
   if (f) { selected = f.id; preview = null; render(); return; }
   const st = nearestStar(sx, sy);
-  if (st && selected) {
-    const r = await api(`/api/route?fleet=${encodeURIComponent(selected)}&to=${st.hex}`);
-    if (r.error) { say(r.error, true); preview = null; }
-    else { preview = { ...r, dest: st.hex }; setDraftMove(selected, st.hex); say(`Fleet '${nameOf(selected)}' to '${st.name}': ${r.steps.length} hexes, ${r.this_turn} this turn. Press Send orders to confirm.`); }
-    render();
-  } else if (!st) { selected = null; preview = null; render(); }
+  if (st && selected) return planTo(st.name, placeStar(st.name));
+  if (!st && selected && VIEW.me.techs.includes("unlimited_ship_communication")) {
+    const pt = unitsOfPx(toWorld(sx, sy)).map(v => Math.round(v * 100) / 100);
+    return planTo(pt, coord(pt));
+  }
+  if (!st) { selected = null; preview = null; render(); }
 }
 
 function say(t, bad) { msg = t; const m = $("msg"); m.textContent = t; m.className = bad ? "err" : "muted"; }
@@ -280,7 +257,7 @@ function say(t, bad) { msg = t; const m = $("msg"); m.textContent = t; m.classNa
 function colonizeBox(f) {
   const t = (f.ships.transport || 0) + (f.ships.transport_cet || 0);
   if (!t) return "";
-  const sys = f.hex && VIEW.systems.find(x => x.hex === f.hex);
+  const sys = f.at && VIEW.systems.find(x => x.name === f.at);
   const mine = draft.debarks[f.id];
   let opts = "";
   if (sys) for (const p of sys.planets) {
@@ -291,7 +268,7 @@ function colonizeBox(f) {
   opts += `<option value="w:terran">Best terran planet found</option><option value="w:sub_terran">Best terran or sub-terran planet found</option><option value="w:any">Best planet of any kind found</option>`;
   const cur = mine ? (mine.planet != null ? "p:" + mine.planet : "w:" + mine.want) : "";
   let h = `<div class="box"><b>Colonize</b> <span class="muted">(${t} transport${t > 1 ? "s" : ""}, 1 million colonists each)</span><br>`;
-  if (!f.hex) h += `<span class="muted">Move the fleet onto the map first.</span>`;
+  if (!f.at) h += `<span class="muted">Colonists land only when the fleet is at a star.</span>`;
   else {
     h += `<label>Colonists <input id="colCount" type="number" min="1" max="${t}" value="${mine ? mine.count : t}" style="width:4em"></label> `;
     h += `<select id="colTarget">${opts}</select> <button id="colGo">Colonize</button>`;
@@ -319,8 +296,9 @@ let MG = null;
 function openManage() {
   const sel = fleetOf(selected);
   if (!sel) { say("Select one of your fleets first.", true); return; }
-  const here = VIEW.fleets.filter(f => f.mine && (f.hex || null) === (sel.hex || null));
-  MG = { hex: sel.hex, cols: here.map(f => ({ id: f.id, name: f.name, orig: { ...f.ships }, ships: { ...f.ships } })), picked: null, nextNew: 1 };
+  const keyOf = f => f.at || (f.pos ? f.pos.join(",") : "offmap");
+  const here = VIEW.fleets.filter(f => f.mine && keyOf(f) === keyOf(sel));
+  MG = { where: sel.at ? placeStar(sel.at) : sel.pos ? coord(sel.pos) : null, cols: here.map(f => ({ id: f.id, name: f.name, orig: { ...f.ships }, ships: { ...f.ships } })), picked: null, nextNew: 1 };
   renderManage();
 }
 function renderManage() {
@@ -328,7 +306,7 @@ function renderManage() {
   if (!d) { d = document.createElement("div"); d.id = "mgDialog"; document.body.appendChild(d); }
   if (!MG) { d.remove(); return; }
   const immediate = VIEW.turn === 1;
-  let h = `<div class="mgBox"><h3 style="margin-top:0">Manage fleets ${MG.hex ? "at " + place(MG.hex) : "waiting to enter at " + coord(VIEW.me.entry_hex)}</h3>
+  let h = `<div class="mgBox"><h3 style="margin-top:0">Manage fleets ${MG.where ? "at " + MG.where : "waiting to enter at " + coord(VIEW.me.entry)}</h3>
     <div class="muted">Drag a ship type onto another fleet, or tap a ship type then tap a fleet. All ships in a fleet move at your current speed (${VIEW.me.speed}).
     ${immediate ? "Before the first turn, changes apply right away." : "Changes take effect at the start of movement, so new fleets cannot be given orders until next turn."}</div>
     <div>Move <input id="mgN" type="number" min="1" value="${MG.n || 1}" style="width:4em"> ships at a time <label><input id="mgAll" type="checkbox" ${MG.all ? "checked" : ""}> all of that type</label></div><div class="mgCols">`;
@@ -419,7 +397,7 @@ function render() {
   let h = `<h3>Your fleets</h3>`;
   for (const f of mineFleets) {
     const ships = shipsText(f.ships);
-    const mv = draft.moves[f.id] && draft.moves[f.id] !== f.destination ? ` <span class="ok">→ ${place(draft.moves[f.id])} (unsent)</span>` : "";
+    const mv = draft.moves[f.id] && draft.moves[f.id] !== f.destination ? ` <span class="ok">→ ${placeDest(draft.moves[f.id])} (unsent)</span>` : "";
     h += `<div class="fleet ${selected === f.id ? "sel" : ""}" data-id="${esc(f.id)}"><span style="color:${OWNER_COLORS[f.owner] || "#fff"}">${fleetStatus(f)}</span>${mv}<br><span class="muted">${esc(ships)}</span></div>`;
   }
   const sel = mineFleets.find(f => f.id === selected);
@@ -427,10 +405,10 @@ function render() {
     h += `<div class="box"><button id="rename">Rename fleet</button> <button id="manage">Manage fleets here\u2026</button></div>` + colonizeBox(sel);
   }
   const seen = VIEW.fleets.filter(f => !f.mine);
-  if (seen.length) { h += `<h3>Enemy ships seen</h3>`; for (const f of seen) h += `<div class="muted">${esc(sideName(f.owner))} at ${place(f.hex)}: ${esc(shipsText(f.ships))}</div>`; }
+  if (seen.length) { h += `<h3>Enemy ships seen</h3>`; for (const f of seen) h += `<div class="muted">${esc(sideName(f.owner))} at ${placeStar(f.at)}: ${esc(shipsText(f.ships))}</div>`; }
   if (VIEW.systems.length) {
     h += `<h3>Explored systems</h3>`;
-    for (const s of VIEW.systems) h += `<div><b style="color:${COLORS[s.color]}">${esc(s.name)}</b> ${coord(s.hex)}: ` + (s.planets.length ? s.planets.map(p => `${planetText(p)}${p.colony ? " [" + esc(sideName(p.colony.owner)) + (p.colony.population != null ? ", " + p.colony.population + " million" : "") + "]" : ""}`).join("; ") : "no planets") + `</div>`;
+    for (const s of VIEW.systems) h += `<div><b style="color:${COLORS[s.color]}">${esc(s.name)}</b> ${coord(starByName(s.name).pos)}: ` + (s.planets.length ? s.planets.map(p => `${planetText(p)}${p.colony ? " [" + esc(sideName(p.colony.owner)) + (p.colony.population != null ? ", " + p.colony.population + " million" : "") + "]" : ""}`).join("; ") : "no planets") + `</div>`;
   }
   if (REPORT && REPORT.events.length) {
     h += `<h3>Last turn report</h3>`;
@@ -452,13 +430,12 @@ function render() {
 function reportLines(events) {
   const lines = [], moved = new Map(), done = new Set();
   for (const e of events) if (e.type === "move") moved.set(e.fleet, e);
-  const lastMove = new Map(); for (const e of events) if (e.type === "move") lastMove.set(e.fleet, e.to);
   for (const e of events) {
     switch (e.type) {
-      case "arrived": lines.push(`Fleet '${esc(e.name)}' arrived at ${place(e.hex)}.`); done.add(e.fleet); break;
-      case "stopped": lines.push(`Fleet '${esc(e.name)}' stopped at ${place(e.hex || lastMove.get(e.fleet))}${e.reason === "enemy" ? ": enemy ships are there" : e.reason === "range" ? ": it would leave command range" : ""}.`); done.add(e.fleet); break;
+      case "arrived": lines.push(`Fleet '${esc(e.name)}' arrived at ${placeStar(e.star)}.`); done.add(e.fleet); break;
+      case "stopped": lines.push(`Fleet '${esc(e.name)}' stopped${e.star ? " at " + placeStar(e.star) : ""}${e.reason === "enemy" ? ": enemy ships are there" : e.reason === "range" ? ": it would leave command range" : ""}.`); done.add(e.fleet); break;
       case "explored": lines.push(`Explored '${esc(e.star)}': ` + (e.planets.length ? e.planets.map(p => planetText(p)).join("; ") : "no planets") + (e.lost && Object.keys(e.lost).length ? ` (lost ${Object.entries(e.lost).map(([k, n]) => n + " " + k).join(", ")})` : "") + "."); break;
-      case "exploration_failed": lines.push(`The ships at ${place(e.hex)} were lost exploring; nothing was learned.`); break;
+      case "exploration_failed": lines.push(`The ships at ${placeStar(e.star)} were lost exploring; nothing was learned.`); break;
       case "sighting": lines.push(`Ships of ${esc(sideName(e.fleet_owner))} (${esc(shipsText(e.ships))}) were seen at '${esc(e.star)}'.`); break;
       case "order_rejected": lines.push(`Order rejected: ${esc(e.reason)}.`); break;
       case "debarked": lines.push(`Fleet '${esc(e.name)}' landed ${e.count} million colonists at '${esc(e.star)}' (planet ${e.planet + 1}); ${e.new_colony ? "new colony" : "colony now"} ${e.population} million.`); break;
@@ -467,14 +444,14 @@ function reportLines(events) {
       case "battle": {
         const lost = Object.entries(e.rounds.reduce((a, r) => { for (const [o, t] of Object.entries(r.destroyed)) for (const [k, n] of Object.entries(t)) { a[o] = a[o] || {}; a[o][k] = (a[o][k] || 0) + n; } return a; }, {}))
           .map(([o, t]) => esc(sideName(o)) + " lost " + Object.entries(t).map(([k, n]) => n + " " + k).join(", ")).join("; ");
-        const wd = e.withdrew.map(w => esc(sideName(w.player)) + " withdrew to " + place(w.to)).join("; ");
+        const wd = e.withdrew.map(w => esc(sideName(w.player)) + " withdrew to " + coord(w.to)).join("; ");
         lines.push(`Battle at '${esc(e.star)}': ${e.rounds.length} round(s). ${lost || "no losses"}${wd ? ". " + wd : ""}.`); break;
       }
       case "colony_conquered": case "colony_reverted": case "overpopulation": case "colony_abandoned":
         lines.push(`${esc(e.type.replace("_", " "))} at '${esc(e.star)}'${e.lost ? ": " + e.lost + " million died" : ""}.`); break;
     }
   }
-  for (const [fid, e] of moved) if (!done.has(fid)) lines.splice(0, 0, `Fleet '${esc(e.name)}' moved to ${place(lastMove.get(fid))}.`);
+  for (const [fid, e] of moved) if (!done.has(fid)) lines.splice(0, 0, `Fleet '${esc(e.name)}' moved to ${e.at ? placeStar(e.at) : coord(e.to)}.`);
   return lines;
 }
 

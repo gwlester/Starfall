@@ -1,7 +1,7 @@
 """Exploration (turn-resolution section 4): risk rolls, planets, contacts, sightings."""
 from __future__ import annotations
 
-from . import hexgrid, rules
+from . import rules
 from .gamemap import GameMap
 from .orders import OrderSet, SkipExploreOrder
 from .state import Fleet, Game, Planet, StarSystem
@@ -11,18 +11,14 @@ WARSHIPS = ("corvette", "cruiser", "dreadnought")
 
 
 def collect_skips(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> dict[str, set[str]]:
-    """Star hexes each player chose not to explore. Hexes that are not stars are ignored."""
+    """Stars each player chose not to explore. Names that are not stars are ignored."""
     skips: dict[str, set[str]] = {}
     for pid, os_ in order_sets.items():
         for o in os_.orders:
             if isinstance(o, SkipExploreOrder):
-                for lab in o.hexes:
-                    try:
-                        h = hexgrid.parse(lab)
-                    except ValueError:
-                        continue
-                    if gmap.is_star(h):
-                        skips.setdefault(pid, set()).add(lab)
+                for name in o.stars:
+                    if name in gmap.stars:
+                        skips.setdefault(pid, set()).add(name)
     return skips
 
 
@@ -70,30 +66,28 @@ def reveal_system(game: Game, system: StarSystem) -> None:
 
 # -- exploration ---------------------------------------------------------------------
 
-def _fleets_here(game: Game, pid: str, hex_label: str) -> list[Fleet]:
-    return sorted((f for f in game.fleets.values() if f.owner == pid and f.hex == hex_label), key=lambda f: f.id)
+def _fleets_here(game: Game, pid: str, star_name: str) -> list[Fleet]:
+    return sorted((f for f in game.fleets.values() if f.owner == pid and f.at == star_name), key=lambda f: f.id)
 
 
 def explore(game: Game, gmap: GameMap, skips: dict[str, set[str]] | None = None) -> list[dict]:
     """Resolve exploration for every player. Returns events, each addressed to one player."""
     skips = skips or {}
     events: list[dict] = []
-    # (player, hex) pairs: a ship of the player stopped in a star hex this turn.
+    # (player, star) pairs: a ship of the player arrived at a star this turn.
     jobs: set[tuple[str, str]] = set()
     for f in game.fleets.values():
-        if f.hex is None or f.arrived_turn != game.turn:
-            continue
-        if not gmap.is_star(hexgrid.parse(f.hex)):
+        if f.at is None or f.arrived_turn != game.turn:
             continue
         if game.player(f.owner).status != "active":
             continue
-        if f.hex in skips.get(f.owner, set()):
+        if f.at in skips.get(f.owner, set()):
             continue
-        jobs.add((f.owner, f.hex))
+        jobs.add((f.owner, f.at))
 
-    for pid, hex_label in sorted(jobs):
-        system = game.system_at(hex_label)
-        fleets = _fleets_here(game, pid, hex_label)
+    for pid, star_name in sorted(jobs):
+        system = game.system_at(star_name)
+        fleets = _fleets_here(game, pid, star_name)
         lost: dict[str, int] = {}
         first_time = pid not in system.explored_by
         escorted = any(f.count(t) for f in fleets for t in WARSHIPS)
@@ -102,7 +96,7 @@ def explore(game: Game, gmap: GameMap, skips: dict[str, set[str]] | None = None)
             for f in fleets:
                 for t in UNARMED:
                     for _ in range(f.count(t)):
-                        if game.rng.roll(6, f"explore risk {pid} {hex_label}") == 1:
+                        if game.rng.roll(6, f"explore risk {pid} {star_name}") == 1:
                             f.ships[t] -= 1
                             lost[t] = lost.get(t, 0) + 1
                     if f.ships.get(t) == 0:
@@ -113,7 +107,7 @@ def explore(game: Game, gmap: GameMap, skips: dict[str, set[str]] | None = None)
             fleets = [f for f in fleets if f.id in game.fleets]
 
         if not fleets:
-            events.append({"type": "exploration_failed", "player": pid, "hex": hex_label, "lost": lost})
+            events.append({"type": "exploration_failed", "player": pid, "star": star_name, "lost": lost})
             continue
 
         was_new = system.planets is None
@@ -121,7 +115,7 @@ def explore(game: Game, gmap: GameMap, skips: dict[str, set[str]] | None = None)
         if first_time:
             system.explored_by.append(pid)
         events.append({
-            "type": "explored", "player": pid, "hex": hex_label, "star": system.name, "color": system.color,
+            "type": "explored", "player": pid, "star": system.name, "color": system.color,
             "first_time": first_time, "card_drawn": was_new, "lost": lost,
             "planets": [{"type": p.type, "capacity": p.capacity, "mineral_rich": p.mineral_rich} for p in system.planets],
             "contacts": _contacts(game, pid, system),
@@ -132,7 +126,7 @@ def explore(game: Game, gmap: GameMap, skips: dict[str, set[str]] | None = None)
 def _contacts(game: Game, pid: str, system: StarSystem) -> dict:
     ships = []
     for f in sorted(game.fleets.values(), key=lambda f: f.id):
-        if f.hex == system.hex and f.owner != pid:
+        if f.at == system.name and f.owner != pid:
             ships.append({"owner": f.owner, "ships": dict(f.ships), "task_force": f.is_task_force})
     colonies = []
     for i, pl in enumerate(system.planets or []):
@@ -143,17 +137,17 @@ def _contacts(game: Game, pid: str, system: StarSystem) -> dict:
 
 
 def sightings(game: Game, movement_events: list[dict]) -> list[dict]:
-    """Tell colony owners about enemy fleets that entered a star hex holding their colony this turn."""
+    """Tell colony owners about enemy fleets that arrived at a star holding their colony this turn."""
     out = []
     for e in movement_events:
         if e["type"] != "move":
             continue
         f = game.fleets.get(e["fleet"])
-        system = game.system_at(e["to"])
+        system = game.system_at(e.get("at"))
         if f is None or system is None or not system.planets:
             continue
         owners = sorted({pl.colony.owner for pl in system.planets if pl.colony and pl.colony.owner != f.owner})
         for owner in owners:
-            out.append({"type": "sighting", "player": owner, "hex": e["to"], "star": system.name,
+            out.append({"type": "sighting", "player": owner, "star": system.name,
                         "fleet_owner": f.owner, "ships": dict(f.ships)})
     return out

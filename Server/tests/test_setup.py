@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from engine import hexgrid, rules, setup
+from engine import gamemap, rules, setup, space
 from engine.state import Game, Settings
 
 
@@ -26,7 +26,7 @@ def test_standard_setup_four_players():
         assert p.opening_ip == 25 and not p.opening_done
         ships = {}
         for f in g.fleets_of(p.id):
-            assert f.hex is None  # waiting to enter
+            assert f.pos is None and f.at is None  # waiting to enter
             for t, n in f.ships.items():
                 ships[t] = ships.get(t, 0) + n
         assert ships == {"scout": 4, "corvette": 4, "transport": 35}
@@ -125,13 +125,13 @@ def test_space_gamer_2_scenario():
         for f in g.fleets_of(p.id):
             ships.update(f.ships)
         assert ships == {"transport": 10, "scout": 6, "corvette": 6, "cruiser": 1}
-        assert all(f.hex == system.hex for f in g.fleets_of(p.id))
+        assert all(f.at == system.name for f in g.fleets_of(p.id))
     assert homes == {"Canis", "Bootis", "Ceti", "Scorpii"}
     # a home star near each entry
     for p in g.players:
         system = g.colonies_of(p.id)[0][0]
-        entry_hex = {1: "FF20", 2: "A21", 3: "A1", 4: "FF1"}[p.entry]
-        assert hexgrid.distance(hexgrid.parse(entry_hex), hexgrid.parse(system.hex)) < 9
+        m = gamemap.load("original")
+        assert space.dist(m.entries[p.entry], m.stars[system.name].pos) < 9
     assert sum(len(v) for v in g.decks.values()) == 78 - 4
 
 

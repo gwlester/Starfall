@@ -38,13 +38,13 @@ class DissolveOrder:
 @dataclass
 class MoveOrder:
     fleet_id: str
-    destination: Optional[str]     # hex label; None = hold (clear any standing destination)
-    route: Optional[list[str]] = None   # hexes to enter, in order; off-map fleets start with the entry hex
+    destination: Optional[object]  # star name, or [x, y] (only with Unlimited Ship Communication); None = hold
+    route: Optional[list] = None   # optional waypoints [[x, y], ...] from the fleet to the destination (default: straight, around clouds)
 
 
 @dataclass
 class SkipExploreOrder:
-    hexes: list[str]               # star hexes where this player's ships stop but should not explore
+    stars: list[str]               # names of stars where this player's ships stop but should not explore
 
 
 @dataclass
@@ -86,7 +86,7 @@ def parse(items: list[dict]) -> OrderSet:
             elif kind == "dissolve":
                 out.append(DissolveOrder(d["fleet_id"], dict(d.get("new_ids", {}))))
             elif kind == "skip_explore":
-                out.append(SkipExploreOrder(list(d["hexes"])))
+                out.append(SkipExploreOrder(list(d["stars"])))
             elif kind == "debark":
                 out.append(DebarkOrder(d["fleet_id"], int(d["count"]), d.get("planet"), d.get("want")))
             elif kind == "standing":

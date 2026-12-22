@@ -57,11 +57,3 @@ def test_distance_basics():
     assert hexgrid.distance(hexgrid.parse("A1"), hexgrid.parse("A21")) == 20
     # Entry hexes 1 and 3 are at opposite corners: 31 columns apart.
     assert hexgrid.distance(hexgrid.parse("A1"), hexgrid.parse("FF1")) >= 31
-
-
-def test_distance_matches_bfs():
-    from engine.pathfinding import shortest_distance
-
-    src = hexgrid.parse("L10")
-    for h in hexgrid.all_hexes():
-        assert shortest_distance(src, h) == hexgrid.distance(src, h)

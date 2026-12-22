@@ -1,7 +1,7 @@
 """Colony attacks, debarking and end-of-turn colony upkeep (turn-resolution sections 6-8)."""
 from __future__ import annotations
 
-from . import combat, hexgrid
+from . import combat
 from .combat import Unit, WARSHIP_CLASS
 from .gamemap import GameMap
 from .orders import DebarkOrder, OrderSet
@@ -15,21 +15,21 @@ BASE_CLASS = {"missile_base": 1, "adv_missile_base": 2}
 
 # -- helpers -------------------------------------------------------------------------
 
-def warships_in(game: Game, hex_label: str, pid: str) -> int:
-    return sum(n for f in game.fleets.values() if f.owner == pid and f.hex == hex_label
+def warships_in(game: Game, star: str, pid: str) -> int:
+    return sum(n for f in game.fleets.values() if f.owner == pid and f.at == star
                for t, n in f.ships.items() if t in WARSHIP_CLASS)
 
 
-def players_with_ships(game: Game, hex_label: str) -> set[str]:
-    return {f.owner for f in game.fleets.values() if f.hex == hex_label}
+def players_with_ships(game: Game, star: str) -> set[str]:
+    return {f.owner for f in game.fleets.values() if f.at == star}
 
 
 def is_besieged(game: Game, system: StarSystem, planet: Planet) -> bool:
-    """An unconquered colony with an enemy warship in its star hex."""
+    """An unconquered colony with an enemy warship at its star."""
     c = planet.colony
     if not c or c.conqueror:
         return False
-    return any(warships_in(game, system.hex, p.id) and p.id != c.owner for p in game.players)
+    return any(warships_in(game, system.name, p.id) and p.id != c.owner for p in game.players)
 
 
 def check_debark(game: Game, pid: str, o: DebarkOrder) -> str | None:
@@ -80,13 +80,13 @@ def debark(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> list[d
                 continue
             err = check_debark(game, pid, o)
             f = game.fleets.get(o.fleet_id)
-            if err or f is None or f.hex is None:
+            if err or f is None or f.at is None:
                 events.append({"type": "debark_failed", "player": pid, "fleet": o.fleet_id,
                                "name": f.name if f else "", "reason": err or "fleet is not at a star"})
                 continue
-            system = game.system_at(f.hex)
+            system = game.system_at(f.at)
             if system is None:
-                events.append({"type": "debark_failed", "player": pid, "fleet": f.id, "name": f.name, "reason": "not in a star hex"})
+                events.append({"type": "debark_failed", "player": pid, "fleet": f.id, "name": f.name, "reason": "not at a star"})
                 continue
             fname = f.name
             cet, plain = f.count("transport_cet"), f.count("transport")
@@ -135,12 +135,12 @@ def _attackable(game: Game, pid: str, planet: Planet) -> bool:
 
 def colony_attacks(game: Game, gmap: GameMap) -> list[dict]:
     events = []
-    for system in sorted(game.systems.values(), key=lambda s: s.hex):
-        who = players_with_ships(game, system.hex)
+    for system in sorted(game.systems.values(), key=lambda s: s.name):
+        who = players_with_ships(game, system.name)
         if len(who) != 1 or not system.planets:
             continue
         pid = next(iter(who))
-        if not warships_in(game, system.hex, pid):
+        if not warships_in(game, system.name, pid):
             continue
         standing = game.player(pid).standing["colony_attack"]
         targets = [(i, pl) for i, pl in enumerate(system.planets) if _attackable(game, pid, pl)]
@@ -148,7 +148,7 @@ def colony_attacks(game: Game, gmap: GameMap) -> list[dict]:
         if not targets or not standing["attack"]:
             continue
         for idx, pl in targets:
-            if not warships_in(game, system.hex, pid):
+            if not warships_in(game, system.name, pid):
                 break
             events.append(_attack(game, system, idx, pl, pid, standing))
     return events
@@ -166,7 +166,7 @@ def _base_units(colony: Colony) -> list[Unit]:
 def _attack(game: Game, system: StarSystem, idx: int, planet: Planet, pid: str, standing: dict) -> dict:
     c = planet.colony
     owner = c.owner
-    ev = {"type": "colony_attack", "participants": [pid, owner], "hex": system.hex, "star": system.name,
+    ev = {"type": "colony_attack", "participants": [pid, owner], "star": system.name,
           "planet": idx, "attacker": pid, "owner": owner, "rounds": [], "outcome": None}
     if c.shield:
         ev["outcome"] = "shielded"
@@ -184,7 +184,7 @@ def _attack(game: Game, system: StarSystem, idx: int, planet: Planet, pid: str, 
     while True:
         attackers = []
         for f in sorted(game.fleets.values(), key=lambda f: f.id):
-            if f.owner == pid and f.hex == system.hex:
+            if f.owner == pid and f.at == system.name:
                 for t in sorted(f.ships):
                     for i in range(f.ships[t]):
                         attackers.append(Unit(f"{f.id}:{t}:{i}", pid, f.id, t, combat.SHIP_CLASS[t]))
@@ -210,7 +210,7 @@ def _attack(game: Game, system: StarSystem, idx: int, planet: Planet, pid: str, 
         if game.player(owner).standing.get("destroy_factories") and bases and len(bases) * 2 <= initial:
             c.factories = 0
         if not bases:
-            if warships_in(game, system.hex, pid):
+            if warships_in(game, system.name, pid):
                 c.conqueror, c.conquered_turn = pid, game.turn
                 ev["outcome"] = "conquered"
             else:
@@ -294,16 +294,16 @@ def _colony_round(game, system, pid, owner, warships, attackers, bases, rnd):
 
 def end_of_turn(game: Game, gmap: GameMap) -> list[dict]:
     events = []
-    for system in sorted(game.systems.values(), key=lambda s: s.hex):
+    for system in sorted(game.systems.values(), key=lambda s: s.name):
         for idx, pl in enumerate(system.planets or []):
             c = pl.colony
             if c is None:
                 continue
             # conquest upkeep
-            if c.conqueror is not None and not warships_in(game, system.hex, c.conqueror):
-                owner_ships = warships_in(game, system.hex, c.owner)
+            if c.conqueror is not None and not warships_in(game, system.name, c.conqueror):
+                owner_ships = warships_in(game, system.name, c.owner)
                 rivals = [p.id for p in game.players
-                          if p.id not in (c.owner, c.conqueror) and warships_in(game, system.hex, p.id)]
+                          if p.id not in (c.owner, c.conqueror) and warships_in(game, system.name, p.id)]
                 if not owner_ships and len(rivals) == 1:
                     c.conqueror, c.conquered_turn = rivals[0], game.turn
                     events.append({"type": "colony_conquered", "participants": [c.owner, rivals[0]], "star": system.name,
