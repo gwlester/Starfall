@@ -42,97 +42,23 @@ Create an online game based on an old board game.
 
 ## Open questions
 
-### R33. Optional rules (planned item 2)
+### R38-1 (again). What the Svelte client buys us, and what a PWA is
 
-None of rules A–F is built yet; they are only recorded. In short: A simpler growth (no emigration bonus; growth 1/5 terran, 1/10 sub-terran, rounded to nearest; option: transports move in groups of 5); B cruisers and advanced missile bases hit corvettes and missile bases more often; C Robotic Industry allows at most 4 factories per million people; D planet shields weaken attacks instead of blocking them, and fall when the bases are gone; E Unlimited Ship Range becomes range 12; F a colony puts at most 1 IP per million people into research.
+You asked. **What it buys over the current pages:** the current pages are three hand-written files (the game page alone is about 1,000 lines of plain JavaScript in one file); every new panel makes them harder to change without breaking something else. Svelte splits the screen into small parts (a fleet card, a star card, the chat) that each manage their own display, TypeScript catches mistakes before the page loads, and the pieces can be tested. Art sets, the tutorial's highlighting and a phone-friendly layout are much easier to build on that. The players see the same game, faster and tidier; the server does not change.
 
-R33-1. **Build all of A–F.** Recommend: all six, each its own check box (as now), plus A's "groups of 5" as a separate box under A. Order: A, B, C, E, F (small), then D (changes colony combat). OK?
+**A PWA** (progressive web app) is an ordinary web site that can also be "installed": on a phone it gets a home-screen icon and opens full screen without the browser's address bar; on a desktop it opens in its own window. Its files are kept on the device, so it starts fast, and it is what allows "your turn" push notifications later (R38-3). No app store, no separate app to maintain.
 
-- **Answer:**
-
-R33-2. **Rule H2, Draconis guards.** Recommend: 5 neutral dreadnoughts sit at Draconis from the start, never move, fight anyone who arrives, and come back to 5 at the end of any turn they were not all destroyed. Usable as a hazard on its own (a check box); with the "guarded system" way to win, the first player to destroy all 5 and have a warship at Draconis at the end of that turn wins. OK?
+Recommend: build it (Svelte 5, SvelteKit as a static site, TypeScript, installable). OK?
 
 - **Answer:**
 
-R33-3. **Rule H4, secret target.** The article: everyone secretly draws a color; when a player is eliminated, whoever drew that color wins; it needs rule D. Recommend: each player is secretly given one of the other players (never themselves); when that player is eliminated, you win (if two at once: the standings). Keep "needs rule D" (shields that cannot fall make elimination very hard). OK?
+### R39. Plague details (follow-up to R36-3)
+
+R39-1. **Spreading by ships (your R36-3b).** Recommend: any of your ships that leaves a plague star while the plague lasts carries it; when it next arrives at a star with colonies, each colony there (anyone's) catches the same plague level with a 1-in-2 chance, and its length follows that colony owner's medical level. A ship carries it only once. Or should it always spread (no roll)?
 
 - **Answer:**
 
-R33-4. **Expanded tech variant.** Data is extracted (immobile patrol boats, gunboats, monitors, a mega missile base, corvettes need research, more research items); the engine already switches research lists but nothing else. Recommend: build it fully as one creation option, after A–F and H. OK, or leave it out?
-
-- **Answer:**
-
-### R34. Conqueror destroys factories (planned item 3)
-
-R34-1. **The order.** Recommend: on the star card of a colony you hold conquered, a "Destroy factories" box (how many, up to all); done at the end of the turn, reported to you and to the owner. Also usable in the same turn you conquer it. OK?
-
-- **Answer:**
-
-R34-2. **Defender's side.** Already built in the engine but with no screen: a standing order to destroy your own factories when half your missile bases are gone (rule: the defender may destroy factories each combat round). See R35-1.
-
-- **Answer:**
-
-### R35. Standing orders (planned item 4)
-
-R35-1. **They have no screen.** Player-wide standing orders exist in the engine (whom to target, when to withdraw, whether to attack colonies and when to stop, destroy own factories), but the game page cannot change them; everyone plays with the defaults. Recommend: add a "Standing orders" panel now (small), and keep per-fleet overrides for later, only if playtesting asks for it. OK?
-
-- **Answer:**
-
-### R36. Random disasters (planned item 5)
-
-R36-1. **Frequency.** Recommend: the creator picks off, rare, normal or often. "Normal": each colony has about a 1-in-60 chance per turn of some disaster (about one per empire every 10–15 turns mid-game). Deterministic like every other roll.
-
-- **Answer:**
-
-R36-2. **Medical research, level names.** Suggest a new research track "Medicine", 5 levels, costs like the other tracks: 1 Sanitation (20 IP), 2 Vaccines (45), 3 Antivirals (80), 4 Gene Therapy (130), 5 Nanomedicine (200). Each level lowers the chance of plague at your colonies by a fifth (level 5: no plague). OK, or other names?
-
-- **Answer:**
-
-R36-3. **Plague.** Your rules: kills (1 + plague level) million per turn; lasts 1 + (plague level − medical level) turns. Suggest plague levels 1–5 (rolled; higher less likely). Questions: (a) when medical ≥ plague level, recommend it lasts 1 turn (never 0); (b) recommend it stays at one colony (no spreading); (c) a colony that reaches 0 is abandoned as usual. OK?
-
-- **Answer:**
-
-R36-4. **Impacts and the flare.** Suggest:
-- Meteor impact (common, small): kills 2 million and destroys 1 factory. A planet shield stops it; each missile base has a 1-in-3 chance to stop it.
-- Asteroid impact (rare, large): kills half the population and half the factories and bases. A planet shield halves the damage; advanced missile bases each have a 1-in-3 chance to stop it.
-- Massive solar flare (rare, the whole star): every colony at the star loses a quarter of its people (shielded planets none), and ships at the star lose 1 in 6 (rolled).
-OK, or other effects?
-
-- **Answer:**
-
-R36-5. **Who hears.** Recommend: the owner gets a History line and an announcement; players with ships at that star see it too. Others hear nothing.
-
-- **Answer:**
-
-### R37. Capture the Flag (planned item 6)
-
-R37-1. **The capital star.** Recommend: a creation option "Capture the flag". Each player gets a new star near their entry point (placed clear of other stars) with one terran planet (capacity 60) holding a 20 million colony that produces like any other. In the quick-start scenario the home colony becomes the capital instead. OK?
-
-- **Answer:**
-
-R37-2. **Moving the capital.** Recommend: a "Move capital" order at the capital loads it onto a transport (it takes a transport, no colonists); landing it at one of your colonies makes that colony the capital. While it travels, your fleets cannot get new orders unless you have Unlimited Ship Communication; production and research still happen. If the transport is destroyed, you are eliminated. OK?
-
-- **Answer:**
-
-R37-3. **Captured.** Recommend: you are eliminated when your capital colony is conquered or wiped out (ravaged to 0). Your other fleets disappear; your other colonies stay as neutral colonies (no owner) that anyone can conquer. Or should the conqueror take them all?
-
-- **Answer:**
-
-R37-4. **Winning.** Recommend: in a Capture the flag game the last capital standing wins (AIs included); the other ways to win and the turn limit still apply; "last human standing" (R31-1) does not apply in this mode. OK?
-
-- **Answer:**
-
-### R38. Real client (planned item 7)
-
-R38-1. **Stack.** Recommend: Svelte 5 with SvelteKit as a static site (no server code, same API), TypeScript, installable as a PWA; the map drawn on a canvas as now. It replaces lobby, game and admin pages once it can do everything they do. OK?
-
-- **Answer:**
-
-R38-2. **Art sets.** "Selectable art sets" needs original art. Recommend: first set drawn in code (SVG: race emblems with an alien look, ship icons per type, star glyphs), so nothing needs licensing; the set is a folder with a fixed list of pictures, so more sets can be added later (drawn by you or commissioned). Do you want to supply or commission art, or stay with drawn-in-code for now?
-
-- **Answer:**
-
-R38-3. **Your-turn notices.** Recommend later (with AWS): optional browser push notifications for "your turn" and chat; in the client, only the in-page announcements for now. OK?
+R39-2. **Coming back (your R36-3c).** Recommend: "same race" means the same player (Humans included). If that player lands colonists on the planet within 8 turns after the plague emptied it, there is a 1-in-2 chance the plague returns (same level) at a random turn within 4 turns of landing. Other players can settle it safely. OK, and is 8 turns the right window?
 
 - **Answer:**
 
@@ -204,4 +130,4 @@ Maps can be either private to them or public.  Public ones need approval.  Priva
 
 ---
 
-New items go at the end of the matching section unless you say otherwise. The full question-and-answer history (rounds 1–32 and every "Decisions Added" note) is in `Prompts/Done.md`, section "Decision history".
+New items go at the end of the matching section unless you say otherwise. The full question-and-answer history (rounds 1–37 and every "Decisions Added" note) is in `Prompts/Done.md`, section "Decision history".
