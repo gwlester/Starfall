@@ -32,3 +32,4 @@ test-results/
 
 # Local server log
 Server/local/logs/
+Server/local/feedback/

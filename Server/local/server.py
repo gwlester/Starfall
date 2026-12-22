@@ -20,6 +20,10 @@ from engine.state import Settings
 
 ROOT = Path(__file__).resolve().parents[2]
 LOG_PATH = Path(os.environ.get("STARFALL_LOG", ROOT / "Server" / "local" / "logs" / "server.log"))
+# player feedback is kept across restarts (unlike the log), one JSON object per line
+FEEDBACK_PATH = Path(os.environ.get("STARFALL_FEEDBACK", ROOT / "Server" / "local" / "feedback" / "feedback.jsonl"))
+FEEDBACK_KINDS = ("bug", "idea", "rules", "other")
+FEEDBACK_MAX = 4000
 
 
 class JsonLog:
@@ -146,6 +150,24 @@ class Demo:
                                         if getattr(o, "fleet_id", None) is None or o.fleet_id in mine]
         return 200, ({"ok": False, "errors": errors} if errors else {"ok": True})
 
+    def feedback(self, user, pid, body):
+        text = str(body.get("text", "")).strip()
+        kind = body.get("kind", "other")
+        if not text:
+            return 200, {"ok": False, "errors": ["write something first"]}
+        if len(text) > FEEDBACK_MAX:
+            return 200, {"ok": False, "errors": [f"at most {FEEDBACK_MAX} characters"]}
+        if kind not in FEEDBACK_KINDS:
+            kind = "other"
+        rec = {"time": datetime.now(timezone.utc).isoformat(timespec="seconds"), "user": user, "player": pid,
+               "game": self.game.id, "turn": self.game.turn, "kind": kind, "text": text,
+               "context": str(body.get("context", ""))[:200]}
+        FEEDBACK_PATH.parent.mkdir(parents=True, exist_ok=True)
+        with FEEDBACK_PATH.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(rec) + "\n")
+        log("feedback", user=user, kind=kind, chars=len(text))
+        return 200, {"ok": True}
+
     def rename(self, pid, fleet_id, name):
         try:
             return 200, {"ok": True, "name": fleets.rename_fleet(self.game, pid, fleet_id, name)}
@@ -256,6 +278,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(*d.post_production(pid, body.get("colonies", [])))
             if self.path == "/api/rename":
                 return self._send(*d.rename(pid, body.get("fleet_id", ""), body.get("name", "")))
+            if self.path == "/api/feedback":
+                return self._send(*d.feedback(self._user(), pid, body))
             if self.path == "/api/end_turn":
                 return self._send(*d.end_turn(pid))
         self._send(404, {"error": "not found"})

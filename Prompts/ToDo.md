@@ -1118,3 +1118,13 @@ R23-6. **The 25 IP opening purchase and the Space Gamer #2 start.** These are on
 - R23-3 yes; R23-4: an owned tech is usable by every colony at once; R23-5: Colonies panel and star card show settled turn and next production, due colonies are ringed on the map, End turn warns about unsubmitted production; R23-6 as proposed.
 - Built: no global production phase; per-colony research progress (first colony to finish wins); per-colony fallback to the default entry.
 - R23-1 answered "yes, for now" and R23-2 "Ok": confirmed as built (R23-1 may be revisited).
+
+## Round 24 - 2026-12-22
+
+Built now: a **Feedback** button in the viewer's top bar (kind: bug, idea, rules, other; up to 4000 characters). The dev server appends each one to `Server/local/feedback/feedback.jsonl` (kept across restarts, not committed) with the user, player, game, turn and the star that was open. Added `Prompts/WishList.md`, with random disasters (plague, meteor impact, asteroid impact, massive solar flare) at the back.
+
+R24-1. **Self-registered permissions on AWS.** I read "join permission, not view" as: a self-registered account can join a game it is invited to (link or code) but cannot browse the list of open games or watch replays; an admin grants **view** (browse open games, replays), and **creator** and **admin** stay as before. Roles then are `join` (default), `view`, `creator`, `admin`. Is that what you mean?
+   - **Answer:**
+
+R24-2. **Feedback on AWS.** Recommend: stored in DynamoDB, listed on an admin-only page with a "done" mark; no email (avoids setting up SES). OK?
+   - **Answer:**

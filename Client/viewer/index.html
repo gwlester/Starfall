@@ -34,7 +34,7 @@
   .card { border: 1px solid; border-radius: 8px; margin: 0; padding: 0 8px 6px; background: #0e1730; font-size: 13px; }
   .cardHead { margin: 0 -8px 6px; padding: 5px 8px; border-radius: 8px 8px 0 0; }
   .planet { margin: 3px 0; }
-  #prodDialog { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 50; display: flex; align-items: center; justify-content: center; }
+  #fbDialog, #prodDialog { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 50; display: flex; align-items: center; justify-content: center; }
   .prodBox { width: min(720px, 96vw); }
   .pcol { border: 1px solid #2c4170; border-radius: 8px; padding: 6px 8px; margin: 8px 0; }
   .prow { margin: 3px 0; } .prow.off { opacity: .5; } .prow input[type=number] { width: 5em; } .prow select { background: #14203a; color: #d8e0f0; border: 1px solid #2c4170; border-radius: 6px; padding: 3px; }
@@ -60,6 +60,7 @@
   <span id="turn" class="muted"></span>
   <button id="send" class="primary" disabled>Send orders</button>
   <button id="end">End turn (dev)</button>
+  <button id="fbBtn" title="Tell us about a bug, an idea or a rule question">Feedback</button>
   <span id="msg" class="muted"></span>
 </div>
 <div id="panel"></div>
@@ -737,6 +738,22 @@ async function load(keepDraft) {
 $("send").onclick = async () => {
   const r = await api("/api/orders", { method: "POST", body: JSON.stringify({ orders: draftOrders() }) });
   if (r.ok) { say("Orders accepted."); $("send").disabled = true; await load(true); } else say((r.errors || []).map(e => e[1]).join("; "), true);
+};
+// ---- Feedback ----
+$("fbBtn").onclick = () => {
+  if ($("fbDialog")) return;
+  const d = document.createElement("div"); d.id = "fbDialog";
+  d.innerHTML = `<div class="mgBox"><h3 style="margin-top:0">Feedback</h3>
+    <div class="prow">About <select id="fbKind"><option value="bug">a bug</option><option value="idea">an idea</option><option value="rules">the rules</option><option value="other" selected>something else</option></select></div>
+    <textarea id="fbText" rows="7" maxlength="4000" style="width:100%;box-sizing:border-box" placeholder="What happened, or what would you like?"></textarea>
+    <div class="muted">Your player, the turn${starSel ? " and the star you have open" : ""} are sent with it.</div>
+    <div id="fbMsg" class="err"></div><button id="fbSend" class="primary">Send</button> <button id="fbClose">Cancel</button></div>`;
+  document.body.appendChild(d); $("fbText").focus();
+  $("fbClose").onclick = () => d.remove();
+  $("fbSend").onclick = async () => {
+    const r = await api("/api/feedback", { method: "POST", body: JSON.stringify({ kind: $("fbKind").value, text: $("fbText").value, context: starSel ? "star " + starSel : "" }) });
+    if (r.ok) { d.remove(); say("Thank you - your feedback was sent."); } else $("fbMsg").textContent = (r.errors || [r.error]).join("; ");
+  };
 };
 $("end").onclick = async () => {
   if (VIEW.production.colonies.length && !VIEW.production.submitted && !confirm(`You have not submitted production for ${VIEW.production.colonies.length} colon${VIEW.production.colonies.length > 1 ? "ies" : "y"} that produce this turn. Unspent IP goes to each colony's most recent research, or is lost. End the turn anyway?`)) return;
