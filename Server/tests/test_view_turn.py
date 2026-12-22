@@ -64,3 +64,22 @@ def test_game_finishes_after_last_turn():
     assert g.phase == "opening" or g.phase == "orders"
     turn.resolve_turn(g, M, {})
     assert g.phase == "finished"
+
+
+def test_can_act_only_when_something_can_be_decided():
+    from engine import movement
+    g = game()
+    g.fleets.clear()
+    assert not turn.can_act(g, M, "p1")                         # no fleets, nothing to do
+    g.fleets["w"] = Fleet("w", "p1", {"scout": 1})              # waiting to enter: can be ordered
+    assert turn.can_act(g, M, "p1")
+    s = M.stars["Canis"]
+    g.fleets["w"] = Fleet("w", "p1", {"scout": 1}, (s.pos[0] + 1, s.pos[1]), None, "Canis", [s.pos])
+    assert not turn.can_act(g, M, "p1")                         # travelling in open space
+    g.player("p1").techs.append("unlimited_ship_communication")
+    assert turn.can_act(g, M, "p1")                             # may redirect
+    g.player("p1").techs.remove("unlimited_ship_communication")
+    g.fleets["w"].at, g.fleets["w"].pos = "Canis", s.pos
+    assert turn.can_act(g, M, "p1")                             # at a star
+    g.player("p1").status = "removed"
+    assert not turn.can_act(g, M, "p1")

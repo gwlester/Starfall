@@ -34,7 +34,7 @@ class Demo:
             setup.apply_opening_purchase(self.game, p.id, {})
         fleets.ensure_names(self.game)
         self.pending: dict[str, orders.OrderSet] = {}
-        self.reports: dict[str, list[dict]] = {}
+        self.history: dict[str, list[dict]] = {}      # per player: [{"turn": n, "events": [...]}], oldest first
 
     def pid_for(self, user: str | None) -> str | None:
         return DEV_USERS.get(user or "")
@@ -50,7 +50,7 @@ class Demo:
         return 200, view.static_map(self.gmap)
 
     def get_report(self, pid):
-        return 200, {"turn": self.game.turn - 1, "events": self.reports.get(pid, [])}
+        return 200, {"turns": list(reversed(self.history.get(pid, [])))}        # newest turn first
 
     def route_preview(self, pid, fleet_id, dest):
         if "," in dest:
@@ -96,11 +96,20 @@ class Demo:
         except ValueError as e:
             return 200, {"ok": False, "error": str(e)}
 
-    def end_turn(self):
-        events = turn.resolve_turn(self.game, self.gmap, self.pending)
-        self.pending = {}
-        self.reports = {p.id: view.report_for(events, p.id) for p in self.game.players}
-        return 200, {"turn": self.game.turn}
+    def end_turn(self, pid):
+        """Resolve the turn. Then keep resolving turns for as long as `pid` has nothing they could do (dev shortcut:
+        other seats are assumed to send no new orders)."""
+        skipped = -1
+        while True:
+            events = turn.resolve_turn(self.game, self.gmap, self.pending)
+            self.pending = {}
+            turn_no = self.game.turn - 1
+            for p in self.game.players:
+                self.history.setdefault(p.id, []).append({"turn": turn_no, "events": view.report_for(events, p.id)})
+            skipped += 1
+            if skipped >= 100 or self.game.turn > self.game.settings.turns or turn.can_act(self.game, self.gmap, pid):
+                break
+        return 200, {"turn": self.game.turn, "auto_skipped": skipped}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -164,7 +173,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/rename":
                 return self._send(*d.rename(pid, body.get("fleet_id", ""), body.get("name", "")))
             if self.path == "/api/end_turn":
-                return self._send(*d.end_turn())
+                return self._send(*d.end_turn(pid))
         self._send(404, {"error": "not found"})
 
 
