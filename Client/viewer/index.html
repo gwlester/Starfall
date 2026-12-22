@@ -36,7 +36,7 @@
 <script>
 "use strict";
 const COLORS = { blue: "#4aa3ff", green: "#3ddc84", yellow: "#ffe45c", orange: "#ff9a3c", red: "#ff5252" };
-const OWNER_COLORS = { p1: "#4aa3ff", p2: "#ff6b9a", p3: "#7be07b", p4: "#e0b84a" };
+let OWNER_COLORS = {};
 const cv = document.getElementById("map"), ctx = cv.getContext("2d");
 let MAP = null, VIEW = null, REPORT = null, user = localStorage.getItem("devUser") || "player1";
 let cam = { x: 0, y: 0, k: 0.7 };               // world->screen: screen = (world - cam) * k
@@ -176,13 +176,14 @@ async function clickAt(sx, sy) {
 function say(t, bad) { msg = t; const m = $("msg"); m.textContent = t; m.className = bad ? "err" : "muted"; }
 
 function render() {
+  if (VIEW) for (const p of VIEW.players) OWNER_COLORS[p.id] = p.color;
   draw();
   if (!VIEW) return;
   $("turn").textContent = `Turn ${VIEW.turn} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}`;
   let h = `<h3>Your fleets</h3>`;
   for (const f of VIEW.fleets.filter(f => f.mine)) {
     const ships = Object.entries(f.ships).map(([t, n]) => `${n} ${t}`).join(", ");
-    h += `<div class="fleet ${selected === f.id ? "sel" : ""}" data-id="${f.id}"><b>${f.id}</b> ${ships}<br><span class="muted">${f.hex || "waiting at " + VIEW.me.entry_hex}${f.destination ? " → " + f.destination : ""}${draft[f.id] ? ' <span class="ok">→ ' + draft[f.id] + " (unsent)</span>" : ""}</span></div>`;
+    h += `<div class="fleet ${selected === f.id ? "sel" : ""}" data-id="${f.id}"><b style="color:${OWNER_COLORS[f.owner] || "#fff"}">${f.id}</b> ${ships}<br><span class="muted">${f.hex || "waiting at " + VIEW.me.entry_hex}${f.destination ? " → " + f.destination : ""}${draft[f.id] ? ' <span class="ok">→ ' + draft[f.id] + " (unsent)</span>" : ""}</span></div>`;
   }
   const seen = VIEW.fleets.filter(f => !f.mine);
   if (seen.length) { h += `<h3>Enemy ships seen</h3>`; for (const f of seen) h += `<div class="muted">${f.owner} at ${f.hex}: ${Object.entries(f.ships).map(([t, n]) => n + " " + t).join(", ")}</div>`; }
