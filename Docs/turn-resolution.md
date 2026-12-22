@@ -1,6 +1,6 @@
 # Turn Resolution Design
 
-Status: **draft for review**. Open points are marked **(Q R10-n)** and answered in `Prompts/ToDo.md`, Round 10.
+Status: **approved design** (Round 10, 2026-12-22). Alliance rules (section 11) are still open in `Prompts/ToDo.md`, Round 11.
 
 This document describes how one game turn is submitted and resolved on the server. It is the contract for the engine (`Server/engine/`). Rules numbers come from `Server/data/rules_standard.json`.
 
@@ -10,7 +10,7 @@ This document describes how one game turn is submitted and resolved on the serve
 2. **Submit.** Each human submits an order set. They may resubmit freely until resolution; the last one wins. AI players produce their orders at resolution time, from their own view only.
 3. **Resolve.** Resolution starts when every human still in the game has submitted, or when the deadline passes. A human with no submission at the deadline is kicked, and their position is handled by the creator's setting (AI takeover, removal or freeze). A frozen position gets "no new orders" and keeps its standing orders.
 4. **Phases**, in order: movement, exploration, ship combat, colony attacks, debarking, end of turn (sections 3–8).
-5. **Production.** After every 4th turn there is a production phase (section 9), with its own submission. **(Q R10-2)**
+5. **Production.** After every 4th turn there is a production phase (section 9), with its own submission. It uses the game's normal turn deadline. Missing a production submission never gets a player kicked.
 6. **Game end.** After the final turn, or when one or no humans remain. Scoring per `scoring` in the rules data.
 
 Resolution is deterministic given the stored game state, the orders and the game's random seed. The seed is generated from a secure source at game creation and never sent to clients. Every roll is logged with its purpose, so finished games can be replayed exactly.
@@ -25,11 +25,11 @@ An order set holds only *intents*. The server validates every order against the 
 | Task force | form, merge, split or dissolve; at most 15 task forces |
 | Explore | per star hex: explore (default) or skip, to protect scouts and transports |
 | Standing orders | per task force or star hex: targeting, withdrawal, colony attack; defaults in section 5.4 |
-| Debark | transports in a star hex → planet, with a count. Conditional form **(Q R10-1)** |
+| Debark | transports in a star hex → a known planet, with a count. Or the conditional form: "land up to N on the best planet of type terran / sub-terran / any, if there is one", applied after exploration |
 | Conqueror actions | destroy factories or population on conquered colonies |
 | Command posts | place or move, only when the visible command posts option is on |
 
-**Destinations persist.** A ship keeps moving toward its destination on later turns without new orders until it arrives **(Q R10-7)**.
+**Destinations persist.** A ship keeps moving toward its destination on later turns without new orders until it arrives.
 
 ### 2.1 Route legality (the communication rule)
 
@@ -99,7 +99,7 @@ If ships of several players share a star hex and none of them has warships, ther
   - Sides decide in this order: those that arrived this turn first. If several sides arrived, fewer warships goes first; a remaining tie is decided by a logged roll.
   - A side that withdraws leaves at once and is out of the battle. Later sides see the new situation before deciding.
 - **End of battle.** The battle ends when ships of only one player remain, or when no side has warships left. In the second case, the sides that arrived this turn withdraw.
-- **Stalemate cap.** If 3 rounds in a row destroy nothing, the side that arrived this turn withdraws. If both arrived, the side with fewer warships withdraws. **(Q R10-4)**
+- **Stalemate cap.** If 3 rounds in a row destroy nothing, the side that arrived this turn withdraws. If both arrived, the side with fewer warships withdraws.
 
 ### 5.4 Standing orders (defaults)
 
@@ -112,11 +112,11 @@ If ships of several players share a star hex and none of them has warships, ther
 
 Withdrawing ships of one side go together to one adjacent hex chosen by the server. In keeping with the original, where the opponent chooses, the server picks the adjacent hex that is farthest from the retreating player's nearest colony. Ties are broken by a logged roll.
 
-Retreated ships get the default destination: the nearest star holding an own colony, other than the star just left. Failing that, the nearest star other than the one just left. **(Q R10-5)**
+Retreated ships get the default destination: the nearest star holding an own colony, other than the star just left. Failing that, the nearest star other than the one just left.
 
 ### 5.6 More than two players in one star
 
-All sides fight in the same rounds. Each warship picks targets among all enemies. **(Q R10-3)**
+All sides fight in the same rounds. Each warship picks targets among all enemies. Allies (section 11) are not enemies.
 
 ## 6. Colony attacks
 
@@ -138,7 +138,7 @@ Debark orders are applied after combat and colony attacks.
 - Barren planets need Controlled Environment, and only transports built after that tech was acquired may settle them.
 - An order that is no longer possible, because the transport died or the planet was taken, is skipped and reported.
 
-**(Q R10-1)** Debark orders for planets the player doesn't know yet.
+**Conditional debark orders** are resolved after exploration. They pick the best matching planet: terran before sub-terran before minimal-terran before barren, then largest capacity, then mineral-rich. They land up to N colonists without going over capacity.
 
 ## 8. End of turn
 
@@ -180,3 +180,7 @@ A player's view holds only:
 - **This turn's report:** own movement results, exploration rolls, battles the player took part in round by round, colony attacks, debarking, and production results.
 
 Nothing else leaves the server. AI players get the same view.
+
+## 11. Alliances and diplomacy (game option)
+
+Off by default; the creator can turn it on. When it is off, every other player is an enemy and there is a message board between players. Details are open (Round 11).
