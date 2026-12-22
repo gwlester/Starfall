@@ -42,25 +42,55 @@ Create an online game based on an old board game.
 
 ## Open questions
 
-None right now.
+### R30. End-of-game scoring (planned item 1a, next)
 
-## Built, waiting for your answers
+From the original rules: at the end, 3 points per controlled terran planet, 1 per sub-terran, 0 for minimal-terran and barren. Control is any one of: (a) your colony is on it, even with enemy ships there; (b) you hold it conquered and have a warship there; (c) it is empty and you have a ship there; (d) it is empty, you have a colony on another planet of that star, and no enemy ships are there.
 
-### R29. Announcements and chat (built as decided in round 28)
-
-R29-1. **Elimination.** The engine had no elimination yet, and the chat needs it. Built: at the end of a turn, a player with no fleets and no colonies left is eliminated (no orders, gone from the turn). An eliminated human stops counting as a human, so with one human left the game ends. Keep it?
+R30-1. **"In the hex".** We have no hexes. Recommend: "at the star" (a fleet sitting at that star). OK?
 
 - **Answer:**
 
-R29-2. **The result in "game over".** There is no scoring yet, so "game over" says only why it ended (last turn played, too few humans). Recommend adding the original end-of-game scoring next (planned item 1a, before rule G), so the announcement and the game page show the standings. OK?
+R30-2. **Ties.** Recommend: equal points share the win; the standings also show total population as information, not as a tiebreak. Or should population break ties?
 
 - **Answer:**
 
-R29-3. **Who reads chat without a seat.** Built: the creator (if not playing) and admins can read the public channel with real names, to moderate; they cannot read private messages or post. OK?
+R30-3. **During the game.** Recommend: you see your own current score on the game page all game long; others' scores only at the end (fog of war).
+
+- **Answer:**
+
+R30-4. **Empires whose human left.** Recommend: an empire played by an AI or frozen is scored under its name with a note ("AI since turn 12"); a removed empire scores 0; an eliminated one scores 0.
+
+- **Answer:**
+
+R30-5. **The end screen.** Recommend: when the game ends, everyone sees the standings with every empire's real name and color (unmet players are revealed), and who played each (account name, or AI and level). The game-over announcement says the winner.
+
+- **Answer:**
+
+### R31. No turn limit, ways to win, admin ends a game (planned item 1b)
+
+Already decided (you, 2026-12-22): a "no turn limit" game-length choice; such a game ends by a way to win (rule H) or for lack of humans; an admin can end a game that runs too long.
+
+R31-1. **Which ways to win, and when.** Rule H has four: (1) first to control 10 terran planets; (2) conquer a central system guarded by 5 neutral dreadnoughts that come back; (3) first to 500 million of your own people; (4) a secret target color, which needs rule D. Recommend: build (1) and (3) now; (2) with the Draconis guards (item 2) and (4) with rule D. The creator ticks any of them for any game, limited or not; a no-turn-limit game needs at least one ticked. Checked at the end of each turn, using the same "control" as the scoring. OK?
+
+- **Answer:**
+
+R31-2. **Two at once.** Recommend: if two players reach a way to win on the same turn, the one with more points (R30) wins; equal points share the win.
+
+- **Answer:**
+
+R31-3. **Admin ends a game.** Recommend: the admin page gets a "Running games" list (name, creator, turn, started, last turn played) with "End now". Ending scores the game as it stands (R30) and announces it to everyone ("ended by an admin"). Should the creator also be able to end their own game, or only admins?
 
 - **Answer:**
 
 ## Planned: game features (in order)
+
+### 1a. End-of-game scoring
+
+Points for controlled planets at the end; standings on the end screen and in the game-over announcement (R29-2; questions R30).
+
+### 1b. No turn limit, ways to win, admin ends a game
+
+A "no turn limit" game length; rule H ways to win; an admin can end a game that runs too long (questions R31).
 
 ### 1. Rule G advantage effects
 
@@ -121,4 +151,4 @@ Maps can be either private to them or public.  Public ones need approval.  Priva
 
 ---
 
-New items go at the end of the matching section unless you say otherwise. The full question-and-answer history (rounds 1–28 and every "Decisions Added" note) is in `Prompts/Done.md`, section "Decision history".
+New items go at the end of the matching section unless you say otherwise. The full question-and-answer history (rounds 1–29 and every "Decisions Added" note) is in `Prompts/Done.md`, section "Decision history".

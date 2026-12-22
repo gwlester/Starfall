@@ -1247,3 +1247,23 @@ R28-6. **Delivery.** Recommend: new messages arrive with the game page's existin
 - **R28-1–R28-3, R28-5, R28-6:** as recommended.
 - **R28-4:** as recommended; each chat event is dated by turn number, not clock time.
 - Announcements and chat (round 28): personal announcements in the lobby (game started/over, removed, let back in, eliminated, turn ready; one "turn ready" per game, cleared on opening it), admin announcements with start/end shown as a banner on every page, game chat (channel plus private messages to met players, senders as the reader sees them, turn-numbered event lines, 500 characters, 10 a minute, creator/admin removal, mute, unread counts, 15-second check). Also added: elimination (no fleets, no colonies) and a game_over event at the last turn. 225 tests.
+
+## Round 29 - 2026-12-22: announcements and chat follow-up
+
+R29-1. **Elimination.** The engine had no elimination yet, and the chat needs it. Built: at the end of a turn, a player with no fleets and no colonies left is eliminated (no orders, gone from the turn). An eliminated human stops counting as a human, so with one human left the game ends. Keep it?
+
+- **Answer:** You got it right.
+
+R29-2. **The result in "game over".** There is no scoring yet, so "game over" says only why it ended (last turn played, too few humans). Recommend adding the original end-of-game scoring next (planned item 1a, before rule G), so the announcement and the game page show the standings. OK?
+
+- **Answer:** Ok
+
+R29-3. **Who reads chat without a seat.** Built: the creator (if not playing) and admins can read the public channel with real names, to moderate; they cannot read private messages or post. OK?
+
+- **Answer:** Ok
+
+### Decisions Added (Round 29) - 2026-12-22
+- **R29-1:** keep elimination (no fleets and no colonies at the end of a turn).
+- **R29-2:** build the original end-of-game scoring next (planned item 1a).
+- **R29-3:** a non-playing creator and admins read the public chat with real names; no private messages, no posting.
+- **New (user, same day):** a "no turn limit" game-length option; such games end by a rule H way to win or for lack of humans; an admin can end a game that runs too long ("let a human deal with the careful players"). Planned item 1b; questions in round 30 and 31.
