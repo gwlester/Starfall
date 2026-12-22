@@ -242,6 +242,15 @@ function pendingToDraft() {
     if (o.type === "debark") draft.debarks[o.fleet_id] = { count: o.count, planet: o.planet, want: o.want };
   }
 }
+// Drop planned moves and landings for fleets that no longer exist (after a merge, dissolve or immediate reorganization).
+function pruneDraft(gone) {
+  const live = new Set(VIEW.fleets.filter(f => f.mine).map(f => f.id));
+  const dead = id => gone ? gone.has(id) : !live.has(id);
+  let n = 0;
+  for (const id of Object.keys(draft.moves)) if (dead(id)) { delete draft.moves[id]; n++; }
+  for (const id of Object.keys(draft.debarks)) if (dead(id)) { delete draft.debarks[id]; n++; }
+  return n;
+}
 function draftOrders() {
   const out = [...draft.reorg];
   for (const [fleet_id, destination] of Object.entries(draft.moves)) out.push({ type: "move", fleet_id, destination });
@@ -416,10 +425,14 @@ async function applyManage() {
   if (VIEW.turn === 1) {
     const r = await api("/api/reorganize", { method: "POST", body: JSON.stringify({ orders: ords }) });
     if (!r.ok) { $("mgMsg").textContent = (r.errors || []).map(e => e[1]).join("; "); return; }
-    MG = null; renderManage(); say("Fleets reorganized."); await load(true);
+    MG = null; renderManage(); await load(true);
+    const dropped = pruneDraft(); render();
+    say("Fleets reorganized." + (dropped ? ` ${dropped} planned order${dropped > 1 ? "s" : ""} for fleets that no longer exist ${dropped > 1 ? "were" : "was"} dropped.` : ""));
   } else {
     draft.reorg.push(...ords); $("send").disabled = false; MG = null; renderManage();
-    say("Reorganization planned. Press Send orders; it takes effect at the start of movement.");
+    const gone = new Set(); for (const o of ords) { if (o.type === "merge") o.fleet_ids.forEach(i => gone.add(i)); if (o.type === "dissolve") gone.add(o.fleet_id); }
+    const dropped = pruneDraft(gone); render();
+    say("Reorganization planned. Press Send orders; it takes effect at the start of movement." + (dropped ? ` ${dropped} planned order${dropped > 1 ? "s" : ""} for merged fleets ${dropped > 1 ? "were" : "was"} dropped.` : ""));
   }
 }
 
@@ -500,7 +513,7 @@ async function load(keepDraft) {
   VIEW = await api("/api/view");
   if (VIEW.error) { say(VIEW.error, true); VIEW = null; return; }
   REPORT = await api("/api/report");
-  if (!keepDraft) { pendingToDraft(); preview = null; $("send").disabled = true; }
+  if (!keepDraft) { pendingToDraft(); preview = null; $("send").disabled = true; } else pruneDraft();
   render();
 }
 

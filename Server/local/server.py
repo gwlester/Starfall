@@ -6,6 +6,7 @@ Run: ./run.sh run   (listens on 0.0.0.0:8080; override with PORT)
 from __future__ import annotations
 
 import json
+import sys
 import os
 import socket
 import threading
@@ -76,6 +77,7 @@ class Demo:
             return 400, {"errors": [[0, str(e)]]}
         errors = turn.validate_orders(self.game, self.gmap, pid, os_)
         if errors:
+            sys.stderr.write(f"  orders from {pid} rejected: {errors}\n  orders were: {items}\n  fleets now: {sorted(f.id for f in self.game.fleets_of(pid))}\n")
             return 200, {"ok": False, "errors": errors}
         self.pending[pid] = os_
         return 200, {"ok": True}
@@ -88,6 +90,10 @@ class Demo:
         except orders.OrderParseError as e:
             return 400, {"errors": [[0, str(e)]]}
         errors = fleets.reorganize_now(self.game, pid, os_)
+        if not errors and pid in self.pending:       # forget saved orders for fleets that no longer exist
+            mine = set(self.game.fleets)
+            self.pending[pid].orders = [o for o in self.pending[pid].orders
+                                        if getattr(o, "fleet_id", None) is None or o.fleet_id in mine]
         return 200, ({"ok": False, "errors": errors} if errors else {"ok": True})
 
     def rename(self, pid, fleet_id, name):
@@ -116,7 +122,8 @@ class Handler(BaseHTTPRequestHandler):
     demo: Demo
 
     def log_message(self, fmt, *args):
-        pass
+        import time
+        sys.stderr.write(time.strftime("%H:%M:%S ") + (fmt % args) + "\n")
 
     def _send(self, status, body, ctype="application/json"):
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
