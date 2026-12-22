@@ -5,7 +5,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Optional
 
-from . import fleets as fleetnames
+from . import identity, fleets as fleetnames
 from . import gamemap, rules, space
 from .rng import GameRng, new_seed
 from .state import AI_LEVELS, Colony, Fleet, Game, Planet, Player, Settings, StarSystem
@@ -19,6 +19,9 @@ class Seat:
     name: str
     user_id: Optional[str] = None      # None for AI seats
     ai_level: Optional[str] = None     # "cowardly" | "cautious" | "balanced" | "aggressive" | "random"; None for humans
+    race: Optional[str] = None         # race id, "human", or None (no preference); used when race_choice is "pick"
+    human_name: Optional[str] = None   # a Human's own name and color
+    human_color: Optional[str] = None
 
 
 class SetupError(ValueError):
@@ -83,8 +86,10 @@ def create_game(settings: Settings, seats: list[Seat], seed: Optional[str] = Non
         decks=decks,
         rng=rng,
     )
-    if "G_racial_advantages" in settings.optional_rules:
-        _assign_advantages(game)
+    try:
+        identity.assign(game, [{"race": s.race, "name": s.human_name, "color": s.human_color} for s in seats])
+    except ValueError as e:
+        raise SetupError(str(e)) from e
 
     scen = rules.scenarios()[settings.scenario]
     for p in players:
@@ -100,18 +105,6 @@ def create_game(settings: Settings, seats: list[Seat], seed: Optional[str] = Non
         game.phase = "orders"
     return game
 
-
-def _assign_advantages(game: Game) -> None:
-    advantages = ["beavers", "bwbach", "alp", "badgers"]  # one per entry position (rule G)
-    mode = game.settings.racial_advantages
-    if mode == "by_seat":
-        for p in game.players:
-            p.advantage = advantages[p.entry - 1]
-    elif mode == "random":
-        order = game.rng.shuffle(advantages, "shuffle advantages")
-        for p, adv in zip(game.players, order):
-            p.advantage = adv
-    # "chosen": players pick before the opening purchase; left as None until then
 
 
 def _add_start_fleet(game: Game, player: Player, fleet: dict) -> None:

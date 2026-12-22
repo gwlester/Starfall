@@ -30,7 +30,8 @@ class Settings:
     kicked_policy: str = "ai"             # "ai", "remove" or "freeze"
     rejoin_limit: int = 0
     entries: Optional[list[int]] = None   # entry number per seat; None = default for player count
-    racial_advantages: str = "by_seat"    # "chosen", "by_seat" or "random" (used with optional rule G)
+    racial_advantages: str = "by_seat"    # superseded by race_choice (kept so old saved games load)
+    race_choice: str = "pick"             # "pick" (each seat picks a race or Human), "by_seat" (race of the entry point), "random"
     opening_purchase: bool = True         # standard scenario: players spend the 25 bonus IP before turn 1 (else it is skipped)
 
     def to_dict(self) -> dict:
@@ -66,7 +67,12 @@ class Player:
     last_research: Optional[str] = None    # tech most heavily funded in the last production (default sink for unspent IP)
     opening_ip: int = 0                    # unspent bonus IP before the opening purchase
     opening_done: bool = False
-    advantage: Optional[str] = None        # optional rule G advantage id
+    advantage: Optional[str] = None        # optional rule G advantage id (the player's race; Humans have none)
+    race: Optional[str] = None             # side id (beavers, bwbach, alp, badgers), or None for a Human
+    title: Optional[str] = None            # a Human's chosen name (races are called by their race name)
+    color: Optional[str] = None            # a Human's chosen color "#rrggbb" (races use their race color)
+    met: list[str] = field(default_factory=list)          # players this one has met (contact)
+    labels: dict = field(default_factory=dict)            # private names/colors for others: pid -> {"name", "color"}
     standing: dict = field(default_factory=default_standing)
 
     @property

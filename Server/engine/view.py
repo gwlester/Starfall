@@ -6,7 +6,7 @@ where they have a fleet or a colony; enemy colonies only as "owner + shield" in 
 """
 from __future__ import annotations
 
-from . import movement, production, rules
+from . import identity, movement, production, rules
 from .gamemap import GameMap
 from .state import Game
 
@@ -93,7 +93,7 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
         "me": {"id": pid, "name": me.name, "entry": me.entry, "techs": list(me.techs),
                "speed": movement.speed_of(game, pid), "range": movement.range_limit(game, pid),
                "entry": _pt(gmap.entries[me.entry])},
-        "players": [_player_entry(p) for p in game.players],
+        "players": identity.seen_by(game, pid),
         "fleets": fleets,
         "systems": systems,
         "research": production.research_overview(game, pid),
@@ -119,7 +119,7 @@ def report_for(events: list[dict], pid: str) -> list[dict]:
             out.append(e)
         elif t == "ravaged" and pid in e.get("participants", []):
             out.append(e)
-        elif t in ("debarked", "debark_failed", "ravage_failed") and e.get("player") == pid:
+        elif t in ("debarked", "debark_failed", "ravage_failed", "contact") and e.get("player") == pid:
             out.append(e)
         elif t == "turn_end":
             out.append(e)
