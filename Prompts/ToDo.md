@@ -594,10 +594,11 @@ R7-4. **AI players and the hidden-information rules.** AI players get exactly th
 # Round 8: Questions and Suggestions
 
 R8-1. **Picking a destination without visible hexes.** Until a player has Unlimited Ship Communication, destinations must be stars anyway, so the player taps a star. After that tech, suggest the player taps any point on the map and the server snaps it invisibly to the hex underneath. The route line shows where the ship will end up. OK?
-   - **Answer:**
+   - **Answer:** yes, go with recommendation
 
 R8-2. **Showing this turn's reach.** Without a tint, suggest the route's step dots are solid for this turn's movement and hollow for later turns, so the player sees where the ship stops this turn. OK?
-   - **Answer:**
+
+- **Answer:** yes, go with recommendation
 
 R8-3. **Default standing orders.** Suggested defaults when a player sets none:
 - **Targeting:** spread fire evenly, warships first.
@@ -605,7 +606,7 @@ R8-3. **Default standing orders.** Suggested defaults when a player sets none:
 - **Colony attack:** attack if we have warships there, and keep going until bases are gone or our warships are.
 - **Defender destroying own factories:** never by default.
 OK, or change any?
-   - **Answer:**
+  - **Answer:** yes, go with recommendation
 
 R8-4. **Step 3 (engine).** All design questions are now answered. Say "go" when ready. Model: Opus 5.5 for the turn-resolution design, then Sonnet 5.5 for the bulk of coding and tests. Planned order:
 1. Hex grid and pathfinding.
@@ -620,4 +621,24 @@ R8-4. **Step 3 (engine).** All design questions are now answered. Say "go" when 
 10. Per-player views (fog of war).
 
 Each piece comes with pytest tests.
+   - **Answer:**
+
+
+---
+
+# Decisions Added (folded from round 8, 2026-12-22)
+
+- **Destinations:** tap a star. After Unlimited Ship Communication, tap any point and it snaps invisibly to the hex underneath.
+- **Route dots:** solid for this turn's movement, hollow for later turns.
+- **Default standing orders:**
+  - Targeting: spread fire, warships first.
+  - Withdraw at 3× enemy strength, but never when defending a star with our own colony.
+  - Colony attacks run until the bases or our warships are gone.
+  - Never destroy our own factories.
+
+# Round 9: Questions and Suggestions
+
+R8-4 (start step 3, the engine) is still open. Please answer it there.
+
+R9-1. **Design note before code.** Suggest that the first piece of step 3 is a short public design doc, `Docs/turn-resolution.md`. It would cover the order phases, the simultaneous movement steps, the combat round algorithm, the standing-order defaults and what each player is told. You review it in the same Answer style before I write the engine around it. Cost: one extra review round; benefit: cheap to change. OK, or skip straight to code?
    - **Answer:**
