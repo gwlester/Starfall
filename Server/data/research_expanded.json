@@ -1,5 +1,5 @@
 {
- "description": "Expanded technology variant (optional). Adds immobile defence ships and more research. Internal ids for the immobile ships are placeholders until names are chosen.",
+ "description": "Expanded technology variant (optional). Adds immobile defence ships and more research.",
  "ship_types": {
   "patrol_boat": {
    "warship": true,
@@ -24,8 +24,7 @@
  "installations": {
   "mega_missile_base": {
    "cost": 30,
-   "class": 3,
-   "note": "price schedule says 25, tech text says 30"
+   "class": 3
   }
  },
  "research": {

@@ -23,6 +23,7 @@ PDF = ROOT / "Original Game Specs" / "Map_22x17_color.pdf"
 OUT = ROOT / "Server" / "data" / "maps" / "original.json"
 
 COLS = [chr(ord("A") + i) for i in range(26)] + ["AA", "BB", "CC", "DD", "EE", "FF"]
+RENAME = {"Kapetyn": "Kapteyn", "Kapetin": "Kapteyn", "Caphei": "Cephei", "Hamai": "Hamal"}
 SCALE = 2.0  # render at 144 dpi = 2 px per PDF point
 
 # Grid geometry measured from hex labels in the PDF (points).
@@ -98,7 +99,7 @@ def main():
             (im.getpixel((int((x + dx) * SCALE), int((y + dy) * SCALE))) for dx in range(-8, 9) for dy in range(-8, 9)),
             key=lambda p: max(p) - min(p),
         )
-        stars.append({"name": name, "hex": f"{COLS[c]}{r}", "color": color_name(best)})
+        stars.append({"name": RENAME.get(name, name), "hex": f"{COLS[c]}{r}", "color": color_name(best)})
     stars.sort(key=lambda s: s["name"])
 
     clouds = set()
