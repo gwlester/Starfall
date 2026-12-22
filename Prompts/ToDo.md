@@ -720,19 +720,37 @@ R11-1. **What an alliance does** when the creator allows it. Suggested defaults:
 - **Breaking an alliance:** either side may break it, and it ends at the start of the turn after next. That gives one turn of warning.
 
 OK, or change any?
-   - **Answer:**
+
+- **Answer:** go with recommendation.  Make number of turns warning part of the proposal -- 1 min, max 5.
 
 R11-2. **Winning with allies.** Options:
 - (a) Scoring stays individual: allies just cooperate, and one player still wins (recommended, closest to the original).
 - (b) An alliance can win together on combined points.
 - (c) Creator picks (a) or (b).
-   - **Answer:**
+   - **Answer:** c
 
 R11-3. **Diplomacy beyond alliances.** Suggest v1 has only the message board (public and private messages) plus alliances. No trading of IP, techs or planets. Add trading later if wanted. OK?
-   - **Answer:**
+   - **Answer:** go with recommendation
 
 R11-4. **Do AI players do diplomacy?** Suggest no for v1: AI players never ally and ignore messages. OK?
-   - **Answer:**
+   - **Answer:** go with recommendation
 
 R11-5. **Switch model to start coding.** The design is done, so the bulk of the engine code is next. You chose Sonnet 5.5 for that. Switch with `/model` and say "go". Alliances don't block the start, because the engine begins with the hex grid, pathfinding, game state and movement.
-   - **Answer:**
+   - **Answer:** review my answers then tell me to switch and go
+
+
+---
+
+# Decisions Added (folded from round 11, 2026-12-22)
+
+- **Alliances:**
+  - Allied ships don't fight or block each other, and allies share vision.
+  - Colonies stay separate.
+  - Each proposal names a warning period of 1–5 turns for breaking the alliance.
+  - The creator picks individual or alliance victory.
+- **Diplomacy:** a message board only; no trading in v1. AI players never ally.
+- **Design doc:** [Docs/turn-resolution.md](../Docs/turn-resolution.md) section 11 is updated. The whole design is now approved, with nothing open.
+
+# Ready for Step 3 Coding
+
+All answers are reviewed and folded in, and nothing blocks the engine. **Switch to Sonnet 5.5 (`/model`) and say "go".** I'll start with the hex grid, pathfinding and map loading, then game state, setup and movement. Each piece comes with pytest tests, on a `work/engine-*` branch merged to main.

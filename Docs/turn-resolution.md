@@ -1,6 +1,6 @@
 # Turn Resolution Design
 
-Status: **approved design** (Round 10, 2026-12-22). Alliance rules (section 11) are still open in `Prompts/ToDo.md`, Round 11.
+Status: **approved design** (Round 10, 2026-12-22). Alliances settled in Round 11.
 
 This document describes how one game turn is submitted and resolved on the server. It is the contract for the engine (`Server/engine/`). Rules numbers come from `Server/data/rules_standard.json`.
 
@@ -183,4 +183,13 @@ Nothing else leaves the server. AI players get the same view.
 
 ## 11. Alliances and diplomacy (game option)
 
-Off by default; the creator can turn it on. When it is off, every other player is an enemy and there is a message board between players. Details are open (Round 11).
+Off by default; the creator can turn it on. The message board (public and private messages) is always available. There is no trading of IP, techs or planets in v1. AI players never ally and ignore messages.
+
+When alliances are allowed:
+
+- **Forming.** One player proposes an alliance and the other accepts. The proposal names the warning period for breaking it: 1 to 5 turns. The alliance starts at the next turn.
+- **Effects.** Allied ships never fight each other and don't stop each other's movement. Allies share vision: each sees everything the other sees. Colonies stay separate, and a player may not land on an ally's planets.
+- **Breaking.** Either side may break the alliance. It ends after the agreed warning period.
+- **Winning.** The creator chooses at game creation:
+  - (a) individual scoring: allies cooperate, and one player still wins;
+  - (b) an alliance can win together on combined points.
