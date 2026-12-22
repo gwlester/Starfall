@@ -62,6 +62,7 @@
   <button id="send" class="primary" disabled>Send orders</button>
   <button id="end">End turn</button>
   <button id="force" style="display:none" title="Dev server: resolve the turn now without waiting for the others">Force turn</button>
+  <button id="resign" title="Leave this game">Resign</button>
   <button id="fbBtn" title="Tell us about a bug, an idea or a rule question">Feedback</button>
   <span id="msg" class="muted"></span>
 </div>
@@ -670,7 +671,10 @@ function render() {
   const dl = G.deadline ? ` · deadline ${new Date(G.deadline * 1000).toLocaleString()}` : "";
   $("turn").textContent = `${G.name ? G.name + " · " : ""}${sideName(VIEW.me.id)} · Turn ${VIEW.turn}${VIEW.phase === "finished" ? " (game over)" : ""} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}${dl}${wait}`;
   $("force").style.display = G.can_force && VIEW.phase !== "finished" ? "" : "none";
-  $("end").disabled = VIEW.phase === "finished" || VIEW.phase === "opening";
+  const gone = !!VIEW.me.left;
+  $("end").disabled = gone || VIEW.phase === "finished" || VIEW.phase === "opening";
+  $("resign").style.display = gone || VIEW.phase === "finished" ? "none" : "";
+  if (gone) $("send").disabled = true;
   document.title = `Starfall · ${G.name || "game"}`;
   renderOpening();
   const mineFleets = VIEW.fleets.filter(f => f.mine);
@@ -695,6 +699,8 @@ function render() {
     const mv = draft.moves[f.id] && draft.moves[f.id] !== f.destination ? ` <span class="ok">→ ${placeDest(draft.moves[f.id])} (unsent)</span>` : "";
     fl += `<div class="fleet ${selected === f.id ? "sel" : ""}" data-id="${esc(f.id)}"><span style="color:${OWNER_COLORS[f.owner] || "#fff"}">${fleetStatus(f)}</span>${mv}<br><span class="muted">${esc(ships)}</span></div>`;
   }
+  if (VIEW.me.left) pbanner = `<div class="box err">You ${VIEW.me.left === "resigned" ? "resigned from" : "were removed from (missed deadline)"} this game. ${VIEW.me.ai_level ? `An AI (${esc(VIEW.me.ai_level)}) plays your empire now.` : VIEW.me.status === "kicked" ? "Your empire is frozen or removed." : ""} You can still look around; the game's creator may let you back in if the game allows it.</div>` + pbanner;
+  if (VIEW.phase === "finished") pbanner = `<div class="box"><b>The game is over.</b></div>` + pbanner;
   let h = pbanner + sec("fleets", `Fleets (${mineFleets.length})`, fl);
   const sel = mineFleets.find(f => f.id === selected);
   if (sel) {
@@ -745,6 +751,9 @@ function reportLines(events) {
       case "stopped": lines.push(`Fleet '${esc(e.name)}' stopped${e.star ? " at " + placeStar(e.star) : ""}${e.reason === "enemy" ? ": enemy ships are there" : e.reason === "range" ? ": it would leave command range" : ""}.`); done.add(e.fleet); break;
       case "explored": lines.push(`Explored '${esc(e.star)}': ` + (e.planets.length ? e.planets.map(p => planetText(p)).join("; ") : "no planets") + (e.lost && Object.keys(e.lost).length ? ` (lost ${Object.entries(e.lost).map(([k, n]) => n + " " + k).join(", ")})` : "") + "."); break;
       case "exploration_failed": lines.push(`The ships at ${placeStar(e.star)} were lost exploring; nothing was learned.`); break;
+      case "player_left": lines.push(e.player === VIEW.me.id ? `You ${e.how === "resigned" ? "resigned" : "were removed for missing the deadline"}.` : `${esc(sideName(e.player))} ${e.how === "resigned" ? "resigned" : "was removed for missing the deadline"}; ${{ ai: "an AI now plays their empire", freeze: "their empire is frozen", remove: "their empire is gone" }[e.policy]}.`); break;
+      case "player_back": lines.push(e.player === VIEW.me.id ? "You are back in the game." : `${esc(sideName(e.player))} is back in the game.`); break;
+      case "game_over": lines.push(`The game is over: ${e.humans_left.length ? "only one human player is left" : "no human players are left"}.`); break;
       case "contact": lines.push(`First contact with ${esc(sideName(e.other))}${e.star ? ` at '${esc(e.star)}'` : ""}. Their name and color now show; you can rename them for yourself in Players.`); break;
       case "sighting": lines.push(`Ships of ${esc(sideName(e.fleet_owner))} (${esc(shipsText(e.ships))}) were seen at '${esc(e.star)}'.`); break;
       case "production": lines.push(`Production at '${esc(e.star)}' planet ${e.planet + 1}: growth +${e.growth}, ${e.ip} IP, spent ${e.spent}` + (e.emigrated ? `, ${e.emigrated} million emigrated (+${e.bonus} bonus)` : "") + (Object.keys(e.built).length ? `, built ${Object.entries(e.built).map(([k, n]) => n + " " + k.replace("_cet", "")).join(", ")}` : "") + (Object.keys(e.installed).length ? `, installed ${Object.entries(e.installed).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ")}` : "") + (e.lost_ip ? `, ${e.lost_ip} IP lost` : "") + (e.died ? `, ${e.died} million died of overcrowding` : "") + `.`); break;
@@ -814,6 +823,12 @@ function sayEnd(r) {
   if (!r.resolved) return say(`Turn ended. Waiting for ${r.waiting.length ? r.waiting.join(", ") : "the others"}.`);
   say(r.auto_skipped ? `Turn resolved. ${r.auto_skipped} more turn${r.auto_skipped > 1 ? "s were" : " was"} skipped automatically because you had nothing you could do. It is now turn ${r.turn}.` : `Turn resolved. It is now turn ${r.turn}.`);
 }
+$("resign").onclick = async () => {
+  const pol = { ai: "an AI takes over your empire", freeze: "your empire is frozen where it is", remove: "your empire is removed from the game" }[VIEW.game.kicked_policy] || "the game's rule for leaving players applies";
+  if (!confirm(`Resign from this game? You stop playing, and ${pol}.`)) return;
+  const r = await api("/api/resign", { method: "POST", body: JSON.stringify({ confirm: true }) });
+  await load(); say(r.ok ? "You have resigned." : (r.errors || [r.error]).join("; "), !r.ok);
+};
 $("force").onclick = async () => {
   if (!confirm("Resolve this turn now, without waiting for the other players?")) return;
   const r = await api("/api/force_turn", { method: "POST", body: "{}" }); await load(); sayEnd(r);

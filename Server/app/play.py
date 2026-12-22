@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import dataclasses
 
-from engine import ai, fleets, movement, orders, production, setup, space, turn, view
+from engine import ai, fleets, movement, orders, production, seats, setup, space, turn, view
 from engine.gamemap import GameMap
 from engine.state import Game
 
@@ -176,7 +176,7 @@ class GameRun:
         return events
 
     def humans(self) -> list:
-        return [p for p in self.game.players if not p.is_ai and p.status == "active"]
+        return seats.humans(self.game)
 
     def waiting_for(self, ready: set[str]) -> list[str]:
         """Human players who could still act and have not ended their turn."""

@@ -160,7 +160,7 @@ async function gamePage(gid) {
   const pickRace = g.race_choice === "pick";
   let h = `<p><a href="#">&larr; Games</a></p><h2>${esc(g.name)}</h2>
     <div class="card"><span class="muted">Created by ${esc(g.creator)} on ${when(g.created)} · ${g.visibility === "invite" ? "invitation only" : "public"} · races: ${RACE_MODES[g.race_choice]} · entry points: ${g.side_choice === "random" ? "assigned at random at the start" : "chosen by each player"}</span><br>
-    ${st.turns} turns · ${st.deadline_days ? st.deadline_days + "-day turn deadline" : "no deadline"} · scenario ${esc(st.scenario)} · stars from ${esc(st.star_source)} · opening purchase ${st.opening_purchase ? "on" : "off"} · kicked player: ${esc({ ai: "an AI takes over", remove: "empire removed", freeze: "empire frozen" }[st.kicked_policy])}${st.optional_rules.length ? " · optional rules: " + esc(st.optional_rules.join(", ")) : ""}</div>`;
+    ${st.turns} turns · ${st.deadline_days ? st.deadline_days + "-day turn deadline" : "no deadline"} · scenario ${esc(st.scenario)} · stars from ${esc(st.star_source)} · opening purchase ${st.opening_purchase ? "on" : "off"} · leaving player: ${esc({ ai: `an AI (${st.takeover_level || "balanced"}) takes over`, remove: "empire removed", freeze: "empire frozen" }[st.kicked_policy])} · rejoins allowed: ${st.rejoin_limit || 0}${st.optional_rules.length ? " · optional rules: " + esc(st.optional_rules.join(", ")) : ""}</div>`;
   h += `<h2>Seats</h2>`;
   g.seats.forEach(s => {
     const mine = s.user === ME.name;
@@ -176,6 +176,8 @@ async function gamePage(gid) {
     if (g.can_manage) h += `<select id="empty"><option value="ai">empty seats become AI (balanced)</option><option value="drop">drop empty seats</option></select><button class="primary" id="start">Start the game</button><button id="del">Delete</button>`;
     h += `</div>`;
   } else if (g.me) h += `<div class="row"><a href="${SF.link("/game.html?g=" + g.id)}">Play &rarr;</a></div>`;
+  if (g.left && g.left.length) h += `<h2>Players who left</h2>` + g.left.map(l => `<div class="card"><b>${esc(l.user)}</b> ${l.how === "resigned" ? "resigned" : "was removed (missed deadline)"} on turn ${l.turn}
+    ${l.rejoin ? `<span class="muted">· cannot come back: ${esc(l.rejoin)}</span>` : `<button data-readmit="${l.player}">Let back in</button>`}</div>`).join("");
   else if (g.can_manage) h += `<div class="row"><button id="del">Delete</button></div>`;
   h += `<div id="gMsg" class="err"></div>`;
   $("main").innerHTML = h;
@@ -189,6 +191,7 @@ async function gamePage(gid) {
     const row = $("myRow"), ent = row.querySelector(".ent");
     msg(await api(`/api/games/${gid}/identity`, { entry: ent && ent.value ? +ent.value : null, identity: readIdent(row) }));
   };
+  document.querySelectorAll("[data-readmit]").forEach(b => b.onclick = async () => { if (confirm("Let this player back in? They take over their empire again.")) msg(await api(`/api/games/${gid}/readmit`, { player: b.dataset.readmit })); });
   if ($("leave")) $("leave").onclick = async () => msg(await api(`/api/games/${gid}/leave`, {}));
   if ($("start")) $("start").onclick = async () => { if (confirm("Start the game now? Nobody can join after this.")) msg(await api(`/api/games/${gid}/start`, { empty: $("empty").value })); };
   if ($("del")) $("del").onclick = async () => { if (confirm("Delete this game for everyone?")) { const r = await api(`/api/games/${gid}/delete`, {}); if (r.ok) location.hash = ""; else msg(r); } };
@@ -218,7 +221,10 @@ async function createPage() {
     <div class="row"><label>Scenario</label><select id="cScen"><option value="standard">standard (enter from the edge)</option><option value="space_gamer_2">quick start (home colonies)</option></select>
       <label style="min-width:0"><input type="checkbox" id="cOpen" checked> opening purchase (25 IP)</label></div>
     <div class="row"><label>Star systems</label><select id="cStars"><option value="cards">from the star cards</option><option value="random">rolled at random</option></select></div>
-    <div class="row"><label>A kicked player</label><select id="cKick"><option value="ai">an AI takes over</option><option value="freeze">empire frozen</option><option value="remove">empire removed</option></select></div>
+    <div class="row"><label>A player who leaves</label><select id="cKick"><option value="ai">an AI takes over</option><option value="freeze">empire frozen</option><option value="remove">empire removed</option></select>
+      <select id="cTake" title="AI level that takes over">${OPTS.ai_levels.map(l => `<option ${l === "balanced" ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+    <div class="row"><label>Times a player may be let back in</label><select id="cRejoin">${[0, 1, 2, 3, 4, 5].map(n => `<option>${n}</option>`).join("")}</select>
+      <span class="muted">(missed deadline or resigned; not after "empire removed")</span></div>
     <div class="row"><label>Optional rules</label><span>${OPTS.optional_rules.map(r => `<label style="min-width:0;display:block"><input type="checkbox" class="orule" value="${r.id}"> ${esc(r.name || r.id)}</label>`).join("")}</span></div>
     <p class="muted">Optional rules are recorded, but most of their effects are not built yet.</p>
     <div class="row"><button class="primary" id="cGo">Create</button></div><div id="cMsg" class="err"></div>`;
@@ -227,13 +233,14 @@ async function createPage() {
   $("cN").onchange = seats; seats(); wireIdent($("main"));
   const meRow = () => { $("cMeRow").style.display = $("cPlay").checked && $("cRace").value === "pick" ? "" : "none"; };
   $("cRace").onchange = meRow; $("cPlay").onchange = meRow;
+  $("cKick").onchange = () => { $("cTake").style.display = $("cKick").value === "ai" ? "" : "none"; };
   $("cScen").onchange = () => { $("cOpen").disabled = $("cScen").value !== "standard"; };
   $("cGo").onclick = async () => {
     const body = { name: $("cName").value, creator_plays: $("cPlay").checked, side_choice: $("cSide").value, visibility: $("cVis").value,
       seats: [...document.querySelectorAll("[data-seat]")].map(r => ({ kind: r.querySelector(".sk").value, invite: r.querySelector(".si").value, ai_level: r.querySelector(".sl").value, entry: r.querySelector(".se").value ? +r.querySelector(".se").value : null, race: r.querySelector(".sr").value || null })),
       me: $("cPlay").checked && $("cRace").value === "pick" ? readIdent($("cMeRow")) : null,
       settings: { map_id: $("cMap").value, deadline_days: $("cDl").value ? +$("cDl").value : null, turns: +$("cTurns").value, scenario: $("cScen").value, opening_purchase: $("cOpen").checked,
-        star_source: $("cStars").value, kicked_policy: $("cKick").value, race_choice: $("cRace").value, optional_rules: [...document.querySelectorAll(".orule:checked")].map(c => c.value) } };
+        star_source: $("cStars").value, kicked_policy: $("cKick").value, race_choice: $("cRace").value, takeover_level: $("cTake").value, rejoin_limit: +$("cRejoin").value, optional_rules: [...document.querySelectorAll(".orule:checked")].map(c => c.value) } };
     const r = await api("/api/games", body);
     if (r.ok) location.hash = "game=" + r.id; else $("cMsg").textContent = (r.errors || [r.error]).join("; ");
   };

@@ -203,6 +203,13 @@ A player's view holds only:
 
 Nothing else leaves the server. AI players get the same view.
 
+## 10a. Players who leave (`engine/seats.py`)
+
+- A human who misses a deadline is kicked; a human may also resign (game page, Resign). Both follow the game's policy: an AI of the creator's chosen level takes over the empire, the empire is frozen (stays, does nothing), or it is removed (fleets and colonies disappear).
+- Players who have met the leaver get a report line; the others hear nothing.
+- The creator may let a player back in from the game's details page while rejoins are left (game setting, default 0); not after "removed". The AI hands the empire back at once.
+- A game that started with two or more humans ends when one or none is left; a solo game ends when its human leaves. Players who left, or whose empire an AI plays, do not count as humans.
+
 ## 11. Alliances and diplomacy (game option)
 
 Off by default; the creator can turn it on. The message board (public and private messages) is always available. There is no trading of IP, techs or planets in v1. AI players never ally and ignore messages.

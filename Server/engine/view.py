@@ -90,7 +90,8 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
         "game_id": game.id,
         "turn": game.turn,
         "phase": game.phase,
-        "me": {"id": pid, "name": me.name, "entry": me.entry, "techs": list(me.techs),
+        "me": {"id": pid, "name": me.name, "entry": me.entry, "techs": list(me.techs), "left": me.left,
+               "status": me.status, "ai_level": me.ai_level if me.left else None,
                "speed": movement.speed_of(game, pid), "range": movement.range_limit(game, pid),
                "entry": _pt(gmap.entries[me.entry])},
         "players": identity.seen_by(game, pid),
@@ -116,6 +117,8 @@ def report_for(events: list[dict], pid: str) -> list[dict]:
                    "colony_abandoned") and pid in e.get("participants", []):
             out.append(e)
         elif t in ("production", "research") and e.get("player") == pid:
+            out.append(e)
+        elif t in ("player_left", "player_back", "game_over") and pid in e.get("participants", []):
             out.append(e)
         elif t == "ravaged" and pid in e.get("participants", []):
             out.append(e)

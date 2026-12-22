@@ -149,10 +149,14 @@ def test_opening_purchase_option(svc):
 def test_deadline_kicks_who_did_not_move(svc):
     boss = svc.store.get_user("boss")
     joe = user(svc, "joe")
-    gid = make_game(svc, boss, settings={"opening_purchase": False, "deadline_days": 1, "kicked_policy": "ai"})
+    kim = user(svc, "kim")
+    gid = make_game(svc, boss, seats=[{"kind": "open"}, {"kind": "open"}, {"kind": "open"}],
+                    settings={"opening_purchase": False, "deadline_days": 1, "kicked_policy": "ai"})
     svc.join(joe, gid, 1, None)
+    svc.join(kim, gid, 2, None)
     svc.start(boss, gid)
     svc.play(boss, gid, "end_turn", {})
+    svc.play(kim, gid, "end_turn", {})
     assert svc.check_deadlines() == []
     import time
     assert svc.check_deadlines(now=time.time() + 2 * 86400) == [gid]
@@ -225,3 +229,28 @@ def test_lobby_race_and_human_choices_are_private_and_used_at_start(svc):
     v = svc.play(bob, gid, "view", {})[1]
     assert [p["side_name"] for p in v["players"]] == ["Unknown 1", "Unknown 2", "Badgers"]
     assert not svc.play(bob, gid, "label", {"player": "p1", "name": "Green"})[1]["ok"]   # not met yet
+
+
+def test_resign_readmit_and_game_end(svc):
+    boss = svc.store.get_user("boss")
+    joe, kim = user(svc, "joe"), user(svc, "kim")
+    gid = make_game(svc, boss, seats=[{"kind": "open"}, {"kind": "open"}, {"kind": "open"}],
+                    settings={"opening_purchase": False, "rejoin_limit": 1, "takeover_level": "cowardly"})
+    svc.join(joe, gid, 1, None)
+    svc.join(kim, gid, 2, None)
+    svc.start(boss, gid)
+    assert not svc.play(joe, gid, "resign", {})[1]["ok"]                                # needs confirm
+    assert svc.play(joe, gid, "resign", {"confirm": True})[1]["ok"]
+    assert not svc.play(joe, gid, "end_turn", {})[1]["ok"]                             # no longer playing
+    v = svc.play(joe, gid, "view", {})[1]
+    assert v["me"]["left"] == "resigned" and v["me"]["ai_level"] == "cowardly"
+    lob = svc.get_lobby(boss, gid)[1]
+    assert lob["left"] == [{"player": "p2", "user": "joe", "how": "resigned", "turn": 1, "rejoin": None}]
+    assert svc.readmit(joe, gid, "p2")[0] == 403
+    assert svc.readmit(boss, gid, "p2")[1]["ok"]
+    assert svc.play(joe, gid, "view", {})[1]["me"]["left"] is None
+    svc.play(joe, gid, "resign", {"confirm": True})
+    assert not svc.readmit(boss, gid, "p2")[1]["ok"]                                   # used up
+    svc.play(kim, gid, "resign", {"confirm": True})                                     # only boss is left
+    assert svc.store.get_game(gid)["meta"]["status"] == "finished"
+    assert any(e["type"] == "game_over" for t in svc.play(boss, gid, "report", {})[1]["turns"] for e in t["events"])

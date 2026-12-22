@@ -28,7 +28,8 @@ class Settings:
     alliances: bool = False
     alliance_victory: str = "individual"  # "individual" or "alliance"
     kicked_policy: str = "ai"             # "ai", "remove" or "freeze"
-    rejoin_limit: int = 0
+    rejoin_limit: int = 0                 # how many times a kicked or resigned player may be let back in
+    takeover_level: str = "balanced"      # AI level that takes over a leaving player's empire (kicked_policy "ai")
     entries: Optional[list[int]] = None   # entry number per seat; None = default for player count
     racial_advantages: str = "by_seat"    # superseded by race_choice (kept so old saved games load)
     race_choice: str = "pick"             # "pick" (each seat picks a race or Human), "by_seat" (race of the entry point), "random"
@@ -72,6 +73,8 @@ class Player:
     title: Optional[str] = None            # a Human's chosen name (races are called by their race name)
     color: Optional[str] = None            # a Human's chosen color "#rrggbb" (races use their race color)
     met: list[str] = field(default_factory=list)          # players this one has met (contact)
+    left: Optional[str] = None             # "kicked" or "resigned" once a human leaves; None while they play
+    left_turn: Optional[int] = None
     labels: dict = field(default_factory=dict)            # private names/colors for others: pid -> {"name", "color"}
     standing: dict = field(default_factory=default_standing)
 

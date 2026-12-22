@@ -13,7 +13,7 @@ import secrets
 import threading
 import time
 
-from engine import gamemap, identity, rules, setup
+from engine import gamemap, identity, rules, seats as seatsmod, setup
 from engine.state import AI_LEVELS, Settings
 
 from . import auth
@@ -375,13 +375,18 @@ class Service:
                 scenario=st.get("scenario", "standard"), star_source=st.get("star_source", "cards"),
                 optional_rules=list(st.get("optional_rules", [])), kicked_policy=st.get("kicked_policy", "ai"),
                 opening_purchase=bool(st.get("opening_purchase", True)), expanded_tech=bool(st.get("expanded_tech", False)),
-                race_choice=st.get("race_choice", "pick"))
+                race_choice=st.get("race_choice", "pick"), takeover_level=st.get("takeover_level", "balanced"),
+                rejoin_limit=int(st.get("rejoin_limit", 0) or 0))
         except (TypeError, ValueError) as e:
             return 200, {"ok": False, "errors": [f"settings: {e}"]}
         if not 10 <= settings.turns <= 44:
             errors.append("game length: 10 to 44 turns")
         if settings.deadline_days is not None and not 1 <= settings.deadline_days <= 30:
             errors.append("turn deadline: 1 to 30 days, or none")
+        if settings.takeover_level not in AI_LEVELS + ("random",):
+            errors.append("unknown AI level for taking over")
+        if not 0 <= settings.rejoin_limit <= 5:
+            errors.append("rejoins: 0 to 5")
         if settings.race_choice not in ("pick", "by_seat", "random"):
             errors.append("races: pick, by_seat or random")
         if settings.kicked_policy not in KICKED_POLICIES:
@@ -417,7 +422,15 @@ class Service:
         rec = self.store.get_game(gid)
         if not rec:
             return 404, {"error": "no such game"}
-        return 200, self._summary(rec, u) | {"settings": rec["meta"]["settings"]}
+        out = self._summary(rec, u) | {"settings": rec["meta"]["settings"]}
+        if rec["meta"]["status"] != "lobby" and out["can_manage"]:
+            try:
+                run, _m = self._run(gid)
+                out["left"] = [{"player": p.id, "user": p.user_id, "how": p.left, "turn": p.left_turn,
+                                "rejoin": seatsmod.can_rejoin(run.game, p.id)} for p in run.game.players if p.left]
+            except KeyError:
+                out["left"] = []
+        return 200, out
 
     def join(self, u, gid, seat: int, entry: int | None, ident: dict | None = None):
         if not has(u, "join"):
@@ -472,6 +485,26 @@ class Service:
                 return 200, {"ok": False, "errors": [err]}
             s.update(fields)
             self.store.put_game(rec, expect_version=rec["version"])
+        return 200, {"ok": True}
+
+    def readmit(self, u, gid, player: str):
+        """The creator lets a kicked or resigned player back in (while they have rejoins left)."""
+        with self.lock:
+            try:
+                run, m = self._run(gid)
+            except KeyError:
+                return 404, {"error": "no such game, or it has not started"}
+            if m["creator"] != u["name"] and not has(u, "admin"):
+                return 403, {"error": "only the creator can let a player back in"}
+            if player not in [p.id for p in run.game.players]:
+                return 404, {"error": "no such player"}
+            err, events = seatsmod.rejoin(run.game, player)
+            if err:
+                return 200, {"ok": False, "errors": [err]}
+            run._record(events, run.game.turn)
+            self._after_change(m, run)
+            self._save(gid, run, m)
+        self.log("player_back", game=gid, player=player, by=u["name"])
         return 200, {"ok": True}
 
     def leave(self, u, gid):
@@ -585,6 +618,9 @@ class Service:
 
     def _after_change(self, m: dict, run: GameRun):
         """Bring the lobby record up to date with the game (turn, phase, who still has to move, deadline)."""
+        ended = seatsmod.check_end(run.game)
+        if ended:
+            run._record(ended, run.game.turn)
         m["turn"], m["phase"] = run.game.turn, run.game.phase
         if run.game.phase == "finished":
             m["status"] = "finished"
@@ -636,13 +672,13 @@ class Service:
                 st, v = run.get_view(pid)
                 v["game"] = {"id": gid, "name": m["name"], "deadline": m.get("deadline"), "waiting": m.get("waiting", []),
                              "ready": pid in m.get("ready", []), "can_force": self.dev and (m["creator"] == u["name"] or has(u, "admin")),
-                             "status": m["status"]}
+                             "status": m["status"], "kicked_policy": run.game.settings.kicked_policy}
                 return st, v
             if action == "report":
                 return run.get_report(pid)
             if action == "route":
                 return run.route_preview(pid, q.get("fleet", ""), q.get("to") or q.get("dest", ""))
-            if p.status != "active" or p.is_ai:
+            if p.status != "active" or p.is_ai or p.left:
                 return 200, {"ok": False, "errors": ["you are no longer playing in this game"]}
             changed = True
             if action == "orders":
@@ -651,6 +687,13 @@ class Service:
                 st, out = run.post_production(pid, body.get("colonies", []))
             elif action == "reorganize":
                 st, out = run.reorganize(pid, body.get("orders", []))
+            elif action == "resign":
+                if body.get("confirm") is not True:
+                    return 200, {"ok": False, "errors": ["confirm resigning"]}
+                self._kick(run, pid, "resigned")
+                m["ready"] = [x for x in m.get("ready", []) if x != pid]
+                self._advance(gid, run, m)
+                st, out = 200, {"ok": True}
             elif action == "label":
                 err = identity.set_label(run.game, pid, body.get("player", ""), body.get("name"), body.get("color"))
                 st, out = 200, ({"ok": False, "errors": [err]} if err else {"ok": True})
@@ -707,20 +750,7 @@ class Service:
             done.append(rec["id"])
         return done
 
-    def _kick(self, run: GameRun, pid: str):
-        p = run.game.player(pid)
-        policy = run.game.settings.kicked_policy
-        self.log("player_kicked", game=run.game.id, player=pid, policy=policy)
-        if policy == "ai":
-            p.ai_level = "balanced"                    # the empire plays on as a balanced AI
-            return
-        p.status = "kicked"
-        if policy == "remove":
-            for f in list(run.game.fleets_of(pid)):
-                del run.game.fleets[f.id]
-            for s in run.game.systems.values():
-                for pl in s.planets or []:
-                    if pl.colony and pl.colony.owner == pid:
-                        pl.colony = None
-                    elif pl.colony and pl.colony.conqueror == pid:
-                        pl.colony.conqueror = pl.colony.conquered_turn = None
+    def _kick(self, run: GameRun, pid: str, how: str = "kicked"):
+        events = seatsmod.leave(run.game, pid, how)
+        self.log("player_left", game=run.game.id, player=pid, how=how, policy=run.game.settings.kicked_policy)
+        run._record(events + seatsmod.check_end(run.game), run.game.turn)
