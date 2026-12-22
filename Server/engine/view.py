@@ -45,6 +45,9 @@ def colonies_of(game: Game, pid: str) -> list[dict]:
                 out.append({"star": system.name, "planet": i, "type": pl.type, "capacity": pl.capacity,
                             "mineral_rich": pl.mineral_rich, "population": c.population, "factories": c.factories,
                             "missile_bases": c.missile_bases, "adv_missile_bases": c.adv_missile_bases, "shield": c.shield,
+                            "founded_turn": c.founded_turn, "due_now": production.is_due(game, c),
+                            "next_production": production.next_production(game, c),
+                            "research": {t: n for t, n in c.research_paid.get(pid, {}).items()},
                             "status": ("held" if c.conqueror == pid else "conquered" if c.conqueror else "own"),
                             "other": c.owner if c.conqueror == pid else c.conqueror})
     return out

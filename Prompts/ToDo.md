@@ -1097,17 +1097,23 @@ R23-2. **When it happens inside a turn.** At the end of the turn, after combat, 
 R23-3. **Research is per colony.** The IP a colony puts into a tech stays with that colony, and a half-paid tech at one colony does nothing for another colony's half-paid tech. A tech is **owned** (completed) when one colony has paid its full cost. Do you mean exactly that? Questions:
    - (a) Can two colonies work on the same tech at once, each paying separately (so you pay twice if both finish)? Recommend: yes, but the first colony to finish wins and the other's progress on that tech is lost (refunded as nothing).
    - (b) Reduced prices (for example speed 4 is cheaper once you own speed 3) and the half price at conquered colonies work as now. OK?
-   - **Answer:**
+   - **Answer:** a) yes, b) ok
 
 R23-4. **Propagation of owned tech.** Once one colony completes a tech, the player owns it. "Can propagate to other colonies" could mean:
    - (a) every colony can use it at once (recommended, simplest);
    - (b) each colony gets it at its own next production;
    - (c) a colony gets it only when a ship from a colony that has it visits (travel needed).
    Which?
-   - **Answer:**
+   - **Answer:** go with recommendation
 
 R23-5. **How to show it.** Recommend: the Colonies panel and the star card show for each colony "settled turn N, next production after turn M (in k turns)", the colony gets a bright ring on the map in a turn when it is due, the top bar shows "N colonies due", and End turn warns if a due colony has no production submitted. OK?
-   - **Answer:**
+   - **Answer:** go with recommendation
 
 R23-6. **The 25 IP opening purchase and the Space Gamer #2 start.** These are one-time purchases before turn 1 and stay as they are. The home colony in the quick start counts as settled on turn 1 (first production after turn 4, as before). OK?
-   - **Answer:**
+   - **Answer:** correct
+
+
+### Decisions Added (Round 23) - 2026-12-22
+- R23-1/R23-2 were blank and are treated as accepted: first production four turns after the settling turn, then every four; the cycle is kept after conquest; production runs at the end of the turn after combat, attacks and landing, and its orders go with that turn's orders.
+- R23-3 yes; R23-4: an owned tech is usable by every colony at once; R23-5: Colonies panel and star card show settled turn and next production, due colonies are ringed on the map, End turn warns about unsubmitted production; R23-6 as proposed.
+- Built: no global production phase; per-colony research progress (first colony to finish wins); per-colony fallback to the default entry.

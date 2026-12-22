@@ -1,7 +1,11 @@
-"""The production phase (turn-resolution section 9): growth, industrial points, emigration, purchases, research.
+"""Production (turn-resolution section 9): growth, industrial points, emigration, purchases, research.
 
-Production happens after every 4th turn except the last. A player submits one `ProductionOrder`; the server checks it
-and applies it. Everything here is deterministic (no dice).
+Every colony has its own four-turn cycle, counted from the turn its colonists landed: a colony settled on turn 3
+produces at the end of turns 7, 11, 15 ... (the home colonies of the quick start count as settled on turn 0, so they
+produce after turns 4, 8 ...). Nothing is produced after the last turn. A player gives one `ProductionOrder` entry per
+colony that is due; the server checks each entry and applies it at the end of the turn. Research progress belongs to
+the colony that paid it; a tech is owned by the player as soon as one colony has paid its full cost, and then every
+colony can use it. Everything here is deterministic (no dice).
 """
 from __future__ import annotations
 
@@ -15,32 +19,37 @@ from .state import Colony, Fleet, Game, Planet, StarSystem
 PRODUCTION_EVERY = 4
 SHIP_TYPES = ("scout", "corvette", "cruiser", "dreadnought")
 INSTALLATIONS = ("factory", "missile_base", "advanced_missile_base", "planet_shield")
-FACTORIES_PER_MILLION = {"industrial_technology": 1, "improved_industrial_technology": 2}
 
 
-def production_due(game: Game) -> bool:
-    done = game.turn - 1
-    return done >= 1 and done % PRODUCTION_EVERY == 0 and done < game.settings.turns
+def is_due(game: Game, c: Colony, turn: int | None = None) -> bool:
+    """Does this colony produce at the end of `turn` (default: the current turn)?"""
+    t = game.turn if turn is None else turn
+    age = t - c.founded_turn
+    return age > 0 and age % PRODUCTION_EVERY == 0 and t < game.settings.turns
 
 
-def _first_production_after(turn: int) -> int:
-    return -(-turn // PRODUCTION_EVERY) * PRODUCTION_EVERY      # the first multiple of 4 that is >= turn
+def next_production(game: Game, c: Colony, turn: int | None = None) -> int | None:
+    """The first turn at or after `turn` (default: the current one) at whose end this colony produces."""
+    t = game.turn if turn is None else turn
+    while t < game.settings.turns:
+        if is_due(game, c, t):
+            return t
+        t += 1
+    return None
 
 
-def pays_ip(c: Colony, production_turn: int) -> bool:
+def pays_ip(c: Colony, turn: int) -> bool:
     """A conquered colony yields nothing in the first production after its conquest."""
-    if c.conqueror is None:
-        return True
-    return production_turn > _first_production_after(c.conquered_turn or 0)
+    return c.conqueror is None or turn - PRODUCTION_EVERY >= (c.conquered_turn or 0)
 
 
-def colony_rows(game: Game, pid: str) -> list[tuple[StarSystem, int, Planet, Colony]]:
+def colony_rows(game: Game, pid: str, due_only: bool = False) -> list[tuple[StarSystem, int, Planet, Colony]]:
     """Colonies this player produces with: their own, and conquered ones they hold."""
     out = []
     for system in sorted(game.systems.values(), key=lambda s: s.name):
         for i, pl in enumerate(system.planets or []):
             c = pl.colony
-            if c and ((c.owner == pid and c.conqueror is None) or c.conqueror == pid):
+            if c and ((c.owner == pid and c.conqueror is None) or c.conqueror == pid) and (not due_only or is_due(game, c)):
                 out.append((system, i, pl, c))
     return out
 
@@ -78,6 +87,8 @@ def ship_cost(ship_type: str, n: int) -> int:
     return n * st["cost"]
 
 
+# -- technology ------------------------------------------------------------------------------------
+
 def conquered_techs(game: Game, pid: str) -> set[str]:
     """Technology of the players whose colonies this player holds: those colonies can use it, and this player's research
     into it costs half."""
@@ -102,25 +113,32 @@ def colony_techs(game: Game, pid: str, c: Colony) -> set[str]:
     return t
 
 
-def research_available(game: Game, pid: str) -> list[dict]:
-    """Techs the player may fund now, with the cost still to pay."""
-    p = game.player(pid)
-    items = rules.research_items(game.settings.expanded_tech)
-    owned = set(p.techs)
-    out = []
-    for tid, it in items.items():
-        if tid in owned or not _has_prereq(items, owned, it):
-            continue
-        cost = research_cost_for(game, pid, items, tid)
-        out.append({"id": tid, "track": it["track"], "level": it["level"], "cost": cost,
-                    "paid": p.research_paid.get(tid, 0), "effect": it.get("effect"),
-                    "halved": tid in conquered_techs(game, pid)})
-    return sorted(out, key=lambda r: (r["track"], r["level"], r["id"]))
+def paid_at(game: Game, pid: str, c: Colony | None, tech: str) -> int:
+    """IP already paid toward a tech: this colony's own progress plus any banked progress from the opening purchase."""
+    own = c.research_paid.get(pid, {}).get(tech, 0) if c else 0
+    return own + game.player(pid).research_paid.get(tech, 0)
 
 
 def _has_prereq(items: dict, owned: set[str], it: dict) -> bool:
     return it["level"] <= 1 or any(o in items and items[o]["track"] == it["track"] and items[o]["level"] >= it["level"] - 1
                                    for o in owned)
+
+
+def research_available(game: Game, pid: str, c: Colony | None = None) -> list[dict]:
+    """Techs the player may fund now, with the cost and the progress (at colony `c`, or the best of all colonies)."""
+    p = game.player(pid)
+    items = rules.research_items(game.settings.expanded_tech)
+    owned = set(p.techs)
+    cols = [x[3] for x in colony_rows(game, pid)]
+    out = []
+    for tid, it in items.items():
+        if tid in owned or not _has_prereq(items, owned, it):
+            continue
+        cost = research_cost_for(game, pid, items, tid)
+        paid = paid_at(game, pid, c, tid) if c else max([paid_at(game, pid, x, tid) for x in cols] or [paid_at(game, pid, None, tid)])
+        out.append({"id": tid, "track": it["track"], "level": it["level"], "cost": cost, "paid": paid,
+                    "effect": it.get("effect"), "halved": tid in conquered_techs(game, pid)})
+    return sorted(out, key=lambda r: (r["track"], r["level"], r["id"]))
 
 
 def research_overview(game: Game, pid: str) -> dict:
@@ -131,42 +149,50 @@ def research_overview(game: Game, pid: str) -> dict:
              for t in p.techs if t in items]
     owned.sort(key=lambda r: (r["track"], r["level"], r["id"]))
     avail = research_available(game, pid)
-    locked = []
-    for tid, it in items.items():
-        if tid not in p.techs and not any(a["id"] == tid for a in avail):
-            locked.append({"id": tid, "track": it["track"], "level": it["level"], "cost": it["cost"],
-                           "needs": f"a level {it['level'] - 1} item in {it['track'].replace('_', ' ')}"})
-    locked.sort(key=lambda r: (r["track"], r["level"], r["id"]))
-    # every tech, grouped by track in level order, each with its own status
     by_id = {a["id"]: a for a in avail}
+    rows = colony_rows(game, pid)
     tracks: dict[str, list[dict]] = {"ship_speed": [], "weapons": [], "technology": []}
     for tid, it in sorted(items.items(), key=lambda kv: (kv[1]["level"], kv[0])):
-        row = {"id": tid, "level": it["level"], "effect": it.get("effect"), "base_cost": it["cost"], "paid": 0, "halved": False}
+        row = {"id": tid, "level": it["level"], "effect": it.get("effect"), "base_cost": it["cost"], "paid": 0,
+               "halved": False, "by_colony": []}
         if tid in p.techs:
             row.update(status="owned", cost=None)
         elif tid in by_id:
             a = by_id[tid]
-            row.update(status="in_progress" if a["paid"] else "available", cost=a["cost"], paid=a["paid"], halved=a["halved"])
+            by_col = [{"star": s.name, "planet": i, "paid": paid_at(game, pid, c, tid)} for s, i, _pl, c in rows
+                      if c.research_paid.get(pid, {}).get(tid)]
+            row.update(status="in_progress" if a["paid"] else "available", cost=a["cost"], paid=a["paid"],
+                       halved=a["halved"], by_colony=by_col)
         else:
             row.update(status="locked", cost=it["cost"], needs=f"a level {it['level'] - 1} item in {it['track'].replace('_', ' ')}")
         tracks[it["track"]].append(row)
-    return {"owned": owned, "in_progress": [a for a in avail if a["paid"]], "available": avail, "locked": locked,
-            "tracks": tracks, "conquered_techs": sorted(conquered_techs(game, pid) - set(p.techs))}
+    return {"owned": owned, "in_progress": [a for a in avail if a["paid"]], "available": avail, "tracks": tracks,
+            "conquered_techs": sorted(conquered_techs(game, pid) - set(p.techs))}
 
 
-# -- what a player is told before choosing ---------------------------------------------------------
+# -- what a player is told before choosing -----------------------------------------------------------
+
+def _ship_ok(t: str, techs: set[str]) -> bool:
+    req = rules.standard()["ship_types"][t]["requires"]
+    return req is None or req in techs
+
+
+def _inst_ok(t: str, techs: set[str]) -> bool:
+    return rules.standard()["installations"][t]["requires"] in techs
+
 
 def status(game: Game, gmap: GameMap, pid: str) -> dict:
+    """The colonies that produce at the end of this turn, with everything needed to choose."""
     p = game.player(pid)
     techs = set(p.techs)
-    ptn = game.turn - 1
+    turn = game.turn
     rows = []
-    for system, idx, pl, c in colony_rows(game, pid):
+    for system, idx, pl, c in colony_rows(game, pid, due_only=True):
         growth = growth_of(pl, c)
         pop = c.population + growth
         conquered = c.conqueror is not None
         besieged = colonymod.is_besieged(game, system, pl)
-        pays = pays_ip(c, ptn)
+        pays = pays_ip(c, turn)
         ctechs = colony_techs(game, pid, c)
         rows.append({
             "star": system.name, "planet": idx, "type": pl.type, "capacity": pl.capacity, "mineral_rich": pl.mineral_rich,
@@ -182,6 +208,7 @@ def status(game: Game, gmap: GameMap, pid: str) -> dict:
             "ship_options": [] if besieged else list(SHIP_TYPES),
             "installation_options": [] if conquered else list(INSTALLATIONS),
             "techs": sorted(ctechs),
+            "research": research_available(game, pid, c),
             "factory_limit": factory_limit(techs, pop), "factory_cost": factory_cost(techs),
         })
     std = rules.standard()
@@ -189,17 +216,7 @@ def status(game: Game, gmap: GameMap, pid: str) -> dict:
              "installations": {t: (factory_cost(techs) if t == "factory" else std["installations"][t]["cost"]) for t in INSTALLATIONS}}
     costs["requires"] = {"ships": {t: std["ship_types"][t]["requires"] for t in SHIP_TYPES},
                          "installations": {t: std["installations"][t]["requires"] for t in INSTALLATIONS}}
-    return {"production_turn": ptn, "colonies": rows, "research": research_available(game, pid),
-            "techs": sorted(techs), "costs": costs}
-
-
-def _ship_ok(t: str, techs: set[str]) -> bool:
-    req = rules.standard()["ship_types"][t]["requires"]
-    return req is None or req in techs
-
-
-def _inst_ok(t: str, techs: set[str]) -> bool:
-    return rules.standard()["installations"][t]["requires"] in techs
+    return {"production_turn": turn, "colonies": rows, "techs": sorted(techs), "costs": costs}
 
 
 # -- applying an order -----------------------------------------------------------------------
@@ -208,83 +225,91 @@ def _colony_key(order_entry: dict) -> tuple[str, int]:
     return order_entry.get("star"), order_entry.get("planet")
 
 
-def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder) -> tuple[list[str], list[dict]]:
-    """Apply a production order to `game` (callers pass a copy to merely check it). Returns (errors, events)."""
+def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder, only: set | None = None) -> tuple[list[str], list[dict]]:
+    """Apply a production order to `game` (callers pass a copy to merely check it). Returns (errors, events).
+
+    Colonies are processed one after another in a fixed order (star name, planet), each completely, so a tech that one
+    colony finishes can be used by the colonies after it. `only` limits the work to some colonies.
+    """
     errors: list[str] = []
     events: list[dict] = []
     p = game.player(pid)
-    ptn = game.turn - 1
-    rows = {(s.name, i): (s, pl, c) for s, i, pl, c in colony_rows(game, pid)}
+    items = rules.research_items(game.settings.expanded_tech)
+    rows = {(s.name, i): (s, pl, c) for s, i, pl, c in colony_rows(game, pid, due_only=True)
+            if only is None or (s.name, i) in only}
     orders_by: dict[tuple, dict] = {}
     for entry in order.colonies:
         key = _colony_key(entry)
         if key not in rows:
-            errors.append(f"you do not produce at {key[0]} planet {key[1]}")
+            errors.append(f"{key[0]} planet {key[1] + 1 if isinstance(key[1], int) else key[1]} does not produce this turn")
         elif key in orders_by:
-            errors.append(f"{key[0]} planet {key[1]} appears twice")
+            errors.append(f"{key[0]} planet {key[1] + 1} appears twice")
         else:
             orders_by[key] = entry
     if errors:
         return errors, events
+    owned_at_start = set(p.techs)
 
-    # 1. growth and 2. industrial points
-    info: dict[tuple, dict] = {}
-    for key, (s, pl, c) in rows.items():
-        g = growth_of(pl, c)
-        c.population += g
-        pays = pays_ip(c, ptn)
-        info[key] = {"growth": g, "ip": ip_of(pl, c, c.population) if pays else 0, "spent": 0,
-                     "emigrated": 0, "bonus": 0, "built": {}, "installed": {}}
-
-    # research first: a tech finished here can be used for this turn's purchases
-    items = rules.research_items(game.settings.expanded_tech)
-    funding: dict[str, list[tuple[tuple, int]]] = {}
-    for key, entry in orders_by.items():
-        for tech, ip in (entry.get("research") or {}).items():
-            if not isinstance(ip, int) or ip < 0:
-                errors.append(f"research amounts must be whole numbers, 0 or more ({tech})")
-            elif tech not in items:
-                errors.append(f"unknown research {tech!r}")
-            elif ip:
-                funding.setdefault(tech, []).append((key, ip))
-    if errors:
-        return errors, events
-    for tech in sorted(funding, key=lambda t: (items[t]["level"], t)):
-        owned = set(p.techs)
-        it = items[tech]
-        if tech in owned:
-            errors.append(f"you already have {tech}")
-            continue
-        if not _has_prereq(items, owned, it):
-            errors.append(f"{tech} needs a level {it['level'] - 1} item in the same track first")
-            continue
-        cost = research_cost_for(game, pid, items, tech)
-        paid = p.research_paid.get(tech, 0)
-        total = sum(ip for _, ip in funding[tech])
-        if paid + total > cost:
-            errors.append(f"{tech} needs only {cost - paid} more IP")
-            continue
-        for key, ip in funding[tech]:
-            info[key]["spent"] += ip
-        if paid + total >= cost:
-            p.techs.append(tech)
-            p.research_paid.pop(tech, None)
-        else:
-            p.research_paid[tech] = paid + total
-        events.append({"type": "research", "player": pid, "tech": tech, "paid": paid + total, "cost": cost,
-                       "acquired": paid + total >= cost})
-    if funding and not errors:
-        p.last_research = max(funding, key=lambda t: (sum(ip for _, ip in funding[t]), t))
-    if errors:
-        return errors, events
-    techs = set(p.techs)
-
-    # 3. emigration, 4. purchases
-    new_fleets: list[tuple[str, dict]] = []
-    for key, (s, pl, c) in rows.items():
+    for key in sorted(rows):
+        s, pl, c = rows[key]
         entry = orders_by.get(key, {})
-        inf = info[key]
         label = f"{s.name} planet {key[1] + 1}"
+        errs_before = len(errors)
+        # 1. growth, 2. industrial points
+        growth = growth_of(pl, c)
+        c.population += growth
+        ip = ip_of(pl, c, c.population) if pays_ip(c, game.turn) else 0
+        spent = 0
+
+        # research: a tech finished here can be used for this colony's purchases (and by the colonies after it)
+        funding = entry.get("research") or {}
+        best, best_ip = None, 0
+        for tech in sorted(funding, key=lambda t: (items[t]["level"] if t in items else 0, t)):
+            amount = funding[tech]
+            if not isinstance(amount, int) or amount < 0:
+                errors.append(f"{label}: research amounts must be whole numbers, 0 or more ({tech})")
+                continue
+            if tech not in items:
+                errors.append(f"{label}: unknown research {tech!r}")
+                continue
+            if not amount:
+                continue
+            if tech in p.techs:
+                if tech in owned_at_start:
+                    errors.append(f"{label}: you already have {tech}")
+                continue                       # another colony finished it first this turn: the IP is simply lost
+            if not _has_prereq(items, set(p.techs), items[tech]):
+                errors.append(f"{label}: {tech} needs a level {items[tech]['level'] - 1} item in the same track first")
+                continue
+            cost = research_cost_for(game, pid, items, tech)
+            paid = paid_at(game, pid, c, tech)
+            if paid + amount > cost:
+                errors.append(f"{label}: {tech} needs only {cost - paid} more IP")
+                continue
+            spent += amount
+            if amount > best_ip:
+                best, best_ip = tech, amount
+            if paid + amount >= cost:
+                p.techs.append(tech)
+                p.research_paid.pop(tech, None)
+                for other in game.systems.values():           # the first colony to finish wins; others lose their progress
+                    for opl in other.planets or []:
+                        if opl.colony:
+                            opl.colony.research_paid.get(pid, {}).pop(tech, None)
+                events.append({"type": "research", "player": pid, "star": s.name, "planet": key[1], "tech": tech,
+                               "paid": paid + amount, "cost": cost, "acquired": True})
+            else:
+                c.research_paid.setdefault(pid, {})[tech] = c.research_paid.get(pid, {}).get(tech, 0) + amount
+                events.append({"type": "research", "player": pid, "star": s.name, "planet": key[1], "tech": tech,
+                               "paid": paid + amount, "cost": cost, "acquired": False})
+        if best:
+            c.last_research[pid] = best
+        if len(errors) > errs_before:
+            continue
+        techs = set(p.techs)
+        ctechs = colony_techs(game, pid, c)
+
+        # 3. emigration, 4. purchases
         e = entry.get("emigrate", 0)
         if not isinstance(e, int) or e < 0:
             errors.append(f"{label}: emigrate must be a whole number, 0 or more")
@@ -295,26 +320,24 @@ def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder) -> tuple
         if e > c.population:
             errors.append(f"{label}: only {c.population} million people to send")
             continue
-        bonus = min(e // 3, inf["growth"] + 3) if e else 0
-        transports = e + bonus
-        inf["spent"] += transports
-        inf["emigrated"], inf["bonus"] = e, bonus
+        bonus = min(e // 3, growth + 3) if e else 0
+        spent += e + bonus
         c.population -= e
-        ships = entry.get("ships") or {}
-        for t, n in sorted(ships.items()):
+        built: dict[str, int] = {}
+        installed: dict[str, int] = {}
+        for t, n in sorted((entry.get("ships") or {}).items()):
             if t not in SHIP_TYPES:
                 errors.append(f"{label}: cannot build {t!r}")
             elif not isinstance(n, int) or n < 0:
                 errors.append(f"{label}: ship counts must be whole numbers")
             elif n and colonymod.is_besieged(game, s, pl):
                 errors.append(f"{label}: a besieged colony cannot build ships")
-            elif n and not _ship_ok(t, colony_techs(game, pid, c)):
+            elif n and not _ship_ok(t, ctechs):
                 errors.append(f"{label}: you do not have the technology for {t}")
             elif n:
-                inf["spent"] += ship_cost(t, n)
-                inf["built"][t] = n
-        inst = entry.get("installations") or {}
-        for t, n in sorted(inst.items()):
+                spent += ship_cost(t, n)
+                built[t] = n
+        for t, n in sorted((entry.get("installations") or {}).items()):
             if t not in INSTALLATIONS:
                 errors.append(f"{label}: cannot build {t!r}")
             elif not isinstance(n, int) or n < 0:
@@ -328,33 +351,28 @@ def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder) -> tuple
             elif t == "planet_shield" and (n + (1 if c.shield else 0) > 1):
                 errors.append(f"{label}: one planet shield per planet")
             else:
-                cost = factory_cost(techs) if t == "factory" else rules.standard()["installations"][t]["cost"]
                 if t == "factory":
                     lim = factory_limit(techs, c.population)
                     if lim is not None and c.factories + n > lim:
                         errors.append(f"{label}: at most {lim} factories at {c.population} million people")
                         continue
-                inf["spent"] += cost * n
-                inf["installed"][t] = n
-        if inf["spent"] > inf["ip"]:
-            errors.append(f"{label}: spends {inf['spent']} IP but makes only {inf['ip']}")
-    if errors:
-        return errors, events
+                spent += (factory_cost(techs) if t == "factory" else rules.standard()["installations"][t]["cost"]) * n
+                installed[t] = n
+        if spent > ip:
+            errors.append(f"{label}: spends {spent} IP but makes only {ip}")
+        if len(errors) > errs_before:
+            continue
 
-    # apply the purchases
-    cet = "controlled_environment" in techs
-    for key, (s, pl, c) in rows.items():
-        inf = info[key]
+        # apply the purchases
         star = gmap.stars[s.name]
         arrivals: dict[str, int] = {}
-        total_transports = inf["emigrated"] + inf["bonus"]
-        if total_transports:
-            arrivals["transport_cet" if cet else "transport"] = total_transports
-        arrivals.update(inf["built"])
+        if e + bonus:
+            arrivals["transport_cet" if "controlled_environment" in techs else "transport"] = e + bonus
+        arrivals.update(built)
         for t, n in sorted(arrivals.items()):
             fid = game.new_fleet_id(pid)
             game.fleets[fid] = Fleet(fid, pid, {t: n}, star.pos, s.name, name=fleetnames.default_name(game, pid, {t: n}))
-        for t, n in inf["installed"].items():
+        for t, n in installed.items():
             if t == "factory":
                 c.factories += n
             elif t == "missile_base":
@@ -366,12 +384,11 @@ def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder) -> tuple
         died = max(0, c.population - pl.capacity) if c.conqueror is None else 0
         if died:
             c.population -= died
-        abandoned = c.population <= 0
-        events.append({"type": "production", "player": pid, "star": s.name, "planet": key[1], "growth": inf["growth"],
-                       "ip": inf["ip"], "spent": inf["spent"], "emigrated": inf["emigrated"], "bonus": inf["bonus"],
-                       "built": dict(arrivals), "installed": dict(inf["installed"]), "died": died,
-                       "population": c.population, "lost_ip": inf["ip"] - inf["spent"]})
-        if abandoned:
+        events.append({"type": "production", "player": pid, "star": s.name, "planet": key[1], "growth": growth,
+                       "ip": ip, "spent": spent, "emigrated": e, "bonus": bonus, "built": dict(arrivals),
+                       "installed": dict(installed), "died": died, "population": c.population, "lost_ip": ip - spent,
+                       "next_production": next_production(game, c, game.turn + 1)})
+        if c.population <= 0:
             pl.colony = None
             events.append({"type": "colony_abandoned", "participants": [pid], "star": s.name, "planet": key[1], "lost": 0})
     return errors, events
@@ -383,42 +400,38 @@ def validate(game: Game, gmap: GameMap, pid: str, order: ProductionOrder) -> lis
     return errors
 
 
-def default_order(game: Game, pid: str) -> ProductionOrder:
-    """A missed submission: unspent IP goes to the research funded most recently, or is lost."""
+def default_entry(game: Game, pid: str, system: StarSystem, idx: int, pl: Planet, c: Colony) -> dict:
+    """A missed submission for one colony: its IP goes to the research it funded most recently, or is lost."""
     p = game.player(pid)
     items = rules.research_items(game.settings.expanded_tech)
-    tech = p.last_research
-    entries = []
-    remaining = None
+    entry = {"star": system.name, "planet": idx}
+    tech = c.last_research.get(pid)
     if tech and tech in items and tech not in p.techs and _has_prereq(items, set(p.techs), items[tech]):
-        remaining = research_cost_for(game, pid, items, tech) - p.research_paid.get(tech, 0)
-    for s, i, pl, c in colony_rows(game, pid):
-        entry = {"star": s.name, "planet": i}
-        if remaining:
-            ip = ip_of(pl, c, c.population + growth_of(pl, c)) if pays_ip(c, game.turn - 1) else 0
-            give = min(ip, remaining)
-            if give:
-                entry["research"] = {tech: give}
-                remaining -= give
-        entries.append(entry)
-    return ProductionOrder(entries)
+        remaining = research_cost_for(game, pid, items, tech) - paid_at(game, pid, c, tech)
+        ip = ip_of(pl, c, c.population + growth_of(pl, c)) if pays_ip(c, game.turn) else 0
+        give = min(ip, remaining)
+        if give > 0:
+            entry["research"] = {tech: give}
+    return entry
 
 
-def resolve(game: Game, gmap: GameMap, submissions: dict[str, ProductionOrder | None]) -> list[dict]:
-    """Run the production phase for every active player."""
+def resolve_due(game: Game, gmap: GameMap, order_sets: dict) -> list[dict]:
+    """Run production for every colony that is due at the end of this turn. Each colony uses the player's entry for
+    it if that is valid, and otherwise the default."""
     events: list[dict] = []
     for p in game.players:
-        if p.status != "active" and p.status != "kicked":
+        if p.status not in ("active", "kicked"):
             continue
-        order = submissions.get(p.id)
-        if order is None or validate(game, gmap, p.id, order):
-            order = default_order(game, p.id)
-        errors, ev = _apply(game, gmap, p.id, order)
-        if errors:                         # cannot happen for a default order; keep the game going if it does
-            errors, ev = _apply(game, gmap, p.id, ProductionOrder([]))
-        events += ev
-    ptn = game.turn - 1
-    for e in events:
-        e["turn"] = ptn
-    game.phase = "orders"
+        prod = next((o for o in (order_sets.get(p.id).orders if order_sets.get(p.id) else []) if isinstance(o, ProductionOrder)), None)
+        entries = {_colony_key(e): e for e in (prod.colonies if prod else [])}
+        for key in [(s.name, i) for s, i, _pl, _c in colony_rows(game, p.id, due_only=True)]:
+            s, pl = game.systems[key[0]], game.systems[key[0]].planets[key[1]]
+            entry = entries.get(key) or default_entry(game, p.id, s, key[1], pl, pl.colony)
+            scratch = copy.deepcopy(game)
+            if _apply(scratch, gmap, p.id, ProductionOrder([entry]), only={key})[0]:
+                entry = default_entry(game, p.id, s, key[1], pl, pl.colony)
+            errors, ev = _apply(game, gmap, p.id, ProductionOrder([entry]), only={key})
+            if errors:                         # cannot happen for a default entry; keep the game going if it does
+                errors, ev = _apply(game, gmap, p.id, ProductionOrder([{"star": key[0], "planet": key[1]}]), only={key})
+            events += ev
     return events

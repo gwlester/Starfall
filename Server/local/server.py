@@ -73,15 +73,14 @@ class Demo:
         v = view.player_view(self.game, self.gmap, pid)
         v["pending"] = [{"type": _TYPE_NAMES.get(type(o).__name__, type(o).__name__), **o.__dict__}
                         for o in self.pending.get(pid, orders.OrderSet()).orders]
-        if self.game.phase == "production":
-            v["production"] = production.status(self.game, self.gmap, pid)
-            v["production"]["submitted"] = pid in self.prod_pending
-            v["production"]["order"] = self.prod_pending[pid].colonies if pid in self.prod_pending else None
+        v["production"] = production.status(self.game, self.gmap, pid)          # the colonies due at the end of this turn
+        v["production"]["submitted"] = pid in self.prod_pending
+        v["production"]["order"] = self.prod_pending[pid].colonies if pid in self.prod_pending else None
         return 200, v
 
     def post_production(self, pid, items):
-        if self.game.phase != "production":
-            return 200, {"ok": False, "errors": ["it is not a production phase"]}
+        if not production.colony_rows(self.game, pid, due_only=True):
+            return 200, {"ok": False, "errors": ["none of your colonies produces this turn"]}
         try:
             os_ = orders.parse([{"type": "production", "colonies": items}])
         except orders.OrderParseError as e:
@@ -162,18 +161,16 @@ class Demo:
                 hist.append({"turn": turn_no, "events": mine})
 
     def end_turn(self, pid):
-        """Resolve the turn (or the production phase). Then keep going for as long as `pid` has nothing they could do
-        (dev shortcut: the other seats are assumed to send no new orders)."""
+        """Resolve the turn. Then keep going for as long as `pid` has nothing they could do (dev shortcut: the other
+        seats are assumed to send no new orders)."""
         skipped = -1
         while True:
-            if self.game.phase == "production":
-                turn_no = self.game.turn - 1
-                events = turn.resolve_production(self.game, self.gmap, self.prod_pending)
-                self.prod_pending = {}
-            else:
-                events = turn.resolve_turn(self.game, self.gmap, self.pending)
-                self.pending = {}
-                turn_no = self.game.turn - 1
+            for q, po in self.prod_pending.items():        # production orders travel with the turn's other orders
+                self.pending.setdefault(q, orders.OrderSet()).orders.append(po)
+            self.prod_pending = {}
+            turn_no = self.game.turn
+            events = turn.resolve_turn(self.game, self.gmap, self.pending)
+            self.pending = {}
             self._record(events, turn_no)
             skipped += 1
             if skipped >= 100 or self.game.phase == "finished" or turn.can_act(self.game, self.gmap, pid):

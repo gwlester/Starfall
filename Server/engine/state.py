@@ -109,6 +109,9 @@ class Colony:
     shield: bool = False
     conqueror: Optional[str] = None        # player id holding it as a conquered colony
     conquered_turn: Optional[int] = None
+    founded_turn: int = 0                  # turn the colonists landed (0 = before the game); production every 4 turns after it
+    research_paid: dict = field(default_factory=dict)   # player id -> {tech id: IP paid into it at this colony}
+    last_research: dict = field(default_factory=dict)   # player id -> tech this colony funded most (default sink for unspent IP)
 
 
 @dataclass

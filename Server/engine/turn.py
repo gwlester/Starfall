@@ -24,7 +24,7 @@ def validate_orders(game: Game, gmap: GameMap, pid: str, order_set: OrderSet) ->
 
 
 def resolve_turn(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> list[dict]:
-    """Resolve one turn. Phases: movement, exploration, ship combat, colony attacks, debarking, end of turn. Production comes later. Returns all events."""
+    """Resolve one turn. Phases: movement, exploration, ship combat, colony attacks, debarking, end of turn, then production for the colonies that are due. Returns all events."""
     fleets.ensure_names(game)
     events = combat.apply_standing_orders(game, order_sets)
     events += movement.resolve_movement(game, gmap, order_sets)
@@ -34,20 +34,14 @@ def resolve_turn(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> 
     events += colony.colony_attacks(game, gmap)
     events += colony.debark(game, gmap, order_sets)
     events += colony.end_of_turn(game, gmap)
+    events += production.resolve_due(game, gmap, order_sets)
     events.append({"type": "turn_end", "turn": game.turn})
     for e in events:
         e["turn"] = game.turn          # every event says which turn it happened in
     game.turn += 1
     if game.turn > game.settings.turns:
         game.phase = "finished"
-    elif production.production_due(game):
-        game.phase = "production"
     return events
-
-
-def resolve_production(game: Game, gmap: GameMap, submissions: dict) -> list[dict]:
-    """Run the production phase that follows every 4th turn (a missed submission gets the default)."""
-    return production.resolve(game, gmap, submissions)
 
 
 def can_act(game: Game, gmap: GameMap, pid: str) -> bool:
@@ -59,8 +53,8 @@ def can_act(game: Game, gmap: GameMap, pid: str) -> bool:
     """
     if game.player(pid).status != "active":
         return False
-    if game.phase == "production":
-        return bool(production.colony_rows(game, pid))
+    if production.colony_rows(game, pid, due_only=True):
+        return True                                  # a colony is due to produce: there is a plan to make
     free = movement.has_free_orders(game, pid)
     for f in game.fleets_of(pid):
         locked = f.pos is not None and f.at is None and bool(f.route)

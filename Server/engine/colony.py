@@ -116,7 +116,7 @@ def debark(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> list[d
             if not f.ships:
                 del game.fleets[f.id]
             if planet.colony is None:
-                planet.colony = Colony(owner=pid, population=n)
+                planet.colony = Colony(owner=pid, population=n, founded_turn=game.turn)
                 new = True
             else:
                 planet.colony.population += n

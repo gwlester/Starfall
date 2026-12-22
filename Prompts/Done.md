@@ -27,3 +27,4 @@
 - Viewer: Colonies panel; research grouped by track with each tech collapsible (owned, in progress, available, locked shown under their track); all panels always shown ('None' when empty). 162 tests.
 - Fleet reorganization now applies immediately on any turn (fixes stacked reorganizations conflicting in one order set).
 - Production screen offers every ship and installation, enabling those whose tech the current plan's research completes (spend in the same phase); live factory cost and limit. 164 tests.
+- Production is now per colony: each colony produces every 4 turns from its settling turn; research progress is per colony and an owned tech works at all colonies at once; Colonies panel, star card and map ring show when production is due. 168 tests.

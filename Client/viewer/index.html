@@ -49,6 +49,7 @@
   details.turn { margin: 4px 0; border-top: 1px solid #1d2a44; padding-top: 3px; }
   details.turn summary { cursor: pointer; color: #8fb0ff; }
   .err { color: #ff8a8a; } .ok { color: #8be28b; } .muted { color: #7f8db0; }
+.due{color:#ffd34d;font-weight:bold}
 </style>
 </head>
 <body>
@@ -167,6 +168,7 @@ function draw() {
   for (const sys of VIEW?.systems || []) for (const pl of sys.planets) if (pl.colony) {
     const s = scr(starByName(sys.name).pos); ctx.fillStyle = OWNER_COLORS[pl.colony.owner] || "#fff";
     ctx.fillRect(s.x - 5 * cam.k - 8, s.y - 14 * cam.k - 8, 8, 8);
+    if (pl.colony.owner === VIEW.me.id && (VIEW.colonies || []).some(c => c.star === sys.name && c.due_now)) { ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 2; ctx.strokeRect(s.x - 5 * cam.k - 10, s.y - 14 * cam.k - 10, 12, 12); }
   }
   // fleets
   const slots = {};
@@ -318,7 +320,7 @@ function starCard(name) {
   else {
     sys.planets.forEach(p => {
       const c = p.colony;
-      h += `<div class="planet"><b>Planet ${p.index + 1}</b>: ${esc(planetText(p))}` + (c ? `<br><span class="ok">${c.owner === VIEW.me.id ? "Your colony" : esc(sideName(c.owner)) + " colony"}${c.population != null ? ", " + c.population + " million" : ""}${c.shield ? ", shielded" : ""}${c.factories ? ", " + c.factories + " factories" : ""}</span>` : "") + `</div>`;
+      h += `<div class="planet"><b>Planet ${p.index + 1}</b>: ${esc(planetText(p))}` + (c ? `<br><span class="ok">${c.owner === VIEW.me.id ? "Your colony" : esc(sideName(c.owner)) + " colony"}${c.population != null ? ", " + c.population + " million" : ""}${c.shield ? ", shielded" : ""}${c.factories ? ", " + c.factories + " factories" : ""}</span>${(() => { const m = (VIEW.colonies || []).find(x => x.star === name && x.planet === p.index); return m ? "<br>" + prodTag(m) : ""; })()}` : "") + `</div>`;
     });
     if (!sys.planets.length) h += `<div class="muted">No planets.</div>`;
   }
@@ -388,11 +390,14 @@ function researchSection() {
   return sec("research", `Research (${R.owned.length} owned)`, h);
 }
 
+const prodTag = c => c.next_production == null ? `<span class="muted">no more production</span>`
+  : c.due_now ? `<span class="due">produces at the end of this turn</span>`
+  : `<span class="muted">settled turn ${c.founded_turn} · produces after turn ${c.next_production} (in ${c.next_production - VIEW.turn + 1} turns)</span>`;
 function coloniesSection() {
   const C = VIEW.colonies || [];
   const body = !C.length ? `<div class="muted">None</div>` : C.map(c => {
     const tag = c.status === "held" ? ` <span class="ok">conquered from ${esc(sideName(c.other))}</span>` : c.status === "conquered" ? ` <span class="err">held by ${esc(sideName(c.other))}</span>` : "";
-    return `<div class="colrow"><b style="color:${COLORS[(starByName(c.star) || {}).color] || "#fff"}">${esc(c.star)}</b> planet ${c.planet + 1}: ${esc(PLANET[c.type])}${c.mineral_rich ? ", mineral-rich" : ""}${tag}<br><span class="muted">${c.population} of ${c.capacity} million · ${c.factories} factories · ${c.missile_bases + c.adv_missile_bases} missile bases${c.shield ? " · shielded" : ""}</span></div>`;
+    return `<div class="colrow"><b style="color:${COLORS[(starByName(c.star) || {}).color] || "#fff"}">${esc(c.star)}</b> planet ${c.planet + 1}: ${esc(PLANET[c.type])}${c.mineral_rich ? ", mineral-rich" : ""}${tag}<br><span class="muted">${c.population} of ${c.capacity} million · ${c.factories} factories · ${c.missile_bases + c.adv_missile_bases} missile bases${c.shield ? " · shielded" : ""}</span><br>${prodTag(c)}</div>`;
   }).join("");
   return sec("colonies", `Colonies (${C.length})`, body);
 }
@@ -407,16 +412,19 @@ function colonySpend(c, o) {
   const e = o.emigrate || 0, bonus = e ? Math.min(Math.floor(e / 3), c.bonus_limit) : 0;
   let t = e + bonus;
   for (const [k, n] of Object.entries(o.ships || {})) t += shipCost(k, n);
-  for (const [k, n] of Object.entries(o.installations || {})) t += n * (k === "factory" ? factoryCostJs(PROD ? techsAfterPlan() : new Set(VIEW.production.techs)) : VIEW.production.costs.installations[k]);
+  for (const [k, n] of Object.entries(o.installations || {})) t += n * (k === "factory" ? factoryCostJs(PROD ? techsAfterPlan(c.star + "#" + c.planet) : new Set(VIEW.production.techs)) : VIEW.production.costs.installations[k]);
   for (const ip of Object.values(o.research || {})) t += ip;
   return { total: t, transports: e + bonus, bonus };
 }
-// Techs this plan would complete (research is paid first, so they can be used for purchases in the same phase).
-function techsAfterPlan() {
-  const P = VIEW.production, done = new Set(P.techs), total = {};
-  for (const o of Object.values(PROD.orders)) for (const [t, ip] of Object.entries(o.research)) total[t] = (total[t] || 0) + ip;
-  const info = Object.fromEntries(P.research.map(r => [r.id, r]));
-  for (let pass = 0; pass < 6; pass++) for (const [t, ip] of Object.entries(total)) { const r = info[t]; if (r && !done.has(t) && ip > 0 && r.paid + ip >= r.cost) done.add(t); }
+// Techs this plan would complete. Colonies are handled in order (star name, planet), so a tech one colony finishes can be
+// used by that colony's own purchases and by the colonies after it. `upto` stops after that colony.
+function techsAfterPlan(upto) {
+  const P = VIEW.production, done = new Set(P.techs);
+  for (const c of P.colonies) {
+    const o = PROD.orders[ckey(c)];
+    for (const [t, ip] of Object.entries(o.research || {})) { const r = c.research.find(x => x.id === t); if (r && !done.has(t) && ip > 0 && r.paid + ip >= r.cost) done.add(t); }
+    if (upto && ckey(c) === upto) break;
+  }
   return done;
 }
 const factoryLimitJs = (techs, pop) => techs.has("robotic_industry") ? null : !techs.has("industrial_technology") ? 0 : pop * (techs.has("improved_industrial_technology") ? 2 : 1);
@@ -436,15 +444,15 @@ function renderProduction() {
   if (!PROD) { if (d) d.remove(); return; }
   if (!d) { d = document.createElement("div"); d.id = "prodDialog"; document.body.appendChild(d); }
   const P = VIEW.production;
-  let h = `<div class="mgBox prodBox"><h3 style="margin-top:0">Production after turn ${P.production_turn}</h3>
-    <div class="muted">Each colony spends only its own industrial points (IP); unspent IP is lost. Research can be funded from several colonies. Growth is added first. Emigrants leave in transports (1 IP each); every 3 emigrants bring 1 extra person (up to the limit shown), who needs a transport too. Population over a planet's capacity at the end dies.</div>`;
+  let h = `<div class="mgBox prodBox"><h3 style="margin-top:0">Production at the end of turn ${P.production_turn}</h3>
+    <div class="muted">Each colony spends only its own industrial points (IP); unspent IP is lost. Research progress belongs to the colony that pays it; the first colony to pay a tech in full gives it to all your colonies. Growth is added first. Emigrants leave in transports (1 IP each); every 3 emigrants bring 1 extra person (up to the limit shown), who needs a transport too. Population over a planet's capacity at the end dies.</div>`;
   for (const c of P.colonies) {
     const o = PROD.orders[ckey(c)];
     h += `<div class="pcol" data-k="${ckey(c)}"><b>${esc(c.star)}</b> planet ${c.planet + 1}: ${esc(PLANET[c.type])}, ${c.population} million${c.growth ? ` (+${c.growth} growth)` : ""} of ${c.capacity}${c.mineral_rich ? ", mineral-rich" : ""}${c.factories ? `, ${c.factories} factories` : ""}${c.missile_bases ? `, ${c.missile_bases} missile bases` : ""}${c.shield ? ", shielded" : ""}
       ${c.conquered ? `<span class="err">conquered colony</span> ` : ""}${c.besieged ? `<span class="err">besieged: no ships</span> ` : ""}${!c.pays_ip ? `<span class="err">no IP this time (recently conquered)</span>` : ""}
       <div>IP: <b>${c.ip}</b> <span class="spend" data-k="${ckey(c)}"></span></div>`;
     if (c.can_emigrate) h += `<div class="prow">Emigrate <input type="number" min="0" max="${c.population_after_growth}" value="${o.emigrate}" data-k="${ckey(c)}" data-f="emigrate"> million <span class="muted emi" data-k="${ckey(c)}"></span><span class="muted"> (bonus limit ${c.bonus_limit})</span></div>`;
-    const have = new Set([...techsAfterPlan(), ...c.techs]), gained = t => !P.techs.includes(t) && !c.techs.includes(t);
+    const have = new Set([...techsAfterPlan(ckey(c)), ...c.techs]), gained = t => !P.techs.includes(t) && !c.techs.includes(t);
     for (const t of c.ship_options) {
       const req = P.costs.requires.ships[t], ok = !req || have.has(req);
       h += `<div class="prow ${ok ? "" : "off"}">${SHIP_LABEL[t]} <input type="number" min="0" value="${o.ships[t] || 0}" ${ok ? "" : "disabled"} data-k="${ckey(c)}" data-f="ships" data-t="${t}"> <span class="muted">${P.costs.ships[t].cost} IP each${P.costs.ships[t].pair ? `, ${P.costs.ships[t].pair} per pair` : ""}${ok ? (req && gained(req) ? ` · unlocked by this plan's research` : "") : ` · needs ${req.replace(/_/g, " ")}`}</span></div>`;
@@ -453,11 +461,11 @@ function renderProduction() {
       const req = P.costs.requires.installations[t], ok = have.has(req), lim = t === "factory" ? factoryLimitJs(have, c.population_after_growth) : null;
       h += `<div class="prow ${ok ? "" : "off"}">${INST_LABEL[t]} <input type="number" min="0" value="${o.installations[t] || 0}" ${ok ? "" : "disabled"} data-k="${ckey(c)}" data-f="installations" data-t="${t}"> <span class="muted">${t === "factory" ? factoryCostJs(have) : P.costs.installations[t]} IP each${t === "factory" && ok && lim != null ? `, at most ${lim} in total (${c.factories} now)` : ""}${ok ? (gained(req) ? ` · unlocked by this plan's research` : "") : ` · needs ${req.replace(/_/g, " ")}`}</span></div>`;
     }
-    h += `<div class="prow">Research <select data-k="${ckey(c)}" data-f="rtech"><option value="">(none)</option>${P.research.map(r => `<option value="${r.id}" ${o.research[r.id] ? "selected" : ""}>${esc(r.id.replace(/_/g, " "))} (${r.cost - r.paid} IP to go)</option>`).join("")}</select>
+    h += `<div class="prow">Research <select data-k="${ckey(c)}" data-f="rtech"><option value="">(none)</option>${c.research.map(r => `<option value="${r.id}" ${o.research[r.id] ? "selected" : ""}>${esc(r.id.replace(/_/g, " "))} (${r.cost - r.paid} IP to go${r.paid ? ", this colony has paid " + r.paid : ""})</option>`).join("")}</select>
       <input type="number" min="0" value="${Object.values(o.research)[0] || 0}" data-k="${ckey(c)}" data-f="rip"> IP</div></div>`;
   }
   if (!P.colonies.length) h += `<div class="muted">You have no colonies, so there is nothing to spend.</div>`;
-  h += `<div class="muted" style="margin-top:6px">Research so far: ${P.research.filter(r => r.paid).map(r => esc(r.id.replace(/_/g, " ")) + " " + r.paid + "/" + r.cost).join(", ") || "none in progress"}. You have: ${P.techs.length ? esc(P.techs.map(x => x.replace(/_/g, " ")).join(", ")) : "no technology yet"}.</div>
+  h += `<div class="muted" style="margin-top:6px">You have: ${P.techs.length ? esc(P.techs.map(x => x.replace(/_/g, " ")).join(", ")) : "no technology yet"}.</div>
     <div id="prodMsg" class="err">${esc(PROD.msg || "")}</div>
     <button id="prodSubmit">Submit production</button> <button id="prodClose">Close</button></div>`;
   d.innerHTML = h;
@@ -606,7 +614,7 @@ function render() {
   $("turn").textContent = `${sideName(VIEW.me.id)} · Turn ${VIEW.turn} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}`;
   const mineFleets = VIEW.fleets.filter(f => f.mine);
   let pbanner = "";
-  if (VIEW.phase === "production") {
+  if (VIEW.production && VIEW.production.colonies.length) {
     const P = VIEW.production;
     const plan = !P.submitted ? "" : P.colonies.map(c => {
       const o = (P.order || []).find(x => x.star === c.star && x.planet === c.planet) || {};
@@ -618,7 +626,7 @@ function render() {
       for (const [k, n] of Object.entries(norm.research)) bits.push(`${n} IP to ${k.replace(/_/g, " ")}`);
       return `<div class="muted">${esc(c.star)} ${c.planet + 1}: ${bits.join(", ") || "nothing"} (${r.total} of ${c.ip} IP)</div>`;
     }).join("");
-    pbanner = `<div class="box"><b>Production phase</b> after turn ${P.production_turn}: ${P.colonies.length ? (P.submitted ? '<span class="ok">submitted - you can still change it until the phase ends</span>' : '<span class="err">not submitted yet</span>') : "you have no colonies"}${plan}<br><button id="prodOpen">${P.submitted ? "Change" : "Open"} production\u2026</button></div>`;
+    pbanner = `<div class="box"><b>${P.colonies.length} ${P.colonies.length > 1 ? "colonies produce" : "colony produces"}</b> at the end of this turn: ${P.submitted ? '<span class="ok">submitted - you can still change it until the turn ends</span>' : '<span class="err">not submitted yet</span>'}${plan}<br><button id="prodOpen">${P.submitted ? "Change" : "Open"} production\u2026</button></div>`;
   }
   let fl = "";
   for (const f of mineFleets) {
@@ -655,7 +663,7 @@ function render() {
   document.querySelectorAll("details.turn").forEach(d => d.ontoggle = () => { d.open ? openTurns.add(+d.dataset.turn) : openTurns.delete(+d.dataset.turn); });
   document.querySelectorAll(".fleet").forEach(el => el.onclick = () => { selected = el.dataset.id; preview = null; render(); });
   const po = $("prodOpen"); if (po) po.onclick = openProduction;
-  if (VIEW.phase === "production" && VIEW.production.colonies.length && !VIEW.production.submitted && prodAutoOpened !== VIEW.production.production_turn && !PROD) { prodAutoOpened = VIEW.production.production_turn; openProduction(); }
+  if (VIEW.production.colonies.length && !VIEW.production.submitted && prodAutoOpened !== VIEW.production.production_turn && !PROD) { prodAutoOpened = VIEW.production.production_turn; openProduction(); }
   const mg = $("manage"); if (mg) mg.onclick = openManage;
   const rn = $("rename");
   if (rn) rn.onclick = async () => {
@@ -710,11 +718,7 @@ $("send").onclick = async () => {
   if (r.ok) { say("Orders accepted."); $("send").disabled = true; await load(true); } else say((r.errors || []).map(e => e[1]).join("; "), true);
 };
 $("end").onclick = async () => {
-  if (VIEW.phase === "production") {
-    if (VIEW.production.colonies.length && !VIEW.production.submitted && !confirm("You have not submitted production. Unspent IP goes to your most recent research, or is lost. End production anyway?")) return;
-    const r = await api("/api/end_turn", { method: "POST", body: "{}" });
-    await load(); say(r.auto_skipped ? `Production done; ${r.auto_skipped} further step${r.auto_skipped > 1 ? "s were" : " was"} skipped automatically. It is now turn ${r.turn}.` : "Production done."); return;
-  }
+  if (VIEW.production.colonies.length && !VIEW.production.submitted && !confirm(`You have not submitted production for ${VIEW.production.colonies.length} colon${VIEW.production.colonies.length > 1 ? "ies" : "y"} that produce this turn. Unspent IP goes to each colony's most recent research, or is lost. End the turn anyway?`)) return;
   const mine = VIEW.fleets.filter(f => f.mine);
   if (!$("send").disabled) { if (!confirm("You have orders that have not been sent. End the turn WITHOUT them?")) return; }
   else if (!(VIEW.pending || []).length && mine.some(f => !(f.pos && !f.at && f.route.length) || VIEW.me.techs.includes("unlimited_ship_communication"))) {

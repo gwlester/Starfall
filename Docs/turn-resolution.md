@@ -151,25 +151,27 @@ Debark orders are applied after combat and colony attacks.
 - **Draconis guards** (rule H2): no state change here; they are replenished at production.
 - The turn counter advances. If the turn number is a multiple of 4 (and not the final turn), the production phase follows.
 
-## 9. Production phase
+## 9. Production (per colony)
 
-1. **Server computes and publishes**, for each of the player's colonies: growth, IP available, emigration bonus limit, capacity and what can be bought.
-2. **Player submits** spending per colony:
-   - transports (emigrants are auto-loaded);
-   - ships, factories, bases and shields;
-   - research contributions;
-   - which conqueror-held colonies build what.
-3. **Validation.**
+There is no global production phase. Each colony has its own cycle of four turns, counted from the turn its colonists landed.
+
+- A colony settled on turn 3 produces at the end of turns 7, 11, 15 ... Home colonies of the quick start count as settled on turn 0 (first production at the end of turn 4).
+- No colony produces at the end of the last turn. A colony keeps its cycle after conquest.
+- Production happens at the end of the turn, after combat, colony attacks and landing. The player's production entries are sent together with that turn's orders.
+
+1. **Server publishes**, for each colony due this turn: growth, IP, emigration bonus limit, capacity, what can be bought and research progress.
+2. **Player submits** one entry per due colony: emigrants (transports are auto-loaded), ships, installations, research IP.
+3. **Validation (per colony).**
    - A colony can't spend more than its own IP.
-   - Only research may be pooled across colonies.
-   - Items need their tech, but a tech completed earlier in the same submission counts.
-4. **Applied in order:** growth, IP, emigration and bonus, purchases, research progress.
-   - Unspent IP is lost.
-   - Population over capacity that hasn't emigrated is lost.
-   - Conquered colonies yield no IP in the first production after conquest, and do not grow.
-5. **New ships** appear in the colony's star hex.
+   - Items need their tech, but a tech completed earlier in the same turn counts: first by the same colony's research, then for colonies after it (ordered by star name, planet).
+   - An invalid entry falls back to the default for that colony only.
+4. **Applied per colony in order:** growth, IP, research, emigration and bonus, purchases.
+   - Unspent IP is lost. Population over capacity that hasn't emigrated is lost.
+   - Conquered colonies yield no IP in the first production after conquest (when it is at least four turns after the conquest), and do not grow.
+5. **Research belongs to the colony that paid it.** Progress at different colonies is not added together. The first colony to pay a tech in full gives it to the player and to every colony at once (R23-4). The other colonies lose their progress on it, and IP they pay into it the same turn is lost.
+6. **New ships** appear at the colony's star.
 
-The default for a missed production submission: unspent IP goes to the research the player funded most recently, or is lost if there is none.
+The default for a missed entry: that colony's IP goes to the research it funded most recently, or is lost if there is none.
 
 ## 10. What each player sees
 
