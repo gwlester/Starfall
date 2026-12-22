@@ -62,6 +62,7 @@ class Player:
     rejoins_used: int = 0
     techs: list[str] = field(default_factory=list)
     research_paid: dict[str, int] = field(default_factory=dict)  # tech id -> IP paid so far
+    last_research: Optional[str] = None    # tech most heavily funded in the last production (default sink for unspent IP)
     opening_ip: int = 0                    # unspent bonus IP before the opening purchase
     opening_done: bool = False
     advantage: Optional[str] = None        # optional rule G advantage id

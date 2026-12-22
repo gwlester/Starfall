@@ -93,6 +93,8 @@ def report_for(events: list[dict], pid: str) -> list[dict]:
         elif t in ("battle", "colony_attack", "colony_conquered", "colony_reverted", "overpopulation",
                    "colony_abandoned") and pid in e.get("participants", []):
             out.append(e)
+        elif t in ("production", "research") and e.get("player") == pid:
+            out.append(e)
         elif t in ("debarked", "debark_failed") and e.get("player") == pid:
             out.append(e)
         elif t == "turn_end":

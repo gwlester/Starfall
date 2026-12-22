@@ -70,6 +70,14 @@ class DebarkOrder:
 
 
 @dataclass
+class ProductionOrder:
+    """What a player spends in a production phase. `colonies` is a list of dicts, one per colony being spent:
+    {"star": name, "planet": index, "emigrate": n, "ships": {type: n}, "installations": {type: n}, "research": {tech: ip}}
+    (every key but star and planet is optional)."""
+    colonies: list = field(default_factory=list)
+
+
+@dataclass
 class OrderSet:
     orders: list = field(default_factory=list)
 
@@ -92,6 +100,8 @@ def parse(items: list[dict]) -> OrderSet:
             elif kind == "standing":
                 out.append(StandingOrder(d.get("targeting"), d.get("withdraw"), d.get("colony_attack"),
                                          d.get("destroy_factories")))
+            elif kind == "production":
+                out.append(ProductionOrder([dict(c) for c in d["colonies"]]))
             elif kind == "move":
                 out.append(MoveOrder(d["fleet_id"], d.get("destination"), d.get("route")))
             else:

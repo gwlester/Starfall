@@ -1,7 +1,7 @@
 """Turn orchestration: runs the resolution phases in order."""
 from __future__ import annotations
 
-from . import colony, combat, exploration, fleets, movement
+from . import colony, combat, exploration, fleets, movement, production
 from .gamemap import GameMap
 from .orders import OrderSet
 from .state import Game
@@ -40,7 +40,14 @@ def resolve_turn(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> 
     game.turn += 1
     if game.turn > game.settings.turns:
         game.phase = "finished"
+    elif production.production_due(game):
+        game.phase = "production"
     return events
+
+
+def resolve_production(game: Game, gmap: GameMap, submissions: dict) -> list[dict]:
+    """Run the production phase that follows every 4th turn (a missed submission gets the default)."""
+    return production.resolve(game, gmap, submissions)
 
 
 def can_act(game: Game, gmap: GameMap, pid: str) -> bool:
@@ -52,6 +59,8 @@ def can_act(game: Game, gmap: GameMap, pid: str) -> bool:
     """
     if game.player(pid).status != "active":
         return False
+    if game.phase == "production":
+        return bool(production.colony_rows(game, pid))
     free = movement.has_free_orders(game, pid)
     for f in game.fleets_of(pid):
         locked = f.pos is not None and f.at is None and bool(f.route)
