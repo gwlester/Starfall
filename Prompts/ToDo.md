@@ -1140,19 +1140,19 @@ Built since round 24: AI players, four levels (cowardly, cautious, balanced, agg
 **When to do game creation:** now, next, run locally first. Today the dev server has one demo game set by `STARFALL_SEATS`. Game creation is the piece that turns the engine into something several people can play, and the human/race color work (R19-3) sits on top of it. It does not need AWS: the dev server gets a lobby and several games in memory (saved to disk), and the same handlers move to Lambda later.
 
 R25-1. **Creation screen.** Recommend the creator sets: game name; map (original only for now); 2–4 seats, each "open", "invite" (by user name) or "AI (level)"; turn deadline 1–30 days (plus "no deadline" for test games); game length (default 44); scenario (standard or Space Gamer #2); star source (cards or random); optional rules; what happens to a kicked player (AI takes over, removed, or frozen). Anything to add or drop?
-   - **Answer:**
+   - **Answer:** sounds good like you have it
 
 R25-2. **Seats and sides.** Recommend each joining player picks a free entry point (side), or the creator lets the game assign them at random at start. Humans vs. races (R19-3) comes in right after this round. OK?
-   - **Answer:**
+   - **Answer:** ok
 
 R25-3. **Starting.** Recommend the creator presses Start once every non-AI seat is filled; open seats left empty can be turned into AI seats at that moment. Games that never start are deleted after 30 days. OK?
-   - **Answer:**
+   - **Answer:** ok
 
 R25-4. **Lobby list.** Recommend a list of games you are in (with "your move" / "waiting for others"), and of open games you can join (public games not started). Invite-only games appear only to invited users. OK?
-   - **Answer:**
+   - **Answer:** ok
 
 R25-5. **Opening purchase screen.** The 25 bonus IP purchase (scouts, corvettes, level 1 research) is skipped in the demo. Recommend it becomes the first screen of a standard game before turn 1. OK?
-   - **Answer:**
+   - **Answer:** that should be an option on game creation, so do not skip if selected.
 
 ## Round 26 - 2026-12-22: accounts, admin screen, storage
 
@@ -1161,19 +1161,26 @@ Your notes: we need a way to create user accounts; the server first creates one 
 **Storage today:** nothing is stored. The dev server keeps one demo game in memory, and it is gone on restart. No SQLite and no DynamoDB Local yet. (DynamoDB Local needs Java, which is not installed here.)
 
 R26-1. **Local storage.** Recommend SQLite (built into Python, nothing to install), in one file `Server/local/data/starfall.db` (not committed), behind a storage interface shaped like the DynamoDB tables (users, games, game state, orders, move log, feedback). The DynamoDB version is written at the stable gate and tested with `moto` (pure Python, no Java). OK?
-   - **Answer:**
+   - **Answer:** use SQLite
 
 R26-2. **Local accounts.** Recommend: sign up with user name, email and password (password stored as a salted PBKDF2 hash; no email is sent locally). A new account gets the `join` role only (R24-1). Sign-in gives a session cookie. On AWS, Cognito takes over sign-up, email check and passwords; the roles stay in our users table. OK?
-   - **Answer:**
+   - **Answer:** Ok
 
 R26-3. **First user.** Recommend: when the database is empty, the server creates a user named after the person who starts it (the login name, `$USER`), with every role (`join`, `view`, `creator`, `admin`), and prints a one-time password in the terminal; you change it on your account screen. OK?
-   - **Answer:**
+   - **Answer:** for that special user, can we authenticate the password against their user account password on the system?
 
 R26-4. **Admin screen.** Recommend: list of users (name, email, roles, created, last seen) with a check box per role; disable or re-enable an account; reset a password (prints a new one-time password); the feedback list with a "done" mark (R24-2). An admin cannot remove their own `admin` role. OK? Anything to add?
-   - **Answer:**
+   - **Answer:** Ok -- at least for a start
 
 R26-5. **Dev user picker.** The player1–player3 picker in the top bar goes away once sign-in exists. Recommend keeping a `--dev` start option that still allows it, for quick tests. OK?
-   - **Answer:**
+   - **Answer:** ok
 
 R26-6. **Order of work.** Recommend: storage, accounts and sign-in, admin screen, then the create-game screen and lobby (round 25), built and shipped together. OK?
-   - **Answer:**
+   - **Answer:** ok
+
+### Decisions Added (Rounds 25 and 26) - 2026-12-22
+- **R25-1–R25-4:** as recommended (creation screen fields, seats and sides, Start when filled with empty seats turned into AI, lobby lists).
+- **R25-5:** the 25 IP opening purchase is a game-creation option; when selected, players get the purchase screen before turn 1.
+- **R26-1:** SQLite in `Server/local/data/starfall.db` behind a storage interface; DynamoDB adapter at the stable gate, tested with `moto`.
+- **R26-2, R26-4, R26-5, R26-6:** as recommended (R26-4 "at least for a start").
+- **R26-3:** the first user (named after `$USER`, all roles) signs in with their **Linux system password**, checked through PAM. Because the dev server speaks plain HTTP, the system password is accepted only from this machine (localhost); that account can also set a separate game password for signing in from other devices.
