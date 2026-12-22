@@ -373,10 +373,24 @@ R4-4. **Naming of game terms.** To stay clear of the original's wording, should 
 # Round 5: Questions and Suggestions
 
 R5-1. **Term mapping.** Confirm or change: Scout, Transport, Corvette, Cruiser (was Fighter), Dreadnought (was Death Star), Task Force, Naval Base (was Command Post). Also rename the planet types (Terran / Sub-Terran / Minimal-Terran / Barren) in UI text? Suggest keeping "Terran"-style names only if they are generic; otherwise e.g. Garden / Marginal / Hostile / Barren. Tell me yours.
-   - **Answer:**
+   - **Answer:**  Terran is generic enough.
 
 R5-2. **Art styles.** Suggest three starting sets: (1) Retro sci-fi (bold outlines, neon on dark), (2) Minimal flat (simple shapes, light/dark themes), (3) Naval chart (parchment and ink, as an old navigation map). Add or swap any? Each style also needs a hex-map look (colors, grid, star glyphs).
-   - **Answer:**
+   - **Answer:** go with what you listed -- at least for now.
 
 R5-3. **Step 2 and the model.** I'm running on Sonnet 5.5 and can't switch my own model. For the rules digest, please switch the session to Opus 5.5 (`/model`), then say "go". Or tell me to run it on Sonnet 5.5 anyway.
+   - **Answer:** if all answers are ok, tell me ans I will swith model to Sonnet for that phase.
+
+
+---
+
+# Decisions Added (folded from round 5, 2026-12-22)
+
+- **Terms (final):** Scout, Transport, Corvette, Cruiser, Dreadnought, Task Force, Naval Base. Planet types keep the Terran / Sub-Terran / Minimal-Terran / Barren names.
+- **Art styles (for now):** Retro sci-fi, Minimal flat, Naval chart. Each includes a hex-map look.
+- **Step 2 (rules digest):** all questions are answered. Waiting for you to switch the session model.
+
+# Ready to Start Step 2
+
+Step 2 is the rules digest. To start, switch the session model with `/model` and tell me "go". Your last answer said "Sonnet", but my recommendation was Opus 5.5 for this step because it needs careful reading of charts and rules. Which do you want?
    - **Answer:**
