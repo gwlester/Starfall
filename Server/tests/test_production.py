@@ -260,3 +260,31 @@ def test_resolve_turn_enters_the_production_phase_and_can_act_follows():
 def test_parse_production_order():
     os_ = orders.parse([{"type": "production", "colonies": [{"star": "Canis", "planet": 0, "emigrate": 2}]}])
     assert isinstance(os_.orders[0], ProductionOrder) and os_.orders[0].colonies[0]["emigrate"] == 2
+
+
+def test_conquered_colony_uses_the_old_owners_tech_and_halves_that_research():
+    from tests.helpers import at_star
+    g = new_game()
+    g.player("p2").techs += ["cruiser_tech", "speed_3"]
+    colonize(g, "Canis", 0, "p2", 60, conqueror="p1", conquered_turn=1)
+    at_star(g, "w", "p1", {"corvette": 2}, "Canis")
+    g.turn = 13
+    st = production.status(g, M, "p1")["colonies"][0]
+    assert "cruiser" in st["ships"]                                       # p1 has no cruiser tech, but the colony does
+    run(g, "p1", {"star": "Canis", "planet": 0, "ships": {"cruiser": 2}})
+    assert any(f.ships == {"cruiser": 2} for f in g.fleets_of("p1"))
+    ov = production.research_overview(g, "p1")
+    cost = {a["id"]: a for a in ov["available"]}
+    assert cost["cruiser_tech"]["cost"] == 18 and cost["cruiser_tech"]["halved"]      # 35 halved, rounded up
+    assert cost["speed_3"]["cost"] == 8 and cost["missile_base_tech"]["cost"] == 25   # only the conquered techs are halved
+    assert ov["conquered_techs"] == ["cruiser_tech", "speed_3"]
+
+
+def test_research_overview_lists_owned_progress_available_and_locked():
+    g = new_game()
+    g.player("p1").techs.append("speed_3")
+    g.player("p1").research_paid["cruiser_tech"] = 10
+    ov = production.research_overview(g, "p1")
+    assert [o["id"] for o in ov["owned"]] == ["speed_3"]
+    assert [r["id"] for r in ov["in_progress"]] == ["cruiser_tech"] and ov["in_progress"][0]["paid"] == 10
+    assert "speed_4" in {a["id"] for a in ov["available"]} and "speed_7" in {l["id"] for l in ov["locked"]}

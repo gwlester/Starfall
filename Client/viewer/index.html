@@ -38,6 +38,9 @@
   .prodBox { width: min(720px, 96vw); }
   .pcol { border: 1px solid #2c4170; border-radius: 8px; padding: 6px 8px; margin: 8px 0; }
   .prow { margin: 3px 0; } .prow input[type=number] { width: 5em; } .prow select { background: #14203a; color: #d8e0f0; border: 1px solid #2c4170; border-radius: 6px; padding: 3px; }
+  .rh { margin: 6px 0 2px; color: #8fb0ff; font-size: 12px; }
+  .rbar { display: inline-block; width: 60px; height: 6px; background: #1d2a44; border-radius: 3px; vertical-align: middle; }
+  .rbar > span { display: block; height: 100%; background: #6aa0ff; border-radius: 3px; }
   details.sec { margin: 6px 0; }
   details.sec > summary { cursor: pointer; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #8fb0ff; padding: 4px 0; border-bottom: 1px solid #1d2a44; margin-bottom: 4px; }
   details.turn { margin: 4px 0; border-top: 1px solid #1d2a44; padding-top: 3px; }
@@ -360,6 +363,29 @@ function colonizeBox(f) {
 
 
 
+
+// ---- Research tracking ----
+function researchSection() {
+  const R = VIEW.research;
+  if (!R) return "";
+  const eff = t => t.effect ? ` <span class="muted">${esc(t.effect)}</span>` : "";
+  const nice = id => esc(id.replace(/_/g, " "));
+  const bar = (paid, cost) => `<span class="rbar"><span style="width:${Math.min(100, Math.round(100 * paid / cost))}%"></span></span>`;
+  let h = "";
+  if (R.in_progress.length) h += `<div class="rh">In progress</div>` + R.in_progress.map(t => `<div>${nice(t.id)} ${bar(t.paid, t.cost)} <b>${t.paid}/${t.cost}</b> IP${t.halved ? ' <span class="ok">half price</span>' : ""}</div>`).join("");
+  h += `<div class="rh">Owned (${R.owned.length})</div>` + (R.owned.length ? ["ship_speed", "weapons", "technology"].map(tr => {
+    const xs = R.owned.filter(t => t.track === tr);
+    return xs.length ? `<div><span class="muted">${tr.replace("_", " ")}:</span> ${xs.map(t => nice(t.id)).join(", ")}</div>` : "";
+  }).join("") : `<div class="muted">nothing yet (base speed ${VIEW.me.speed})</div>`);
+  h += `<div class="rh">Available to research</div>` + (R.available.length ? ["ship_speed", "weapons", "technology"].map(tr => {
+    const xs = R.available.filter(t => t.track === tr && !t.paid);
+    return xs.length ? `<div class="muted">${tr.replace("_", " ")}</div>` + xs.map(t => `<div>${nice(t.id)} <b>${t.cost}</b> IP${t.halved ? ' <span class="ok">half price</span>' : ""}${eff(t)}</div>`).join("") : "";
+  }).join("") : `<div class="muted">nothing</div>`);
+  if (R.conquered_techs.length) h += `<div class="rh">Usable at conquered colonies</div><div>${R.conquered_techs.map(nice).join(", ")} <span class="muted">(research of these costs half)</span></div>`;
+  h += `<div class="rh">Locked</div>` + R.locked.map(t => `<div class="muted">${nice(t.id)} (${t.cost} IP) needs ${esc(t.needs)}</div>`).join("");
+  return sec("research", `Research (${R.owned.length} owned)`, h);
+}
+
 // ---- Production phase ----
 let PROD = null, prodAutoOpened = -1;
 const SHIP_LABEL = { scout: "Scouts", corvette: "Corvettes", cruiser: "Cruisers", dreadnought: "Dreadnoughts" };
@@ -552,7 +578,21 @@ function render() {
   if (!VIEW) return;
   $("turn").textContent = `${sideName(VIEW.me.id)} · Turn ${VIEW.turn} · speed ${VIEW.me.speed} · range ${VIEW.me.range ?? "unlimited"}`;
   const mineFleets = VIEW.fleets.filter(f => f.mine);
-  const pbanner = VIEW.phase === "production" ? `<div class="box"><b>Production phase</b> after turn ${VIEW.production.production_turn}: ${VIEW.production.colonies.length ? (VIEW.production.submitted ? '<span class="ok">submitted</span>' : '<span class="err">not submitted yet</span>') : "you have no colonies"} <button id="prodOpen">${VIEW.production.submitted ? "Change" : "Open"} production\u2026</button></div>` : "";
+  let pbanner = "";
+  if (VIEW.phase === "production") {
+    const P = VIEW.production;
+    const plan = !P.submitted ? "" : P.colonies.map(c => {
+      const o = (P.order || []).find(x => x.star === c.star && x.planet === c.planet) || {};
+      const norm = { emigrate: o.emigrate || 0, ships: o.ships || {}, installations: o.installations || {}, research: o.research || {} };
+      const r = colonySpend(c, norm), bits = [];
+      if (norm.emigrate) bits.push(`${norm.emigrate} emigrate`);
+      for (const [k, n] of Object.entries(norm.ships)) bits.push(`${n} ${k}`);
+      for (const [k, n] of Object.entries(norm.installations)) bits.push(`${n} ${k.replace(/_/g, " ")}`);
+      for (const [k, n] of Object.entries(norm.research)) bits.push(`${n} IP to ${k.replace(/_/g, " ")}`);
+      return `<div class="muted">${esc(c.star)} ${c.planet + 1}: ${bits.join(", ") || "nothing"} (${r.total} of ${c.ip} IP)</div>`;
+    }).join("");
+    pbanner = `<div class="box"><b>Production phase</b> after turn ${P.production_turn}: ${P.colonies.length ? (P.submitted ? '<span class="ok">submitted - you can still change it until the phase ends</span>' : '<span class="err">not submitted yet</span>') : "you have no colonies"}${plan}<br><button id="prodOpen">${P.submitted ? "Change" : "Open"} production\u2026</button></div>`;
+  }
   let fl = "";
   for (const f of mineFleets) {
     const ships = shipsText(f.ships);
@@ -566,6 +606,7 @@ function render() {
   }
   const seen = VIEW.fleets.filter(f => !f.mine);
   if (seen.length) h += sec("enemies", `Enemy ships seen (${seen.length})`, seen.map(f => `<div class="muted">${esc(sideName(f.owner))} at ${placeStar(f.at)}: ${esc(shipsText(f.ships))}</div>`).join(""));
+  h += researchSection();
   if (VIEW.systems.length) {
     h += sec("planets", `Explored planets (${VIEW.systems.length} stars)`, VIEW.systems.map(s => `<div><b style="color:${COLORS[s.color]}">${esc(s.name)}</b> ${coord(starByName(s.name).pos)}: ` + (s.planets.length ? s.planets.map(p => `${planetText(p)}${p.colony ? " [" + esc(sideName(p.colony.owner)) + (p.colony.population != null ? ", " + p.colony.population + " million" : "") + "]" : ""}`).join("; ") : "no planets") + `</div>`).join(""));
   }

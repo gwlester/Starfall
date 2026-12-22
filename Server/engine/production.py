@@ -78,6 +78,30 @@ def ship_cost(ship_type: str, n: int) -> int:
     return n * st["cost"]
 
 
+def conquered_techs(game: Game, pid: str) -> set[str]:
+    """Technology of the players whose colonies this player holds: those colonies can use it, and this player's research
+    into it costs half."""
+    out: set[str] = set()
+    for _s, _i, _pl, c in colony_rows(game, pid):
+        if c.conqueror == pid:
+            out |= set(game.player(c.owner).techs)
+    return out
+
+
+def research_cost_for(game: Game, pid: str, items: dict, tech: str) -> int:
+    owned = set(game.player(pid).techs)
+    cost = rules.research_cost(items, owned, tech)
+    return -(-cost // 2) if tech in conquered_techs(game, pid) else cost
+
+
+def colony_techs(game: Game, pid: str, c: Colony) -> set[str]:
+    """Technology usable for building at one colony: the player's own, plus the old owner's at a conquered colony."""
+    t = set(game.player(pid).techs)
+    if c.conqueror == pid:
+        t |= set(game.player(c.owner).techs)
+    return t
+
+
 def research_available(game: Game, pid: str) -> list[dict]:
     """Techs the player may fund now, with the cost still to pay."""
     p = game.player(pid)
@@ -87,15 +111,34 @@ def research_available(game: Game, pid: str) -> list[dict]:
     for tid, it in items.items():
         if tid in owned or not _has_prereq(items, owned, it):
             continue
-        cost = rules.research_cost(items, owned, tid)
+        cost = research_cost_for(game, pid, items, tid)
         out.append({"id": tid, "track": it["track"], "level": it["level"], "cost": cost,
-                    "paid": p.research_paid.get(tid, 0), "effect": it.get("effect")})
+                    "paid": p.research_paid.get(tid, 0), "effect": it.get("effect"),
+                    "halved": tid in conquered_techs(game, pid)})
     return sorted(out, key=lambda r: (r["track"], r["level"], r["id"]))
 
 
 def _has_prereq(items: dict, owned: set[str], it: dict) -> bool:
     return it["level"] <= 1 or any(o in items and items[o]["track"] == it["track"] and items[o]["level"] >= it["level"] - 1
                                    for o in owned)
+
+
+def research_overview(game: Game, pid: str) -> dict:
+    """Everything about a player's research, for the tracking panel."""
+    p = game.player(pid)
+    items = rules.research_items(game.settings.expanded_tech)
+    owned = [{"id": t, "track": items[t]["track"], "level": items[t]["level"], "effect": items[t].get("effect")}
+             for t in p.techs if t in items]
+    owned.sort(key=lambda r: (r["track"], r["level"], r["id"]))
+    avail = research_available(game, pid)
+    locked = []
+    for tid, it in items.items():
+        if tid not in p.techs and not any(a["id"] == tid for a in avail):
+            locked.append({"id": tid, "track": it["track"], "level": it["level"], "cost": it["cost"],
+                           "needs": f"a level {it['level'] - 1} item in {it['track'].replace('_', ' ')}"})
+    locked.sort(key=lambda r: (r["track"], r["level"], r["id"]))
+    return {"owned": owned, "in_progress": [a for a in avail if a["paid"]], "available": avail, "locked": locked,
+            "conquered_techs": sorted(conquered_techs(game, pid) - set(p.techs))}
 
 
 # -- what a player is told before choosing ---------------------------------------------------------
@@ -111,6 +154,7 @@ def status(game: Game, gmap: GameMap, pid: str) -> dict:
         conquered = c.conqueror is not None
         besieged = colonymod.is_besieged(game, system, pl)
         pays = pays_ip(c, ptn)
+        ctechs = colony_techs(game, pid, c)
         rows.append({
             "star": system.name, "planet": idx, "type": pl.type, "capacity": pl.capacity, "mineral_rich": pl.mineral_rich,
             "population": c.population, "growth": growth, "population_after_growth": pop,
@@ -119,7 +163,7 @@ def status(game: Game, gmap: GameMap, pid: str) -> dict:
             "ip": ip_of(pl, c, pop) if pays else 0, "pays_ip": pays,
             "bonus_limit": growth + 3 if not conquered else 0,
             "can_emigrate": not conquered,
-            "ships": [t for t in SHIP_TYPES if not besieged and _ship_ok(t, techs)],
+            "ships": [t for t in SHIP_TYPES if not besieged and _ship_ok(t, ctechs)],
             "installations": [] if conquered else [t for t in INSTALLATIONS if _inst_ok(t, techs)],
             "factory_limit": factory_limit(techs, pop), "factory_cost": factory_cost(techs),
         })
@@ -195,7 +239,7 @@ def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder) -> tuple
         if not _has_prereq(items, owned, it):
             errors.append(f"{tech} needs a level {it['level'] - 1} item in the same track first")
             continue
-        cost = rules.research_cost(items, owned, tech)
+        cost = research_cost_for(game, pid, items, tech)
         paid = p.research_paid.get(tech, 0)
         total = sum(ip for _, ip in funding[tech])
         if paid + total > cost:
@@ -245,7 +289,7 @@ def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder) -> tuple
                 errors.append(f"{label}: ship counts must be whole numbers")
             elif n and colonymod.is_besieged(game, s, pl):
                 errors.append(f"{label}: a besieged colony cannot build ships")
-            elif n and not _ship_ok(t, techs):
+            elif n and not _ship_ok(t, colony_techs(game, pid, c)):
                 errors.append(f"{label}: you do not have the technology for {t}")
             elif n:
                 inf["spent"] += ship_cost(t, n)
@@ -328,7 +372,7 @@ def default_order(game: Game, pid: str) -> ProductionOrder:
     entries = []
     remaining = None
     if tech and tech in items and tech not in p.techs and _has_prereq(items, set(p.techs), items[tech]):
-        remaining = rules.research_cost(items, set(p.techs), tech) - p.research_paid.get(tech, 0)
+        remaining = research_cost_for(game, pid, items, tech) - p.research_paid.get(tech, 0)
     for s, i, pl, c in colony_rows(game, pid):
         entry = {"star": s.name, "planet": i}
         if remaining:

@@ -1057,13 +1057,24 @@ R20-5. **Rule of thumb for existing tests and saved games.** This changes state 
 Assumptions I made (please check):
 
 R21-1. **Mineral-rich planets.** The digest says "1 IP per factory, doubled if mineral-rich". I double only the factories' IP (a mineral-rich planet's people still give 1 each). Right, or should the whole planet's IP double?
-   - **Answer:**
+   - **Answer:** correct, only factories
 
 R21-2. **Transports and emigrants.** Buying transports is emigration: each transport carries 1 million people taken from the colony (plus the free bonus person for every 3 emigrants, who also needs a transport). You can't buy empty transports. Transports built after Controlled Environment become the newer kind that can settle barren planets. The rule that emigrants can't return to the colony they left is **not** enforced yet. OK to leave it for later?
-   - **Answer:**
+   - **Answer:** do not enforce it at all
 
 R21-3. **Conquered colonies.** The conqueror gets IP only from the second production after the conquest, and can build ships and fund research there (no growth, no emigration, no installations). A third player who displaces the conqueror starts the wait again. Besieged colonies can't build ships but can build factories, bases and a shield.
-   - **Answer:**
+   - **Answer:** yes.  Also if a player conquers a colony with a tech they do not have, that colony can continue using the tech and the research cost for that tech for that player is cut in half.
 
 R21-4. **Draconis guards (rule H2)** are not built yet (it needs the optional-rules work). **Ravage** (your yes in R18-1) is next.
+   - **Answer:** yes
+
+
+# Decisions Added (round 21, 2026-12-22)
+
+- **R21-1:** only factories' IP doubles on mineral-rich planets (as built). **R21-2:** the "emigrants can't return" rule is not enforced at all (as built). **R21-3:** conquered colonies as built, plus a new rule, now built: **a conquered colony can keep using the old owner's technology** (for ships built there), and **the conqueror's research into any tech the old owners have costs half** (rounded up) while the conqueror holds those colonies. **R21-4:** ok; Draconis guards come with the optional rules, ravage is next.
+- **Log file:** the local server writes JSON lines (one object per line: time, level, event, details) to `Server/local/logs/server.log`, emptied at each start. It records every request, rejected orders and production (with the reasons), turn resolutions and any crash with its traceback. Nothing but the start-up lines goes to the terminal now. The log folder is gitignored; set `STARFALL_LOG` to use another path.
+- **Research panel:** a new "Research" section in the side panel shows what is in progress (with a progress bar), what you own by track, what you can research now with the cost and effect, what is locked and why, and techs you can use at conquered colonies.
+- **Production can be changed until the phase ends:** the side panel shows your submitted plan per colony, with **Change production...** to reopen it.
+
+R22-1. **Changing IP.** You wrote that you can't change the IP after the initial allocation. I read it as "can't change the production plan after submitting", and I made the plan visible with a Change button until the phase ends. Did you mean something else (for example the 25 IP opening purchase, which the demo game skips, or moving IP between colonies, which the rules don't allow except for research)?
    - **Answer:**

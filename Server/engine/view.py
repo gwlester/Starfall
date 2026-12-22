@@ -6,7 +6,7 @@ where they have a fleet or a colony; enemy colonies only as "owner + shield" in 
 """
 from __future__ import annotations
 
-from . import movement, rules
+from . import movement, production, rules
 from .gamemap import GameMap
 from .state import Game
 
@@ -76,6 +76,7 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
         "players": [_player_entry(p) for p in game.players],
         "fleets": fleets,
         "systems": systems,
+        "research": production.research_overview(game, pid),
     }
 
 

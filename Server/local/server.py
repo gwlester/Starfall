@@ -6,10 +6,12 @@ Run: ./run.sh run   (listens on 0.0.0.0:8080; override with PORT)
 from __future__ import annotations
 
 import json
-import sys
 import os
+import time
+import traceback
 import socket
 import threading
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -17,6 +19,31 @@ from engine import fleets, gamemap, movement, orders, production, setup, space, 
 from engine.state import Settings
 
 ROOT = Path(__file__).resolve().parents[2]
+LOG_PATH = Path(os.environ.get("STARFALL_LOG", ROOT / "Server" / "local" / "logs" / "server.log"))
+
+
+class JsonLog:
+    """One JSON object per line. The file is emptied each time the server starts."""
+
+    def __init__(self, path: Path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.path = path
+        self.f = open(path, "w", encoding="utf-8")
+        self.lock = threading.Lock()
+
+    def write(self, event: str, level: str = "info", **fields):
+        rec = {"ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), "level": level, "event": event, **fields}
+        with self.lock:
+            self.f.write(json.dumps(rec, default=str) + "\n")
+            self.f.flush()
+
+
+LOG: JsonLog | None = None
+
+
+def log(event: str, level: str = "info", **fields):
+    if LOG:
+        LOG.write(event, level, **fields)
 VIEWER_DIR = ROOT / "Client" / "viewer"
 DEV_USERS = {"player1": "p1", "player2": "p2", "player3": "p3"}  # admin/creator have no seat
 
@@ -61,9 +88,10 @@ class Demo:
             return 400, {"ok": False, "errors": [str(e)]}
         errors = production.validate(self.game, self.gmap, pid, os_.orders[0])
         if errors:
-            sys.stderr.write(f"  production from {pid} rejected: {errors}\n  order was: {items}\n")
+            log("production_rejected", "warning", user=pid, errors=errors, order=items)
             return 200, {"ok": False, "errors": errors}
         self.prod_pending[pid] = os_.orders[0]
+        log("production_accepted", user=pid, colonies=len(items))
         return 200, {"ok": True}
 
     def get_static_map(self):
@@ -96,9 +124,11 @@ class Demo:
             return 400, {"errors": [[0, str(e)]]}
         errors = turn.validate_orders(self.game, self.gmap, pid, os_)
         if errors:
-            sys.stderr.write(f"  orders from {pid} rejected: {errors}\n  orders were: {items}\n  fleets now: {sorted(f.id for f in self.game.fleets_of(pid))}\n")
+            log("orders_rejected", "warning", user=pid, errors=errors, orders=items,
+                fleets=sorted(f.id for f in self.game.fleets_of(pid)))
             return 200, {"ok": False, "errors": errors}
         self.pending[pid] = os_
+        log("orders_accepted", user=pid, count=len(os_.orders))
         return 200, {"ok": True}
 
     def reorganize(self, pid, items):
@@ -147,6 +177,7 @@ class Demo:
             skipped += 1
             if skipped >= 100 or self.game.phase == "finished" or turn.can_act(self.game, self.gmap, pid):
                 break
+        log("turn_resolved", user=pid, turn=self.game.turn, phase=self.game.phase, auto_skipped=skipped)
         return 200, {"turn": self.game.turn, "phase": self.game.phase, "auto_skipped": skipped}
 
 
@@ -154,8 +185,21 @@ class Handler(BaseHTTPRequestHandler):
     demo: Demo
 
     def log_message(self, fmt, *args):
-        import time
-        sys.stderr.write(time.strftime("%H:%M:%S ") + (fmt % args) + "\n")
+        log("http_message", "debug", message=fmt % args)
+
+    def log_request(self, code="-", size="-"):
+        started = getattr(self, "_t0", None)
+        log("request", method=self.command, path=self.path, status=int(code) if str(code).isdigit() else code,
+            user=self.headers.get("X-Dev-User"), ms=round((time.time() - started) * 1000, 1) if started else None)
+
+    def handle_one_request(self):
+        self._t0 = time.time()
+        try:
+            super().handle_one_request()
+        except Exception:                                    # a bug in a handler: record it, keep serving
+            log("exception", "error", method=getattr(self, "command", None), path=getattr(self, "path", None),
+                traceback=traceback.format_exc())
+            raise
 
     def _send(self, status, body, ctype="application/json"):
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
@@ -229,10 +273,14 @@ def lan_ip() -> str:
 
 def main():
     port = int(os.environ.get("PORT", "8080"))
+    global LOG
+    LOG = JsonLog(LOG_PATH)
     Handler.demo = Demo()
+    log("server_start", port=port, engine=Handler.demo.game.engine_version)
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     print(f"Starfall local server: http://localhost:{port}  (LAN: http://{lan_ip()}:{port})", flush=True)
     print("Dev users: " + ", ".join(DEV_USERS), flush=True)
+    print(f"Log (JSON lines, cleared at each start): {LOG_PATH}", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

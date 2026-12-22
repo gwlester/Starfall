@@ -29,3 +29,6 @@ test-results/
 # Editor/OS
 .DS_Store
 .idea/
+
+# Local server log
+Server/local/logs/
