@@ -1,0 +1,67 @@
+"""Player orders (intents only) and their JSON parsing.
+
+Reorganization orders (split / merge / dissolve) are applied first, in the order given,
+then move orders. A client names the ids of new fleets itself ("new_id") so later orders
+in the same set can refer to them.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Optional
+
+
+class OrderParseError(ValueError):
+    pass
+
+
+@dataclass
+class SplitOrder:
+    fleet_id: str
+    ships: dict[str, int]          # ships to take out into the new fleet
+    new_id: str
+
+
+@dataclass
+class MergeOrder:
+    fleet_ids: list[str]           # at least two fleets, same hex
+    new_id: str                    # the merged fleet is a task force with this id
+
+
+@dataclass
+class DissolveOrder:
+    fleet_id: str                  # a task force becomes one plain fleet per ship type
+    new_ids: dict[str, str] = field(default_factory=dict)  # ship type -> new fleet id (optional)
+
+
+@dataclass
+class MoveOrder:
+    fleet_id: str
+    destination: Optional[str]     # hex label; None = hold (clear any standing destination)
+    route: Optional[list[str]] = None   # hexes to enter, in order; off-map fleets start with the entry hex
+
+
+@dataclass
+class OrderSet:
+    orders: list = field(default_factory=list)
+
+
+def parse(items: list[dict]) -> OrderSet:
+    out = []
+    for i, d in enumerate(items):
+        try:
+            kind = d["type"]
+            if kind == "split":
+                out.append(SplitOrder(d["fleet_id"], {k: int(v) for k, v in d["ships"].items()}, d["new_id"]))
+            elif kind == "merge":
+                out.append(MergeOrder(list(d["fleet_ids"]), d["new_id"]))
+            elif kind == "dissolve":
+                out.append(DissolveOrder(d["fleet_id"], dict(d.get("new_ids", {}))))
+            elif kind == "move":
+                out.append(MoveOrder(d["fleet_id"], d.get("destination"), d.get("route")))
+            else:
+                raise OrderParseError(f"order {i}: unknown type {kind!r}")
+        except (KeyError, TypeError, ValueError, AttributeError) as e:
+            if isinstance(e, OrderParseError):
+                raise
+            raise OrderParseError(f"order {i}: malformed ({e})") from e
+    return OrderSet(out)

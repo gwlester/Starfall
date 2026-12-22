@@ -125,6 +125,7 @@ def test_space_gamer_2_scenario():
         for f in g.fleets_of(p.id):
             ships.update(f.ships)
         assert ships == {"transport": 10, "scout": 6, "corvette": 6, "cruiser": 1}
+        assert all(f.hex == system.hex for f in g.fleets_of(p.id))
     assert homes == {"Canis", "Bootis", "Ceti", "Scorpii"}
     # a home star near each entry
     for p in g.players:

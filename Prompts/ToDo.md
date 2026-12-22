@@ -765,16 +765,50 @@ Game state, setup and the opening purchase are in `Server/engine/` (`state.py`, 
 # Round 12: Assumptions I made, and next steps
 
 R12-1. **Space Gamer #2 home colony.** The source doesn't say which planet holds the 40 million colony. I draw yellow cards until one has a terran planet of capacity 60 or more, put the colony there, and return the rejected cards to the deck. Each player's home star is the nearest of Canis, Bootis, Ceti and Scorpii to their entry hex. OK?
-   - **Answer:**
+   - **Answer:** go with recommendation
 
 R12-2. **Off-map start.** Starting fleets are stored with no hex ("waiting to enter"). On turn 1 they enter at the player's entry hex, and that counts as the first step of movement (rule 3.4). The fleets are 3 separate groups per player (scouts, corvettes, transports), which players can re-group with task force orders. OK?
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R12-3. **Rule G advantages.** The names are placeholders `adv_1` to `adv_4`, tied to entry positions (see `Server/data/optional_rules.json`). "Chosen" mode is not built yet. Fine to leave rule G until after the core engine?
-   - **Answer:**
+
+- **Answer:** go with recommendation, remind me to look at advatages and given them names.
 
 R12-4. **Local server and client.** `./run.sh run` has nothing to start yet. Suggested order after the core engine (orders, movement, exploration, combat, colonization, production, scoring, views): the local server, then the Svelte client. Or should a simple local server and a throwaway map viewer come first, so you can see and click something sooner? My recommendation: a minimal viewer first, right after movement, since it will catch design problems early.
-   - **Answer:**
+
+- **Answer:** go with recommendation
 
 R12-5. **Next piece.** Orders and validation, then movement (the heart of the simultaneous design). Carry on?
+   - **Answer:** carry on
+
+
+---
+
+# Decisions Added (folded from round 12, 2026-12-22)
+
+- **Round 12:** all accepted (home colony choice, off-map start, a minimal viewer right after movement). Rule G advantages stay placeholders for now, and **I will remind you to name them** (also saved to memory).
+
+# Status (2026-12-22): Engine Piece 3, Orders and Movement
+
+In `Server/engine/`: `orders.py` and `movement.py`, 70 tests passing in total. Done:
+- **Orders:** split, merge (makes a task force, limit 15), dissolve and move, with JSON parsing.
+- **Validation:** a dry run reports each bad order with a reason. It checks route legality, star-only destinations, no return to the last star, no redirecting a fleet in transit, and command range at each turn's end (also for persisted routes).
+- **Movement:** all fleets move at the same time. A ship with speed s takes step j at time j/s. A ship stops on entering a star hex with an enemy there, including a simultaneous arrival. Cloud rules apply. Routes persist across turns. A persisted route that would leave command range stops the fleet instead. Resolution is deterministic and doesn't depend on player order.
+
+# Round 13: Questions and Suggestions
+
+R13-1. **Redirecting "when passing a star" (rule 3.7.3).** With simultaneous resolution, orders are only given at turn boundaries, so a ship in the middle of a move can't be redirected as it passes a star. What a player can do is give a route that stops at that star and decide there next turn. I think that is a fair and clear equivalent. OK?
+   - **Answer:**
+
+R13-2. **Fleets in transit with no orders possible.** A fleet in open space with a persisted route can't change orders until it reaches a star (unless the player has Unlimited Ship Communication). That is the original rule. The server never lets a fleet get stuck in open space with no route, except after a retreat (the retreat rule gives it a destination). OK?
+   - **Answer:**
+
+R13-3. **Scouts and command range.** A fleet containing any non-scout ship is range-limited as a whole. Players split scouts off to go farther. OK?
+   - **Answer:**
+
+R13-4. **What the opposing player sees of a stop.** A player whose ship was stopped by an enemy learns that the hex holds an enemy ship only after exploration (the contact rule). Before exploration, a stopped fleet only sees "stopped". Is that right, or should the stop itself reveal the enemy's presence? The original reveals it only through exploration, so I'd keep that.
+   - **Answer:**
+
+R13-5. **Next piece: exploration** (risk roll, planets from card decks or the random generator, contacts, passing-ship reports to colony owners), then a minimal viewer so you can see the map and move ships. Carry on?
    - **Answer:**
