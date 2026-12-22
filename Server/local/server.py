@@ -132,13 +132,14 @@ class Demo:
         return 200, {"ok": True}
 
     def reorganize(self, pid, items):
-        if self.game.turn != 1:
-            return 200, {"ok": False, "errors": [[0, "immediate reorganization is only allowed before the first turn is resolved"]]}
+        if self.game.phase not in ("orders", "opening"):
+            return 200, {"ok": False, "errors": [[0, "fleets can be reorganized only while orders are being given"]]}
         try:
             os_ = orders.parse(items)
         except orders.OrderParseError as e:
             return 400, {"errors": [[0, str(e)]]}
         errors = fleets.reorganize_now(self.game, pid, os_)
+        log("reorganized", user=pid, ok=not errors, errors=errors, orders=items)
         if not errors and pid in self.pending:       # forget saved orders for fleets that no longer exist
             mine = set(self.game.fleets)
             self.pending[pid].orders = [o for o in self.pending[pid].orders

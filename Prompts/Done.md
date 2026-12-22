@@ -25,3 +25,4 @@
 - Viewer: auto-skip turns when a player can do nothing (engine `turn.can_act`), orange command-range boundary, stars pulse independently, click a star for its card, history grouped by turn (collapsible). 139 tests.
 - Production and research: engine (`production.py`: growth, IP, emigration with bonus, ships, installations, research with prerequisites, defaults for a missed submission), dev server endpoint and viewer production dialog; production phase follows turns 4, 8 ... 40. 159 tests.
 - Viewer: Colonies panel; research grouped by track with each tech collapsible (owned, in progress, available, locked shown under their track); all panels always shown ('None' when empty). 162 tests.
+- Fleet reorganization now applies immediately on any turn (fixes stacked reorganizations conflicting in one order set).

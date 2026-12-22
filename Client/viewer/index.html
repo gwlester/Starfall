@@ -492,10 +492,9 @@ function renderManage() {
   let d = $("mgDialog");
   if (!d) { d = document.createElement("div"); d.id = "mgDialog"; document.body.appendChild(d); }
   if (!MG) { d.remove(); return; }
-  const immediate = VIEW.turn === 1;
   let h = `<div class="mgBox"><h3 style="margin-top:0">Manage fleets ${MG.where ? "at " + MG.where : "waiting to enter at " + coord(VIEW.me.entry)}</h3>
     <div class="muted">Drag a ship type onto another fleet, or tap a ship type then tap a fleet. All ships in a fleet move at your current speed (${VIEW.me.speed}).
-    ${immediate ? "Before the first turn, changes apply right away." : "Changes take effect at the start of movement, so new fleets cannot be given orders until next turn."}</div>
+    Changes apply right away, so you can give the new fleets orders straight after.</div>
     <div>Move <input id="mgN" type="number" min="1" value="${MG.n || 1}" style="width:4em"> ships at a time <label><input id="mgAll" type="checkbox" ${MG.all ? "checked" : ""}> all of that type</label></div><div class="mgCols">`;
   MG.cols.forEach((c, i) => {
     const total = Object.values(c.ships).reduce((a, b) => a + b, 0);
@@ -504,7 +503,7 @@ function renderManage() {
     h += `</div>`;
   });
   h += `<div class="mgCol mgNew" data-i="new">+ New fleet<br><span class="muted">drop here</span></div></div>
-    <div id="mgMsg" class="err"></div><button id="mgApply">${immediate ? "Apply now" : "Add to orders"}</button> <button id="mgClose">Cancel</button></div>`;
+    <div id="mgMsg" class="err"></div><button id="mgApply">Apply now</button> <button id="mgClose">Cancel</button></div>`;
   d.innerHTML = h;
   const amount = (c, t) => MG.all ? c.ships[t] : Math.min(c.ships[t], Math.max(1, parseInt($("mgN").value || "1", 10)));
   const move = (from, t, to) => {
@@ -565,18 +564,13 @@ function manageOrders() {
 async function applyManage() {
   const ords = manageOrders();
   if (!ords.length) { MG = null; renderManage(); return; }
-  if (VIEW.turn === 1) {
-    const r = await api("/api/reorganize", { method: "POST", body: JSON.stringify({ orders: ords }) });
-    if (!r.ok) { $("mgMsg").textContent = (r.errors || []).map(e => e[1]).join("; "); return; }
-    MG = null; renderManage(); await load(true);
-    const dropped = pruneDraft(); render();
-    say("Fleets reorganized." + (dropped ? ` ${dropped} planned order${dropped > 1 ? "s" : ""} for fleets that no longer exist ${dropped > 1 ? "were" : "was"} dropped.` : ""));
-  } else {
-    draft.reorg.push(...ords); $("send").disabled = false; MG = null; renderManage();
-    const gone = new Set(); for (const o of ords) { if (o.type === "merge") o.fleet_ids.forEach(i => gone.add(i)); if (o.type === "dissolve") gone.add(o.fleet_id); }
-    const dropped = pruneDraft(gone); render();
-    say("Reorganization planned. Press Send orders; it takes effect at the start of movement." + (dropped ? ` ${dropped} planned order${dropped > 1 ? "s" : ""} for merged fleets ${dropped > 1 ? "were" : "was"} dropped.` : ""));
-  }
+  // Reorganizing is applied at once, on any turn, so that the new fleets can be given orders right away and
+  // the next reorganization always starts from the real fleets.
+  const r = await api("/api/reorganize", { method: "POST", body: JSON.stringify({ orders: ords }) });
+  if (!r.ok) { $("mgMsg").textContent = (r.errors || []).map(e => e[1]).join("; "); return; }
+  MG = null; renderManage(); await load(true);
+  const dropped = pruneDraft(); render();
+  say("Fleets reorganized." + (dropped ? ` ${dropped} planned order${dropped > 1 ? "s" : ""} for fleets that no longer exist ${dropped > 1 ? "were" : "was"} dropped.` : ""));
 }
 
 // Collapsible side-panel sections; which ones are closed is remembered between visits.
