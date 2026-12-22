@@ -318,8 +318,8 @@ function colonizeBox(f) {
 let MG = null;
 function openManage() {
   const sel = fleetOf(selected);
-  if (!sel || !sel.hex) { say("Select a fleet that is on the map first.", true); return; }
-  const here = VIEW.fleets.filter(f => f.mine && f.hex === sel.hex);
+  if (!sel) { say("Select one of your fleets first.", true); return; }
+  const here = VIEW.fleets.filter(f => f.mine && (f.hex || null) === (sel.hex || null));
   MG = { hex: sel.hex, cols: here.map(f => ({ id: f.id, name: f.name, orig: { ...f.ships }, ships: { ...f.ships } })), picked: null, nextNew: 1 };
   renderManage();
 }
@@ -328,7 +328,7 @@ function renderManage() {
   if (!d) { d = document.createElement("div"); d.id = "mgDialog"; document.body.appendChild(d); }
   if (!MG) { d.remove(); return; }
   const immediate = VIEW.turn === 1;
-  let h = `<div class="mgBox"><h3 style="margin-top:0">Manage fleets at ${place(MG.hex)}</h3>
+  let h = `<div class="mgBox"><h3 style="margin-top:0">Manage fleets ${MG.hex ? "at " + place(MG.hex) : "waiting to enter at " + coord(VIEW.me.entry_hex)}</h3>
     <div class="muted">Drag a ship type onto another fleet, or tap a ship type then tap a fleet. All ships in a fleet move at your current speed (${VIEW.me.speed}).
     ${immediate ? "Before the first turn, changes apply right away." : "Changes take effect at the start of movement, so new fleets cannot be given orders until next turn."}</div>
     <div>Move <input id="mgN" type="number" min="1" value="${MG.n || 1}" style="width:4em"> ships at a time <label><input id="mgAll" type="checkbox" ${MG.all ? "checked" : ""}> all of that type</label></div><div class="mgCols">`;

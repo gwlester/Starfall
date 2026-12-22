@@ -1007,3 +1007,27 @@ R19-3. **Human, and unmet players in gray.** My reading of your note:
 - **R19-1:** coordinates are real numbers (X = columns east of center times 0.866, Y = hexes north of center; 1.0 is the distance between neighbouring hexes). Paths are drawn straight, bending only to go around stars and clouds. Movement itself still counts hexes (the step counts stay as they are); say if you want movement in true distances instead.
 - **R19-2:** built in the throwaway viewer (select a fleet, "Manage fleets here..."). All ships in a fleet move at the player's speed, which is the same for every ship type, so there is no slowest ship to worry about. Before the first turn, changes apply immediately; afterward they are orders that run at the start of movement (so the new fleets can't be moved until the next turn).
 - **R19-3:** (a) yes, (b) yes, (c) yes and yes. A seat is a race or Human. Humans: no rule G advantage, flesh-pink color. Unmet players are gray, and their names are hidden. After contact each player names and colors the others privately. Not built yet: it goes with the view and fog-of-war work after production.
+
+
+---
+
+# Round 20: Real travel distance (from "go with real travel distance", 2026-12-22)
+
+The Manage fleets button did nothing because the starting fleets are still off the map (waiting at the entry point) and the popup only handled fleets on the map. Fixed: it now works for fleets waiting to enter.
+
+Real travel distance is a change to how movement is counted, so here is how I'd do it. Today a ship with speed 2 moves 2 hexes a turn, and diagonal zigzags count as full hexes. Straight-line distance is up to 13% shorter than the hex count in some directions (for example two hexes in alternating directions are 1.73 apart, not 2).
+
+R20-1. **What a turn's movement is.** A fleet moves up to `speed` distance units along its route each turn (1.0 = distance between neighbouring hexes; speed 2 = 2.0 units). The route is the straight line (bending only around stars and clouds). Distances in rules stay as written (command range, colonization, and so on) but are measured the same real way. OK?
+   - **Answer:**
+
+R20-2. **Where fleets stop.** A fleet that runs out of movement stops **partway along the line**, at a real position that is not at a hex center or at a star. It stays in transit and continues next turn. A fleet at a real position still belongs to the hex it is inside (used for clouds and for which star it is "at"). Only a position inside a star's hex counts as being at that star, so exploring, battles and colonizing still happen only at stars. OK? (The alternative is to round down to the last whole hex, which keeps the old "positions are hexes" idea and is simpler.)
+   - **Answer:**
+
+R20-3. **Meeting enemies in space.** Today ships only fight when they end up in the same star hex. With real positions, I'd keep that: ships passing each other in open space don't see or fight each other, and a ship arriving at a star where an enemy is present at that moment stops there (as now). The arrival time is now the distance divided by speed. OK?
+   - **Answer:**
+
+R20-4. **Timing of the speed rule.** Entering a cloud still ends the move and speed inside a cloud is 1, but measured in distance: speed inside a cloud is 1.0 unit per turn. OK?
+   - **Answer:**
+
+R20-5. **Rule of thumb for existing tests and saved games.** This changes state (fleets get real positions) and rewrites most movement tests. I'd do it after production and research, on its own branch, so the production work is not blocked. OK, or do it first?
+   - **Answer:**
