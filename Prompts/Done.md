@@ -7,3 +7,4 @@
 - Step 2 rules digest: private digest, Server/data JSON (map, star cards, random generation, standard rules, expanded tech, scenarios, optional rules), map extraction tool; errata in ToDo Round 6.
 - Round 6 errata folded; data files updated (star name spellings, factory/ISW/emigration/command-range notes).
 - Round 10 folded; turn-resolution design approved (alliances open).
+- Round 11 folded; alliances designed; design complete.
