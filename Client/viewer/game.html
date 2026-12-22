@@ -72,6 +72,7 @@ const COLORS = { blue: "#4aa3ff", green: "#3ddc84", yellow: "#ffe45c", orange: "
 let OWNER_COLORS = {};
 const cv = document.getElementById("map"), ctx = cv.getContext("2d");
 const GID = new URLSearchParams(location.search).get("g");
+let BG = false;
 let MAP = null, VIEW = null, REPORT = null, user = SF.pref("devUser") || "";
 let cam = { x: 0, y: 0, k: 0.7 };               // world->screen: screen = (world - cam) * k
 const openTurns = new Set();
@@ -82,8 +83,10 @@ const $ = id => document.getElementById(id);
 // test-user picker adds X-Dev-User.
 const api = async (path, opts = {}) => {
   const url = path.replace(/^\/api\//, `/api/g/${GID}/`);
-  const r = await fetch(url, { ...opts, headers: SF.headers(user) });
-  if (r.status === 401) { SF.go("/"); return {}; }
+  const headers = SF.headers(user);
+  if (BG) headers["X-Background"] = "1";          // a background check does not keep the session alive
+  const r = await fetch(url, { ...opts, headers });
+  if (r.status === 401) { SF.go("/#expired"); return {}; }
   return r.json();
 };
 
@@ -791,7 +794,7 @@ $("force").onclick = async () => {
   const r = await api("/api/force_turn", { method: "POST", body: "{}" }); await load(); sayEnd(r);
 };
 // keep an eye on the game while waiting for others
-setInterval(async () => { if (VIEW && VIEW.game && VIEW.game.ready && !PROD && !$("mgDialog") && !$("openDialog")) { const t = VIEW.turn; await load(true); if (VIEW && VIEW.turn !== t) say(`Turn resolved. It is now turn ${VIEW.turn}.`); } }, 15000);
+setInterval(async () => { if (VIEW && VIEW.game && VIEW.game.ready && !PROD && !$("mgDialog") && !$("openDialog")) { const t = VIEW.turn; BG = true; try { await load(true); } finally { BG = false; } if (VIEW && VIEW.turn !== t) say(`Turn resolved. It is now turn ${VIEW.turn}.`); } }, 15000);
 
 // ---- Opening purchase (25 bonus IP before turn 1) ----
 function renderOpening() {
@@ -844,6 +847,7 @@ function zoomAt(sx, sy, f) { const w = toWorld(sx, sy); cam.k = Math.max(0.25, M
 (async function init() {
   $("homeLink").href = SF.link("/");
   if (!GID) { SF.go("/"); return; }
+  if (!SF.token() && !user) { SF.go("/#expired"); return; }
   const users = (await (await fetch("/api/dev/users")).json()).users;
   if (users.length) {
     if (!users.includes(user)) user = "";

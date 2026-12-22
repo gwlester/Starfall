@@ -115,7 +115,8 @@ class Handler(BaseHTTPRequestHandler):
         if svc.dev and dev in DEV_USERS:
             u = svc.ensure_dev_user(dev)
         else:
-            u = svc.session_user(self._token())
+            # background checks (the game page looking for a new turn) do not keep a session alive
+            u = svc.session_user(self._token(), active=self.headers.get("X-Background") != "1")
         self._uname = u["name"] if u else None
         return u
 

@@ -85,7 +85,7 @@ $("showDone").onchange = feedback;
 (async () => {
   ME = (await api("/api/me")).user;
   $("homeLink").href = SF.link("/");
-  if (!ME) { SF.go("/"); return; }
+  if (!ME) { SF.go("/#expired"); return; }
   $("who").textContent = ME.name;
   await users(); await feedback();
 })();

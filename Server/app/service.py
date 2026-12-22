@@ -104,12 +104,18 @@ class Service:
         self.log("signin", user=u["name"])
         return 200, {"ok": True, "token": s["token"], "user": public_user(u)}
 
-    def session_user(self, token: str | None) -> dict | None:
+    def session_user(self, token: str | None, active: bool = True) -> dict | None:
+        """The user of a live session. `active` (a player action, not a background check) extends the session."""
         if not token:
             return None
         s = self.store.get_session(token)
-        if not s or s["expires"] < _now():
+        now = _now()
+        if not s or s["expires"] < now or s.get("max", s["expires"]) < now:
+            if s:
+                self.store.delete_session(token)
             return None
+        if active and auth.touch(s, now):
+            self.store.put_session(s)
         u = self.store.get_user(s["user"])
         return None if not u or u.get("disabled") else u
 
@@ -120,8 +126,8 @@ class Service:
 
     def me(self, u):
         if not u:
-            return 200, {"user": None, "dev": self.dev}
-        return 200, {"user": public_user(u), "dev": self.dev}
+            return 200, {"user": None, "dev": self.dev, "session_minutes": auth.SESSION_IDLE_MINUTES}
+        return 200, {"user": public_user(u), "dev": self.dev, "session_minutes": auth.SESSION_IDLE_MINUTES}
 
     def change_password(self, u, current: str, new: str, local: bool):
         if not u:
@@ -582,6 +588,7 @@ class Service:
         Called every minute by the local server (EventBridge on AWS). Returns the games resolved."""
         now = now or _now()
         done = []
+        self.store.delete_expired_sessions(now)
         for rec in self.store.list_games():
             m = rec["meta"]
             if m["status"] == "lobby" and m["created"] < now - LOBBY_DAYS * 86400:

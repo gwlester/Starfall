@@ -167,3 +167,36 @@ def test_optimistic_locking():
     st.put_game(g, expect_version=1)
     with pytest.raises(ConflictError):
         st.put_game(g, expect_version=1)
+
+
+def test_session_ends_after_15_idle_minutes_and_actions_extend_it(svc, monkeypatch):
+    import app.service as service
+    t = [1_000_000.0]
+    monkeypatch.setattr(service, "_now", lambda: t[0])
+    monkeypatch.setattr(auth.time, "time", lambda: t[0])
+    user(svc, "pat")
+    tok = svc.signin("pat", "password123", local=False)[1]["token"]
+    t[0] += 14 * 60
+    assert svc.session_user(tok)                                     # an action at 14 minutes ...
+    t[0] += 14 * 60
+    assert svc.session_user(tok, active=False)                       # ... keeps it alive 15 more; a background check
+    t[0] += 2 * 60                                                   # does not extend it
+    assert svc.session_user(tok) is None                             # 16 idle minutes after the last action: gone
+    assert svc.store.get_session(tok) is None
+
+
+def test_session_hard_limit_and_cleanup(svc, monkeypatch):
+    import app.service as service
+    t = [2_000_000.0]
+    monkeypatch.setattr(service, "_now", lambda: t[0])
+    monkeypatch.setattr(auth.time, "time", lambda: t[0])
+    user(svc, "pat")
+    tok = svc.signin("pat", "password123", local=False)[1]["token"]
+    for _ in range(12 * 6 + 1):                                      # busy every 10 minutes for just over 12 hours
+        t[0] += 600
+        alive = svc.session_user(tok)
+    assert alive is None                                             # the 12-hour limit
+    tok2 = svc.signin("pat", "password123", local=False)[1]["token"]
+    t[0] += 3600
+    svc.check_deadlines(now=t[0])
+    assert svc.store.get_session(tok2) is None                       # expired sessions are cleaned up

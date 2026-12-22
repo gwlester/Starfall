@@ -32,6 +32,7 @@ class Storage:
     def put_session(self, s: dict) -> None: raise NotImplementedError
     def delete_session(self, token: str) -> None: raise NotImplementedError
     def delete_sessions_of(self, user: str) -> None: raise NotImplementedError
+    def delete_expired_sessions(self, now: float) -> int: raise NotImplementedError
     # games
     def get_game(self, gid: str) -> dict | None: raise NotImplementedError
     def put_game(self, g: dict, expect_version: int | None = None) -> None: raise NotImplementedError
@@ -104,6 +105,13 @@ class SqliteStorage(Storage):
 
     def delete_sessions_of(self, user):
         self._exec("DELETE FROM sessions WHERE user = ?", (user.lower(),))
+
+    def delete_expired_sessions(self, now):
+        gone = [r[0] for r in self._all("SELECT token, data FROM sessions")
+                if min(json.loads(r[1])["expires"], json.loads(r[1]).get("max", 1e18)) < now]
+        for t in gone:
+            self.delete_session(t)
+        return len(gone)
 
     # games
     def get_game(self, gid):

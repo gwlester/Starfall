@@ -15,7 +15,10 @@ import secrets
 import time
 
 ITERATIONS = 240_000
-SESSION_DAYS = 30
+# A session ends after SESSION_IDLE_MINUTES without activity (each action pushes the end back), and in any case
+# SESSION_MAX_HOURS after sign-in. Then the player signs in again and lands on the lobby.
+SESSION_IDLE_MINUTES = int(os.environ.get("STARFALL_SESSION_MINUTES", "15"))
+SESSION_MAX_HOURS = 12
 ROLES = ("join", "view", "creator", "admin")
 NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{2,23}$")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -47,7 +50,17 @@ def new_token() -> str:
 
 def new_session(user: str) -> dict:
     now = time.time()
-    return {"token": new_token(), "user": user.lower(), "created": now, "expires": now + SESSION_DAYS * 86400}
+    return {"token": new_token(), "user": user.lower(), "created": now,
+            "expires": now + SESSION_IDLE_MINUTES * 60, "max": now + SESSION_MAX_HOURS * 3600}
+
+
+def touch(s: dict, now: float) -> bool:
+    """Push the idle end back after an action. Returns True if the record changed enough to be worth saving."""
+    new = min(now + SESSION_IDLE_MINUTES * 60, s.get("max", now))
+    if new - s["expires"] < 30:                     # do not rewrite the record on every click
+        return False
+    s["expires"] = new
+    return True
 
 
 def check_name(name: str) -> str | None:

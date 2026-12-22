@@ -40,7 +40,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let ME = null, DEV = [], OPTS = null, dev = SF.pref("devUser") || "";
+let SESSION_MIN = 15, ME = null, DEV = [], OPTS = null, dev = SF.pref("devUser") || "";
 async function api(path, body) {
   const headers = SF.headers(dev);
   const r = await fetch(path, body === undefined ? { headers } : { method: "POST", headers, body: JSON.stringify(body) });
@@ -57,13 +57,15 @@ async function boot() {
     $("devUser").innerHTML = `<option value="">(signed-in user)</option>` + DEV.map(u => `<option ${u === dev ? "selected" : ""}>${u}</option>`).join("");
     $("devUser").style.display = "";
   } else dev = "";
-  ME = (await api("/api/me")).user;
+  const me = await api("/api/me");
+  ME = me.user; SESSION_MIN = me.session_minutes || 15;
   $("who").textContent = ME ? `${ME.name}${dev ? " (dev)" : ""}` : "";
   $("adminLink").style.display = can("admin") ? "" : "none";
   $("adminLink").href = SF.link("/admin.html");
   $("acctLink").style.display = ME && !dev ? "" : "none";
   $("outBtn").style.display = ME && !dev ? "" : "none";
-  if (!ME) return signInPage();
+  if (!ME) { SF.setToken(null); return signInPage(location.hash === "#expired"); }
+  if (location.hash === "#expired") location.hash = "";
   const m = /game=([0-9a-f]+)/.exec(location.hash);
   if (m) return gamePage(m[1]);
   if (location.hash === "#create") return createPage();
@@ -76,8 +78,9 @@ $("acctLink").onclick = e => { e.preventDefault(); location.hash = "account"; };
 addEventListener("hashchange", boot);
 
 // ---- sign in / sign up ----
-function signInPage() {
+function signInPage(expired) {
   $("main").innerHTML = `<div class="narrow">
+    ${expired ? `<p class="due">Your session ended (after ${SESSION_MIN} minutes without activity). Please sign in again.</p>` : ""}
     <h2>Sign in</h2>
     <div class="row"><input id="siName" placeholder="user name" autocomplete="username"></div>
     <div class="row"><input id="siPw" type="password" placeholder="password" autocomplete="current-password"></div>
@@ -89,9 +92,9 @@ function signInPage() {
     <div class="row"><button id="suGo">Create account</button></div><div id="suMsg" class="err"></div>
     <p class="muted">A new account can join games that have not started. An admin can give you more (see games in play, create games).</p>
     ${DEV.length ? `<p class="muted">Dev server: or pick a test user at the top right.</p>` : ""}</div>`;
-  const si = async () => { const r = await api("/api/signin", { name: $("siName").value, password: $("siPw").value }); if (r.ok) { SF.setToken(r.token); boot(); } else $("siMsg").textContent = r.errors.join("; "); };
+  const si = async () => { const r = await api("/api/signin", { name: $("siName").value, password: $("siPw").value }); if (r.ok) { SF.setToken(r.token); location.hash = ""; boot(); } else $("siMsg").textContent = r.errors.join("; "); };
   $("siGo").onclick = si; $("siPw").onkeydown = e => { if (e.key === "Enter") si(); };
-  $("suGo").onclick = async () => { const r = await api("/api/signup", { name: $("suName").value, email: $("suMail").value, password: $("suPw").value }); if (r.ok) { SF.setToken(r.token); boot(); } else $("suMsg").textContent = r.errors.join("; "); };
+  $("suGo").onclick = async () => { const r = await api("/api/signup", { name: $("suName").value, email: $("suMail").value, password: $("suPw").value }); if (r.ok) { SF.setToken(r.token); location.hash = ""; boot(); } else $("suMsg").textContent = r.errors.join("; "); };
 }
 
 // ---- account ----
