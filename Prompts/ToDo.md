@@ -979,3 +979,24 @@ You can also pick "Best ... planet found" before the fleet reaches an unexplored
 
 R19-1. **Coordinates.** I used X = column number minus 16 (so the west edge is -16 and the east edge is +15) and Y = rows north of the middle row (half steps in the odd columns). Prefer something else, such as light-years from the center (one hex is about 1/8 light-year), or whole numbers only?
    - **Answer:**
+
+
+---
+
+# Round 19 additions (2026-12-22, from your fleet-management and color notes)
+
+R19-2. **Fleet management popup.** The engine already does this with split, merge and dissolve orders (up to 15 per task force). I suggest a **Manage fleets** button that opens a popup, one column per fleet at the same star or hex, listing its ships by type with counts.
+   - Drag a ship (or a count, on touch and mouse) from one column to another to move it; a "+ New fleet" column creates a fleet. Dragging out the last ship of a fleet removes it.
+   - Ships of different speeds can share a fleet (it moves at the slowest speed), which the popup shows. A fleet over 15 ships is shown as invalid.
+   - Reorganizing only works for fleets in the same hex, and it takes effect at the start of movement like any other order, so a split fleet can move the same turn.
+   - The popup only builds the split, merge and dissolve orders; nothing changes until you press Send orders. On a phone the drag becomes tap a ship type, then tap a target fleet, then pick a count.
+   - OK? Build it in the throwaway viewer now, or wait for the Svelte client?
+   - **Answer:**
+
+R19-3. **Human, and unmet players in gray.** My reading of your note:
+   - A seat either picks a race (Beavers, Bwbach, Alp, Badgers) or stays **Human**. Humans have no rule G advantage. Their color is a flesh pink (suggest #e8b4a0), and they get a "human" look at the art step.
+   - You see your own side in its own color. Any player you have not met is **gray**, and their ships show as "unknown" ships. Met means one of your fleets or colonies has shared a star hex with theirs, or you have sighted their ships.
+   - Once met, a Human gets a color you pick or, by default, one of the four race colors unused in this game, so Humans look different from each other. A race keeps its own color.
+   - Each player names and colors the others independently. Your name for them (default "Humans 1", "Humans 2", ... or their race name) is stored only for you, and the other player never sees it.
+   - Is that right? Questions: (a) Should a race's name also stay hidden until met, so you see "Gray 1" until contact? I suggest yes, and the real name is revealed on contact. (b) Should a race (not a Human) show its true color to everyone once met? Suggest yes. (c) Is Human the default for a seat that picks no race, and do creators still assign advantage (rule G) by race only?
+   - **Answer:**
