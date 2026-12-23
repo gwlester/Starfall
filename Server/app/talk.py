@@ -99,10 +99,12 @@ class Talk:
         if not u:
             return 401, {"error": "sign in first"}
         if nid is not None:
-            mine = {n["id"] for n in self.store.list_notices(u["name"])}
+            mine = {n["id"]: n for n in self.store.list_notices(u["name"])}
             if int(nid) not in mine:
                 return 404, {"error": "no such notice"}
             self.store.delete_notice(int(nid))
+            if mine[int(nid)].get("kind") == "admin_message":
+                self._message_read(mine[int(nid)])
         if system_id is not None:
             have = {n["id"] for n in self.store.list_system_notices()}
             ids = [i for i in u.get("dismissed_system", []) if i in have]   # forget notices that are gone

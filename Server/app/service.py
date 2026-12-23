@@ -24,6 +24,8 @@ from .plans import Plans
 from .passkeys import Passkeys
 from .accounts import FORMER, FORMER_DISPLAY, Accounts
 from .digest import Digest
+from .messages import Messages
+from .terms import VERSION as TERMS_VERSION, Terms
 from .maps import RANDOM_MAP_STARS, Maps, star_odds
 from .themes import Themes
 from .play import GameRun
@@ -83,10 +85,11 @@ def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans, Digest):
+class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans, Digest, Messages, Terms):
     def __init__(self, store: Storage, log=None, dev: bool = False, cloud=None):
         self.store = store
         self.cloud = cloud                                    # app.cloud.Cloud on AWS, None on the local server
+        self.terms_version = TERMS_VERSION if cloud else None
         self.auth_times: dict[str, float] = {}                # AWS: user -> when they last typed their password
         self.log = log or (lambda *a, **k: None)
         self.dev = dev
@@ -237,6 +240,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans, Dige
         if u:
             out["user"] = public_user(u)
             out["plan"] = self.plan(u)
+            out["terms_needed"] = self.terms_version if self.needs_terms(u) else None
         return 200, out
 
     def set_display(self, u, display: str):

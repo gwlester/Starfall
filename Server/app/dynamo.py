@@ -187,6 +187,20 @@ class DynamoStorage(Storage):
     def delete_notice(self, nid):
         self._delete(f"notice#{nid}")
 
+    def add_message(self, m):
+        mid = self._next_id("message")
+        self._put(f"message#{mid}", m, "message", _pad(mid))
+        return mid
+
+    def list_messages(self):
+        return [dict(self._j(i), id=int(i["k2"])) for i in self._query("message", newest_first=True)]
+
+    def put_message(self, m):
+        self._put(f"message#{m['id']}", {k: v for k, v in m.items() if k != "id"}, "message", _pad(m["id"]))
+
+    def delete_message(self, mid):
+        self._delete(f"message#{mid}")
+
     def add_system_notice(self, n):
         nid = self._next_id("sysnotice")
         self._put(f"sysnotice#{nid}", n, "sysnotice", _pad(nid))

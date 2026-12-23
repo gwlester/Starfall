@@ -21,9 +21,10 @@
 		<li><b>Sign-in:</b> your password only as a salted hash (it cannot be read back); for a passkey only its public key and the name you gave it.
 			A sign-in leaves a random token in your browser's storage. There are no cookies.</li>
 		{/if}
-		<li><b>Your play:</b> the games you are in, your orders, chat messages, feedback you send, and announcements for you.</li>
+		<li><b>Your play:</b> the games you are in, your orders, chat messages, feedback you send, announcements for you, and messages the admins send you (with when you read them).</li>
 		<li><b>Your creations:</b> star maps and themes you save.</li>
 		{#if app.aws}
+		<li><b>Terms of service:</b> which version you agreed to, and when.</li>
 		<li><b>Subscription:</b> whether, and until when, your account is subscribed.</li>
 		<li><b>The server log:</b> each request (what was asked, when, by which user name), kept 30 days. AWS's own network services see your address to deliver the pages.</li>
 		{:else}
@@ -50,7 +51,7 @@
 	</ul>
 
 	<h3>Removing your data</h3>
-	<p>Use <b>Delete my account</b> on the <a href={resolve('/account')}>Account</a> page. It removes your account, sessions, announcements, private maps and themes, lessons and the games you created that have not started.
+	<p>Use <b>Delete my account</b> on the <a href={resolve('/account')}>Account</a> page. It removes your account, sessions, announcements, messages from the admins, private maps and themes, lessons and the games you created that have not started.
 		In games in play your seat is given up; in finished games, chat, feedback and public maps or themes your name is replaced by "former player".</p>
 	{#if app.aws}
 	<p id="data-deletion">To delete your data: sign in (with Google or Facebook too), open <b>Account</b>, press <b>Delete my account</b>, and sign in once more when asked.
@@ -58,7 +59,7 @@
 		that stops the sign-in but does not delete your Starfall data, so delete the account here first.</p>
 	{/if}
 
-	<p><a href={resolve('/help')}>← Help</a> · <a href={resolve('/license')}>License</a></p>
+	<p><a href={resolve('/help')}>← Help</a> · <a href={resolve('/license')}>License</a>{#if app.aws} · <a href={resolve('/terms')}>Terms of service</a>{/if}</p>
 </main>
 
 <style>

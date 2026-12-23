@@ -66,6 +66,7 @@ def aws():
         svc = Service(TimedStorage(DynamoStorage(name, res), timers), cloud=Cloud(cognito, timers))
         svc.system_user()
         svc.timers = timers
+        svc.terms_version = None                 # the players here have agreed; test_messages.py tests the terms
         yield svc
         monkey.undo()
 

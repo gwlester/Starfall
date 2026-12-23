@@ -57,6 +57,7 @@ class Accounts:
                 self._forget_in_game(rec, name)
             for n in self.store.list_notices(name):
                 self.store.delete_notice(n["id"])
+            self._forget_messages(name, FORMER)
             for r in self.store.list_maps():
                 if r.get("owner") == name:
                     if r["status"] == "public":

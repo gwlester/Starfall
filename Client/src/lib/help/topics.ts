@@ -77,7 +77,7 @@ scenario, length, kind of map (original, real stars, generated, a player's), map
 A filter shows only when the list has something to choose between. <b>Sort</b> orders by creation date, name or creator, and for games under way
 by when they started, when their last turn was played, or the time left in the turn. <b>Clear filters</b> keeps the order.</p>
 <p>Finished games stay in the list for 90 days after they end, then are deleted with their chat (the game's <b>Details</b> page shows the date).</p>
-<p><b>Announcements</b> at the top tell you when a game starts, when it is your turn and when a game ends. <b>Dismiss</b> clears one.</p>` },
+<p><b>Announcements</b> at the top tell you when a game starts, when it is your turn and when a game ends. <b>Dismiss</b> clears one. A message or warning from the admins, or their answer to your feedback, shows at the top of every page until you press <b>Got it</b>.</p>` },
 	{ id: 'join', section: 'Games', title: 'Join a game', need: 'join', body: `
 <ol><li>Open the game's <b>Details</b>. <b>Show the map</b> there shows its stars, clouds and numbered entry points.</li>
 <li>At a free seat, pick your race (or play as Humans with your own name and color) and entry point, if the game lets you choose.</li>
@@ -324,9 +324,10 @@ named "Solo game against N AIs". The map is picked to seat them all, and the gam
 	{ id: 'admin-maps', section: 'Admin', title: 'Approving star maps', need: 'admin', body: `
 <p>Maps that creators offer to everyone wait under <b>Star maps</b> on the Admin page. <b>open</b> shows the map; <b>Approve</b> makes it public;
 <b>Not approved</b> asks for a reason, which the creator gets as an announcement. <b>Take back</b> under <i>Public maps from creators</i> withdraws an approved map; games already using it are not touched.</p>` },
-	{ id: 'admin-notices', section: 'Admin', title: 'Announcements and feedback', need: 'admin', body: `
+	{ id: 'admin-notices', section: 'Admin', title: 'Announcements, feedback and messages', need: 'admin', body: `
 <p><b>Announcements</b> show at the top of every page, from a start time until an end time (or until deleted). Players can dismiss them.</p>
-<p><b>Feedback</b> lists what players sent, newest first, with the game and turn or the page it was sent from; tick <i>done</i> when handled. New feedback is also emailed to all admins once a day, if the server is set up for it.</p>` },
+<p><b>Feedback</b> lists what players sent, newest first, with the game and turn or the page it was sent from; tick <i>done</i> when handled. New feedback is also emailed to all admins once a day, if the server is set up for it. <b>Reply…</b> answers whoever sent it.</p>
+<p><b>Message…</b> in the Users table writes to one user; tick <i>this is a warning about conduct</i> for a warning. They see it at the top of every page until they press <b>Got it</b>, from "the Starfall admins"; <b>Messages sent</b> shows who wrote it and whether it was read.</p>` },
 
 	// ---- Test server ----
 	{ id: 'dev', section: 'Test server', title: 'Test users and Force turn', need: 'dev', game: true, body: `

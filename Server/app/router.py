@@ -10,6 +10,8 @@ import re
 from dataclasses import dataclass, field
 from urllib.parse import unquote
 
+from .terms import ALLOWED as TERMS_ALLOWED
+
 DEV_USERS = ("player1", "player2", "player3")
 MAX_BODY = 4 * 1024 * 1024
 
@@ -94,6 +96,8 @@ def _get(svc, req: Request):
     u = _me(svc, req)
     if u and u.get("guest") and not svc.guest_may("GET", p):
         return (403, {"error": "guests may only play the tutorial; register to do more"})
+    if svc.needs_terms(u) and p not in TERMS_ALLOWED:
+        return (403, {"error": "agree to the terms of service first", "terms": True})
     if p == "/api/me":
         return svc.me(u)
     if p == "/api/me/passkeys":
@@ -126,6 +130,8 @@ def _get(svc, req: Request):
         return svc.admin_feedback(u)
     if p == "/api/admin/announcements":
         return svc.admin_announcements(u)
+    if p == "/api/admin/messages":
+        return svc.admin_messages(u)
     if p == "/api/admin/games":
         return svc.admin_games(u)
     if p == "/api/admin/quick_settings":
@@ -170,6 +176,10 @@ def _post(svc, req: Request):
         return (401, {"error": "sign in first"})
     if u.get("guest") and not svc.guest_may("POST", p):
         return (403, {"error": "guests may only play the tutorial; register to do more"})
+    if svc.needs_terms(u) and p not in TERMS_ALLOWED:
+        return (403, {"error": "agree to the terms of service first", "terms": True})
+    if p == "/api/me/terms":
+        return svc.agree_terms(u, str(body.get("version", "")))
     if p == "/api/me/claim_guest":
         return svc.claim_guest(u, str(body.get("token", "")))
     if p == "/api/me/display":
@@ -212,6 +222,8 @@ def _post(svc, req: Request):
         return svc.admin_review_theme(u, m.group(1), bool(body.get("approve")), body.get("note", ""))
     if p == "/api/admin/quick_settings":
         return svc.admin_quick_settings(u, body)
+    if p == "/api/admin/messages":
+        return svc.admin_send_message(u, body)
     if p == "/api/admin/quick":
         return svc.admin_quick_games(u, body.get("games"), body.get("time_limit"))
     if p == "/api/tutorial":

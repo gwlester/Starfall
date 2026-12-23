@@ -91,6 +91,13 @@ aws lambda invoke --function-name starfall --cli-binary-format raw-in-base64-out
   --payload '{"starfall":"feedback_digest"}' /dev/stdout
 ```
 
+## The terms of service
+
+On AWS every player agrees to the terms at their first sign-in; a local server has none. The text (it names Gerald
+W. Lester and Louisiana law: change it if you run your own site) is `Client/src/lib/components/TermsText.svelte`.
+To change it, change the text and its date, then the version in both `Client/src/lib/terms.ts` and `Server/app/terms.py`.
+Upload the client first, then deploy the server: everyone is asked to agree again.
+
 ## If something goes wrong
 
 - Terraform finds no credentials: `aws login`, then `eval "$(aws configure export-credentials --format env)"` in

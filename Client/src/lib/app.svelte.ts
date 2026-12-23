@@ -20,6 +20,8 @@ class AppState {
 	cloud = $state<Json>({ mode: 'local' });
 	/** What this player may do without a subscription (AWS), from /api/me. */
 	plan = $state<Json | null>(null);
+	/** AWS: they must agree to the terms of service before anything else. */
+	needTerms = $state(false);
 	get aws(): boolean {
 		return this.cloud.mode === 'aws';
 	}
@@ -79,6 +81,7 @@ class AppState {
 		cognito.useCognito(this.aws ? this.cloud.cognito : null);
 		this.me = r.user || null;
 		this.plan = r.plan || null;
+		this.needTerms = !!r.terms_needed;
 		this.sessionMinutes = r.session_minutes || 15;
 		if (!this.me) setToken(null);
 		this.loaded = true;

@@ -75,7 +75,7 @@ test('admin sections fold, stay folded after a reload, and use the whole window'
 	await asDevUser(page, 'player3');
 	await page.goto('/admin');
 	const sections = page.locator('details.sec');
-	await expect(sections).toHaveCount(7);
+	await expect(sections).toHaveCount(8);
 	for (const s of await sections.all()) await expect(s).toHaveAttribute('open', '');
 	expect((await page.locator('[data-section="users"] table').boundingBox())!.width).toBeGreaterThan(1800);
 	const quick = page.locator('[data-section="quick"]'), button = quick.getByRole('button', { name: 'Make quick games' });

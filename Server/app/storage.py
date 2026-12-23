@@ -51,6 +51,11 @@ class Storage:
     def add_notice(self, n: dict) -> int: raise NotImplementedError
     def list_notices(self, user: str) -> list[dict]: raise NotImplementedError
     def delete_notice(self, nid: int) -> None: raise NotImplementedError
+    # messages from the admins to one user (the admins' record; the user gets a notice)
+    def add_message(self, m: dict) -> int: raise NotImplementedError
+    def list_messages(self) -> list[dict]: raise NotImplementedError
+    def put_message(self, m: dict) -> None: raise NotImplementedError
+    def delete_message(self, mid: int) -> None: raise NotImplementedError
     # system notices (for everyone)
     def add_system_notice(self, n: dict) -> int: raise NotImplementedError
     def list_system_notices(self) -> list[dict]: raise NotImplementedError
@@ -83,6 +88,7 @@ CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, data 
 CREATE TABLE IF NOT EXISTS notices  (id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT NOT NULL, data TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS notices_user ON notices (user);
 CREATE TABLE IF NOT EXISTS system_notices (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS chat     (id INTEGER PRIMARY KEY AUTOINCREMENT, game TEXT NOT NULL, data TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS chat_game ON chat (game, id);
 CREATE TABLE IF NOT EXISTS maps     (id TEXT PRIMARY KEY, meta TEXT NOT NULL, body TEXT NOT NULL);
@@ -225,6 +231,18 @@ class SqliteStorage(Storage):
 
     def delete_notice(self, nid):
         self._exec("DELETE FROM notices WHERE id = ?", (nid,))
+
+    def add_message(self, m):
+        return self._insert("INSERT INTO messages (data) VALUES (?)", (json.dumps(m),))
+
+    def list_messages(self):
+        return [dict(json.loads(r[1]), id=r[0]) for r in self._all("SELECT id, data FROM messages ORDER BY id DESC")]
+
+    def put_message(self, m):
+        self._exec("UPDATE messages SET data = ? WHERE id = ?", (json.dumps({k: v for k, v in m.items() if k != "id"}), m["id"]))
+
+    def delete_message(self, mid):
+        self._exec("DELETE FROM messages WHERE id = ?", (mid,))
 
     def add_system_notice(self, n):
         return self._insert("INSERT INTO system_notices (data) VALUES (?)", (json.dumps(n),))

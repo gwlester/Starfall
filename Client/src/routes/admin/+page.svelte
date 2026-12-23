@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { api, errorText, type Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
+	import MessageDialog from '#lib/components/MessageDialog.svelte';
 	import DateTimeField from '#lib/components/DateTimeField.svelte';
 	import { when } from '#lib/lobby.ts';
 	import { pref } from '#lib/session.ts';
@@ -87,7 +88,7 @@
 		F = (await api('/api/admin/feedback')).feedback || [];
 	}
 	onMount(() => {
-		if (app.can('admin')) Promise.all([users(), games(), maps(), themes(), announcements(), feedback(), quickSettings()]);
+		if (app.can('admin')) Promise.all([users(), games(), maps(), themes(), announcements(), feedback(), messages(), quickSettings()]);
 	});
 
 	async function setUser(name: string, body: Json) {
@@ -124,6 +125,17 @@
 		await api(`/api/admin/announcements/${id}/delete`, {});
 		await announcements();
 	}
+	// Messages to one user, and answers to feedback
+	let S = $state<Json[]>([]), writing = $state<{ to: string; feedback?: Json } | null>(null);
+	const canGet = (name: string) => !!U?.users?.some((u: Json) => u.name === name && !u.disabled);      // guests and deleted accounts cannot
+	async function messages() {
+		S = (await api('/api/admin/messages')).messages || [];
+	}
+	async function sent() {
+		say(`Sent to ${writing?.to}.`);
+		writing = null;
+		await Promise.all([messages(), feedback()]);
+	}
 	async function fbDone(id: number, done: boolean) {
 		await api(`/api/admin/feedback/${id}`, { done });
 		await feedback();
@@ -155,7 +167,7 @@
 							{:else}<td><input type="checkbox" aria-label="{u.name}: system password" checked={u.system_auth} onchange={(e) => setUser(u.name, { system_auth: e.currentTarget.checked })} /></td>{/if}
 							<td><input type="checkbox" aria-label="{u.name}: disabled" checked={u.disabled} onchange={(e) => setUser(u.name, { disabled: e.currentTarget.checked })} /></td>
 							<td>{never(u.created)}</td><td>{never(u.last_seen)}</td>
-							<td>{#if app.aws && u.via && u.via !== 'cognito'}<span class="muted">signs in with {u.via}</span>{:else}<button onclick={() => reset(u.name)}>Reset password</button>{/if}</td>
+							<td>{#if !u.disabled}<button aria-label="Message {u.name}" onclick={() => (writing = { to: u.name })}>Message…</button> {/if}{#if app.aws && u.via && u.via !== 'cognito'}<span class="muted">signs in with {u.via}</span>{:else}<button onclick={() => reset(u.name)}>Reset password</button>{/if}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -268,9 +280,23 @@
 				<b>{f.kind}</b> from {f.user} · {never(f.time)}{f.game ? ` · game ${f.game}${f.turn ? ' turn ' + f.turn : ''}` : ''}{f.context ? ' · ' + f.context : ''}
 				<label class="right"><input type="checkbox" checked={f.done} onchange={(e) => fbDone(f.id, e.currentTarget.checked)} /> done</label>
 				<div class="text">{f.text}</div>
+				{#if canGet(f.user)}<button onclick={() => (writing = { to: f.user, feedback: f })}>Reply…</button>{/if}
+				{#if f.replied}<span class="muted">answered {when(f.replied)}</span>{/if}
 			</div>
 		{:else}<p class="muted">Nothing here.</p>{/each}
 		</details>
+		<details class="sec" data-section="messages" open={!closed.includes('messages')} ontoggle={(e) => fold('messages', e.currentTarget.open)}>
+		<summary>{@render head('Messages sent', `${S.length}`)}</summary>
+		<p class="muted">What admins wrote to one user: <i>Message…</i> in the Users table, <i>Reply…</i> under feedback. Players cannot write back except with Feedback.</p>
+		{#each S as m (m.id)}
+			<div class="note">
+				<b>{m.kind}</b> to {m.to} · {when(m.time)} · by {m.by} · {m.read ? 'read ' + when(m.read) : 'not read yet'}
+				{#if m.about}<div class="muted">About: “{m.about}”</div>{/if}
+				<div class="text">{m.text}</div>
+			</div>
+		{:else}<p class="muted">None yet.</p>{/each}
+		</details>
+		{#if writing}<MessageDialog to={writing.to} feedback={writing.feedback} onclose={() => (writing = null)} onsent={sent} />{/if}
 	{/if}
 </main>
 

@@ -53,7 +53,7 @@
 	<div class="row"><button class="primary" onclick={() => cognito.signIn()}>Sign in</button>
 		<button onclick={() => cognito.signIn({ signup: true })}>Create an account</button></div>
 	<p class="muted">A new account can join games and create its own. Free accounts create one new game a week;
-		<a href={resolve('/subscribe')}>subscriptions</a> are coming soon.</p>
+		<a href={resolve('/subscribe')}>subscriptions</a> are coming soon. You are asked to agree to the <a href={resolve('/terms')}>terms of service</a> when you first sign in.</p>
 	{:else}
 	<h2>Sign in{#if app.guest} <span class="muted">(if you already have an account: your guest lessons are not moved to it)</span>{/if}</h2>
 	<form onsubmit={signIn}>
@@ -74,5 +74,5 @@
 	<p class="muted">A new account can join games that have not started. An admin can give you more (see games in play, create games).</p>
 	{/if}
 	{#if app.devUsers.length}<p class="muted">Dev server: or pick a test user at the top right.</p>{/if}
-	<p class="muted"><a href={resolve('/privacy')}>Privacy</a> · <a href={resolve('/license')}>License and credits</a> · <a href={resolve('/help')}>Help</a></p>
+	<p class="muted">{#if app.aws}<a href={resolve('/terms')}>Terms of service</a> · {/if}<a href={resolve('/privacy')}>Privacy</a> · <a href={resolve('/license')}>License and credits</a> · <a href={resolve('/help')}>Help</a></p>
 </div>

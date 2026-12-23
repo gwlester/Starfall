@@ -4,6 +4,7 @@
 	import { page, updated } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/app.svelte.ts';
+	import AgreeTerms from '#lib/components/AgreeTerms.svelte';
 	import Banner from '#lib/components/Banner.svelte';
 	import Feedback from '#lib/game/Feedback.svelte';
 	import NeedSubscription from '#lib/components/NeedSubscription.svelte';
@@ -37,8 +38,8 @@
 		document.documentElement.style.colorScheme = ((app.art as Json).light ?? app.art.id === 'parchment') ? 'light' : 'dark';
 	});
 	const inGame = $derived(page.route.id?.startsWith('/play') ?? false);
-	const guestOk = $derived(['/', '/help', '/art', '/privacy', '/license', '/play/[id]', '/auth/callback', '/subscribe'].includes(page.route.id ?? ''));      // pages a guest may use
-	const open = $derived(['/art', '/help', '/privacy', '/license', '/auth/callback', '/subscribe'].includes(page.route.id ?? ''));      // pages anyone may see without signing in
+	const guestOk = $derived(['/', '/help', '/art', '/privacy', '/license', '/terms', '/play/[id]', '/auth/callback', '/subscribe'].includes(page.route.id ?? ''));      // pages a guest may use
+	const open = $derived(['/art', '/help', '/privacy', '/license', '/terms', '/auth/callback', '/subscribe'].includes(page.route.id ?? ''));      // pages anyone may see without signing in
 </script>
 
 <svelte:head>
@@ -51,7 +52,7 @@
 {#if !inGame}
 	<header>
 		<a class="brand" href={resolve('/')}>Starfall</a>
-		<nav aria-label="Main">{#if app.me}<a href={resolve('/')} aria-current={page.route.id === '/' ? 'page' : undefined}>{app.guest ? 'Lessons' : 'Games'}</a>{/if}{#if app.me && !app.guest}<a href={resolve('/maps')} aria-current={page.route.id === '/maps' ? 'page' : undefined}>Maps</a>{/if}{#if app.me && !app.guest}<a href={resolve('/themes')} aria-current={page.route.id === '/themes' ? 'page' : undefined}>Themes</a>{/if}<a href={resolve('/help')} aria-current={page.route.id === '/help' ? 'page' : undefined}>Help</a>{#if app.me && !app.guest}<button class="link" onclick={() => (feedback = true)}>Feedback</button>{/if}</nav>
+		<nav aria-label="Main">{#if app.me}<a href={resolve('/')} aria-current={page.route.id === '/' ? 'page' : undefined}>{app.guest ? 'Lessons' : 'Games'}</a>{/if}{#if app.me && !app.guest}<a href={resolve('/maps')} aria-current={page.route.id === '/maps' ? 'page' : undefined}>Maps</a>{/if}{#if app.me && !app.guest}<a href={resolve('/themes')} aria-current={page.route.id === '/themes' ? 'page' : undefined}>Themes</a>{/if}<a href={resolve('/help')} aria-current={page.route.id === '/help' ? 'page' : undefined}>Help</a>{#if app.me && !app.guest && !app.needTerms}<button class="link" onclick={() => (feedback = true)}>Feedback</button>{/if}</nav>
 		<span class="sp"></span>
 		{#if app.devUsers.length}
 			<select aria-label="Dev mode: act as a test user" value={app.dev} onchange={(e) => app.setDev(e.currentTarget.value)}>
@@ -79,8 +80,10 @@
 	<main><SignIn /></main>
 {:else if app.guest && !guestOk}
 	<main class="narrow"><p class="due">As a guest you can do the lessons only. <a href={resolve('/')}>Back to the lessons</a>.</p><SignIn /></main>
+{:else if app.needTerms && !open && page.route.id !== '/account'}
+	<AgreeTerms />
 {:else}
-	{#if !inGame}<Banner />{/if}
+	{#if !inGame && !app.needTerms}<Banner />{/if}
 	{@render children()}
 {/if}
 

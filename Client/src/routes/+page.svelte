@@ -20,7 +20,7 @@
 			const [g, n, t] = await Promise.all([api('/api/games'), api('/api/notices'), api('/api/tutorials')]);
 			L = g;
 			lessons = t.lessons || [];
-			notices = n.notices || [];
+			notices = (n.notices || []).filter((x: Json) => x.kind !== 'admin_message');      // those are in the Banner
 		} catch (e) {
 			error = (e as Error).message;
 		}

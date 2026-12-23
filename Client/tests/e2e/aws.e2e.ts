@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { TERMS_VERSION } from '../../src/lib/terms.ts';
 
 // The AWS screens (ToDo 6, 7) on a dev server started with STARFALL_MODE=aws: subscription rules apply, Cognito is
 // offline (the dev users sign in).
@@ -6,6 +7,7 @@ const base = process.env.SF_E2E_AWS!;
 test.use({ baseURL: base });
 
 async function as(page: Page, user: string) {
+	await page.request.post(`${base}/api/me/terms`, { headers: { 'X-Dev-User': user }, data: { version: TERMS_VERSION } });
 	await page.goto('/');
 	await page.getByLabel('Dev mode: act as a test user').selectOption(user);
 	await expect(page.locator(`header [title="signs in as ${user}"]`)).toContainText('(dev)');
@@ -21,6 +23,28 @@ test('signed out: the sign-in goes to Cognito, and the Subscribe page says what 
 	await expect(page.getByRole('heading', { name: 'Subscriptions are coming soon' })).toBeVisible();
 	await expect(page.getByText('Real-time games')).toBeVisible();
 	await expect(page.getByRole('button', { name: /subscribe/i })).toHaveCount(0);
+});
+
+test('a new player agrees to the terms before anything else', async ({ page, request }) => {
+	await page.goto('/');
+	await page.getByRole('link', { name: 'Terms of service', exact: true }).click();                       // readable before signing up
+	await expect(page.getByText('for any reason or for no reason')).toBeVisible();
+	await page.goto('/');
+	await page.getByLabel('Dev mode: act as a test user').selectOption('player2');
+	await expect(page.getByRole('heading', { name: 'Please agree to the terms of service' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Feedback' })).toHaveCount(0);
+	const h = { headers: { 'X-Dev-User': 'player2' } };
+	expect((await request.get(`${base}/api/games`, h)).status()).toBe(403);
+	await page.goto('/create');                                                                       // no way around it
+	await expect(page.getByRole('heading', { name: 'Please agree to the terms of service' })).toBeVisible();
+	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/terms.png`, fullPage: true });
+	await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
+	await page.getByRole('checkbox', { name: /at least 13 years old/ }).check();
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(page.getByRole('heading', { name: 'Please agree to the terms of service' })).toHaveCount(0);
+	expect((await request.get(`${base}/api/games`, h)).status()).toBe(200);
+	await page.goto('/');
+	await expect(page.getByText('Free account: one new game a week')).toBeVisible();
 });
 
 test('a free account: one game a week, then the buttons wait and the server refuses with the popup', async ({ page, request }) => {
@@ -43,6 +67,7 @@ test('a free account: one game a week, then the buttons wait and the server refu
 
 test('joining a real-time game without a subscription opens the popup', async ({ page, request }) => {
 	const admin = { headers: { 'X-Dev-User': 'player3' } };
+	await request.post(`${base}/api/me/terms`, { ...admin, data: { version: TERMS_VERSION } });
 	const made = await (await request.post(`${base}/api/admin/quick`, { ...admin, data: { time_limit: 'm5', games: [{ players: 2, map_id: 'original' }] } })).json();
 	expect(made.ok).toBe(true);
 	await as(page, 'player2');
