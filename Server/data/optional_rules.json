@@ -66,9 +66,9 @@
   },
   {
    "id": "H2_draconis_guards",
-   "name": "H2. Draconis guards",
+   "name": "H2. Guarded star",
    "parent": "H_victory",
-   "summary": "Five neutral dreadnoughts guard Draconis; they never move, fight anyone who arrives, and come back to five unless all are destroyed and someone holds the star with a warship."
+   "summary": "Five neutral dreadnoughts guard the map's guarded star (Draconis on the original map); they never move, fight anyone who arrives, and come back to five unless all are destroyed and someone holds the star with a warship."
   },
   {
    "id": "H_victory",

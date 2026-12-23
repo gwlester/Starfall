@@ -6,11 +6,12 @@ from dataclasses import dataclass
 from typing import Optional
 
 from . import advantages, capital, identity, neutral, fleets as fleetnames
-from . import gamemap, rules, space
+from . import gamemap, rules
 from .rng import GameRng, new_seed
 from .state import AI_LEVELS, Colony, Fleet, Game, Planet, Player, Settings, StarSystem
 
-DEFAULT_ENTRIES = {2: [1, 3], 3: [1, 2, 3], 4: [1, 2, 3, 4]}
+DEFAULT_ENTRIES = {2: [1, 3], 3: [1, 2, 3], 4: [1, 2, 3, 4]}     # on a map with 4 entries (the original board)
+MAX_PLAYERS = 12
 HOME_MIN_CAPACITY = 60  # space_gamer_2 home planet: a terran planet of at least this capacity
 
 
@@ -32,9 +33,27 @@ def _planets_from_card(card: dict) -> list[Planet]:
     return [Planet(p["type"], p["capacity"], p["mineral_rich"]) for p in card["planets"]]
 
 
-def create_game(settings: Settings, seats: list[Seat], seed: Optional[str] = None, game_id: Optional[str] = None) -> Game:
-    if not 2 <= len(seats) <= 4:
-        raise SetupError("2 to 4 seats are supported")
+def default_entries(n_entries: int, n_players: int) -> list[int]:
+    """Entry points for n players, spread around the map (the original board keeps its old table)."""
+    if n_entries == 4 and n_players in DEFAULT_ENTRIES:
+        return list(DEFAULT_ENTRIES[n_players])
+    picked = sorted({round(i * n_entries / n_players) % n_entries + 1 for i in range(n_players)})
+    for e in range(1, n_entries + 1):                     # rounding may join two: fill from the start
+        if len(picked) >= n_players:
+            break
+        if e not in picked:
+            picked.append(e)
+    return sorted(picked[:n_players])
+
+
+def create_game(settings: Settings, seats: list[Seat], seed: Optional[str] = None, game_id: Optional[str] = None,
+                gmap: Optional[gamemap.GameMap] = None) -> Game:
+    gmap = gmap or gamemap.load(settings.map_id)
+    top = min(gmap.max_players, len(gmap.entries), MAX_PLAYERS)
+    if not 2 <= len(seats) <= top:
+        raise SetupError(f"this map takes 2 to {top} players")
+    if not gmap.star_cards:
+        settings.star_source = "random"                 # the card decks belong to the original map (R42-4)
     if settings.star_source not in ("cards", "random"):
         raise SetupError("star_source must be 'cards' or 'random'")
     if settings.scenario not in ("standard", "space_gamer_2"):
@@ -44,11 +63,10 @@ def create_game(settings: Settings, seats: list[Seat], seed: Optional[str] = Non
     if bad:
         raise SetupError(f"unknown optional rules: {sorted(bad)}")
 
-    entries = settings.entries or DEFAULT_ENTRIES[len(seats)]
-    if len(entries) != len(seats) or len(set(entries)) != len(entries) or not set(entries) <= {1, 2, 3, 4}:
-        raise SetupError("entries must be distinct numbers from 1-4, one per seat")
+    entries = settings.entries or default_entries(len(gmap.entries), len(seats))
+    if len(entries) != len(seats) or len(set(entries)) != len(entries) or not set(entries) <= set(gmap.entries):
+        raise SetupError(f"entries must be distinct numbers from 1-{len(gmap.entries)}, one per seat")
 
-    gmap = gamemap.load(settings.map_id)
     rng = GameRng(seed or new_seed())
 
     # Systems and (for card games) shuffled decks.
@@ -130,13 +148,12 @@ def _add_start_fleet(game: Game, player: Player, fleet: dict) -> None:
 
 def _place_home_colonies(game: Game, gmap, scen: dict) -> None:
     """Space Gamer #2 start: a 40 million colony on a terran planet at a home yellow star."""
-    homes = [_star_at_label(gmap, h) for h in scen["home_stars"]]
-    by_entry = {}
-    for e, epos in gmap.entries.items():
-        by_entry[e] = min(homes, key=lambda s: space.dist(epos, s.pos))
     used = set()
     for p in game.players:
-        star = by_entry[p.entry]
+        name = gmap.home_stars.get(p.entry)
+        if name not in gmap.stars:
+            raise SetupError(f"this map has no home star for entry {p.entry}")
+        star = gmap.stars[name]
         if star.name in used:
             raise SetupError("two players share a home star")
         used.add(star.name)
@@ -162,11 +179,6 @@ def _place_home_colonies(game: Game, gmap, scen: dict) -> None:
         system.explored_by.append(p.id)
         for f in game.fleets_of(p.id):  # this start has the fleet already at the home star
             f.pos, f.at = star.pos, star.name
-
-
-def _star_at_label(gmap, label: str):
-    """A star named by its hex on the original board (used by the scenario data)."""
-    return gmap.star_near(gamemap._pt(label), 0.01)
 
 
 # -- opening purchase ------------------------------------------------------

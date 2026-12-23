@@ -1,0 +1,454 @@
+{
+ "id": "original",
+ "name": "Original map",
+ "grid": {
+  "columns": [
+   "A",
+   "B",
+   "C",
+   "D",
+   "E",
+   "F",
+   "G",
+   "H",
+   "I",
+   "J",
+   "K",
+   "L",
+   "M",
+   "N",
+   "O",
+   "P",
+   "Q",
+   "R",
+   "S",
+   "T",
+   "U",
+   "V",
+   "W",
+   "X",
+   "Y",
+   "Z",
+   "AA",
+   "BB",
+   "CC",
+   "DD",
+   "EE",
+   "FF"
+  ],
+  "rows_even_columns": 21,
+  "rows_odd_columns": 20,
+  "layout": "flat-top columns; columns A, C, E... (index 0, 2, 4...) sit half a hex higher than B, D, F...",
+  "neighbors_even_column": [
+   [
+    0,
+    -1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    -1,
+    -1
+   ],
+   [
+    -1,
+    0
+   ],
+   [
+    1,
+    -1
+   ],
+   [
+    1,
+    0
+   ]
+  ],
+  "neighbors_odd_column": [
+   [
+    0,
+    -1
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    -1,
+    0
+   ],
+   [
+    -1,
+    1
+   ],
+   [
+    1,
+    0
+   ],
+   [
+    1,
+    1
+   ]
+  ]
+ },
+ "entry_hexes": {
+  "1": "FF20",
+  "2": "A21",
+  "3": "A1",
+  "4": "FF1"
+ },
+ "stars": [
+  {
+   "name": "Alcor",
+   "hex": "L18",
+   "color": "yellow"
+  },
+  {
+   "name": "Almach",
+   "hex": "S10",
+   "color": "orange"
+  },
+  {
+   "name": "Alphard",
+   "hex": "L10",
+   "color": "orange"
+  },
+  {
+   "name": "Altair",
+   "hex": "Y14",
+   "color": "blue"
+  },
+  {
+   "name": "Antares",
+   "hex": "T4",
+   "color": "red"
+  },
+  {
+   "name": "Arcturus",
+   "hex": "X5",
+   "color": "orange"
+  },
+  {
+   "name": "Aurigae",
+   "hex": "T16",
+   "color": "yellow"
+  },
+  {
+   "name": "Barnard",
+   "hex": "CC17",
+   "color": "red"
+  },
+  {
+   "name": "Bootis",
+   "hex": "BB5",
+   "color": "yellow"
+  },
+  {
+   "name": "Canis",
+   "hex": "G5",
+   "color": "yellow"
+  },
+  {
+   "name": "Canopus",
+   "hex": "P10",
+   "color": "green"
+  },
+  {
+   "name": "Capella",
+   "hex": "N8",
+   "color": "yellow"
+  },
+  {
+   "name": "Caph",
+   "hex": "R6",
+   "color": "green"
+  },
+  {
+   "name": "Cephei",
+   "hex": "L3",
+   "color": "red"
+  },
+  {
+   "name": "Ceti",
+   "hex": "E17",
+   "color": "yellow"
+  },
+  {
+   "name": "Crucis",
+   "hex": "Q8",
+   "color": "red"
+  },
+  {
+   "name": "Cygni",
+   "hex": "W13",
+   "color": "yellow"
+  },
+  {
+   "name": "Deneb",
+   "hex": "I8",
+   "color": "blue"
+  },
+  {
+   "name": "Diphda",
+   "hex": "F9",
+   "color": "yellow"
+  },
+  {
+   "name": "Draconis",
+   "hex": "Q11",
+   "color": "yellow"
+  },
+  {
+   "name": "Dubhe",
+   "hex": "CC12",
+   "color": "yellow"
+  },
+  {
+   "name": "Eridani",
+   "hex": "H12",
+   "color": "green"
+  },
+  {
+   "name": "Hamal",
+   "hex": "AA15",
+   "color": "orange"
+  },
+  {
+   "name": "Hydrae",
+   "hex": "P18",
+   "color": "orange"
+  },
+  {
+   "name": "Indi",
+   "hex": "D4",
+   "color": "orange"
+  },
+  {
+   "name": "Kapteyn",
+   "hex": "E7",
+   "color": "red"
+  },
+  {
+   "name": "Kochab",
+   "hex": "N6",
+   "color": "orange"
+  },
+  {
+   "name": "Kruger",
+   "hex": "X16",
+   "color": "red"
+  },
+  {
+   "name": "Lacaille",
+   "hex": "O13",
+   "color": "red"
+  },
+  {
+   "name": "Lalande",
+   "hex": "B18",
+   "color": "red"
+  },
+  {
+   "name": "Lupi",
+   "hex": "R14",
+   "color": "orange"
+  },
+  {
+   "name": "Luyten",
+   "hex": "D13",
+   "color": "red"
+  },
+  {
+   "name": "Lyrae",
+   "hex": "L13",
+   "color": "yellow"
+  },
+  {
+   "name": "Mira",
+   "hex": "H18",
+   "color": "red"
+  },
+  {
+   "name": "Mirach",
+   "hex": "W11",
+   "color": "red"
+  },
+  {
+   "name": "Mirfak",
+   "hex": "L6",
+   "color": "green"
+  },
+  {
+   "name": "Mizar",
+   "hex": "Q2",
+   "color": "blue"
+  },
+  {
+   "name": "Ophiuchi",
+   "hex": "H2",
+   "color": "red"
+  },
+  {
+   "name": "Pherda",
+   "hex": "J14",
+   "color": "blue"
+  },
+  {
+   "name": "Polaris",
+   "hex": "EE10",
+   "color": "green"
+  },
+  {
+   "name": "Procyon",
+   "hex": "V19",
+   "color": "green"
+  },
+  {
+   "name": "Rastaban",
+   "hex": "I16",
+   "color": "orange"
+  },
+  {
+   "name": "Ross",
+   "hex": "I10",
+   "color": "red"
+  },
+  {
+   "name": "Sadir",
+   "hex": "O16",
+   "color": "green"
+  },
+  {
+   "name": "Scheat",
+   "hex": "T12",
+   "color": "red"
+  },
+  {
+   "name": "Schedar",
+   "hex": "O4",
+   "color": "yellow"
+  },
+  {
+   "name": "Scorpii",
+   "hex": "AA19",
+   "color": "yellow"
+  },
+  {
+   "name": "Sirius",
+   "hex": "B11",
+   "color": "blue"
+  },
+  {
+   "name": "Spica",
+   "hex": "U8",
+   "color": "yellow"
+  },
+  {
+   "name": "Tauri",
+   "hex": "V2",
+   "color": "yellow"
+  },
+  {
+   "name": "Vega",
+   "hex": "X8",
+   "color": "blue"
+  },
+  {
+   "name": "Wezen",
+   "hex": "AA9",
+   "color": "green"
+  },
+  {
+   "name": "Wolf",
+   "hex": "Y3",
+   "color": "red"
+  },
+  {
+   "name": "Zosca",
+   "hex": "Q20",
+   "color": "blue"
+  }
+ ],
+ "clouds": [
+  [
+   "A10",
+   "A11",
+   "A12",
+   "A13",
+   "B10",
+   "B11",
+   "B12",
+   "C11"
+  ],
+  [
+   "I7",
+   "I8",
+   "J6",
+   "J7",
+   "J8",
+   "K6",
+   "K7",
+   "L5",
+   "M5",
+   "M6"
+  ],
+  [
+   "I13",
+   "I14",
+   "J12",
+   "J13",
+   "J14",
+   "K14",
+   "K15",
+   "K16",
+   "L15",
+   "M16"
+  ],
+  [
+   "O1",
+   "P1",
+   "Q1",
+   "Q2",
+   "R1",
+   "R2"
+  ],
+  [
+   "O20",
+   "P19",
+   "P20",
+   "Q20",
+   "R19"
+  ],
+  [
+   "U6",
+   "V5",
+   "V6",
+   "W6",
+   "W7",
+   "X6",
+   "X7",
+   "X8"
+  ],
+  [
+   "V14",
+   "V15",
+   "W15",
+   "X13",
+   "X14",
+   "Y12",
+   "Y13",
+   "Y14"
+  ],
+  [
+   "DD7",
+   "EE11",
+   "EE8",
+   "EE9",
+   "FF10",
+   "FF11",
+   "FF8",
+   "FF9"
+  ]
+ ]
+}

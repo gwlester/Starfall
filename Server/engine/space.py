@@ -47,19 +47,32 @@ def hex_center(col: int, row: int) -> Point:
     return ((col - 16) * _COS, (11 if col % 2 == 0 else 10.5) - row)
 
 
-def hex_polygon(center: Point) -> list[Point]:
+def disc_polygon(center: Point, r: float, sides: int) -> list[Point]:
+    """A regular polygon with its corners on the circle of radius r (counter-clockwise)."""
     cx, cy = center
-    return [(cx + HEX_R * math.cos(math.radians(60 * k)), cy + HEX_R * math.sin(math.radians(60 * k))) for k in range(6)]
+    return [(cx + r * math.cos(math.radians(360 * k / sides)), cy + r * math.sin(math.radians(360 * k / sides)))
+            for k in range(sides)]
+
+
+def hex_polygon(center: Point) -> list[Point]:
+    return disc_polygon(center, HEX_R, 6)
+
+
+DISC_SIDES = 16            # a cloud disc is drawn as a circle and handled as this regular polygon
 
 
 class Cloud:
-    """One dust cloud: a union of convex hexagons."""
+    """One dust cloud: a union of overlapping discs, each handled as a convex regular polygon. With no radii given the
+    discs are the original board's hexes (radius HEX_R, 6 sides)."""
 
-    def __init__(self, centers: Sequence[Point]):
+    def __init__(self, centers: Sequence[Point], radii: Sequence[float] | None = None, sides: Sequence[int] | None = None):
         self.centers = list(centers)
-        self.polys = [hex_polygon(c) for c in centers]
-        self.bbox = (min(c[0] for c in centers) - 0.7, min(c[1] for c in centers) - 0.7,
-                     max(c[0] for c in centers) + 0.7, max(c[1] for c in centers) + 0.7)
+        self.radii = list(radii) if radii is not None else [HEX_R] * len(self.centers)
+        self.sides = list(sides) if sides is not None else [6] * len(self.centers)
+        self.polys = [disc_polygon(c, r, k) for c, r, k in zip(self.centers, self.radii, self.sides)]
+        pad = [r + 0.1 for r in self.radii]
+        self.bbox = (min(c[0] - m for c, m in zip(self.centers, pad)), min(c[1] - m for c, m in zip(self.centers, pad)),
+                     max(c[0] + m for c, m in zip(self.centers, pad)), max(c[1] + m for c, m in zip(self.centers, pad)))
 
     def contains(self, p: Point, margin: float = 1e-7) -> bool:
         """Strictly inside (the boundary counts as outside)."""

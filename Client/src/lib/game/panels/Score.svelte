@@ -20,7 +20,7 @@
 			If it is conquered or wiped out (or its fleet destroyed) your empire falls: colonies and ships turn neutral. The last capital standing wins.</p>{/if}
 	{/if}
 	{#if v.me.target}<p>Your secret target: <b>{g.words!.sideName(v.me.target)}</b> (you win when they are eliminated; nobody else knows)</p>{/if}
-	{#if v.guards}<p class="muted">Draconis guards: {v.guards.state === 'standing' ? '5 neutral dreadnoughts hold Draconis; they come back to full strength unless all fall and someone holds the star with a warship' : 'fallen'}.</p>{/if}
+	{#if v.guards}<p class="muted">{v.guards.star} guards: {v.guards.state === 'standing' ? `5 neutral dreadnoughts hold ${v.guards.star}; they come back to full strength unless all fall and someone holds the star with a warship` : 'fallen'}.</p>{/if}
 	{#each L.win_conditions || [] as w (w.id)}
 		<p class="muted">· {w.name}: first to reach it wins{w.id === 'terran10' ? ` (you control ${s.terran})` : w.id === 'pop500' ? ` (you have ${s.population} million)` : ''}</p>
 	{/each}

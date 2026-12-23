@@ -100,8 +100,8 @@ export class Words {
 				case 'capital_loaded': lines.push(`Your capital left '${e.star}' on fleet '${e.name}'.`); break;
 				case 'capital_landed': lines.push(`Your capital is now at ${at(e)}.`); break;
 				case 'capital_failed': lines.push(`The capital did not land: ${e.reason}.`); break;
-				case 'guards_replenished': lines.push(`The Draconis guards are back to full strength (${e.restored} restored).`); break;
-				case 'guards_defeated': lines.push(`The Draconis guards have fallen to ${e.by.map((x: string) => (x === me ? 'you' : side(x))).join(' and ')}.`); break;
+				case 'guards_replenished': lines.push(`The ${e.star} guards are back to full strength (${e.restored} restored).`); break;
+				case 'guards_defeated': lines.push(`The ${e.star} guards have fallen to ${e.by.map((x: string) => (x === me ? 'you' : side(x))).join(' and ')}.`); break;
 				case 'contact': lines.push(`First contact with ${side(e.other)}${e.star ? ` at '${e.star}'` : ''}. Their name and color now show; you can rename them for yourself in Players.`); break;
 				case 'sighting': lines.push(`Ships of ${side(e.fleet_owner)} (${shipsText(e.ships)}) were seen at '${e.star}'.`); break;
 				case 'production': lines.push(`Production at ${at(e)}: growth +${e.growth}, ${e.ip} IP, spent ${e.spent}`

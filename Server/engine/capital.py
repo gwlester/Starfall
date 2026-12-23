@@ -21,7 +21,8 @@ from . import space
 from .gamemap import GameMap
 from .state import NEUTRAL, Colony, Game, Planet, StarSystem
 
-CAPITAL_NAMES = {1: "Arxa", 2: "Belcor", 3: "Cindra", 4: "Dorvane"}
+CAPITAL_NAMES = {1: "Arxa", 2: "Belcor", 3: "Cindra", 4: "Dorvane", 5: "Eskel", 6: "Faroth", 7: "Gemmary",
+                 8: "Halcyne", 9: "Isspar", 10: "Jessamar", 11: "Kelmora", 12: "Lunessa"}
 CAPITAL_POP = 20
 CAPITAL_CAPACITY = 60
 CLEARANCE = 1.5                  # map units from any other star
@@ -77,7 +78,9 @@ def place(game: Game, gmap: GameMap) -> None:
         entry = gmap.entries[p.entry]
         pos = _clear_spot(gmap, entry, centre, taken)
         taken.append(pos)
-        name = CAPITAL_NAMES[p.entry]
+        name = CAPITAL_NAMES.get(p.entry) or f"Capital {p.entry}"
+        while name in game.systems:                     # a creator's map may already have a star of that name
+            name += "'"
         extra.append({"name": name, "pos": [round(pos[0], 3), round(pos[1], 3)], "color": "yellow"})
         game.systems[name] = StarSystem(name, "yellow", [Planet("terran", CAPITAL_CAPACITY,
                                                                colony=Colony(p.id, CAPITAL_POP, founded_turn=0))],

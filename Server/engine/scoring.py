@@ -24,7 +24,7 @@ WARSHIPS = ("corvette", "cruiser", "dreadnought")
 WIN_CONDITIONS = {
     "terran10": {"name": "Control 10 terran planets", "terran": 10},
     "pop500": {"name": "500 million of your own people", "population": 500},
-    "guarded_system": {"name": "Take Draconis from its 5 neutral guards (turns the guards on)"},
+    "guarded_system": {"name": "Take the guarded star (Draconis on the original map) from its 5 neutral guards (turns the guards on)"},
     "secret_target": {"name": "Secret target: win when the player you were given is eliminated (needs rule D)",
                       "requires": "D_weaker_shields"},
 }

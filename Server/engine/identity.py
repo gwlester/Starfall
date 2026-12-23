@@ -1,6 +1,6 @@
 """Who players are and how each player sees the others (ToDo R19-3 and "Humans choose how they appear").
 
-- A seat is one of the four races or a Human. A race is called by its race name and drawn in its race color. A Human
+- A seat is one of the four races or a Human (several seats may share a race: `assign`). A race is called by its race name and drawn in its race color. A Human
   picks their own name and color, which may not be a race's name or color, nor gray, and must differ clearly from the
   other players' colors. Humans have no rule G advantage.
 - Players you have not met are gray and nameless ("Unknown 1", "Unknown 2" ...). You meet a player when your fleets or
@@ -16,7 +16,8 @@ from . import rules
 from .state import NEUTRAL, Game, Player
 
 GRAY = "#8a8f99"
-HUMAN_PALETTE = ["#e8b4a0", "#b48cff", "#4dd0e1", "#ffd54f", "#ff7ab6", "#5c8dff", "#9ccc65", "#ff9e40"]
+HUMAN_PALETTE = ["#e8b4a0", "#b48cff", "#4dd0e1", "#ffd54f", "#ff7ab6", "#5c8dff", "#9ccc65", "#ffffff", "#26a69a",
+                 "#ab47bc", "#ef6c00", "#1e88e5", "#c0ca33"]      # all clearly apart from each other and the races
 MIN_COLOR_DISTANCE = 60          # RGB distance: colors closer than this are too alike
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 MAX_NAME = 24
@@ -74,35 +75,48 @@ def free_human_color(taken: list[str]) -> str:
 
 
 def real(p: Player) -> dict:
-    """How a player really appears: race name and color, or a Human's chosen ones."""
+    """How a player really appears: race name and color (or the player's own, when they share a race), or a Human's
+    chosen ones."""
     if p.race:
         r = races()[p.race]
-        return {"name": r["name"], "color": r["color"], "race": p.race, "human": False}
+        return {"name": p.title or r["name"], "color": p.color or r["color"], "race": p.race, "human": False}
     return {"name": p.title or "Humans", "color": p.color or HUMAN_PALETTE[0], "race": None, "human": True}
 
 
 def assign(game: Game, picks: list[dict]) -> None:
     """Give every player a race or a Human identity at the start, following settings.race_choice.
-    picks[i] = {"race": side id | "human" | None, "name": ..., "color": ...} for player i (None = no preference)."""
+    picks[i] = {"race": side id | "human" | None, "name": ..., "color": ...} for player i (None = no preference).
+
+    With settings.shared_races several players may have the same race: the first keeps the race's name and color,
+    the others get their own ("Alp 2" and a free color, unless they chose some). Without it, seats left over when the
+    races run out play as Humans."""
     mode = game.settings.race_choice
+    share = bool(getattr(game.settings, "shared_races", False))
     all_races = list(races())
     entry_race = {sd["entry"]: sd["id"] for sd in rules.sides()}
     if mode == "by_seat":
         for p in game.players:
-            p.race = entry_race[p.entry]
+            if p.entry in entry_race:
+                p.race = entry_race[p.entry]
+            else:                                       # entries past the fourth: the races again, or Humans
+                p.race = entry_race[(p.entry - 1) % len(entry_race) + 1] if share else None
     elif mode == "random":
         order = game.rng.shuffle(all_races, "shuffle races")
-        for p, r in zip(game.players, order):
-            p.race = r
+        for i, p in enumerate(game.players):
+            if i < len(order):
+                p.race = order[i]
+            else:
+                p.race = game.rng.choice(all_races, f"race seat {i}") if share else None
     else:
         if mode != "pick":
             raise ValueError(f"unknown race choice {mode!r}")
         chosen = [pk.get("race") for pk in picks if pk.get("race") not in (None, "human")]
-        if len(chosen) != len(set(chosen)) or not set(chosen) <= set(all_races):
+        if not set(chosen) <= set(all_races):
+            raise ValueError("unknown race")
+        if len(chosen) != len(set(chosen)) and not share:
             raise ValueError("each race can be taken by one player")
         free = game.rng.shuffle([r for r in all_races if r not in chosen], "shuffle free races")
-        humans = 0
-        for p, pk in zip(game.players, picks):
+        for i, (p, pk) in enumerate(zip(game.players, picks)):
             want = pk.get("race")
             if want == "human":
                 p.race = None
@@ -110,25 +124,43 @@ def assign(game: Game, picks: list[dict]) -> None:
                 p.race = want
             elif free:                                  # no preference (AI seats, players who did not choose)
                 p.race = free.pop(0)
+            elif share:
+                p.race = game.rng.choice(all_races, f"race seat {i}")
             else:
                 p.race = None
-        taken_colors = [real(p)["color"] for p in game.players if p.race]
-        taken_names: list[str] = []
-        for p, pk in zip(game.players, picks):
-            if p.race:
-                continue
-            humans += 1
-            name = (pk.get("name") or "").strip() or f"Humans {humans}"
-            color = pk.get("color") or free_human_color(taken_colors)
-            err = check_human(name, color, taken_colors, taken_names)
-            if err:
-                raise ValueError(f"{p.name}: {err}")
-            p.title, p.color = name, color.lower()
-            taken_colors.append(p.color)
-            taken_names.append(name)
+    _name_players(game, picks if mode == "pick" else [{} for _ in game.players])
     if "G_racial_advantages" in game.settings.optional_rules:
         for p in game.players:
             p.advantage = p.race                       # Humans have no advantage
+
+
+def _name_players(game: Game, picks: list[dict]) -> None:
+    """Humans, and players who share a race with an earlier player, get their own name and color."""
+    seen: dict[str, int] = {}
+    firsts = []
+    for p in game.players:
+        if p.race and p.race not in seen:
+            seen[p.race] = 0
+            firsts.append(p)
+    taken_colors = [races()[p.race]["color"] for p in firsts]
+    taken_names: list[str] = []
+    humans = 0
+    for p, pk in zip(game.players, picks):
+        if p.race:
+            seen[p.race] += 1
+            if seen[p.race] == 1:
+                continue
+            name = (pk.get("name") or "").strip() or f"{races()[p.race]['name']} {seen[p.race]}"
+        else:
+            humans += 1
+            name = (pk.get("name") or "").strip() or f"Humans {humans}"
+        color = pk.get("color") or free_human_color(taken_colors)
+        err = check_human(name, color, taken_colors, taken_names)
+        if err:
+            raise ValueError(f"{p.name}: {err}")
+        p.title, p.color = name, color.lower()
+        taken_colors.append(p.color)
+        taken_names.append(name)
 
 
 # -- contact ---------------------------------------------------------------------------------------------

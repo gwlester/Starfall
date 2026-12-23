@@ -31,7 +31,7 @@ def test_neighbors_match_map_file_definition():
     """Neighbor rule must equal the offsets recorded in the extracted map file."""
     from engine.gamemap import DATA_DIR
 
-    grid = json.load(open(DATA_DIR / "maps" / "original.json"))["grid"]
+    grid = json.load(open(DATA_DIR / "maps" / "source" / "original-hex.json"))["grid"]
     for h in hexgrid.all_hexes():
         offs = grid["neighbors_even_column" if h.col % 2 == 0 else "neighbors_odd_column"]
         expect = {Hex(h.col + dc, h.row + dr) for dc, dr in offs}

@@ -6,7 +6,7 @@ where they have a fleet or a colony; enemy colonies only as "owner + shield" in 
 """
 from __future__ import annotations
 
-from . import advantages, capital, identity, movement, neutral, production, rules, scoring
+from . import advantages, capital, identity, movement, neutral, production, scoring
 from .gamemap import GameMap
 from .state import Game
 
@@ -19,18 +19,14 @@ def static_map(gmap: GameMap) -> dict:
     lo_x, lo_y, hi_x, hi_y = gmap.bounds
     return {
         "id": gmap.id,
+        "name": gmap.name,
         "bounds": [lo_x, lo_y, hi_x, hi_y],
         "stars": [{"name": s.name, "pos": _pt(s.pos), "color": s.color}
                   for s in sorted(gmap.stars.values(), key=lambda s: s.name)],
-        "clouds": [[_pt(c) for c in cloud.centers] for cloud in gmap.clouds],      # blob centers, one list per cloud
+        "clouds": [[_pt(c) + [round(r, 4), k] for c, r, k in zip(cloud.centers, cloud.radii, cloud.sides)]
+                   for cloud in gmap.clouds],                         # one list of discs [x, y, r, sides] per cloud
         "entries": {str(k): _pt(v) for k, v in gmap.entries.items()},
     }
-
-
-def _player_entry(p) -> dict:
-    side = next(sd for sd in rules.sides() if sd["entry"] == p.entry)
-    return {"id": p.id, "name": p.name, "ai": p.is_ai, "status": p.status,
-            "side": side["id"], "side_name": side["name"], "color": side["color"]}
 
 
 def colonies_of(game: Game, pid: str) -> list[dict]:
@@ -106,7 +102,7 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
         "systems": systems,
         "research": production.research_overview(game, pid),
         "colonies": colonies_of(game, pid),
-        "guards": ({"star": neutral.GUARD_STAR, "state": game.extras.get("guards")}
+        "guards": ({"star": neutral.star(game), "state": game.extras.get("guards")}
                    if game.extras.get("guards") else None),               # rule H2: public knowledge
         "score": scoring.score(game, pid),                 # your own only, during the game (R30-3)
         "limits": {"turns": game.settings.turns, "win_conditions": [
