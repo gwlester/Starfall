@@ -86,3 +86,14 @@ def test_a_creator_may_have_a_game_start_by_itself_when_full(svc):
     plain = svc.create_game(boss, body | {"auto_start": False})[1]["id"]
     svc.join(ann, plain, 1, None)
     assert svc.store.get_game(plain)["meta"]["status"] == "lobby"
+
+
+def test_an_admin_makes_real_time_quick_games(svc):
+    boss = svc.store.get_user("boss")
+    out = svc.admin_quick_games(boss, [{"players": 2, "map_id": "original"}], time_limit="m5")[1]
+    m = svc.store.get_game(out["made"][0])["meta"]
+    assert m["settings"]["deadline_minutes"] == 5 and m["settings"]["deadline_days"] is None
+    assert m["name"] == "Quick real-time game for 2"
+    assert svc.store.get_game(svc.admin_quick_games(boss, [{"players": 2, "map_id": "original"}], time_limit="d7")[1]["made"][0])["meta"]["settings"]["deadline_days"] == 7
+    for bad in ("m16", "d0", "x3", "m"):
+        assert not svc.admin_quick_games(boss, [{"players": 2, "map_id": "original"}], time_limit=bad)[1]["ok"]

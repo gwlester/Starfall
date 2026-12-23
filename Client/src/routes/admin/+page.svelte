@@ -15,7 +15,7 @@
 	let msg = $state(''), bad = $state(false), showDone = $state(false);
 	let annText = $state(''), annStart = $state(''), annEnd = $state(''), annMsg = $state('');
 	const say = (t: string, b = false) => ((msg = t), (bad = b));
-	let quickN = $state(3), quickBusy = $state(false), quickMsg = $state(''), quickMade = $state<Json[]>([]);
+	let quickLimit = $state('d3'), quickN = $state(3), quickBusy = $state(false), quickMsg = $state(''), quickMade = $state<Json[]>([]);
 
 	async function quickGames() {
 		quickBusy = true;
@@ -23,7 +23,7 @@
 		try {
 			const o = await api('/api/options');
 			const plan = planQuickGames(quickN, o.maps || [], o.star_odds);
-			const r = await api('/api/admin/quick', { games: plan.map(({ label: _l, ...g }) => g) });
+			const r = await api('/api/admin/quick', { time_limit: quickLimit, games: plan.map(({ label: _l, ...g }) => g) });
 			quickMade = (r.made || []).map((id: string, k: number) => { const g = plan[r.at[k]]; return { id, label: `${g.players} players, ${g.label}` }; });
 			quickMsg = r.ok ? `Made ${r.made.length} quick game${r.made.length === 1 ? '' : 's'}.` : errorText(r);
 		} catch (e) {
@@ -137,9 +137,13 @@
 		{/if}
 
 		<h2>Quick games</h2>
-		<p class="muted">Public games for visitors to join, made by "Starfall": 2 to 8 open seats each, on a random map (built-in, approved, or made here), 3-day turns, a missed turn is skipped. A quick game starts when its last seat is taken (only then); one that never fills goes after 30 days.</p>
+		<p class="muted">Public games for visitors to join, made by "Starfall": 2 to 8 open seats each, on a random map (built-in, approved, or made here), the turn time limit you pick (3 days unless you change it; minutes make real-time games), a missed turn is skipped. A quick game starts when its last seat is taken (only then); one that never fills goes after 30 days.</p>
 		<div class="row">
 			<label>How many <select aria-label="how many quick games" bind:value={quickN}>{#each Array.from({ length: QUICK_MAX }, (_, i) => i + 1) as n (n)}<option value={n}>{n}</option>{/each}</select></label>
+			<label>Turn time limit <select aria-label="quick game time limit" bind:value={quickLimit}>
+				<optgroup label="days">{#each [1, 2, 3, 5, 7] as d (d)}<option value={'d' + d}>{d} day{d > 1 ? 's' : ''}</option>{/each}</optgroup>
+				<optgroup label="real time (minutes)">{#each [1, 2, 3, 5, 10, 15] as m (m)}<option value={'m' + m}>{m} minute{m > 1 ? 's' : ''}</option>{/each}</optgroup>
+			</select></label>
 			<button class="primary" onclick={quickGames} disabled={quickBusy}>Make quick games</button>
 		</div>
 		{#if quickMsg}<p class="muted" role="status" data-testid="quick-msg">{quickMsg}</p>{/if}

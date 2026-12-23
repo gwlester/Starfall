@@ -275,7 +275,7 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             return self._send(*svc.admin_review_theme(u, m.group(1), bool(body.get("approve")), body.get("note", "")))
         if p == "/api/admin/quick":
-            return self._send(*svc.admin_quick_games(u, body.get("games")))
+            return self._send(*svc.admin_quick_games(u, body.get("games"), body.get("time_limit")))
         if p == "/api/tutorial":
             return self._send(*svc.start_tutorial(u, bool(body.get("restart")), body.get("lesson")))
         if p == "/api/feedback":

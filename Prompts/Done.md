@@ -47,6 +47,7 @@
 - Deleting accounts and old games closed; details at the end of this file.
 - Privacy and license pages closed; details at the end of this file.
 - Games can start by themselves when every seat is taken: the creator's choice on the create form ("Start the game"); quick games always do, and no longer start after a week with AI.
+- Quick games: the admin picks the turn time limit (days, or minutes for real-time quick games).
 
 ---
 

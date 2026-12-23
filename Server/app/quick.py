@@ -25,12 +25,16 @@ class Quick:
             self.store.put_user(u)
         return u
 
-    def admin_quick_games(self, u, games):
+    def admin_quick_games(self, u, games, time_limit: str | None = None):
+        """`time_limit`: "d<days>" (1-30) or "m<minutes>" (1-15, real time); default 3 days."""
         from .service import has
         if not has(u, "admin"):
             return 403, {"error": "admin only"}
         if not isinstance(games, list) or not 1 <= len(games) <= QUICK_MAX:
             return 200, {"ok": False, "errors": [f"1 to {QUICK_MAX} games at a time"]}
+        limit, err = self._quick_limit(time_limit)
+        if err:
+            return 200, {"ok": False, "errors": [err]}
         sysu = self.system_user()
         made, at, errors = [], [], []          # `at`: which of the games asked for each made one is
         for i, g in enumerate(games):
@@ -39,12 +43,12 @@ class Quick:
             if not (isinstance(n, int) and QUICK_PLAYERS[0] <= n <= QUICK_PLAYERS[1]):
                 errors.append(f"game {i + 1}: {QUICK_PLAYERS[0]} to {QUICK_PLAYERS[1]} players")
                 continue
-            settings = dict(QUICK_SETTINGS)
+            settings = dict(QUICK_SETTINGS) | limit
             if g.get("random_map"):
                 settings["random_map"] = g["random_map"]
             else:
                 settings["map_id"] = str(g.get("map_id") or "original")
-            body = {"name": f"Quick game for {n}", "visibility": "public", "creator_plays": False, "side_choice": "pick",
+            body = {"name": f"Quick {'real-time ' if limit.get('deadline_minutes') else ''}game for {n}", "visibility": "public", "creator_plays": False, "side_choice": "pick",
                     "seats": [{"kind": "open"} for _ in range(n)], "settings": settings}
             st, out = self.create_game(sysu, body, extra_meta={"quick": True})
             if out.get("ok"):
@@ -54,6 +58,19 @@ class Quick:
                 errors += [f"game {i + 1}: {e}" for e in out.get("errors", [out.get("error", "?")])]
         self.log("quick_games", by=u["name"], made=made, errors=len(errors))
         return 200, {"ok": not errors, "made": made, "at": at, "errors": errors}
+
+    @staticmethod
+    def _quick_limit(spec: str | None) -> tuple[dict, str | None]:
+        spec = str(spec or "d3")
+        try:
+            n = int(spec[1:])
+        except ValueError:
+            n = 0
+        if spec[:1] == "d" and 1 <= n <= 30:
+            return {"deadline_days": n, "deadline_minutes": None}, None
+        if spec[:1] == "m" and 1 <= n <= 15:
+            return {"deadline_days": None, "deadline_minutes": n}, None
+        return {}, "time limit: 1 to 30 days, or 1 to 15 minutes"
 
     def _start_if_full(self, gid: str) -> None:
         """After a join: a game set to start when full (the creator's choice; every quick game) whose last seat is
