@@ -59,8 +59,8 @@ test('an admin gives a subscription by hand, and the limits go', async ({ page }
 	await as(page, 'player3');
 	await page.goto('/admin');
 	const d = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
-	await page.getByLabel('player2: subscribed until').fill(d);
-	await page.getByLabel('player2: subscribed until').dispatchEvent('change');
+	await page.getByLabel('player2: subscribed until', { exact: true }).fill(d);
+	await page.getByLabel('player2: subscribed until', { exact: true }).dispatchEvent('change');
 	await expect(page.getByRole('status').first()).toContainText('Saved player2');
 	await expect(page.getByLabel('open games to keep')).toBeVisible();
 	await as(page, 'player2');
@@ -70,4 +70,30 @@ test('an admin gives a subscription by hand, and the limits go', async ({ page }
 	await page.goto('/create');
 	await expect(page.getByTestId('free-limits')).toHaveCount(0);
 	await expect(page.getByLabel('Turn time limit').locator('option', { hasText: 'minute' })).toHaveCount(6);
+});
+
+test('the subscription date uses the same calendar, whole even inside the scrolling table', async ({ page }) => {
+	await as(page, 'player1');
+	await as(page, 'player3');
+	await page.setViewportSize({ width: 700, height: 800 });                 // the users table scrolls sideways
+	await page.goto('/admin');
+	const field = page.getByLabel('player1: subscribed until', { exact: true });
+	const open = page.getByRole('button', { name: 'player1: subscribed until: calendar' });
+	const cal = page.getByRole('dialog', { name: 'player1: subscribed until: pick a day' });
+	await open.scrollIntoViewIfNeeded();
+	await open.click();
+	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/calendar-sub.png` });
+	for (const n of ['Previous month', 'Next month', 'Clear', 'Today']) await expect(cal.getByRole('button', { name: n })).toBeInViewport({ ratio: 1 });
+	await cal.getByRole('button', { name: 'Next month' }).click();
+	await cal.locator('.day').nth(14).click();
+	await expect(page.getByRole('status').first()).toContainText('Saved player1');
+	await expect(field).toHaveValue(/-15$/);
+	await page.reload();
+	await expect(field).toHaveValue(/-15$/);                                 // it was saved
+	await open.click();
+	await cal.getByRole('button', { name: 'Clear' }).click();
+	await expect(page.getByRole('status').first()).toContainText('Saved player1');
+	await page.reload();
+	await expect(open).toBeVisible();
+	await expect(field).toHaveValue('');
 });

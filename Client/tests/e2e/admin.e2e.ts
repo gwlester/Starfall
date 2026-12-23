@@ -90,3 +90,30 @@ test('admin sections fold, stay folded after a reload, and use the whole window'
 	await quick.locator(':scope > summary').click();
 	await expect(button).toBeVisible();
 });
+
+test("the announcement calendar goes to the previous month on the left and the next on the right", async ({ page }) => {
+	await asDevUser(page, 'player3');
+	await page.goto('/admin');
+	const start = page.getByLabel('Start', { exact: true });
+	await start.fill('2026-12-23T22:15');
+	await page.getByRole('button', { name: 'Start: calendar' }).click();
+	const cal = page.getByRole('dialog', { name: 'Start: pick a day' });
+	const prev = cal.getByRole('button', { name: 'Previous month' }), next = cal.getByRole('button', { name: 'Next month' });
+	await expect(cal).toContainText('December 2026');
+	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/calendar.png` });
+	expect((await prev.boundingBox())!.x).toBeLessThan((await next.boundingBox())!.x);
+	await prev.click();
+	await expect(cal).toContainText('November 2026');
+	await next.click();
+	await next.click();
+	await expect(cal).toContainText('January 2027');
+	await cal.getByRole('button', { name: /January 4, 2027/ }).click();
+	await expect(cal).toHaveCount(0);
+	await expect(start).toHaveValue('2027-01-04T22:15');                 // the time stays
+	await page.getByRole('button', { name: 'Start: calendar' }).click();
+	await page.keyboard.press('Escape');
+	await expect(cal).toHaveCount(0);
+	await page.getByRole('button', { name: 'Start: calendar' }).click();
+	await cal.getByRole('button', { name: 'Clear' }).click();
+	await expect(start).toHaveValue('');
+});

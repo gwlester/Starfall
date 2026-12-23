@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { api, errorText, type Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
+	import DateTimeField from '#lib/components/DateTimeField.svelte';
 	import { when } from '#lib/lobby.ts';
 	import { pref } from '#lib/session.ts';
 	import { planQuickGames, QUICK_MAX, SOLO_AIS } from '#lib/quick.ts';
@@ -150,7 +151,7 @@
 								<td><input type="checkbox" aria-label="{u.name}: {x}" checked={u.roles.includes(x)}
 									onchange={(e) => setUser(u.name, { roles: e.currentTarget.checked ? [...u.roles, x] : u.roles.filter((r: string) => r !== x) })} /></td>
 							{/each}
-							{#if app.aws}<td><input type="date" aria-label="{u.name}: subscribed until" value={day(u.subscribed_until)} onchange={(e) => setUser(u.name, { subscribed_until: until(e.currentTarget.value) })} /></td>
+							{#if app.aws}<td><DateTimeField quiet dateOnly label="{u.name}: subscribed until" value={day(u.subscribed_until)} onchange={(d) => setUser(u.name, { subscribed_until: until(d) })} /></td>
 							{:else}<td><input type="checkbox" aria-label="{u.name}: system password" checked={u.system_auth} onchange={(e) => setUser(u.name, { system_auth: e.currentTarget.checked })} /></td>{/if}
 							<td><input type="checkbox" aria-label="{u.name}: disabled" checked={u.disabled} onchange={(e) => setUser(u.name, { disabled: e.currentTarget.checked })} /></td>
 							<td>{never(u.created)}</td><td>{never(u.last_seen)}</td>
@@ -247,8 +248,8 @@
 		<p class="muted">Shown to every signed-in user as a banner on every page, between the start and end (leave either empty for "now" / "until deleted"), until they dismiss it.</p>
 		<textarea rows="2" maxlength="1000" aria-label="Announcement text" placeholder="e.g. Down for maintenance 22:00–23:00" bind:value={annText}></textarea>
 		<div class="row">
-			<label>Start <input type="datetime-local" bind:value={annStart} /></label>
-			<label>End <input type="datetime-local" bind:value={annEnd} /></label>
+			<DateTimeField label="Start" bind:value={annStart} />
+			<DateTimeField label="End" bind:value={annEnd} />
 			<button onclick={addAnn}>Add announcement</button> <span class="muted">{annMsg}</span>
 		</div>
 		{#each A as n (n.id)}
