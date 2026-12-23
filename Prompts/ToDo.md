@@ -66,7 +66,13 @@ R45-1. **Who must subscribe for a real-time game on AWS.** Recommend: only the c
 - Terraform; Lambda on Python 3.14.
 - One code base that works out at run time (not build time) where it is running and adapts: on AWS (detected from the Lambda environment, e.g. `AWS_LAMBDA_FUNCTION_NAME`) it uses DynamoDB, Cognito and the Lambda handlers; on a Linux box it uses SQLite, the system (PAM) sign-in and the local HTTP server. No build flags or separate packages; an environment variable can force either mode for testing.
 - Time limits: the local server checks every 5 seconds; on AWS one EventBridge Scheduler schedule, hourly (720 runs a month, inside its free allowance), plus the check that already runs when a player looks at a game or ends a turn. A turn whose time is up may wait up to an hour if nobody looks; that is fine for turns of days.
-- Daily housekeeping, in the same hourly run when it is the 00:00 UTC hour (no second schedule): quick games waiting a week start with AI; accounts with no sign-in for 6 months are deleted; unused guests and their lessons are deleted. Old lobbies go by DynamoDB TTL (no scan needed); expired sessions too.
+- Clean-up by DynamoDB TTL, no daily scan or schedule (decided 2026-12-23). TTL deletes an item some time after its time (up to about 2 days late), so reads skip items past their time. A DynamoDB Stream on the tables (old image) sends each TTL deletion to a small Lambda that does what has to follow (Lambda reading a stream is free):
+  - sessions: TTL = their end;
+  - guests: the guest record, their sessions and their lesson games all get TTL = last action + 7 days, moved on as they play;
+  - accounts: TTL = last sign-in + 6 months, moved on at each sign-in; none on admins, the first user or the system user (removed when the admin role is given, set when it is taken away). The stream Lambda then does the rest of `delete_user` (seats freed or given up, "former player", private maps and themes, notices);
+  - unstarted games: TTL = created + 30 days; their chat and notices with the same TTL;
+  - quick games: a timer item with TTL = created + 7 days; when it goes, the stream Lambda starts the game if it has at least 2 players (so 7 to about 9 days).
+- The local server keeps its daily run (startup and 00:00 UTC): SQLite has no TTL.
 - Real-time games (1-15 minute turns) are off on AWS until item 7: the create form offers only days there. The local server keeps them.
 
 ### 7. Ads, and a subscription for ad-free play (AWS only)
