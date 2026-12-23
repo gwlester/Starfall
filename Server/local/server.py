@@ -72,6 +72,9 @@ ADMIN_USER_RE = re.compile(r"^/api/admin/users/([A-Za-z0-9_.-]+)(/reset)?$")
 ADMIN_FB_RE = re.compile(r"^/api/admin/feedback/(\d+)$")
 ADMIN_END_RE = re.compile(r"^/api/admin/games/([0-9a-f]+)/end$")
 ADMIN_ANN_RE = re.compile(r"^/api/admin/announcements/(\d+)/delete$")
+MAP_RE = re.compile(r"^/api/maps/([A-Za-z0-9_-]+)(?:/(delete|share))?$")
+ADMIN_MAP_RE = re.compile(r"^/api/admin/maps/([A-Za-z0-9_-]+)/review$")
+MAX_BODY = 4 * 1024 * 1024
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -127,6 +130,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _body(self):
         n = int(self.headers.get("Content-Length") or 0)
+        if n > MAX_BODY:
+            return None
         try:
             return json.loads(self.rfile.read(n) or b"{}")
         except ValueError:
@@ -176,6 +181,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*svc.tutorials(u))
         if p == "/api/options":
             return self._send(*svc.creation_options(u))
+        if p == "/api/maps":
+            return self._send(*svc.maps_list(u))
+        if p == "/api/admin/maps":
+            return self._send(*svc.admin_maps(u))
+        m = MAP_RE.match(p)
+        if m and not m.group(2):
+            return self._send(*svc.map_get(u, m.group(1)))
         if p == "/api/admin/users":
             return self._send(*svc.admin_users(u))
         if p == "/api/admin/feedback":
@@ -221,6 +233,20 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*svc.change_password(u, body.get("current", ""), body.get("new", ""), self._local()))
         if p == "/api/games":
             return self._send(*svc.create_game(u, body))
+        if p == "/api/maps":
+            return self._send(*svc.map_save(u, body))
+        if p == "/api/maps/check":
+            return self._send(*svc.map_check(u, body))
+        if p == "/api/maps/generate":
+            return self._send(*svc.map_generate(u, body))
+        m = MAP_RE.match(p)
+        if m and m.group(2) == "delete":
+            return self._send(*svc.map_delete(u, m.group(1)))
+        if m and m.group(2) == "share":
+            return self._send(*svc.map_share(u, m.group(1), bool(body.get("public"))))
+        m = ADMIN_MAP_RE.match(p)
+        if m:
+            return self._send(*svc.admin_review_map(u, m.group(1), bool(body.get("approve")), body.get("note", "")))
         if p == "/api/tutorial":
             return self._send(*svc.start_tutorial(u, bool(body.get("restart")), body.get("lesson")))
         if p == "/api/feedback":

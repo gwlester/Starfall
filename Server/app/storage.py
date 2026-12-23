@@ -2,7 +2,7 @@
 
 The tables follow the planned DynamoDB layout: users, sessions, games (lobby data, the engine state, the orders waiting
 for the turn and each player's history), feedback, notices (one user's announcements), system notices (the admin's,
-for everyone) and chat (one game's messages and events; kept apart from the game so a comment never collides with a
+for everyone), star maps and chat (one game's messages and events; kept apart from the game so a comment never collides with a
 turn being saved). `SqliteStorage` is the local version; a DynamoDB version with
 the same methods comes at the stable gate.
 
@@ -52,6 +52,11 @@ class Storage:
     def add_system_notice(self, n: dict) -> int: raise NotImplementedError
     def list_system_notices(self) -> list[dict]: raise NotImplementedError
     def delete_system_notice(self, nid: int) -> None: raise NotImplementedError
+    # star maps (a creator's own; the built-in ones are files)
+    def get_map(self, mid: str) -> dict | None: raise NotImplementedError
+    def put_map(self, rec: dict) -> None: raise NotImplementedError
+    def list_maps(self) -> list[dict]: raise NotImplementedError        # without the map itself
+    def delete_map(self, mid: str) -> None: raise NotImplementedError
     # chat
     def add_chat(self, gid: str, msg: dict) -> int: raise NotImplementedError
     def list_chat(self, gid: str) -> list[dict]: raise NotImplementedError
@@ -69,6 +74,7 @@ CREATE INDEX IF NOT EXISTS notices_user ON notices (user);
 CREATE TABLE IF NOT EXISTS system_notices (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS chat     (id INTEGER PRIMARY KEY AUTOINCREMENT, game TEXT NOT NULL, data TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS chat_game ON chat (game, id);
+CREATE TABLE IF NOT EXISTS maps     (id TEXT PRIMARY KEY, meta TEXT NOT NULL, body TEXT NOT NULL);
 """
 
 
@@ -200,6 +206,22 @@ class SqliteStorage(Storage):
 
     def delete_system_notice(self, nid):
         self._exec("DELETE FROM system_notices WHERE id = ?", (nid,))
+
+    # star maps: `meta` is the summary (owner, status, name ...), `body` the map
+    def get_map(self, mid):
+        r = self._one("SELECT meta, body FROM maps WHERE id = ?", (mid,))
+        return dict(json.loads(r[0]), id=mid, map=json.loads(r[1])) if r else None
+
+    def put_map(self, rec):
+        meta = {k: v for k, v in rec.items() if k not in ("id", "map")}
+        self._exec("INSERT OR REPLACE INTO maps (id, meta, body) VALUES (?, ?, ?)",
+                   (rec["id"], json.dumps(meta), json.dumps(rec["map"])))
+
+    def list_maps(self):
+        return [dict(json.loads(r[1]), id=r[0]) for r in self._all("SELECT id, meta FROM maps ORDER BY id")]
+
+    def delete_map(self, mid):
+        self._exec("DELETE FROM maps WHERE id = ?", (mid,))
 
     # chat
     def add_chat(self, gid, msg):

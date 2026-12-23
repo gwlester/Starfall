@@ -13,10 +13,11 @@ import secrets
 import threading
 import time
 
-from engine import advantages, disasters, gamemap, identity, rules, scoring, seats as seatsmod, setup
+from engine import advantages, disasters, gamemap, identity, mapgen, rules, scoring, seats as seatsmod, setup
 from engine.state import AI_LEVELS, Settings
 
 from . import auth, tutorial
+from .maps import Maps
 from .play import GameRun
 from .storage import Storage
 from .talk import Talk
@@ -50,13 +51,14 @@ def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service(Talk):
+class Service(Talk, Maps):
     def __init__(self, store: Storage, log=None, dev: bool = False):
         self.store = store
         self.log = log or (lambda *a, **k: None)
         self.dev = dev
         self.lock = threading.RLock()
-        self.maps: dict[str, gamemap.GameMap] = {}
+        self.maps: dict[str, gamemap.GameMap] = {}          # built-in maps by id
+        self.game_maps: dict[str, gamemap.GameMap] = {}     # a game's own copy, by game id
         self.runs: dict[str, tuple[int, GameRun]] = {}       # game id -> (version, run): cache of loaded games
 
     # -- first start --------------------------------------------------------------------------------------
@@ -296,6 +298,18 @@ class Service(Talk):
             self.maps[map_id] = gamemap.load(map_id)
         return self.maps[map_id]
 
+    def _game_map(self, gid: str, body: dict, map_id: str) -> gamemap.GameMap:
+        """The game's own copy of its map (games before item 9 use the built-in map by id)."""
+        if not body.get("map"):
+            return self._map(map_id)
+        if gid not in self.game_maps:
+            self.game_maps[gid] = gamemap.from_dict(body["map"])
+        return self.game_maps[gid]
+
+    @staticmethod
+    def _n_entries(m: dict) -> int:
+        return int((m.get("map") or {}).get("entries") or 4)
+
     @staticmethod
     def _pid_of(meta: dict, user: str) -> str | None:
         for i, s in enumerate(meta["seats"]):
@@ -360,7 +374,7 @@ class Service(Talk):
         if race != "human":
             if race not in identity.races():
                 return "unknown race", {}
-            if race in self._taken(m, seat)["races"]:
+            if race in self._taken(m, seat)["races"] and not m["settings"].get("shared_races"):
                 return "that race is taken", {}
             return None, {"race": race, "human_name": None, "human_color": None}
         name = (ident.get("name") or "").strip()
@@ -392,7 +406,12 @@ class Service(Talk):
 
     def creation_options(self, u):
         """What the create form offers. `art_sets` are the client's built-in looks (R40-6); a game keeps the creator's choice."""
-        return 200, {"maps": [{"id": "original", "name": "Original map"}], "ai_levels": list(AI_LEVELS) + ["random"],
+        maps = [{"id": r["id"], "name": r["name"], "max_players": r["max_players"], "stars": r["stars"],
+                 "private": r["status"] != "public", "builtin": bool(r.get("builtin"))}
+                for r in self._builtin_maps() + [x for x in self.store.list_maps()
+                                                 if x["status"] == "public" or x.get("owner") == (u or {}).get("name")]]
+        return 200, {"maps": maps, "random_map": {"min": mapgen.MIN_STARS, "max": 500}, "max_players": setup.MAX_PLAYERS,
+                     "ai_levels": list(AI_LEVELS) + ["random"],
                      "sides": rules.sides(), "optional_rules": rules.optional_rules()["rules"],
                      "kicked_policies": list(KICKED_POLICIES), "scenarios": ["standard", "space_gamer_2"],
                      "win_conditions": [{"id": k, "name": v["name"]} for k, v in scoring.WIN_CONDITIONS.items()],
@@ -404,8 +423,27 @@ class Service(Talk):
         errors = []
         name = str(body.get("name", "")).strip()[:60] or f"{u['name']}'s game"
         seats_in = body.get("seats") or []
-        if not 2 <= len(seats_in) <= 4:
-            errors.append("a game has 2 to 4 seats")
+        st = body.get("settings") or {}
+        visibility = "invite" if body.get("visibility") == "invite" else "public"
+        gid = secrets.token_hex(4)
+        rnd_map = st.get("random_map") or None
+        if rnd_map:                                          # a one-off random map for this game (R42-7)
+            try:
+                n_stars = int(rnd_map.get("stars") if isinstance(rnd_map, dict) else rnd_map)
+                if not mapgen.MIN_STARS <= n_stars <= 500:
+                    raise ValueError(f"random map: {mapgen.MIN_STARS} to 500 stars")
+                map_dict = mapgen.generate(n_stars, max(2, len(seats_in)), seed=gid, prefix="SFC")
+                map_dict |= {"id": f"random-{gid}", "name": f"Random map ({n_stars} stars)", "author": "Starfall"}
+            except (TypeError, ValueError) as e:
+                return 200, {"ok": False, "errors": [str(e)]}
+            map_err = None
+        else:
+            map_err, map_dict = self.map_for_game(u, str(st.get("map_id") or "original"), visibility)
+        if map_err:
+            return 200, {"ok": False, "errors": [f"map: {map_err}"]}
+        top = min(int(map_dict["max_players"]), len(map_dict["entries"]), setup.MAX_PLAYERS)
+        if not 2 <= len(seats_in) <= top:
+            errors.append(f"a game on this map has 2 to {top} seats")
         seats = []
         for i, s in enumerate(seats_in):
             kind = s.get("kind", "open")
@@ -436,9 +474,9 @@ class Service(Talk):
                 errors.append("leave an open seat for yourself, or untick 'I play in this game'")
             else:
                 human["user"] = u["name"]
-        st = body.get("settings") or {}
         try:
             settings = Settings(
+                map_id=map_dict["id"], shared_races=bool(st.get("shared_races", False)),
                 turns=(None if st.get("turns", 44) in (None, "", "unlimited", 0) else int(st.get("turns", 44))),
                 win_conditions=[c for c in dict.fromkeys(st.get("win_conditions") or [])],
                 deadline_days=(int(st["deadline_days"]) if st.get("deadline_days") else None),
@@ -478,8 +516,12 @@ class Service(Talk):
         if settings.kicked_policy not in KICKED_POLICIES:
             errors.append("unknown choice for a kicked player")
         entries = [s["entry"] for s in seats if s["entry"] is not None]
-        if len(entries) != len(set(entries)) or not set(entries) <= {1, 2, 3, 4}:
-            errors.append("each side (entry point 1-4) can be taken once")
+        n_ent = len(map_dict["entries"])
+        if len(entries) != len(set(entries)) or not set(entries) <= set(range(1, n_ent + 1)):
+            errors.append(f"each side (entry point 1-{n_ent}) can be taken once")
+        guarded = "H2_draconis_guards" in settings.optional_rules or "guarded_system" in settings.win_conditions
+        if guarded and not map_dict.get("guarded"):
+            errors.append("this map has no guarded star (optional rule H2)")
         if not errors and body.get("me") and body.get("creator_plays", True):
             meta_try = {"settings": settings.to_dict(), "seats": seats}
             idx = next(i for i, x in enumerate(seats) if x.get("user") == u["name"])
@@ -488,18 +530,19 @@ class Service(Talk):
                 errors.append(f"your side: {err}")
             seats[idx].update(fields)
         ai_races = [x["race"] for x in seats if x.get("race") and x["race"] != "human"]
-        if len(ai_races) != len(set(ai_races)):
-            errors.append("each race can be taken by one seat")
+        if len(ai_races) != len(set(ai_races)) and not settings.shared_races:
+            errors.append("each race can be taken by one seat (unless players may share a race)")
         if errors:
             return 200, {"ok": False, "errors": errors}
-        gid = secrets.token_hex(4)
         meta = {"name": name, "creator": u["name"], "created": _now(), "status": "lobby",
-                "visibility": "invite" if body.get("visibility") == "invite" else "public",
+                "visibility": visibility,
+                "map": {"id": map_dict["id"], "name": map_dict["name"], "entries": n_ent,
+                        "max_players": map_dict["max_players"], "stars": len(map_dict["stars"])},
                 "side_choice": "random" if body.get("side_choice") == "random" else "pick",
                 "art_set": body.get("art_set") if body.get("art_set") in ART_SETS else "minimal",
                 "settings": settings.to_dict(), "seats": seats, "turn": None, "deadline": None, "waiting": [],
                 "ready": [], "phase": None}
-        self.store.put_game({"id": gid, "meta": meta, "body": {}})
+        self.store.put_game({"id": gid, "meta": meta, "body": {"map": map_dict}})
         self.log("game_created", game=gid, by=u["name"], seats=[s["kind"] for s in seats])
         return 200, {"ok": True, "id": gid}
 
@@ -539,7 +582,7 @@ class Service(Talk):
             if m["visibility"] == "invite" and not any(x.get("invite") == u["name"] for x in m["seats"]):
                 return 200, {"ok": False, "errors": ["this game is by invitation"]}
             if entry is not None and m.get("side_choice") == "pick":
-                if entry not in (1, 2, 3, 4) or any(x.get("entry") == entry for i, x in enumerate(m["seats"]) if i != seat):
+                if entry not in range(1, self._n_entries(m) + 1) or any(x.get("entry") == entry for i, x in enumerate(m["seats"]) if i != seat):
                     return 200, {"ok": False, "errors": ["that side is taken"]}
                 s["entry"] = entry
             err, fields = self._check_identity(m, seat, ident)
@@ -564,7 +607,7 @@ class Service(Talk):
             seat = int(pid[1:]) - 1
             s = m["seats"][seat]
             if m.get("side_choice") == "pick":
-                if entry is not None and (entry not in (1, 2, 3, 4) or entry in self._taken(m, seat)["entries"]):
+                if entry is not None and (entry not in range(1, self._n_entries(m) + 1) or entry in self._taken(m, seat)["entries"]):
                     return 200, {"ok": False, "errors": ["that entry point is taken"]}
                 s["entry"] = entry
             err, fields = self._check_identity(m, seat, ident)
@@ -620,6 +663,7 @@ class Service(Talk):
         self.store.delete_game(gid)
         self.store.delete_chat_of(gid)
         self.runs.pop(gid, None)
+        self.game_maps.pop(gid, None)
         self.log("game_deleted", game=gid, by=u["name"])
         return 200, {"ok": True}
 
@@ -643,15 +687,18 @@ class Service(Talk):
             if len(seats) < 2:
                 return 200, {"ok": False, "errors": ["a game needs at least 2 seats"]}
             settings = Settings.from_dict(m["settings"])
+            map_dict = rec["body"].get("map") or gamemap.load_dict(settings.map_id)
+            gmap = gamemap.from_dict(map_dict)
+            every = list(gmap.entries)
             rng = secrets.SystemRandom()
             taken = {s["entry"] for s in seats if s.get("entry")}
             if m.get("side_choice") == "random":
-                free = [1, 2, 3, 4]
+                free = list(every)
                 rng.shuffle(free)
                 for s in seats:
                     s["entry"] = free.pop()
             else:
-                free = [e for e in setup.DEFAULT_ENTRIES[len(seats)] + [1, 2, 3, 4] if e not in taken]
+                free = [e for e in setup.default_entries(len(every), len(seats)) + every if e not in taken]
                 for s in seats:
                     if not s.get("entry"):
                         s["entry"] = free.pop(0)
@@ -663,13 +710,14 @@ class Service(Talk):
             eng_seats = [setup.Seat(s["user"], user_id=s["user"], **pick(s)) if s.get("user")
                          else setup.Seat(f"AI {i + 1}", ai_level=s["ai_level"], **pick(s)) for i, s in enumerate(seats)]
             try:
-                game = setup.create_game(settings, eng_seats, game_id=gid)
+                game = setup.create_game(settings, eng_seats, game_id=gid, gmap=gmap)
             except setup.SetupError as e:
                 return 200, {"ok": False, "errors": [str(e)]}
             for i, p in enumerate(game.players):        # AI seats get a readable name with their level
                 if p.is_ai:
                     p.name = f"AI {i + 1} ({p.ai_level})"
-            run = GameRun(game, self._map(settings.map_id), log=self.log)
+            run = GameRun(game, gmap, log=self.log, map_dict=map_dict)
+            self.game_maps[gid] = gmap
             if game.phase == "opening" and not settings.opening_purchase:
                 run.opening_defaults(pids=[p.id for p in game.players])
             else:
@@ -697,7 +745,7 @@ class Service(Talk):
         if cached and cached[0] == rec["version"]:
             return cached[1], rec["meta"]
         m = rec["meta"]
-        run = GameRun.from_body(rec["body"], self._map(m["settings"]["map_id"]), log=self.log)
+        run = GameRun.from_body(rec["body"], self._game_map(gid, rec["body"], m["settings"]["map_id"]), log=self.log)
         self.runs[gid] = (rec["version"], run)
         return run, m
 
