@@ -6,7 +6,7 @@ Working codename: Starfall. The name lives in [project.json](project.json) so it
 
 ## Status
 
-Local development phase. Nothing is deployed to AWS yet. See [ProjectManagement/roadmap.md](ProjectManagement/roadmap.md).
+Live on AWS at <https://starfall.kng-consulting.com> since 2026-12-23. It also runs on a local server ([Docs/local-server.md](Docs/local-server.md)). See [ProjectManagement/roadmap.md](ProjectManagement/roadmap.md).
 
 ## Layout
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-Local first; move to AWS only when the owner declares the project "stable" (and Lambda supports Python 3.14).
+Developed locally first; live on AWS at <https://starfall.kng-consulting.com> since 2026-12-23.
 
 - [x] 1. Directory tree, git, README, .gitignore
 - [x] 2. Rules digest (private, `Docs-private/`) and engine data files (`Server/data/`), plus an errata list for the owner to rule on
