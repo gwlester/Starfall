@@ -55,11 +55,18 @@ R45-1. **Who must subscribe for a real-time game on AWS.** Recommend: only the c
 ### 6. Real backend on AWS (at the stable gate)
 
 - Lambda handlers over `Server/app/`, DynamoDB storage adapter (tested with `moto`).
+- Cost (decided 2026-12-23): aim for AWS's lasting free allowances in the KnG account (opened 2019, so no first-year offers):
+  - no API Gateway: CloudFront in front of a Lambda function URL; our code checks Cognito's tokens itself (`cryptography` is already a dependency);
+  - DynamoDB tables in provisioned mode with small capacity (the free allowance covers provisioned only);
+  - first check how much of the account's free allowances KnG already uses (they are per account), and AWS's official pricing pages.
+- Address: `starfall.<KnG domain>`. The DNS is at GoDaddy: two CNAME records added there by hand, once (the site to CloudFront, and the certificate check for ACM, made in us-east-1). No Route 53 zone.
+- No email to players (no SES): no warning before an inactive account is deleted.
 - Cognito sign-in (passwords and passkeys), with Google and Facebook sign-in (R43-2, R44-2; app registrations with both companies, privacy and data-deletion pages); guests keep a session token of our own (R44-3); roles `join` (default: join unstarted games only), `view`, `creator`, `admin` (round 24).
 - Feedback in DynamoDB with an admin-only page.
 - Terraform; Lambda on Python 3.14.
 - One code base that works out at run time (not build time) where it is running and adapts: on AWS (detected from the Lambda environment, e.g. `AWS_LAMBDA_FUNCTION_NAME`) it uses DynamoDB, Cognito and the Lambda handlers; on a Linux box it uses SQLite, the system (PAM) sign-in and the local HTTP server. No build flags or separate packages; an environment variable can force either mode for testing.
-- Time limits: the local server checks every 5 seconds; on AWS a schedule (EventBridge, at most once a minute) plus the check that already runs when a player looks at a game or ends a turn.
+- Time limits: the local server checks every 5 seconds; on AWS an EventBridge Scheduler schedule every 15 minutes (2,880 runs a month, inside its free allowance), plus the check that already runs when a player looks at a game or ends a turn. A turn whose time is up may wait up to 15 minutes if nobody looks; that is fine for turns of days.
+- Daily housekeeping (quick games, old lobbies, inactive accounts): an EventBridge Scheduler schedule at 00:00 UTC. Lobby records also get a DynamoDB TTL.
 - Real-time games (1-15 minute turns) are off on AWS until item 7: the create form offers only days there. The local server keeps them.
 
 ### 7. Ads, and a subscription for ad-free play (AWS only)
