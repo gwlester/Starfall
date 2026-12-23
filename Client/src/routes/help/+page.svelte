@@ -18,6 +18,8 @@
 		<TryTutorial />
 		<p class="muted"><a href={resolve('/')}>Sign in</a> to see help on playing.</p>
 	{/if}
+	{#if app.aws}<p class="card" data-testid="help-subscribe">Subscriptions are coming soon: real-time games, more games a week, your own maps and themes, big games and more AI players.
+		Playing stays free. <a href={resolve('/subscribe')}>What a subscription will give</a></p>{/if}
 	<HelpTopics {topics} {open} />
 	<p><a href={resolve('/')}>← Games</a> · <a href={resolve('/privacy')}>Privacy</a> · <a href={resolve('/license')}>License and credits</a></p>
 	<p class="muted ver" data-testid="version">Starfall version {version}</p>

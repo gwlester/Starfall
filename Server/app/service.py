@@ -9,6 +9,7 @@ started and finished games), `creator` (may create games), `admin` (this screen)
 from __future__ import annotations
 
 import getpass
+import json
 import secrets
 import threading
 import time
@@ -52,7 +53,19 @@ def public_user(u: dict) -> dict:
     return {"name": u["name"], "display": u.get("display") or u["name"], "email": u.get("email", ""), "roles": list(u.get("roles", [])),
             "disabled": bool(u.get("disabled")), "system_auth": bool(u.get("system_auth")),
             "has_password": bool(u.get("pw_hash")), "guest": bool(u.get("guest")), "passkeys": len(u.get("passkeys", [])), "created": u.get("created"), "last_seen": u.get("last_seen"),
-            "subscribed_until": u.get("subscribed_until")}
+            "subscribed_until": u.get("subscribed_until"), "via": u.get("via")}
+
+
+def cognito_via(claims: dict) -> str:
+    """How a Cognito account signs in: "google", "facebook" (no password of ours), or "cognito"."""
+    ids = claims.get("identities")
+    if isinstance(ids, str):
+        try:
+            ids = json.loads(ids)
+        except ValueError:
+            ids = None
+    name = (ids[0].get("providerName") if isinstance(ids, list) and ids and isinstance(ids[0], dict) else "") or ""
+    return name.lower() or "cognito"
 
 
 def cognito_name(claims: dict) -> str:
@@ -184,7 +197,8 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans):
         if not u:
             u = {"name": name, "sub": claims.get("sub"), "cognito_user": claims.get("cognito:username"), "display": (claims.get("name") or claims.get("preferred_username")
                  or name)[:32], "roles": list(auth.ROLES) if "admin" in groups else ["join", "creator"],
-                 "disabled": False, "created": now, "last_seen": now}
+                 "disabled": False, "created": now, "last_seen": now, "via": cognito_via(claims),
+                 "email": claims.get("email", "") if claims.get("email_verified") in (True, "true") else ""}
             self.store.put_user(u)
             self.log("signup", user=name, via="cognito")
         elif "admin" in groups and "admin" not in u.get("roles", []):

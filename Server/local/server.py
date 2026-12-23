@@ -213,13 +213,19 @@ def main():
     dev = "--dev" in sys.argv or os.environ.get("STARFALL_DEV") == "1"
     port = int(os.environ.get("PORT", "8080"))
     LOG = JsonLog(LOG_PATH)
-    svc = Service(SqliteStorage(DB_PATH), log=log, dev=dev)
+    cloud = None
+    if os.environ.get("STARFALL_MODE") == "aws":          # try the AWS screens and subscription rules (dev users only)
+        if not dev:
+            sys.exit("STARFALL_MODE=aws is for the dev server only (./run.sh dev)")
+        from app.cloud import Cloud, OfflineCognito
+        cloud = Cloud(OfflineCognito(), None)
+    svc = Service(SqliteStorage(DB_PATH), log=log, dev=dev, cloud=cloud)
     first = svc.bootstrap()
     Handler.svc = svc
     demo = make_demo(svc) if dev else None
     threading.Thread(target=deadline_loop, args=(svc,), daemon=True).start()
     threading.Thread(target=daily_loop, args=(svc,), daemon=True).start()
-    log("server_start", port=port, dev=dev, db=str(DB_PATH))
+    log("server_start", port=port, dev=dev, db=str(DB_PATH), mode="aws" if cloud else "local")
     https = "--https" in sys.argv or os.environ.get("STARFALL_HTTPS") == "1"
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     scheme = "http"

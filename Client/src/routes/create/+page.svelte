@@ -62,6 +62,7 @@
 		};
 		const r = await api('/api/games', body);
 		busy = false;
+		if (r.ok && app.aws) await app.load(); // the weekly count moved on
 		if (r.ok) goto(resolve('/games/[id]', { id: r.id }));
 		else err = errorText(r);
 	}
@@ -70,6 +71,8 @@
 <main>
 	<p><a href={resolve('/')}>← Games</a></p>
 	<h2>Create a game</h2>
+	{#if app.limited}<p class="muted" data-testid="free-limits">Free account: real-time games, more than {app.plan?.big_players} players, maps of {app.plan?.big_stars} stars or more
+		and more than {app.plan?.free_ai_seats} AI players need a <a href={resolve('/subscribe')}>subscription</a> (coming soon). Anyone can join your games.</p>{/if}
 	{#if !app.can('creator')}
 		<p class="muted">Ask an admin for the creator role to create games.</p>
 	{:else if !O}
@@ -114,7 +117,7 @@
 			<label for="cDl">Turn time limit</label>
 			<select id="cDl" bind:value={dl}><option value="">none (test game)</option>
 				<optgroup label="days">{#each [1, 2, 3, 5, 7, 10, 14, 21, 30] as d (d)}<option value={String(d)}>{d} day{d > 1 ? 's' : ''}</option>{/each}</optgroup>
-				<optgroup label="real time (everyone plays at once)">{#each [1, 2, 3, 5, 10, 15] as d (d)}<option value={`m${d}`}>{d} minute{d > 1 ? 's' : ''}</option>{/each}</optgroup></select>
+				{#if !app.limited}<optgroup label="real time (everyone plays at once)">{#each [1, 2, 3, 5, 10, 15] as d (d)}<option value={`m${d}`}>{d} minute{d > 1 ? 's' : ''}</option>{/each}</optgroup>{/if}</select>
 			<label for="cMissed">A player who misses the time limit</label>
 			<select id="cMissed" bind:value={missed} disabled={!dl}><option value="kick">leaves the game (see "A player who leaves")</option><option value="skip">is skipped: their turn is played as if they ended it without orders</option></select>
 			<label for="cTurns">Game length</label>

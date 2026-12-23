@@ -45,6 +45,10 @@
 	}
 	// A quick solo game: the player and some AIs, made, started and opened in one go.
 	let soloAis = $state(3), soloBusy = $state(false);
+	// AWS without a subscription (ToDo 7): one new game a week, at most 3 AIs.
+	const nextFree = $derived(app.limited && app.plan?.next_free_game > clock.now ? app.plan.next_free_game : null);
+	const maxAis = $derived(app.limited ? app.plan?.free_ai_seats || 3 : 7);
+	$effect(() => { if (soloAis > maxAis) soloAis = maxAis; });
 	async function quickSolo() {
 		soloBusy = true;
 		error = '';
@@ -54,6 +58,7 @@
 			if (!made.ok) throw new Error(errorText(made));
 			const started = await api(`/api/games/${made.id}/start`, {});
 			if (!started.ok) throw new Error(errorText(started));
+			if (app.aws) await app.load(); // the weekly count moved on
 			await goto(resolve('/play/[id]', { id: made.id }));
 		} catch (e) {
 			error = `Quick solo game: ${(e as Error).message}`;
@@ -123,11 +128,14 @@
 	{:else}
 	<div class="row">
 		{#if app.can('creator')}
-			<a class="button primary" href={resolve('/create')}>Create a game</a>
+			{#if nextFree}<button class="primary" disabled>Create a game</button>
+			{:else}<a class="button primary" href={resolve('/create')}>Create a game</a>{/if}
 			<span class="solo" title="you against AIs of random levels, races at random, on a map made for the game, standard rules, no time limit">
-				<button onclick={quickSolo} disabled={soloBusy}>{soloBusy ? 'Making your game…' : 'Quick solo game'}</button>
-				<label>against <select aria-label="AIs in a quick solo game" bind:value={soloAis}>{#each [1, 2, 3, 4, 5, 6, 7] as k (k)}<option value={k}>{k}</option>{/each}</select> AI{soloAis > 1 ? 's' : ''}</label>
+				<button onclick={quickSolo} disabled={soloBusy || !!nextFree}>{soloBusy ? 'Making your game…' : 'Quick solo game'}</button>
+				<label>against <select aria-label="AIs in a quick solo game" bind:value={soloAis}>{#each [1, 2, 3, 4, 5, 6, 7].filter((k) => k <= maxAis) as k (k)}<option value={k}>{k}</option>{/each}</select> AI{soloAis > 1 ? 's' : ''}</label>
 			</span>
+			{#if nextFree}<span class="muted" data-testid="next-free">Your next free game: {when(nextFree)} · <a href={resolve('/subscribe')}>subscriptions</a></span>
+			{:else if app.limited}<span class="muted">Free account: one new game a week, up to {maxAis} AIs · <a href={resolve('/subscribe')}>subscriptions</a> coming soon</span>{/if}
 		{:else}
 			<span class="muted">Ask an admin for the creator role to create games.</span>
 		{/if}

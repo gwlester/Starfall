@@ -79,6 +79,23 @@ class Cognito:
         return {"region": self.region, "pool_id": self.pool_id, "client_id": self.client_id, "domain": self.domain}
 
 
+class OfflineCognito(Cognito):
+    """For trying the AWS screens on the local dev server (STARFALL_MODE=aws): no tokens are accepted (the dev users
+    sign in), and nothing is sent to AWS."""
+
+    def __init__(self):
+        super().__init__("us-east-1", "offline", "offline", "cognito.invalid", keys={})
+
+    def verify(self, token: str):
+        return None
+
+    def delete_user(self, username: str) -> None:
+        pass
+
+    def reset_password(self, username: str) -> None:
+        pass
+
+
 class Timers:
     def __init__(self, group: str, role_arn: str, target_arn: str, client=None, region: str | None = None):
         self.group, self.role_arn, self.target_arn = group, role_arn, target_arn

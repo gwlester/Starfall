@@ -1,0 +1,73 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// The AWS screens (ToDo 6, 7) on a dev server started with STARFALL_MODE=aws: subscription rules apply, Cognito is
+// offline (the dev users sign in).
+const base = process.env.SF_E2E_AWS!;
+test.use({ baseURL: base });
+
+async function as(page: Page, user: string) {
+	await page.goto('/');
+	await page.getByLabel('Dev mode: act as a test user').selectOption(user);
+	await expect(page.locator(`header [title="signs in as ${user}"]`)).toContainText('(dev)');
+}
+const seats = [{ kind: 'open' }, { kind: 'ai', ai_level: 'cowardly' }];
+
+test('signed out: the sign-in goes to Cognito, and the Subscribe page says what is coming', async ({ page }) => {
+	await page.goto('/');
+	await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Create an account' })).toBeVisible();
+	await expect(page.getByLabel('user name', { exact: true })).toHaveCount(0); // no password form of ours
+	await page.goto('/subscribe');
+	await expect(page.getByRole('heading', { name: 'Subscriptions are coming soon' })).toBeVisible();
+	await expect(page.getByText('Real-time games')).toBeVisible();
+	await expect(page.getByRole('button', { name: /subscribe/i })).toHaveCount(0);
+});
+
+test('a free account: one game a week, then the buttons wait and the server refuses with the popup', async ({ page, request }) => {
+	await as(page, 'player2');
+	await expect(page.getByText('Free account: one new game a week')).toBeVisible();
+	await expect(page.getByLabel('AIs in a quick solo game').locator('option')).toHaveCount(3);
+	const h = { headers: { 'X-Dev-User': 'player2' } };
+	expect((await (await request.post(`${base}/api/games`, { ...h, data: { name: 'Week 1', creator_plays: true, seats } })).json()).ok).toBe(true);
+	await page.reload();
+	await expect(page.getByTestId('next-free')).toContainText('Your next free game:');
+	await expect(page.getByRole('button', { name: 'Create a game' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Quick solo game' })).toBeDisabled();
+	await page.goto('/account');
+	await expect(page.getByTestId('plan')).toContainText('your next free game');
+	await as(page, 'player1');                       // made the dev server's demo game: at the limit already
+	await expect(page.getByTestId('next-free')).toBeVisible();
+	await page.goto('/maps');
+	await expect(page.getByTestId('free-limits')).toContainText('needs a subscription');
+});
+
+test('joining a real-time game without a subscription opens the popup', async ({ page, request }) => {
+	const admin = { headers: { 'X-Dev-User': 'player3' } };
+	const made = await (await request.post(`${base}/api/admin/quick`, { ...admin, data: { time_limit: 'm5', games: [{ players: 2, map_id: 'original' }] } })).json();
+	expect(made.ok).toBe(true);
+	await as(page, 'player2');
+	await page.goto(`/games/${made.made[0]}`);
+	await page.getByRole('button', { name: 'Take this seat' }).first().click();
+	const dlg = page.getByRole('dialog', { name: 'A subscription is needed' });
+	await expect(dlg).toContainText('Real-time games needs a subscription');
+	await dlg.getByRole('button', { name: 'About subscriptions' }).click();
+	await expect(page).toHaveURL(/\/subscribe$/);
+});
+
+test('an admin gives a subscription by hand, and the limits go', async ({ page }) => {
+	await as(page, 'player2');                       // makes the account
+	await as(page, 'player3');
+	await page.goto('/admin');
+	const d = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
+	await page.getByLabel('player2: subscribed until').fill(d);
+	await page.getByLabel('player2: subscribed until').dispatchEvent('change');
+	await expect(page.getByRole('status').first()).toContainText('Saved player2');
+	await expect(page.getByLabel('open games to keep')).toBeVisible();
+	await as(page, 'player2');
+	await expect(page.getByLabel('AIs in a quick solo game').locator('option')).toHaveCount(7);
+	await page.goto('/account');
+	await expect(page.getByTestId('plan')).toContainText('Subscribed until');
+	await page.goto('/create');
+	await expect(page.getByTestId('free-limits')).toHaveCount(0);
+	await expect(page.getByLabel('Turn time limit').locator('option', { hasText: 'minute' })).toHaveCount(6);
+});

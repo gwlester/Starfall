@@ -6,6 +6,9 @@ import { join } from 'node:path';
 // built client at /. Run `npm run build` first (`npm run test:e2e` does).
 const port = Number(process.env.SF_E2E_PORT || 8111);
 const db = join(tmpdir(), `starfall-e2e-${port}.db`);
+const awsDb = join(tmpdir(), `starfall-e2e-${port + 1}.db`);
+/** The AWS-mode server's address, for tests/e2e/aws.e2e.ts. */
+process.env.SF_E2E_AWS = `http://localhost:${port + 1}`;
 
 export default defineConfig({
 	testDir: 'tests/e2e',
@@ -13,10 +16,15 @@ export default defineConfig({
 	fullyParallel: false,
 	workers: 1,
 	use: { baseURL: `http://localhost:${port}`, channel: 'chrome', headless: true },
-	webServer: {
-		command: `rm -f ${db} && cd ../Server && PYTHONPATH=. .venv/bin/python ../Client/tests/e2e/seed.py ${db} && PORT=${port} STARFALL_DB=${db} STARFALL_LOG=${db}.log PYTHONPATH=. .venv/bin/python -m local.server --dev`,
-		url: `http://localhost:${port}/api/dev/users`,
+	webServer: [server(port, db, ''), server(port + 1, awsDb, 'STARFALL_MODE=aws')]
+});
+
+/** A test server; the second acts as if on AWS (subscription rules, AWS screens; tests/e2e/aws.e2e.ts). */
+function server(p: number, file: string, env: string) {
+	return {
+		command: `rm -f ${file} && cd ../Server && PYTHONPATH=. .venv/bin/python ../Client/tests/e2e/seed.py ${file} && ${env} PORT=${p} STARFALL_DB=${file} STARFALL_LOG=${file}.log PYTHONPATH=. .venv/bin/python -m local.server --dev`,
+		url: `http://localhost:${p}/api/dev/users`,
 		reuseExistingServer: false,
 		timeout: 30_000
-	}
-});
+	};
+}

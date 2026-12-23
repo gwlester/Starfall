@@ -31,12 +31,12 @@ def b64(b: bytes) -> str:
     return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
 
 
-def token(user="ann", groups=(), aud=CLIENT, exp=None, auth_time=None, sub=None, kid="k1"):
+def token(user="ann", groups=(), aud=CLIENT, exp=None, auth_time=None, sub=None, kid="k1", **more):
     now = time.time()
     head = b64(json.dumps({"alg": "RS256", "kid": kid}).encode())
     body = b64(json.dumps({"iss": ISS, "aud": aud, "token_use": "id", "exp": exp or now + 3600, "sub": sub or f"sub-{user}",
                            "cognito:username": user, "cognito:groups": list(groups),
-                           "auth_time": auth_time or now}).encode())
+                           "auth_time": auth_time or now} | more).encode())
     sig = KEY.sign(f"{head}.{body}".encode(), padding.PKCS1v15(), hashes.SHA256())
     return f"{head}.{body}.{b64(sig)}"
 
@@ -93,6 +93,10 @@ def test_names_from_google_and_clashes(aws):
     call(aws, "GET", "/api/me", token("dup", sub="s-1"))
     other = call(aws, "GET", "/api/me", token("dup", sub="s-2"))[1]["user"]["name"]
     assert other != "dup" and other.startswith("dup-")
+    g = call(aws, "GET", "/api/me", token("Google_42", email="g@example.org", email_verified=True,
+                                          identities=[{"providerName": "Google", "userId": "42"}]))[1]["user"]
+    assert g["via"] == "google" and g["email"] == "g@example.org"
+    assert call(aws, "GET", "/api/me", token("pat", email="p@example.org"))[1]["user"]["email"] == ""   # not verified
 
 
 def test_passwords_and_passkeys_are_cognitos_job_on_aws(aws):

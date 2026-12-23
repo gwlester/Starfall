@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Privacy (R44-6): what this server keeps, for how long, and how to remove it. Anyone may read it.
 	import { resolve } from '$app/paths';
+	import { app } from '#lib/app.svelte.ts';
 </script>
 
 <svelte:head><title>Privacy · Starfall</title></svelte:head>
@@ -12,17 +13,30 @@
 	<h3>What is kept</h3>
 	<ul>
 		<li><b>Your account:</b> user name, display name, email address, roles, when it was made and when you last signed in.</li>
+		{#if app.aws}
+		<li><b>Sign-in:</b> handled by Amazon Cognito (part of Amazon Web Services, AWS), which keeps your password (as a hash it cannot read back) or your passkey's public key.
+			If you sign in with Google or Facebook, they tell Starfall your account id, name and email address, and nothing else; Starfall never sees your password there.
+			A sign-in leaves tokens in your browser's storage. Starfall sets no cookies; the sign-in pages use Cognito's own cookies to remember the sign-in.</li>
+		{:else}
 		<li><b>Sign-in:</b> your password only as a salted hash (it cannot be read back); for a passkey only its public key and the name you gave it.
 			A sign-in leaves a random token in your browser's storage. There are no cookies.</li>
+		{/if}
 		<li><b>Your play:</b> the games you are in, your orders, chat messages, feedback you send, and announcements for you.</li>
 		<li><b>Your creations:</b> star maps and themes you save.</li>
-		<li><b>The server log:</b> each request (what was asked, when, by which user name). It does not record your address and is emptied each time the server starts.
-			When you try the tutorial as a guest, your address is held in memory for an hour, to limit how many guests one place can make.</li>
+		{#if app.aws}
+		<li><b>Subscription:</b> whether, and until when, your account is subscribed.</li>
+		<li><b>The server log:</b> each request (what was asked, when, by which user name), kept 30 days. AWS's own network services see your address to deliver the pages.</li>
+		{:else}
+		<li><b>The server log:</b> each request (what was asked, when, by which user name). It does not record your address and is emptied each time the server starts.</li>
+		{/if}
+		<li><b>Guests:</b> when you try the tutorial as a guest, your address is held in memory for an hour, to limit how many guests one place can make.</li>
 	</ul>
 
 	<h3>What it is used for</h3>
 	<ul>
-		<li>Running the games and showing you what you are allowed to see. Your email is visible only to the server's admins; no email is sent from this server.</li>
+		<li>Running the games and showing you what you are allowed to see. Your email is visible only to the server's admins; Starfall sends no email{#if app.aws}
+			(Cognito sends the codes to check your address or reset your password){/if}.</li>
+		{#if app.aws}<li>Everything is stored with AWS in the United States, which runs the service for Starfall and may not use it for anything else.</li>{/if}
 		<li>Nothing is sold or shared with anyone else, and there are no ads or trackers.</li>
 		<li>Admins can see accounts, games, chat and feedback, to look after the server.</li>
 	</ul>
@@ -38,6 +52,11 @@
 	<h3>Removing your data</h3>
 	<p>Use <b>Delete my account</b> on the <a href={resolve('/account')}>Account</a> page. It removes your account, sessions, announcements, private maps and themes, lessons and the games you created that have not started.
 		In games in play your seat is given up; in finished games, chat, feedback and public maps or themes your name is replaced by "former player".</p>
+	{#if app.aws}
+	<p id="data-deletion">To delete your data: sign in (with Google or Facebook too), open <b>Account</b>, press <b>Delete my account</b>, and sign in once more when asked.
+		This also deletes your sign-in at Cognito. If you signed in with Google or Facebook, you can also remove Starfall from the apps connected to that account;
+		that stops the sign-in but does not delete your Starfall data, so delete the account here first.</p>
+	{/if}
 
 	<p><a href={resolve('/help')}>← Help</a> · <a href={resolve('/license')}>License</a></p>
 </main>

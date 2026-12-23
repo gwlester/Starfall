@@ -6,18 +6,26 @@
 	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import { creationOptions, credentialJson, passkeyError, passkeysHere } from '#lib/passkey.ts';
 	import { when } from '#lib/lobby.ts';
+	import type { Json } from '#lib/api.ts';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { setToken } from '#lib/session.ts';
+	import * as cognito from '#lib/cognito.ts';
+
+	// AWS (ToDo 6): Cognito keeps the passwords and passkeys; people who sign in with Google or Facebook have neither here.
+	const viaOther = $derived(app.aws && app.me?.via && app.me.via !== 'cognito');
+	const provider = $derived(app.me?.via === 'facebook' ? 'Facebook' : 'Google');
+	let reauth = $state(false);
 
 	let delPw = $state(''), delMsg = $state('');
 	async function deleteAccount(e: Event) {
 		e.preventDefault();
 		if (!confirm('Delete your account for good? Your games in play are given up, and this cannot be undone.')) return;
 		const r = await api('/api/me/delete', { password: delPw });
-		if (!r.ok) return (delMsg = errorText(r));
+		if (!r.ok) return ((reauth = !!r.reauth), (delMsg = errorText(r)));
 		setToken(null);
 		app.me = null;
+		if (app.aws) return cognito.signOut();
 		await goto(resolve('/'));
 	}
 
@@ -25,13 +33,40 @@
 	let keyName = $state(''), kMsg = $state(''), kOk = $state(false);
 	const here = passkeysHere();
 	async function loadKeys() {
+		if (app.aws) {
+			if (viaOther) return;
+			try {
+				const r = await cognito.idp('ListWebAuthnCredentials', { MaxResults: 20 });
+				keys = (r.Credentials || []).map((c: Json) => ({ id: c.CredentialId, name: c.FriendlyCredentialName || 'passkey', created: c.CreatedAt, last_used: null }));
+			} catch (e) {
+				kMsg = (e as Error).message;
+			}
+			return;
+		}
 		const r = await api('/api/me/passkeys');
 		keys = r.passkeys || [];
 		keysOn = r.available !== false;
 	}
+	async function addCognitoKey() {
+		const b = await cognito.idp('StartWebAuthnRegistration');
+		const c = (await navigator.credentials.create({ publicKey: creationOptions(b.CredentialCreationOptions) })) as PublicKeyCredential;
+		await cognito.idp('CompleteWebAuthnRegistration', { Credential: credentialJson(c) });
+		await loadKeys();
+		kOk = true;
+		kMsg = 'Passkey added. Next time, choose "passkey" on the sign-in page.';
+	}
 	onMount(loadKeys);
 	async function addKey() {
 		kMsg = '';
+		if (app.aws) {
+			try {
+				await addCognitoKey();
+			} catch (e) {
+				kOk = false;
+				kMsg = passkeyError(e);
+			}
+			return;
+		}
 		const b = await api('/api/me/passkeys/begin', {});
 		if (!b.ok) return ((kOk = false), (kMsg = errorText(b)));
 		try {
@@ -47,6 +82,14 @@
 	}
 	async function removeKey(id: string, name: string) {
 		if (!confirm(`Remove the passkey "${name}"? It stops working here (delete it from the device too).`)) return;
+		if (app.aws) {
+			try {
+				await cognito.idp('DeleteWebAuthnCredential', { CredentialId: id });
+			} catch (e) {
+				kMsg = (e as Error).message;
+			}
+			return loadKeys();
+		}
 		const r = await api('/api/me/passkeys/delete', { id });
 		if (r.ok) keys = r.passkeys;
 	}
@@ -63,6 +106,18 @@
 	}
 	async function change(e: Event) {
 		e.preventDefault();
+		if (app.aws) {
+			try {
+				await cognito.idp('ChangePassword', { PreviousPassword: current, ProposedPassword: next });
+				ok = true;
+				msg = 'Password changed.';
+				current = next = '';
+			} catch (err) {
+				ok = false;
+				msg = (err as Error).message;
+			}
+			return;
+		}
 		const r = await api('/api/me/password', { current, new: next });
 		ok = !!r.ok;
 		msg = r.ok ? 'Password changed.' : errorText(r);
@@ -74,8 +129,21 @@
 	<section>
 	<h2>Your account</h2>
 	<div class="card">User name (to sign in) <b>{app.me.name}</b><br />
-		<span class="muted">{app.me.email || 'no email'} · roles: {(app.me.roles || []).join(', ') || 'none'}</span></div>
+		<span class="muted">{app.me.email || 'no email'} · roles: {(app.me.roles || []).join(', ') || 'none'}{#if viaOther} · signs in with {provider}{/if}</span></div>
 	</section>
+	{#if app.aws}
+	<section>
+	<h2>Plan</h2>
+	{#if app.plan?.subscribed}
+		<div class="card" data-testid="plan">Subscribed until <b>{when(app.plan.subscribed_until)}</b></div>
+	{:else}
+		<div class="card" data-testid="plan">Free account
+			<span class="muted">· {app.plan?.next_free_game ? `your next free game: ${when(app.plan.next_free_game)}` : 'you can create a game now'}</span></div>
+		<p class="muted">Free: one new game a week, multi-day games, up to {app.plan?.free_ai_seats} AI players, {app.plan?.big_players} players and {app.plan?.big_stars - 1} stars.
+			<a href={resolve('/subscribe')}>Subscriptions</a> (coming soon) remove the limits.</p>
+	{/if}
+	</section>
+	{/if}
 	<section>
 	<h2>Display name</h2>
 	<form onsubmit={rename}>
@@ -103,7 +171,10 @@
 	<p class="muted">These apply on this device only. <a href={resolve('/art')}>See the art sets</a>.</p>
 	</section>
 	<section>
-	{#if app.me.system_auth}
+	{#if viaOther}
+		<h2>Password</h2>
+		<p class="muted">You sign in with your {provider} account: Starfall has no password for you. Your {provider} password and passkeys are managed by {provider}.</p>
+	{:else if app.me.system_auth}
 		<p class="muted">You sign in with this computer's account password (PAM). Change it there.</p>
 	{:else}
 		<h2>Change password</h2>
@@ -115,6 +186,7 @@
 		</form>
 	{/if}
 	</section>
+	{#if !viaOther}
 	<section>
 	<h2>Passkeys</h2>
 	<p class="muted">Sign in with your phone, fingerprint, face or security key instead of typing your password. Your password still works.</p>
@@ -131,15 +203,17 @@
 	{/if}
 	{#if kMsg}<div class={kOk ? 'ok' : 'err'} role="status" data-testid="passkey-msg">{kMsg}</div>{/if}
 	</section>
+	{/if}
 	<section>
 	<h2>Delete my account</h2>
 	<p class="muted">Removes your account, your private maps and themes, your lessons and the games you created that have not started.
 		In games in play your seat is given up (the game's rule for a player who leaves applies); in finished games, chat and public maps you appear as "former player".
 		Accounts with no sign-in for 6 months are deleted the same way. <a href={resolve('/privacy')}>Privacy</a></p>
-	<form onsubmit={deleteAccount}>
-		<div class="row"><PasswordInput bind:value={delPw} placeholder={app.me.system_auth ? "this computer's password" : 'your password'} label="password to delete the account" />
+	<form onsubmit={deleteAccount} id="delete">
+		<div class="row">{#if !app.aws}<PasswordInput bind:value={delPw} placeholder={app.me.system_auth ? "this computer's password" : 'your password'} label="password to delete the account" />{/if}
 			<button class="danger" type="submit">Delete my account</button></div>
 		{#if delMsg}<div class="err" role="alert">{delMsg}</div>{/if}
+		{#if reauth}<div class="row"><button type="button" onclick={() => cognito.signIn({ again: true, back: '/account#delete' })}>Sign in again</button></div>{/if}
 	</form>
 	</section>
 	</div>

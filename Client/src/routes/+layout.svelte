@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/app.svelte.ts';
 	import Banner from '#lib/components/Banner.svelte';
+	import NeedSubscription from '#lib/components/NeedSubscription.svelte';
 	import SignIn from '#lib/components/SignIn.svelte';
 	import type { LayoutProps } from './$types';
 	import type { Json } from '#lib/api.ts';
@@ -35,8 +36,8 @@
 		document.documentElement.style.colorScheme = ((app.art as Json).light ?? app.art.id === 'parchment') ? 'light' : 'dark';
 	});
 	const inGame = $derived(page.route.id?.startsWith('/play') ?? false);
-	const guestOk = $derived(['/', '/help', '/art', '/privacy', '/license', '/play/[id]'].includes(page.route.id ?? ''));      // pages a guest may use
-	const open = $derived(['/art', '/help', '/privacy', '/license'].includes(page.route.id ?? ''));      // pages anyone may see without signing in
+	const guestOk = $derived(['/', '/help', '/art', '/privacy', '/license', '/play/[id]', '/auth/callback', '/subscribe'].includes(page.route.id ?? ''));      // pages a guest may use
+	const open = $derived(['/art', '/help', '/privacy', '/license', '/auth/callback', '/subscribe'].includes(page.route.id ?? ''));      // pages anyone may see without signing in
 </script>
 
 <svelte:head>
@@ -67,6 +68,7 @@
 	</header>
 {/if}
 
+<NeedSubscription />
 {#if error}
 	<main><p class="err">{error}</p></main>
 {:else if !app.loaded}

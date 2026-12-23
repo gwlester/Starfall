@@ -33,6 +33,18 @@
 	}
 	const never = (t?: number | null) => when(t) || 'never';
 
+	// Quick games made by themselves (ToDo 6): keep this many open games; 0 = off.
+	let QS = $state<Json>({ threshold: 0, realtime_share: 0 }), qsMsg = $state('');
+	async function quickSettings(save = false) {
+		const r = await api('/api/admin/quick_settings', save ? { threshold: +QS.threshold, realtime_share: +QS.realtime_share / 100 } : undefined);
+		if (r.ok) QS = { threshold: r.threshold, realtime_share: Math.round(r.realtime_share * 100) };
+		qsMsg = save ? (r.ok ? 'Saved.' : errorText(r)) : '';
+	}
+
+	// Subscriptions by hand until the sale is built (ToDo 7): a date (YYYY-MM-DD, through the end of that day UTC) or none.
+	const day = (t?: number | null) => (t ? new Date(t * 1000).toISOString().slice(0, 10) : '');
+	const until = (d: string) => (d ? Date.parse(d + 'T23:59:59Z') / 1000 : 0);
+
 	async function users() {
 		U = await api('/api/admin/users');
 	}
@@ -66,7 +78,7 @@
 		F = (await api('/api/admin/feedback')).feedback || [];
 	}
 	onMount(() => {
-		if (app.can('admin')) Promise.all([users(), games(), maps(), themes(), announcements(), feedback()]);
+		if (app.can('admin')) Promise.all([users(), games(), maps(), themes(), announcements(), feedback(), quickSettings()]);
 	});
 
 	async function setUser(name: string, body: Json) {
@@ -115,9 +127,10 @@
 		{#if msg}<p class={bad ? 'err' : 'ok'} role="status">{msg}</p>{/if}
 		<h2>Users</h2>
 		{#if U?.error}<p class="err">{U.error}</p>{:else if U}
-			<p class="muted">"System password" users sign in with this computer's account password through PAM, from anywhere. The server runs as '{U.server_account}': {U.pam_note}</p>
+			{#if app.aws}<p class="muted">People sign in through Cognito. "Subscribed until": a date gives that account a subscription through the end of that day (UTC); clear it to end it.</p>
+			{:else}<p class="muted">"System password" users sign in with this computer's account password through PAM, from anywhere. The server runs as '{U.server_account}': {U.pam_note}</p>{/if}
 			<div class="wrap"><table>
-				<thead><tr><th>User</th><th>Email</th>{#each ROLES as x (x)}<th title={ROLE_HELP[x]}>{x}</th>{/each}<th title="sign in with this computer's account password (PAM)">system password</th><th>Disabled</th><th>Created</th><th>Last sign-in</th><th></th></tr></thead>
+				<thead><tr><th>User</th><th>Email</th>{#each ROLES as x (x)}<th title={ROLE_HELP[x]}>{x}</th>{/each}{#if app.aws}<th>Subscribed until</th>{:else}<th title="sign in with this computer's account password (PAM)">system password</th>{/if}<th>Disabled</th><th>Created</th><th>Last sign-in</th><th></th></tr></thead>
 				<tbody>
 					{#each U.users as u (u.name)}
 						<tr class={{ off: u.disabled }} data-user={u.name}>
@@ -126,7 +139,8 @@
 								<td><input type="checkbox" aria-label="{u.name}: {x}" checked={u.roles.includes(x)}
 									onchange={(e) => setUser(u.name, { roles: e.currentTarget.checked ? [...u.roles, x] : u.roles.filter((r: string) => r !== x) })} /></td>
 							{/each}
-							<td><input type="checkbox" aria-label="{u.name}: system password" checked={u.system_auth} onchange={(e) => setUser(u.name, { system_auth: e.currentTarget.checked })} /></td>
+							{#if app.aws}<td><input type="date" aria-label="{u.name}: subscribed until" value={day(u.subscribed_until)} onchange={(e) => setUser(u.name, { subscribed_until: until(e.currentTarget.value) })} /></td>
+							{:else}<td><input type="checkbox" aria-label="{u.name}: system password" checked={u.system_auth} onchange={(e) => setUser(u.name, { system_auth: e.currentTarget.checked })} /></td>{/if}
 							<td><input type="checkbox" aria-label="{u.name}: disabled" checked={u.disabled} onchange={(e) => setUser(u.name, { disabled: e.currentTarget.checked })} /></td>
 							<td>{never(u.created)}</td><td>{never(u.last_seen)}</td>
 							<td><button onclick={() => reset(u.name)}>Reset password</button></td>
@@ -156,6 +170,14 @@
 		</div>
 		{#if quickMsg}<p class="muted" role="status" data-testid="quick-msg">{quickMsg}</p>{/if}
 		{#if quickMade.length}<ul>{#each quickMade as q (q.id)}<li><a href={resolve('/games/[id]', { id: q.id })}>Quick game</a>: {q.label}</li>{/each}</ul>{/if}
+		<h3>Made by themselves</h3>
+		<p class="muted">When a game starts or is deleted and fewer open games are left (public, not started, a free seat) than this, the server makes quick games (built-in and approved maps, 3-day or 5-minute turns) until there are this many again. 0: off.</p>
+		<div class="row">
+			<label>Keep <input type="number" min="0" max={QUICK_MAX} aria-label="open games to keep" bind:value={QS.threshold} style="width:5em" /> open games</label>
+			<label><input type="number" min="0" max="100" aria-label="real-time share in percent" bind:value={QS.realtime_share} style="width:5em" /> % of them real-time</label>
+			<button onclick={() => quickSettings(true)}>Save</button>
+			{#if qsMsg}<span class="muted" role="status" data-testid="qs-msg">{qsMsg}</span>{/if}
+		</div>
 
 		<h2>Running games</h2>
 		<p class="muted">End a game that runs too long: it is scored as it stands and every player is told.</p>

@@ -120,6 +120,8 @@
 <main>
 	<p><a href={resolve('/')}>← Games</a></p>
 	<h2>Star maps</h2>
+	{#if app.limited}<p class="muted" data-testid="free-limits">Making, saving and sharing star maps needs a <a href={resolve('/subscribe')}>subscription</a> (coming soon).
+		You can look at them, try them out, and use any public one in your games.</p>{/if}
 	{#if msg}<p class={bad ? 'err' : 'ok'} role="status">{msg}</p>{/if}
 	{#if !L}
 		<p class="muted">Loading…</p>

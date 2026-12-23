@@ -1,8 +1,9 @@
 // The signed-in user, the dev-server test users and the look (art set), shared by every page.
-import { api, setDevUser, whenSignedOut, type Json } from './api';
+import { api, setDevUser, whenSignedOut, whenSubscriptionNeeded, type Json } from './api';
 import { pref, setToken, takeFromHash } from './session';
 import { ART_SETS } from './art/sets.js';
 import { themeArt } from './art/theme.ts';
+import * as cognito from './cognito';
 
 export type ArtSet = (typeof ART_SETS)[number];
 
@@ -13,6 +14,19 @@ class AppState {
 	devUsers = $state<string[]>([]);
 	dev = $state('');
 	expired = $state(false);
+	/** Why a subscription is needed, for the popup ('' = no popup). */
+	needSub = $state('');
+	/** Where this runs: "local" (our own sign-in pages) or "aws" (Cognito's managed login, subscriptions). */
+	cloud = $state<Json>({ mode: 'local' });
+	/** What this player may do without a subscription (AWS), from /api/me. */
+	plan = $state<Json | null>(null);
+	get aws(): boolean {
+		return this.cloud.mode === 'aws';
+	}
+	/** AWS: a subscription would let them do more (subscriptions shown as "coming soon" until ToDo 7a). */
+	get limited(): boolean {
+		return this.aws && !!this.me && !this.guest && !this.plan?.subscribed;
+	}
 	/** The look: the game creator's choice for that game, unless the player picked one for their own screen (R40-6). */
 	artId = $state<string>(pref('art') || '');
 	gameArtId = $state<string | null>(null);
@@ -61,7 +75,10 @@ class AppState {
 		this.dev = this.devUsers.includes(d) ? d : '';
 		setDevUser(this.dev);
 		const r = await api('/api/me');
+		this.cloud = r.cloud || { mode: 'local' };
+		cognito.useCognito(this.aws ? this.cloud.cognito : null);
 		this.me = r.user || null;
+		this.plan = r.plan || null;
 		this.sessionMinutes = r.session_minutes || 15;
 		if (!this.me) setToken(null);
 		this.loaded = true;
@@ -79,6 +96,7 @@ class AppState {
 		await api('/api/signout', {});
 		setToken(null);
 		this.me = null;
+		if (this.aws) cognito.signOut();
 	}
 }
 
@@ -88,3 +106,4 @@ whenSignedOut(() => {
 	app.me = null;
 	setToken(null);
 });
+whenSubscriptionNeeded((why) => (app.needSub = why));
