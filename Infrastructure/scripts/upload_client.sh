@@ -2,6 +2,12 @@
 # Build the client and put it in the site bucket, then tell CloudFront to fetch the new pages.
 # Usage: scripts/upload_client.sh [aws profile, default "default"]   (run from anywhere; reads the bucket from Terraform's outputs)
 set -euo pipefail
+# npm from nvm when this shell has not loaded it
+if ! command -v npm >/dev/null; then
+    export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+    [ -s "$NVM_DIR/nvm.sh" ] && { set +u; . "$NVM_DIR/nvm.sh"; set -u; }
+    command -v npm >/dev/null || { echo "npm not found: install Node.js (nvm install --lts)" >&2; exit 1; }
+fi
 profile="${1:-default}"
 here="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$here/envs/prod"
