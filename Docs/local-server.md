@@ -18,6 +18,7 @@
 - Anyone can create an account on the sign-in page. New accounts get `join` only.
 - Admin page (link at the top right): role check boxes, "system password" (sign in with this computer's account password through PAM), disable, reset password, feedback list.
 - PAM can check only the password of the account the server runs as, unless the server runs as root.
+- Passkeys (Account page): need `pip --python Server/.venv/bin/python install -r Server/requirements.txt` (`./run.sh setup` does it), and an address with a host name: `http://localhost:8080` on this computer, or `--https` and `https://<host name>:8080` from other devices (not a bare IP address). A passkey works only at the address it was made at.
 
 ## Announcements and chat
 
@@ -31,6 +32,7 @@
 - Data: `Server/local/data/starfall.db` (SQLite). Delete it to start over.
 - Log: `Server/local/logs/server.log` (JSON lines, emptied at each start).
 - Turn time limits are checked every 5 seconds (and whenever a player looks at a game).
+- Daily housekeeping (quick games waiting a week start with AI) runs at startup and at 00:00 UTC.
 
 ## Sessions
 

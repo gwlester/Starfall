@@ -8,7 +8,7 @@ test('a visitor sees the sign-in page and wrong passwords are refused', async ({
 	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 	await page.getByLabel('user name', { exact: true }).fill('nobody');
 	await page.getByLabel('password', { exact: true }).fill('wrong-password');
-	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await expect(page.getByRole('alert')).toBeVisible();
 });
 

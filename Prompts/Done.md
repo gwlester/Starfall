@@ -43,6 +43,7 @@
 - Guests: "Try the tutorial" on the sign-in and Help pages makes a guest (no password, lessons only, `app/guests.py`); 5 an hour from one address; deleted with their lessons a week after their last action; registering from the same browser keeps the lessons. Closed 2026-12-23 (testing by the user continues; problems come back as new items).
 - Quick games for visitors (admin) closed; details at the end of this file.
 - Copy an invitation link closed; details at the end of this file.
+- Passkeys on the local server closed; details at the end of this file.
 
 ---
 
@@ -1777,4 +1778,12 @@ Decisions Added (2026-12-23): passkeys for the local server too, besides Cognito
 
 - A player in a game can copy (or share) a link to send a friend to join. Details: R44-5 (in Done.md).
 - Built: a seated player in a game not yet started sees Invite a friend on its Details page: Copy invitation link (or the link to copy by hand where the browser has no clipboard, as on a plain http address), Share… where the browser can, Email…; an invitation-only game gets a link code (`invite_code`, shown only to those in the game) that lets its holder take an open seat; the creator makes a new one or turns it off (`POST /api/games/<id>/code`); help topic "Invite a friend"; tests in `test_service.py`, `invite.e2e.ts`.
+- Closed 2026-12-23 (testing by the user continues; problems come back as new items).
+
+## Passkeys on the local server - closed 2026-12-23
+
+- Account page: "Add a passkey" (several, each named, each removable); sign-in page: "Sign in with a passkey"; the password stays (R43-1).
+- Works at `https://localhost` and at the server's host name with the local TLS certificate, not at a bare LAN address.
+- Adds the `webauthn` library (with `cryptography`, `cbor2`). On AWS Cognito does passkeys instead.
+- Built: server `app/passkeys.py` (`webauthn` library, now in `Server/requirements.txt` and `pyproject.toml`; passkeys kept in the user record; one-use challenges for 5 minutes; refuses a bare IP address and plain http other than localhost; up to 10 per user); routes `/api/me/passkeys` (list, begin, finish, delete) and `/api/passkey/begin|finish` (sign-in); client `lib/passkey.ts`, Account page Passkeys section, sign-in page "Sign in with a passkey" (shown where the browser can); help (Your account) and `Docs/local-server.md`; tests `test_passkeys.py` (a software authenticator: sign-in, several keys, replay, another site), `passkey.spec.ts`, `passkey.e2e.ts` (Chrome's virtual authenticator).
 - Closed 2026-12-23 (testing by the user continues; problems come back as new items).

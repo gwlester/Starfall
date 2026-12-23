@@ -32,6 +32,7 @@ until a week after you last play. <b>Create an account</b> from the Lessons page
 <ul>
 <li><b>Create an account</b> on the sign-in page: a <b>user name</b> (what you sign in with), an optional <b>display name</b> (what other players see), your email and a password of 8 or more characters.</li>
 <li>Change your display name, art set, text size or password on the <b>Account</b> page (top right).</li>
+<li><b>Passkeys:</b> on the Account page, <b>Add a passkey</b> (give it a name, like "my phone"), then sign in with <b>Sign in with a passkey</b>: your phone, fingerprint, face or security key instead of the password, which still works. Add one per device; <b>Remove</b> one you no longer use. Passkeys work only at a secure address with the server's name in it, not at a bare number like 192.168.1.5.</li>
 <li>You are signed out after {session} minutes without activity. Orders you have made are kept.</li>
 <li>A new account can join games. An admin can let you see other games in play, or create games.</li>
 </ul>` },

@@ -2,7 +2,7 @@
 name = "starfall-server"
 version = "0.0.0"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = ["webauthn>=2.5"]       # passkeys on the local server (ToDo 3)
 
 [project.optional-dependencies]
 dev = ["pytest", "pytest-cov"]

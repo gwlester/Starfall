@@ -165,6 +165,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(403, {"error": "guests may only play the tutorial; register to do more"})
         if p == "/api/me":
             return self._send(*svc.me(u))
+        if p == "/api/me/passkeys":
+            return self._send(*svc.passkeys_list(u))
         if p == "/api/dev/users":
             return self._send(200, {"users": list(DEV_USERS) if svc.dev else []})
         if p == "/api/games":
@@ -216,6 +218,10 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/signin":
             st, out = svc.signin(body.get("name", ""), body.get("password", ""), local=self._local())
             return self._send(st, out)                 # the page keeps out["token"] and sends it in a header
+        if p == "/api/passkey/begin":
+            return self._send(*svc.passkey_signin_begin(self.headers.get("Origin")))
+        if p == "/api/passkey/finish":
+            return self._send(*svc.passkey_signin_finish(body.get("id", ""), body.get("credential") or {}))
         if p == "/api/guest":
             return self._send(*svc.start_guest(self.client_address[0]))
         if p == "/api/signup":
@@ -232,6 +238,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(403, {"error": "guests may only play the tutorial; register to do more"})
         if p == "/api/me/display":
             return self._send(*svc.set_display(u, body.get("display", "")))
+        if p == "/api/me/passkeys/begin":
+            return self._send(*svc.passkey_add_begin(u, self.headers.get("Origin")))
+        if p == "/api/me/passkeys/finish":
+            return self._send(*svc.passkey_add_finish(u, body.get("id", ""), body.get("credential") or {}, body.get("name", "")))
+        if p == "/api/me/passkeys/delete":
+            return self._send(*svc.passkey_delete(u, str(body.get("id", ""))))
         if p == "/api/me/password":
             return self._send(*svc.change_password(u, body.get("current", ""), body.get("new", ""), self._local()))
         if p == "/api/games":

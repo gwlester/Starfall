@@ -3,6 +3,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { setToken } from '#lib/session.ts';
 	import TryTutorial from './TryTutorial.svelte';
+	import { credentialJson, passkeyError, passkeysHere, requestOptions } from '#lib/passkey.ts';
 
 	let name = $state(''), password = $state(''), siMsg = $state('');
 	let suName = $state(''), suDisplay = $state(''), suMail = $state(''), suPw = $state(''), suMsg = $state('');
@@ -12,6 +13,19 @@
 		e.preventDefault();
 		const r = await api('/api/signin', { name, password });
 		if (r.ok) { setToken(r.token); app.expired = false; await app.load(); } else siMsg = errorText(r);
+	}
+	const here = passkeysHere();
+	async function passkey() {
+		siMsg = '';
+		const b = await api('/api/passkey/begin', {});
+		if (!b.ok) return (siMsg = errorText(b));
+		try {
+			const c = (await navigator.credentials.get({ publicKey: requestOptions(b.options) })) as PublicKeyCredential;
+			const r = await api('/api/passkey/finish', { id: b.id, credential: credentialJson(c) });
+			if (r.ok) { setToken(r.token); app.expired = false; await app.load(); } else siMsg = errorText(r);
+		} catch (e) {
+			siMsg = passkeyError(e);
+		}
 	}
 	async function signUp(e: Event) {
 		e.preventDefault();
@@ -34,7 +48,7 @@
 	<form onsubmit={signIn}>
 		<div class="row"><input bind:value={name} placeholder="user name" autocomplete="username" aria-label="user name" /></div>
 		<div class="row"><input bind:value={password} type="password" placeholder="password" autocomplete="current-password" aria-label="password" /></div>
-		<div class="row"><button class="primary" type="submit">Sign in</button></div>
+		<div class="row"><button class="primary" type="submit">Sign in</button>{#if here}<button type="button" onclick={passkey}>Sign in with a passkey</button>{/if}</div>
 		{#if siMsg}<div class="err" role="alert">{siMsg}</div>{/if}
 	</form>
 	<h2>{app.guest ? 'Create an account' : 'New here? Create an account'}</h2>

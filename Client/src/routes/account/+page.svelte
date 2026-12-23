@@ -3,6 +3,39 @@
 	import { app } from '#lib/app.svelte.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { ART_SETS } from '#lib/art/sets.js';
+	import { creationOptions, credentialJson, passkeyError, passkeysHere } from '#lib/passkey.ts';
+	import { when } from '#lib/lobby.ts';
+	import { onMount } from 'svelte';
+
+	let keys = $state<{ id: string; name: string; created: number; last_used: number | null }[]>([]), keysOn = $state(true);
+	let keyName = $state(''), kMsg = $state(''), kOk = $state(false);
+	const here = passkeysHere();
+	async function loadKeys() {
+		const r = await api('/api/me/passkeys');
+		keys = r.passkeys || [];
+		keysOn = r.available !== false;
+	}
+	onMount(loadKeys);
+	async function addKey() {
+		kMsg = '';
+		const b = await api('/api/me/passkeys/begin', {});
+		if (!b.ok) return ((kOk = false), (kMsg = errorText(b)));
+		try {
+			const c = (await navigator.credentials.create({ publicKey: creationOptions(b.options) })) as PublicKeyCredential;
+			const r = await api('/api/me/passkeys/finish', { id: b.id, credential: credentialJson(c), name: keyName });
+			kOk = !!r.ok;
+			kMsg = r.ok ? 'Passkey added. Next time, press "Sign in with a passkey".' : errorText(r);
+			if (r.ok) (keys = r.passkeys), (keyName = '');
+		} catch (e) {
+			kOk = false;
+			kMsg = passkeyError(e);
+		}
+	}
+	async function removeKey(id: string, name: string) {
+		if (!confirm(`Remove the passkey "${name}"? It stops working here (delete it from the device too).`)) return;
+		const r = await api('/api/me/passkeys/delete', { id });
+		if (r.ok) keys = r.passkeys;
+	}
 
 	let display = $state(app.me?.display || app.me?.name || ''), dMsg = $state(''), dOk = $state(false);
 	let current = $state(''), next = $state(''), msg = $state(''), ok = $state(false);
@@ -62,6 +95,21 @@
 			{#if msg}<div class={ok ? 'ok' : 'err'} role="status">{msg}</div>{/if}
 		</form>
 	{/if}
+	<h2>Passkeys</h2>
+	<p class="muted">Sign in with your phone, fingerprint, face or security key instead of typing your password. Your password still works.</p>
+	{#each keys as k (k.id)}
+		<div class="row" data-passkey={k.name}><b>{k.name}</b> <span class="muted">added {when(k.created)} · {k.last_used ? 'last used ' + when(k.last_used) : 'not used yet'}</span>
+			<button onclick={() => removeKey(k.id, k.name)}>Remove</button></div>
+	{:else}<p class="muted">None yet.</p>{/each}
+	{#if !keysOn}
+		<p class="muted">Passkeys are not installed on this server.</p>
+	{:else if !here}
+		<p class="muted">Passkeys need a secure address: open Starfall at https://&lt;the server's name&gt; (or http://localhost on the server itself), not at a bare IP address.</p>
+	{:else}
+		<div class="row"><input bind:value={keyName} placeholder="name, like 'my phone'" maxlength="40" aria-label="passkey name" /><button onclick={addKey}>Add a passkey</button></div>
+	{/if}
+	{#if kMsg}<div class={kOk ? 'ok' : 'err'} role="status" data-testid="passkey-msg">{kMsg}</div>{/if}
+
 	<p><a href={resolve('/')}>← Games</a></p>
 </main>
 

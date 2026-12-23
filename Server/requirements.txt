@@ -1,0 +1,2 @@
+# passkeys on the local server (ToDo 3); brings cryptography and cbor2
+webauthn>=2.5

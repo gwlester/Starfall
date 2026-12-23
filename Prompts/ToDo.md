@@ -46,12 +46,6 @@ None right now.
 
 ## Planned: housekeeping and sharing
 
-### 3. Passkeys on the local server
-
-- Account page: "Add a passkey" (several, each named, each removable); sign-in page: "Sign in with a passkey"; the password stays (R43-1).
-- Works at `https://localhost` and at the server's host name with the local TLS certificate, not at a bare LAN address.
-- Adds the `webauthn` library (with `cryptography`, `cbor2`). On AWS Cognito does passkeys instead.
-
 ### 4. Deleting accounts and old games
 
 - "Delete my account" on the Account page.

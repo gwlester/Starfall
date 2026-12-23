@@ -19,6 +19,7 @@ from engine.state import AI_LEVELS, Settings
 from . import auth, tutorial
 from .guests import Guests, is_guest
 from .quick import Quick
+from .passkeys import Passkeys
 from .maps import RANDOM_MAP_STARS, Maps, star_odds
 from .themes import Themes
 from .play import GameRun
@@ -48,14 +49,14 @@ def check_display(d: str) -> str | None:
 def public_user(u: dict) -> dict:
     return {"name": u["name"], "display": u.get("display") or u["name"], "email": u.get("email", ""), "roles": list(u.get("roles", [])),
             "disabled": bool(u.get("disabled")), "system_auth": bool(u.get("system_auth")),
-            "has_password": bool(u.get("pw_hash")), "guest": bool(u.get("guest")), "created": u.get("created"), "last_seen": u.get("last_seen")}
+            "has_password": bool(u.get("pw_hash")), "guest": bool(u.get("guest")), "passkeys": len(u.get("passkeys", [])), "created": u.get("created"), "last_seen": u.get("last_seen")}
 
 
 def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service(Talk, Maps, Themes, Guests, Quick):
+class Service(Talk, Maps, Themes, Guests, Quick, Passkeys):
     def __init__(self, store: Storage, log=None, dev: bool = False):
         self.store = store
         self.log = log or (lambda *a, **k: None)
