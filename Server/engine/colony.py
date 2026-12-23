@@ -1,7 +1,7 @@
 """Colony attacks, debarking and end-of-turn colony upkeep (turn-resolution sections 6-8)."""
 from __future__ import annotations
 
-from . import advantages, combat
+from . import advantages, combat, rules
 from .combat import Unit, WARSHIP_CLASS
 from .gamemap import GameMap
 from .orders import DebarkOrder, OrderSet
@@ -45,6 +45,8 @@ def check_debark(game: Game, pid: str, o: DebarkOrder) -> str | None:
         return f"want must be one of {sorted(WANTS)}"
     if o.planet is not None and not isinstance(o.planet, int):
         return "planet must be a number"
+    if rules.opt(game, "A_groups_of_5") and o.count % 5 and o.count < f.count("transport") + f.count("transport_cet"):
+        return "colonists land in groups of 5 (or all of the fleet's transports)"
     return None
 
 
@@ -172,12 +174,15 @@ def _attack(game: Game, system: StarSystem, idx: int, planet: Planet, pid: str, 
     owner = c.owner
     ev = {"type": "colony_attack", "participants": [pid, owner], "star": system.name,
           "planet": idx, "attacker": pid, "owner": owner, "rounds": [], "outcome": None}
-    if c.shield:
+    weak_shield = c.shield and rules.opt(game, "D_weaker_shields")
+    if c.shield and not weak_shield:
         ev["outcome"] = "shielded"
         return ev
+    shift = 1 if weak_shield else 0          # rule D: the shield moves attacking ships one row down the attack table
     bases = _base_units(c)
     if not bases:
-        # undefended (or conquered, which cannot hold bases): falls at once
+        # undefended (or conquered, which cannot hold bases): falls at once; under rule D the shield falls with it
+        c.shield = False
         c.conqueror, c.conquered_turn = pid, game.turn
         ev["outcome"] = "conquered"
         return ev
@@ -191,7 +196,8 @@ def _attack(game: Game, system: StarSystem, idx: int, planet: Planet, pid: str, 
             if f.owner == pid and f.at == system.name:
                 for t in sorted(f.ships):
                     for i in range(f.ships[t]):
-                        attackers.append(Unit(f"{f.id}:{t}:{i}", pid, f.id, t, combat.SHIP_CLASS[t]))
+                        attackers.append(Unit(f"{f.id}:{t}:{i}", pid, f.id, t, max(0, combat.SHIP_CLASS[t] - shift)
+                                              if t in combat.WARSHIP_CLASS else combat.SHIP_CLASS[t]))
         warships = [u for u in attackers if u.armed]
         if not warships:
             ev["outcome"] = "repelled"
@@ -214,6 +220,9 @@ def _attack(game: Game, system: StarSystem, idx: int, planet: Planet, pid: str, 
         if game.player(owner).standing.get("destroy_factories") and bases and len(bases) * 2 <= initial:
             c.factories = 0
         if not bases:
+            if weak_shield:
+                c.shield = False                 # rule D: the shield falls once every base is destroyed
+                ev["shield_destroyed"] = True
             if warships_in(game, system.name, pid):
                 c.conqueror, c.conquered_turn = pid, game.turn
                 ev["outcome"] = "conquered"
@@ -244,7 +253,7 @@ def _colony_round(game, system, pid, owner, warships, attackers, bases, rnd):
     plan: dict[str, Unit] = {}
     rr = 0
     for w in sorted(warships, key=lambda u: u.id):
-        able = [b for b in bases if combat.hit_probability(w.cls, b.cls) > 0]
+        able = [b for b in bases if combat.hit_probability(w.cls, b.cls, game) > 0]
         if not able:
             continue
         if mode == "strongest":
@@ -259,7 +268,7 @@ def _colony_round(game, system, pid, owner, warships, attackers, bases, rnd):
     base_plan: dict[str, Unit] = {}
     rr = 0
     for b in sorted(bases, key=lambda u: u.id):
-        able = [a for a in attackers if combat.hit_probability(b.cls, a.cls) > 0]
+        able = [a for a in attackers if combat.hit_probability(b.cls, a.cls, game) > 0]
         armed = [a for a in able if a.armed]
         pool = sorted(armed or able, key=lambda a: (-a.cls, a.id))
         if pool:

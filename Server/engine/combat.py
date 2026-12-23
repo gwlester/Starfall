@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 import math
 
-from . import advantages, movement, space
+from . import advantages, movement, rules, space
 from .gamemap import GameMap
 from .movement import are_enemies
 from .space import dist
@@ -67,15 +67,19 @@ def apply_standing_orders(game: Game, order_sets: dict[str, OrderSet]) -> list[d
 _TABLE = None
 
 
-def _spec(attacker_class: int, target_class: int) -> str:
+def _spec(attacker_class: int, target_class: int, game: Game | None = None) -> str:
     global _TABLE
     if _TABLE is None:
         _TABLE = standard()["attack_table"]["table"]
+    if attacker_class <= 0:
+        return "none"                                   # (rule D can shift a corvette down to a scout)
+    if attacker_class == 2 and target_class == 1 and rules.opt(game, "B_stronger_class2"):
+        return "d6:3"                                   # rule B: class 2 hits class 1 on 1-3
     return _TABLE[str(attacker_class)][str(target_class)]
 
 
-def hit_probability(attacker_class: int, target_class: int) -> float:
-    spec = _spec(attacker_class, target_class)
+def hit_probability(attacker_class: int, target_class: int, game: Game | None = None) -> float:
+    spec = _spec(attacker_class, target_class, game)
     if spec == "auto":
         return 1.0
     if spec == "none":
@@ -86,7 +90,7 @@ def hit_probability(attacker_class: int, target_class: int) -> float:
 
 
 def _roll_hit(game: Game, attacker_class: int, target_class: int, purpose: str) -> bool:
-    spec = _spec(attacker_class, target_class)
+    spec = _spec(attacker_class, target_class, game)
     if spec == "auto":
         return True
     if spec == "none":
@@ -176,7 +180,7 @@ def _plan_targets(game: Game, b: Battle) -> dict[str, Unit]:
         mode = game.player(pid).standing.get("targeting", "spread")
         enemies = [u for u in b.units if are_enemies_ids(pid, u.owner)]
         for w in sorted(_warships(b, pid), key=lambda u: u.id):
-            able = [e for e in enemies if hit_probability(w.cls, e.cls) > 0]
+            able = [e for e in enemies if hit_probability(w.cls, e.cls, game) > 0]
             armed_able = [e for e in able if e.armed]
             pool = armed_able or able
             if not pool:

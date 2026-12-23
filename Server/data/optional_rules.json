@@ -7,6 +7,12 @@
    "name": "A. Simple growth (no emigration bonus)"
   },
   {
+   "id": "A_groups_of_5",
+   "name": "A option. Transports in groups of 5",
+   "parent": "A_simple_growth",
+   "summary": "Emigrants, transport splits and landings go in fives, except when a colony is emptied or a fleet lands all its transports."
+  },
+  {
    "id": "B_stronger_class2",
    "summary": "Class-2 attackers (cruiser, advanced missile base) hit class-1 targets on 1-3 instead of 1-2.",
    "name": "B. Stronger cruisers and advanced missile bases"

@@ -41,6 +41,11 @@ def sides() -> list[dict]:
     return _load("sides")["sides"]
 
 
+def opt(game, rule_id: str) -> bool:
+    """Is this optional rule on in the game? (ids from optional_rules.json, e.g. "A_simple_growth")"""
+    return game is not None and rule_id in game.settings.optional_rules
+
+
 def optional_rules() -> dict:
     return _load("optional_rules")
 

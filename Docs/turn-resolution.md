@@ -213,6 +213,15 @@ Nothing else leaves the server. AI players get the same view.
 - **Last turn:** when the last turn is resolved the game ends with a `game_over` event (reason `turns`).
 - These events, and the start of the game, also go to the game chat and to the players' announcements (`Server/app/talk.py`).
 
+## 10d. Optional rules A-F
+
+- **A, simple growth:** no emigration bonus; growth is population/5 on terran and /10 on sub-terran, rounded to nearest. **A option, groups of 5:** emigrants, transport splits and landings go in fives, except a whole colony or all of a fleet's transports.
+- **B:** cruisers and advanced missile bases hit corvettes and missile bases on 1-3 (not 1-2).
+- **C:** Robotic Industry allows at most 4 factories per million people.
+- **D, weaker shields:** a shield moves attacking ships one row down the attack table (corvette as scout, so it cannot hit; cruiser as corvette; dreadnought as cruiser) instead of blocking; defending fire is unchanged; the shield falls when the last base does (at once if there are none).
+- **E:** Unlimited Ship Range gives range 12.
+- **F:** a colony may put at most 1 IP per million people into research each production.
+
 ## 10c. Optional rule G: racial advantages (`engine/advantages.py`)
 
 Off by default. Each race carries one advantage; Humans have none.

@@ -58,7 +58,11 @@ def growth_of(pl: Planet, c: Colony, game: Game | None = None) -> int:
     if c.conqueror is not None:
         return 0
     per = advantages.growth_per(game, c.owner, pl.type)            # rule G: Alp grow differently
-    return c.population // per if per else 0
+    if not per:
+        return 0
+    if rules.opt(game, "A_simple_growth"):                          # rule A: rounded to nearest
+        return (2 * c.population + per) // (2 * per)
+    return c.population // per
 
 
 def ip_of(pl: Planet, c: Colony, population: int) -> int:
@@ -67,9 +71,9 @@ def ip_of(pl: Planet, c: Colony, population: int) -> int:
     return population * ind["ip_per_million"] + factory_ip
 
 
-def factory_limit(techs: set[str], population: int) -> int | None:
+def factory_limit(techs: set[str], population: int, game: Game | None = None) -> int | None:
     if "robotic_industry" in techs:
-        return None
+        return 4 * population if rules.opt(game, "C_robotic_cap") else None      # rule C: at most 4 per million
     if "industrial_technology" not in techs:
         return 0
     return population * (2 if "improved_industrial_technology" in techs else 1)
@@ -202,7 +206,9 @@ def status(game: Game, gmap: GameMap, pid: str) -> dict:
             "factories": c.factories, "missile_bases": c.missile_bases, "adv_missile_bases": c.adv_missile_bases,
             "shield": c.shield, "conquered": conquered, "besieged": besieged,
             "ip": ip_of(pl, c, pop) if pays else 0, "pays_ip": pays,
-            "bonus_limit": growth + 3 if not conquered else 0,
+            "bonus_limit": growth + 3 if not conquered and not rules.opt(game, "A_simple_growth") else 0,
+            "research_cap": pop if rules.opt(game, "F_research_cap") else None,
+            "emigrate_step": 5 if rules.opt(game, "A_groups_of_5") else 1,
             "can_emigrate": not conquered,
             "ships": [t for t in SHIP_TYPES if not besieged and _ship_ok(t, ctechs)],
             "installations": [] if conquered else [t for t in INSTALLATIONS if _inst_ok(t, techs)],
@@ -211,7 +217,7 @@ def status(game: Game, gmap: GameMap, pid: str) -> dict:
             "installation_options": [] if conquered else list(INSTALLATIONS),
             "techs": sorted(ctechs),
             "research": research_available(game, pid, c),
-            "factory_limit": factory_limit(techs, pop), "factory_cost": factory_cost(techs, game, pid),
+            "factory_limit": factory_limit(techs, pop, game), "factory_cost": factory_cost(techs, game, pid),
         })
     std = rules.standard()
     costs = {"ships": {t: {"cost": std["ship_types"][t]["cost"], "pair": std["ship_types"][t].get("cost_pair")} for t in SHIP_TYPES},
@@ -304,6 +310,10 @@ def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder, only: se
                 c.research_paid.setdefault(pid, {})[tech] = c.research_paid.get(pid, {}).get(tech, 0) + amount
                 events.append({"type": "research", "player": pid, "star": s.name, "planet": key[1], "tech": tech,
                                "paid": paid + amount, "cost": cost, "acquired": False})
+        if rules.opt(game, "F_research_cap"):                       # rule F: at most 1 IP per million people
+            total = sum(v for v in funding.values() if isinstance(v, int) and v > 0)
+            if total > c.population:
+                errors.append(f"{label}: research is limited to {c.population} IP here (1 per million people)")
         if best:
             c.last_research[pid] = best
         if len(errors) > errs_before:
@@ -322,7 +332,10 @@ def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder, only: se
         if e > c.population:
             errors.append(f"{label}: only {c.population} million people to send")
             continue
-        bonus = min(e // 3, growth + 3) if e else 0
+        if e and rules.opt(game, "A_groups_of_5") and e % 5 and e != c.population:
+            errors.append(f"{label}: emigrants go in groups of 5 (or the whole colony)")
+            continue
+        bonus = 0 if rules.opt(game, "A_simple_growth") else (min(e // 3, growth + 3) if e else 0)   # rule A: no bonus
         spent += e + bonus
         c.population -= e
         built: dict[str, int] = {}
@@ -354,7 +367,7 @@ def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder, only: se
                 errors.append(f"{label}: one planet shield per planet")
             else:
                 if t == "factory":
-                    lim = factory_limit(techs, c.population)
+                    lim = factory_limit(techs, c.population, game)
                     if lim is not None and c.factories + n > lim:
                         errors.append(f"{label}: at most {lim} factories at {c.population} million people")
                         continue
@@ -411,7 +424,7 @@ def default_entry(game: Game, pid: str, system: StarSystem, idx: int, pl: Planet
     if tech and tech in items and tech not in p.techs and _has_prereq(items, set(p.techs), items[tech]):
         remaining = research_cost_for(game, pid, items, tech) - paid_at(game, pid, c, tech)
         ip = ip_of(pl, c, c.population + growth_of(pl, c, game)) if pays_ip(c, game.turn) else 0
-        give = min(ip, remaining)
+        give = min(ip, remaining, c.population + growth_of(pl, c, game) if rules.opt(game, "F_research_cap") else ip)
         if give > 0:
             entry["research"] = {tech: give}
     return entry

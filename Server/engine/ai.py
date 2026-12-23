@@ -12,7 +12,7 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass, replace
 
-from . import advantages, movement, production
+from . import advantages, movement, production, rules
 from .colony import ravage_limit
 from .gamemap import GameMap
 from .orders import (DebarkOrder, MergeOrder, MoveOrder, OrderSet, ProductionOrder, RavageOrder, SplitOrder,
@@ -237,9 +237,14 @@ class _Planner:
                 continue
             for _ in range(f.count("scout") if f.total() > f.count("scout") else f.count("scout") - 1):
                 self.reorg(SplitOrder(f.id, {"scout": 1}, self.new_id()))
-            while f.count("transport") + f.count("transport_cet") > GROUP:
-                t = "transport_cet" if f.count("transport_cet") >= GROUP else "transport"
-                n = min(GROUP, f.count(t))
+            group = 10 if rules.opt(self.game, "A_groups_of_5") else GROUP     # rule A option: groups of 5
+            while f.count("transport") + f.count("transport_cet") > group:
+                t = "transport_cet" if f.count("transport_cet") >= group else "transport"
+                n = min(group, f.count(t))
+                if rules.opt(self.game, "A_groups_of_5") and n % 5 and n != f.count(t):
+                    n -= n % 5
+                    if not n:
+                        break
                 ships = {t: n}
                 esc = next((w for w in ("corvette", "cruiser", "dreadnought") if f.count(w) > 1), None)
                 if esc:
@@ -276,7 +281,10 @@ class _Planner:
             spots = sorted(self.k.colonizable(f.at, barren_ok), key=lambda ir: -ir[1])
             if spots and self.k.star_score(f.at, barren_ok) >= 6:
                 i, room = spots[0]
-                self.orders.append(DebarkOrder(f.id, min(n, room), planet=i))
+                land = min(n, room)
+                if rules.opt(self.game, "A_groups_of_5") and land < n:
+                    land = max(5, land - land % 5) if n >= 5 else n
+                self.orders.append(DebarkOrder(f.id, min(land, n), planet=i))
                 self.claimed.add(f.at)
                 return
         known = [s for s in self.k.explored if s not in self.claimed and self.k.star_score(s, barren_ok) >= 6
@@ -405,6 +413,8 @@ def production_order(game: Game, gmap: GameMap, pid: str) -> ProductionOrder | N
             n = row["population_after_growth"] - int(0.4 * row["capacity"])
             while n > 0 and n + min(n // 3, row["bonus_limit"]) > left // 2:
                 n -= 1
+            if rules.opt(game, "A_groups_of_5"):
+                n -= n % 5
             if n >= 3:
                 e["emigrate"] = n
                 left -= n + min(n // 3, row["bonus_limit"])

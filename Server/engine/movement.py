@@ -30,7 +30,7 @@ def speed_of(game: Game, pid: str) -> int:
 def range_limit(game: Game, pid: str) -> float | None:
     t = _techs(game, pid)
     if "unlimited_ship_range" in t:
-        return None
+        return ADVANCED_RANGE if rules.opt(game, "E_range_12") else None   # rule E: range 12 instead of unlimited
     return ADVANCED_RANGE if "advanced_ship_range" in t else BASE_RANGE
 
 
@@ -119,6 +119,11 @@ def _apply_reorg(game: Game, pid: str, order) -> str | None:
                 return f"fleet {f.id} has only {f.ships.get(t, 0)} {t}"
         if sum(order.ships.values()) == f.total():
             return "cannot split off every ship"
+        if rules.opt(game, "A_groups_of_5"):                  # rule A option: transports move in groups of 5
+            for t in ("transport", "transport_cet"):
+                n = order.ships.get(t, 0)
+                if n % 5 and n != f.ships.get(t, 0):
+                    return "transports move in groups of 5"
         try:
             name = fleetnames.clean_name(order.name) if order.name else None
         except ValueError as e:
