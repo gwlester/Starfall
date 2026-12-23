@@ -65,8 +65,8 @@ R45-1. **Who must subscribe for a real-time game on AWS.** Recommend: only the c
 - Feedback in DynamoDB with an admin-only page.
 - Terraform; Lambda on Python 3.14.
 - One code base that works out at run time (not build time) where it is running and adapts: on AWS (detected from the Lambda environment, e.g. `AWS_LAMBDA_FUNCTION_NAME`) it uses DynamoDB, Cognito and the Lambda handlers; on a Linux box it uses SQLite, the system (PAM) sign-in and the local HTTP server. No build flags or separate packages; an environment variable can force either mode for testing.
-- Time limits: the local server checks every 5 seconds; on AWS an EventBridge Scheduler schedule every 15 minutes (2,880 runs a month, inside its free allowance), plus the check that already runs when a player looks at a game or ends a turn. A turn whose time is up may wait up to 15 minutes if nobody looks; that is fine for turns of days.
-- Daily housekeeping (quick games, old lobbies, inactive accounts): an EventBridge Scheduler schedule at 00:00 UTC. Lobby records also get a DynamoDB TTL.
+- Time limits: the local server checks every 5 seconds; on AWS one EventBridge Scheduler schedule, hourly (720 runs a month, inside its free allowance), plus the check that already runs when a player looks at a game or ends a turn. A turn whose time is up may wait up to an hour if nobody looks; that is fine for turns of days.
+- Daily housekeeping, in the same hourly run when it is the 00:00 UTC hour (no second schedule): quick games waiting a week start with AI; accounts with no sign-in for 6 months are deleted; unused guests and their lessons are deleted. Old lobbies go by DynamoDB TTL (no scan needed); expired sessions too.
 - Real-time games (1-15 minute turns) are off on AWS until item 7: the create form offers only days there. The local server keeps them.
 
 ### 7. Ads, and a subscription for ad-free play (AWS only)
