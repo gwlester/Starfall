@@ -21,15 +21,16 @@ Check: `terraform version` and `aws --version`.
 
 ## 2. Sign the CLI in to the KnG account
 
-With IAM Identity Center (SSO). The start URL is the AWS access portal URL: in the console, IAM Identity Center → Dashboard → "AWS access portal URL" (like `https://d-xxxxxxxxxx.awsapps.com/start`). Region: the one Identity Center is in. Scope: press Enter.
+Use your console IAM user (needs AWS CLI 2.32 or later; no access keys are stored):
 
 ```sh
-aws configure sso --profile kng        # pick the KnG account and an admin role
-aws sso login --profile kng
+aws login --profile kng                 # opens the browser; sign in as usual; region us-east-1
 aws sts get-caller-identity --profile kng
 ```
 
-With an IAM user's access key instead: `aws configure --profile kng`.
+Sessions last up to 12 hours; run `aws login --profile kng` again when commands say the session expired.
+
+If `aws login` is not recognised, update the CLI (step 1). If it is refused with a permission error, attach the AWS managed policy `SignInLocalDevelopmentAccess` to your IAM user.
 
 ## 3. Check what KnG already uses of the free allowances
 
