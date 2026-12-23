@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Help: how to do things, showing only what this reader is allowed to do.
 	import { page } from '$app/state';
+	import { version } from '$app/env';
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/app.svelte.ts';
 	import HelpTopics from '#lib/help/HelpTopics.svelte';
@@ -15,4 +16,5 @@
 	{#if !app.me}<p class="muted"><a href={resolve('/')}>Sign in</a> to see help on playing.</p>{/if}
 	<HelpTopics {topics} {open} />
 	<p><a href={resolve('/')}>← Games</a></p>
+	<p class="muted ver" data-testid="version">Starfall version {version}</p>
 </main>

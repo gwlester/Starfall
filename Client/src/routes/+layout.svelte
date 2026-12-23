@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { page } from '$app/state';
+	import { page, updated } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/app.svelte.ts';
 	import Banner from '#lib/components/Banner.svelte';
@@ -11,8 +11,18 @@
 	let { children }: LayoutProps = $props();
 	let error = $state('');
 
+	let swNew = $state(false);
 	onMount(() => {
 		app.load().catch((e: Error) => (error = String(e.message || e)));
+		// A new version of the app took over from the copy kept on the device: right after opening, just reload;
+		// later, offer it (a reload could lose something being typed).
+		if (!('serviceWorker' in navigator)) return;
+		const had = !!navigator.serviceWorker.controller, opened = Date.now();
+		navigator.serviceWorker.addEventListener('controllerchange', () => {
+			if (!had) return;
+			if (Date.now() - opened < 15_000) location.reload();
+			else swNew = true;
+		});
 	});
 
 	// The art set's colors and font as CSS variables (R41-1: a set is the whole look).
@@ -31,6 +41,9 @@
 	<title>Starfall</title>
 </svelte:head>
 
+{#if updated.current || swNew}
+	<div class="update" role="status">A new version of Starfall is ready. <button onclick={() => location.reload()}>Reload</button></div>
+{/if}
 {#if !inGame}
 	<header>
 		<a class="brand" href={resolve('/')}>Starfall</a>
@@ -63,6 +76,7 @@
 {/if}
 
 <style>
+	.update { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 6px; background: var(--accent); color: var(--button-text); }
 	header { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 	nav { display: flex; gap: 10px; }
 	nav a[aria-current='page'] { font-weight: 700; text-decoration: none; }
