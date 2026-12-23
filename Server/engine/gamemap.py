@@ -98,7 +98,7 @@ def group_discs(discs: list[dict]) -> list[list[dict]]:
     return [groups[k] for k in sorted(groups)]
 
 
-def _cloud(group: list[dict]) -> space.Cloud:
+def cloud_of(group: list[dict]) -> space.Cloud:
     return space.Cloud([(float(d["x"]), float(d["y"])) for d in group], [float(d["r"]) for d in group],
                        [int(d.get("sides") or space.DISC_SIDES) for d in group])
 
@@ -116,7 +116,7 @@ def from_dict(d: dict) -> GameMap:
         stars[s["name"]] = Star(s["name"], (float(s["x"]), float(s["y"])), TYPE_COLOR[s["type"]])
     if len({s.pos for s in stars.values()}) != len(stars):
         raise ValueError("two stars at the same place")
-    clouds = tuple(_cloud(g) for g in group_discs(list(d.get("clouds") or [])))
+    clouds = tuple(cloud_of(g) for g in group_discs(list(d.get("clouds") or [])))
     entries = {i + 1: (float(e["x"]), float(e["y"])) for i, e in enumerate(d["entries"])}
     homes = {i + 1: h for i, h in enumerate(d.get("home_stars") or []) if h}
     return GameMap(str(d["id"]), str(d["name"]), stars, clouds, entries, space.Obstacles(clouds),
