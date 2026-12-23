@@ -42,17 +42,7 @@ Create an online game based on an old board game.
 
 ## Open questions
 
-### R41. Art sets (follow-up to R40-6)
-
-You listed four code-drawn sets: Retro-SF, Minimalistic, Nautical/parchment, Hi-tech/futuristic.
-
-R41-1. **What a set changes.** Recommend: the whole look, not only icons: map background, star and cloud drawing, ship icons, race emblems, planet and colony markers, panel colors and fonts. Words stay the same in every set (one text for help and the tutorial). Nautical/parchment is a light look, so R40-7's "dark theme only" becomes "each set has its own colors". OK?
-
-- **Answer:**
-
-R41-2. **When.** Recommend: Minimalistic first, built along with steps 1-6 (simplest to read, used by the click-through tests); then Hi-tech, Retro-SF and Nautical/parchment, all done before item 7 closes and the `/old/` pages are deleted. New games default to Minimalistic. OK, or another first/default?
-
-- **Answer:**
+None right now.
 
 ## Planned: game features (in order)
 

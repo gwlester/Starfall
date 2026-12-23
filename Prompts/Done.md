@@ -1556,3 +1556,21 @@ R40-9. **Testing.** Recommend: unit tests for the parts (Vitest) and click-throu
 - **R40-2 to R40-5, R40-7 to R40-9:** as recommended (build order sign-in/lobby, read-only game, fleet orders, production/research, chat/standing orders/announcements, create/admin; bottom-sheet phone layout; tap fleet then star with "Send here"; orders saved as you change them, only "End turn"; emblem shapes with colors, text size, English; current browsers, iOS 16+; Vitest and Playwright).
 - **R40-6:** four code-drawn art sets: Retro-SF, Minimalistic, Nautical/parchment, Hi-tech/futuristic; creator picks per game, players may switch for their own screen. Details in R41.
 
+## Round 41 - 2026-12-22: art sets
+
+### R41. Art sets (follow-up to R40-6)
+
+You listed four code-drawn sets: Retro-SF, Minimalistic, Nautical/parchment, Hi-tech/futuristic.
+
+R41-1. **What a set changes.** Recommend: the whole look, not only icons: map background, star and cloud drawing, ship icons, race emblems, planet and colony markers, panel colors and fonts. Words stay the same in every set (one text for help and the tutorial). Nautical/parchment is a light look, so R40-7's "dark theme only" becomes "each set has its own colors". OK?
+
+- **Answer:** go with recommendation.
+
+R41-2. **When.** Recommend: Minimalistic first, built along with steps 1-6 (simplest to read, used by the click-through tests); then Hi-tech, Retro-SF and Nautical/parchment, all done before item 7 closes and the `/old/` pages are deleted. New games default to Minimalistic. OK, or another first/default?
+
+- **Answer:** go with recommendation -- but first generate samples of the art set for me to look at.  Use the local CPUs/GPU/NPU if possible.
+
+### Decisions Added (Round 41) - 2026-12-22
+- **R41-1:** an art set is the whole look (map, stars, clouds, ships, emblems, planet and colony markers, panel colors, fonts); words are the same in every set; each set has its own colors (Nautical/parchment is light).
+- **R41-2:** Minimalistic first and the default for new games; Hi-tech, Retro-SF and Nautical/parchment before item 7 closes. First: samples of all four sets for review.
+
