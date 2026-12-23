@@ -773,7 +773,9 @@ class Service(Talk):
                                          "capture_the_flag": run.game.settings.capture_the_flag,
                                          "optional_rules": list(run.game.settings.optional_rules)}}
                 if m.get("tutorial"):
-                    v["game"]["tutorial"] = {"step": m["tutorial"]["step"], "steps": tutorial.steps()}
+                    lid = m["tutorial"].get("lesson")
+                    v["game"]["tutorial"] = {"step": m["tutorial"]["step"], "steps": tutorial.steps(lid),
+                                             "lesson": lid or tutorial.DEFAULT, "name": tutorial.lesson(lid)["name"]}
                 return st, v
             if action == "report":
                 return run.get_report(pid)
@@ -808,7 +810,7 @@ class Service(Talk):
                 st, out = self._tutorial_next(m, run, pid, str(body.get("step", "")))
             elif action in ("end_turn", "force_turn"):
                 if m.get("tutorial") and action == "end_turn":
-                    errs = tutorial.at_end_turn(m["tutorial"]["step"], run, pid)
+                    errs = tutorial.at_end_turn(m["tutorial"].get("lesson"), m["tutorial"]["step"], run, pid)
                     if errs:
                         return 200, {"ok": False, "errors": errs}
                 if run.game.phase == "opening":
@@ -819,8 +821,8 @@ class Service(Talk):
                 if pid not in m["ready"]:
                     m["ready"].append(pid)
                 n = self._advance(gid, run, m, force=action == "force_turn")
-                if m.get("tutorial") and n and m["tutorial"]["step"] < len(tutorial.steps()) \
-                        and tutorial.steps()[m["tutorial"]["step"]]["do"] == "end_turn":
+                tsteps = tutorial.steps(m["tutorial"].get("lesson")) if m.get("tutorial") else []
+                if tsteps and n and m["tutorial"]["step"] < len(tsteps) and tsteps[m["tutorial"]["step"]]["do"] == "end_turn":
                     m["tutorial"]["step"] += 1
                 st, out = 200, {"ok": True, "turn": run.game.turn, "phase": run.game.phase, "resolved": n,
                                 "auto_skipped": max(0, n - 1), "waiting": [run.game.player(x).name for x in m["waiting"]]
@@ -834,19 +836,35 @@ class Service(Talk):
             return st, out
 
     # -- tutorial (ToDo 8) ----------------------------------------------------------------------------------
-    def start_tutorial(self, u, restart: bool = False):
-        """The user's practice game: their own, against an AI that sits still, with no deadline. Any account may
-        start one; `restart` throws the old one away."""
+    def tutorials(self, u):
+        """The lessons, and the user's practice game for each, if any."""
         if not u:
             return 401, {"error": "sign in first"}
+        games = {(r["meta"]["tutorial"].get("lesson") or tutorial.DEFAULT): r for r in self.store.list_games()
+                 if r["meta"].get("tutorial") and r["meta"]["creator"] == u["name"]}
+        out = []
+        for x in tutorial.summaries():
+            r = games.get(x["id"])
+            out.append(x | {"game": r["id"] if r else None,
+                            "done": bool(r) and r["meta"]["tutorial"]["step"] >= len(tutorial.steps(x["id"]))})
+        return 200, {"lessons": out}
+
+    def start_tutorial(self, u, restart: bool = False, lesson: str | None = None):
+        """The user's practice game for a lesson: their own, against an AI that sits still, with no deadline. Any
+        account may start one; `restart` throws the old one away."""
+        if not u:
+            return 401, {"error": "sign in first"}
+        sc = tutorial.lesson(lesson)
+        if not sc:
+            return 200, {"ok": False, "errors": ["no such lesson"]}
         with self.lock:
-            old = next((r for r in self.store.list_games() if r["meta"].get("tutorial") and r["meta"]["creator"] == u["name"]), None)
+            old = next((r for r in self.store.list_games() if r["meta"].get("tutorial") and r["meta"]["creator"] == u["name"]
+                        and (r["meta"]["tutorial"].get("lesson") or tutorial.DEFAULT) == sc["id"]), None)
             if old and not restart:
                 return 200, {"ok": True, "id": old["id"]}
             if old:
                 self.store.delete_game(old["id"])
                 self.runs.pop(old["id"], None)
-            sc = tutorial.script()
             gid = secrets.token_hex(4)
             settings = Settings(turns=sc["settings"]["turns"], scenario=sc["settings"]["scenario"],
                                 entries=list(sc["settings"]["entries"]), opening_purchase=False)
@@ -861,24 +879,27 @@ class Service(Talk):
             game.extras["passive_ai"] = True
             game.player("p2").name = f"AI 2 ({ai_['ai_level']})"
             run = GameRun(game, self._map(settings.map_id), log=self.log)
+            tutorial.apply_setup(game, run.gmap, sc.get("setup") or {})
             run.opening_defaults()
-            m = {"name": sc["name"], "creator": u["name"], "created": _now(), "status": "running", "visibility": "invite",
+            while game.turn < sc.get("start_turn", 1):           # a lesson that begins later (production is due)
+                run.resolve_one()
+            m = {"name": f"Tutorial: {sc['name']}", "creator": u["name"], "created": _now(), "status": "running", "visibility": "invite",
                  "side_choice": "pick", "art_set": "minimal", "settings": settings.to_dict(), "seats": seats,
                  "turn": None, "deadline": None, "waiting": [], "ready": [], "phase": None, "started": _now(),
-                 "tutorial": {"step": 0}}
+                 "tutorial": {"step": 0, "lesson": sc["id"]}}
             self._after_change(m, run)
             run.new_events = []
             rec = {"id": gid, "meta": m, "body": run.to_body()}
             self.store.put_game(rec)
             self.runs[gid] = (rec["version"], run)
-        self.log("tutorial_started", game=gid, by=u["name"], restart=bool(old))
+        self.log("tutorial_started", game=gid, by=u["name"], lesson=sc["id"], restart=bool(old))
         return 200, {"ok": True, "id": gid}
 
     def _tutorial_next(self, m: dict, run: GameRun, pid: str, step_id: str):
         t = m.get("tutorial")
         if not t:
             return 200, {"ok": False, "errors": ["this is not a tutorial game"]}
-        st = tutorial.steps()
+        st = tutorial.steps(t.get("lesson"))
         if t["step"] >= len(st):
             return 200, {"ok": True, "step": t["step"]}
         step = st[t["step"]]

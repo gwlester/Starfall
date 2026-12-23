@@ -6,7 +6,7 @@ import { asDevUser } from './util.ts';
 test('the tutorial, played through by clicking', async ({ page }) => {
 	test.setTimeout(60_000);
 	await asDevUser(page, 'player3');
-	await page.getByRole('button', { name: 'Learn to play' }).click();
+	await page.locator('[data-lesson="basics"]').getByRole('button', { name: 'Start' }).click();
 	const coach = page.getByRole('region', { name: 'Tutorial' });
 	const at = (id: string) => expect(coach).toHaveAttribute('data-step', id);
 	const pick = async (re: RegExp) => {                                       // tapping a selected fleet unselects it
@@ -75,6 +75,7 @@ test('the tutorial, played through by clicking', async ({ page }) => {
 	await page.locator('[data-end]').click();
 
 	await at('production');
+	await page.getByTestId('production').getByRole('button').click();
 	const prod = page.getByRole('dialog', { name: /Production at the end of turn 4/ });
 	await prod.getByLabel('Corvettes').fill('2');
 	await prod.getByRole('button', { name: 'Submit production' }).click();
@@ -88,8 +89,98 @@ test('the tutorial, played through by clicking', async ({ page }) => {
 
 	// back in the lobby it can be continued or started again
 	await page.getByRole('link', { name: '← Games' }).click();
-	await expect(page.getByRole('button', { name: 'Continue the tutorial' })).toBeVisible();
+	const row = page.locator('[data-lesson="basics"]');
+	await expect(row).toContainText('✓ done');
+	await expect(row.getByRole('button', { name: 'Open' })).toBeVisible();
 	page.on('dialog', (d) => d.accept());
-	await page.getByRole('button', { name: 'Start it again' }).click();
+	await row.getByRole('button', { name: 'Start again' }).click();
 	await at('welcome');
+});
+
+test('the battles lesson: merge warships, take the outpost, see it held', async ({ page }) => {
+	await asDevUser(page, 'player2');
+	await page.locator('[data-lesson="battles"]').getByRole('button', { name: 'Start' }).click();
+	const coach = page.getByRole('region', { name: 'Tutorial' });
+	const at = (id: string) => expect(coach).toHaveAttribute('data-step', id);
+	await expect(coach).toContainText('Battles · step 1 of');
+	await coach.getByRole('button', { name: 'Next' }).click();
+	await at('select');
+	await page.getByRole('button', { name: /Fleet 'Corvettes'/ }).click();
+	await at('merge');
+	await page.getByRole('button', { name: 'Manage fleets here…' }).click();
+	const dlg = page.getByRole('dialog');
+	await dlg.getByRole('button', { name: '1 cruiser' }).click();
+	await dlg.locator('[data-col]').filter({ hasText: 'Corvettes' }).click();
+	await dlg.getByRole('button', { name: 'Apply now' }).click();
+	await at('attack');
+	await page.locator('[data-star="Barnard"]').click({ button: 'right' });
+	await at('end1');
+	await page.locator('[data-end]').click();
+	await at('report');
+	await page.getByRole('tab', { name: 'History' }).click();
+	await expect(page.getByRole('tabpanel')).toContainText('Barnard');
+	await at('hold');
+	await page.locator('[data-star="Barnard"]').click();
+	await at('after');
+	await expect(page.locator('[data-card="Barnard"]')).toBeVisible();
+	await coach.getByRole('button', { name: 'Next' }).click();
+	await coach.getByRole('button', { name: 'Done' }).click();
+	await expect(coach).toHaveCount(0);
+});
+
+test('the research lesson: pay for Speed 4 at production and move faster', async ({ page }) => {
+	await asDevUser(page, 'player2');
+	await page.locator('[data-lesson="research"]').getByRole('button', { name: 'Start' }).click();
+	const coach = page.getByRole('region', { name: 'Tutorial' });
+	const at = (id: string) => expect(coach).toHaveAttribute('data-step', id);
+	await expect(page.getByTestId('status')).toContainText('Turn 4');
+	await coach.getByRole('button', { name: 'Next' }).click();
+	const prod = page.getByRole('dialog', { name: /Production at the end of turn 4/ });
+	await expect(prod).toHaveCount(0);                                         // in a lesson the coach says when to open it
+	await at('tracks');
+	await page.getByRole('tab', { name: 'Research' }).click();
+	await at('pay');
+	await page.getByTestId('production').getByRole('button').click();
+	await prod.getByLabel('Research for Scorpii 1').selectOption('speed_4');
+	await prod.getByLabel('Research IP').fill('20');
+	await prod.getByRole('button', { name: 'Submit production' }).click();
+	await expect(coach.getByRole('alert')).toContainText('at least 30 IP into speed 4');
+	await page.getByTestId('production').getByRole('button').click();
+	await prod.getByLabel('Research IP').fill('30');
+	await prod.getByRole('button', { name: 'Submit production' }).click();
+	await at('end1');
+	await page.locator('[data-end]').click();
+	await at('result');
+	await expect(page.getByTestId('status')).toContainText('speed 4');
+});
+
+test('the standing orders lesson: empire and fleet orders, a probe that pulls back', async ({ page }) => {
+	await asDevUser(page, 'player2');
+	await page.locator('[data-lesson="standing"]').getByRole('button', { name: 'Start' }).click();
+	const coach = page.getByRole('region', { name: 'Tutorial' });
+	const at = (id: string) => expect(coach).toHaveAttribute('data-step', id);
+	await coach.getByRole('button', { name: 'Next' }).click();
+	await at('open');
+	await page.getByRole('tab', { name: 'More' }).click();
+	await at('empire');
+	const panel = page.getByRole('tabpanel');
+	await panel.getByLabel('Withdraw').selectOption('rounds');
+	await panel.getByLabel('N', { exact: true }).fill('1');
+	await panel.getByRole('button', { name: 'Use these orders' }).click();
+	await at('select');
+	await page.getByRole('tab', { name: 'Fleets' }).click();
+	await page.getByRole('button', { name: /Fleet 'Corvettes'/ }).click();
+	await at('fleet');
+	const box = page.locator('[data-fleet-standing]');
+	await box.locator('summary').click();
+	await box.getByLabel('In battle').selectOption('weakest');
+	await box.getByRole('button', { name: 'Use for this fleet' }).click();
+	await at('go');
+	await page.locator('[data-star="Barnard"]').click({ button: 'right' });
+	await at('end1');
+	await page.locator('[data-end]').click();
+	await at('report');
+	await page.getByRole('tab', { name: 'History' }).click();
+	await at('done');
+	await expect(page.getByRole('tabpanel')).toContainText(/withdr/i);
 });

@@ -41,11 +41,39 @@ describe('tutorial steps on screen', () => {
 		expect(judge(sp, ctx()).done).toBe(true);
 		expect(judge({ ...sp, count: 2 }, ctx()).hint).toContain('exactly 2');
 		const one = { ...v, fleets: v.fleets.filter((f) => f.id !== 'b') };
-		expect(judge(sp, ctx({ v: one })).hint).toContain('First tap the fleet of scouts');
-		expect(judge(sp, ctx({ v: one, selected: 'a' })).hint).toBeUndefined();
+		expect(judge(sp, ctx({ v: one })).nudge).toContain('First tap the fleet of scouts');
+		expect(judge(sp, ctx({ v: one, selected: 'a' })).nudge).toBeUndefined();
 		const land: Step = { id: 'l', do: 'debark', say: '', fleet: { only: 'transport' }, at: 'Barnard' };
 		expect(judge(land, ctx()).done).toBe(false);
 		expect(judge(land, ctx({ debarks: { t: { count: 10, planet: 0 } } })).done).toBe(true);
 		expect(judge({ id: 'q', do: 'production', say: '' }, ctx({ v: { ...v, production: { submitted: true } } })).done).toBe(true);
+	});
+});
+
+describe('the later lessons on screen', () => {
+	const w = { fleets: [{ id: 'm', name: 'Corvettes', mine: true, ships: { corvette: 6, cruiser: 1 }, at: 'Scorpii' },
+		{ id: 's', name: 'Scouts', mine: true, ships: { scout: 6 }, at: 'Scorpii' }], production: { submitted: true, order: [{ star: 'Scorpii', research: { speed_4: 20 } }] } };
+	const c = (o: Partial<Ctx> = {}): Ctx => ({ v: w, selected: null, starSel: null, tab: 'fleets', moves: {}, debarks: {}, before: {}, ...o });
+	it('a fleet with several kinds of ship', () => {
+		expect(matches({ corvette: 6, cruiser: 1 }, { has: ['corvette', 'cruiser'] })).toBe(true);
+		expect(matches({ corvette: 6 }, { has: ['corvette', 'cruiser'] })).toBe(false);
+		expect(judge({ id: 'g', do: 'merge', say: '', fleet: { has: ['corvette', 'cruiser'] } }, c()).done).toBe(true);
+		expect(judge({ id: 'g', do: 'merge', say: '', fleet: { has: ['scout', 'cruiser'] } }, c()).done).toBe(false);
+		const mv: Step = { id: 'a', do: 'move', say: '', fleet: { has: ['corvette', 'cruiser'] }, to: 'Barnard' };
+		expect(judge(mv, c({ moves: { s: 'Barnard' } })).hint).toContain('send a fleet of corvettes and cruisers');
+	});
+	it('research paid at production', () => {
+		const pay: Step = { id: 'p', do: 'production', say: '', research: { speed_4: 30 } };
+		expect(judge(pay, c()).hint).toContain('at least 30 IP into speed 4');
+		const ok = { ...w, production: { submitted: true, order: [{ research: { speed_4: 30 } }] } };
+		expect(judge(pay, c({ v: ok })).done).toBe(true);
+	});
+	it('standing orders, for the empire and for one fleet', () => {
+		const emp: Step = { id: 'e', do: 'standing', say: '', want: { 'withdraw.mode': 'rounds', 'withdraw.n': 1 } };
+		expect(judge(emp, c({ standing: { withdraw: { mode: 'rounds', n: 2 } } })).done).toBe(false);
+		expect(judge(emp, c({ standing: { targeting: 'spread', withdraw: { mode: 'rounds', n: 1 } } })).done).toBe(true);
+		const fl: Step = { id: 'f', do: 'standing', say: '', fleet: { only: 'scout' }, want: { targeting: 'weakest' } };
+		expect(judge(fl, c({ fstand: { m: { targeting: 'weakest' } } })).done).toBe(false);
+		expect(judge(fl, c({ fstand: { s: { targeting: 'weakest' } } })).done).toBe(true);
 	});
 });

@@ -1,44 +1,530 @@
 {
-  "_doc": "Tutorial mode (ToDo 8). Each step is written once and used by both sides: the screen shows `say`, highlights `highlight` (CSS selectors; {fleet} becomes the ids of fleets matching `fleet`) and checks the step at once; the server checks the steps that change orders or fleets (`do` = split, move, debark, production) when asked to go on and again at End turn. `do` kinds: next (a Next button), open_star, select_fleet, open_tab, split, move, debark, production, end_turn, finish. `fleet` picks fleets by their ships: {\"only\": type}. A fixed seed makes every learner see the same cluster; the AI gives no orders.",
-  "name": "Tutorial",
-  "seed": "starfall-tutorial-8",
-  "settings": {"turns": 20, "scenario": "space_gamer_2", "entries": [1, 3]},
-  "me": {"race": "human", "name": "Humans", "color": "#5fa8ff"},
-  "ai": {"ai_level": "cowardly", "race": "alp"},
-  "steps": [
-    {"id": "welcome", "do": "next",
-     "say": "Welcome to Starfall! In this practice game you lead the Humans from your home star. An AI empire is far away and will not move, so take your time. Each step tells you what to do; the highlighted part of the screen is where to do it."},
-    {"id": "home", "do": "open_star", "star": "Scorpii", "highlight": ["[data-star='Scorpii']"],
-     "say": "Your home colony is at <b>Scorpii</b>, the highlighted star. Tap it to see what is there."},
-    {"id": "select_scouts", "do": "select_fleet", "fleet": {"only": "scout"}, "highlight": ["[data-fleet-row='{fleet}']", "[data-fleet='{fleet}']"],
-     "say": "Your four fleets wait at Scorpii. <b>Scouts</b> are cheap, fast and can go anywhere, so they explore. Tap the <b>Scouts</b> fleet, in the Fleets panel or on the map."},
-    {"id": "split", "do": "split", "fleet": {"only": "scout"}, "count": 3, "highlight": ["[data-fleet-row='{fleet}']", "[data-manage]", "[data-col='add']", "[data-apply]"],
-     "say": "Six scouts in one fleet can explore only one star. Press <b>Manage fleets here…</b>, move <b>3</b> scouts to <b>+ New fleet</b> (set the number to move, then tap a scout and tap the new column), and press <b>Apply now</b>."},
-    {"id": "scouts_kruger", "do": "move", "fleet": {"only": "scout"}, "to": "Kruger", "highlight": ["[data-star='Kruger']", "[data-send]"],
-     "say": "Send one scout fleet to <b>Kruger</b>: with it selected, tap Kruger on the map and press <b>Send … here</b>. (On a computer, right-clicking the star does both.)"},
-    {"id": "scouts_hamal", "do": "move", "fleet": {"only": "scout"}, "to": "Hamal", "highlight": ["[data-star='Hamal']", "[data-send]"],
-     "say": "Now select the <b>other</b> scout fleet and send it to <b>Hamal</b>."},
-    {"id": "corvettes", "do": "move", "fleet": {"only": "corvette"}, "to": "Barnard", "highlight": ["[data-fleet-row='{fleet}']", "[data-star='Barnard']", "[data-send]"],
-     "say": "<b>Barnard</b> is one turn away. Exploring is risky for unarmed ships: each scout or transport may be lost unless a warship is with them. Send the <b>Corvettes</b> to Barnard."},
-    {"id": "transports", "do": "move", "fleet": {"only": "transport"}, "to": "Barnard", "highlight": ["[data-fleet-row='{fleet}']", "[data-star='Barnard']", "[data-send]"],
-     "say": "Now send the <b>Transports</b> to Barnard too. Each carries 1 million colonists."},
-    {"id": "end1", "do": "end_turn", "highlight": ["[data-end]"],
-     "say": "That is all for turn 1. Your orders were saved as you gave them (the top bar says so). Press <b>End turn</b>."},
-    {"id": "history", "do": "open_tab", "tab": "history", "highlight": ["[data-tab='history']"],
-     "say": "The turn has been played. Open the <b>History</b> tab to read what happened."},
-    {"id": "land", "do": "debark", "fleet": {"only": "transport"}, "at": "Barnard", "highlight": ["[data-fleet-row='{fleet}']", "[data-colonize]"],
-     "say": "Barnard has a <b>terran</b> planet, the best kind: it grows fastest and scores 3 points. Select the <b>Transports</b> and, in their <b>Colonize</b> box, land all 10 million colonists on it."},
-    {"id": "end2", "do": "end_turn", "highlight": ["[data-end]"],
-     "say": "Colonists land at the end of the turn. Press <b>End turn</b>."},
-    {"id": "stars", "do": "open_tab", "tab": "stars", "highlight": ["[data-tab='stars']"],
-     "say": "You have a new colony at Barnard, and your scouts have reached Kruger and Hamal. Open the <b>Stars</b> tab: it lists every star and what you know about it."},
-    {"id": "end3", "do": "end_turn", "highlight": ["[data-end]"],
-     "say": "Each colony produces every 4 turns. Scorpii produces at the end of next turn. Press <b>End turn</b>."},
-    {"id": "production", "do": "production", "highlight": ["[data-testid='production'] button", "[data-submit-production]"],
-     "say": "Production is due at Scorpii. In the <b>Production</b> dialog spend its industrial points (IP): try some corvettes, factories and research, watching the total. Then press <b>Submit production</b>."},
-    {"id": "end4", "do": "end_turn", "highlight": ["[data-end]"],
-     "say": "Press <b>End turn</b>: the turn is played, then Scorpii builds what you ordered."},
-    {"id": "done", "do": "finish",
-     "say": "You have finished the tutorial! Keep playing this game as long as you like, or restart it from the games list. The <b>?</b> button explains everything else: battles, research, standing orders and more."}
+  "_doc": "Tutorial mode (ToDo 8): lessons, each its own practice game. `setup` adds other players' fleets and colonies (stars by name, planet by index) and `start_turn` plays empty turns first. Each step is written once and used by both sides: the screen shows `say`, highlights `highlight` (CSS selectors; {fleet} becomes the ids of fleets matching `fleet`) and checks the step at once; the server checks the steps that change orders or fleets (`do` = split, merge, move, debark, production, standing) when asked to go on and again at End turn. `do` kinds: next (a Next button), open_star, select_fleet, open_tab, split, merge, move, debark, production (optional `research`: {tech: at least IP}), standing (`want`: {field or dotted path: value}; with `fleet`, that fleet's override), end_turn, finish. `fleet` picks fleets by their ships: {\"only\": type} or {\"has\": [types]}. A fixed seed makes every learner see the same cluster; the AI gives no orders.",
+  "lessons": [
+    {
+      "id": "basics",
+      "name": "The basics",
+      "blurb": "Explore, split a fleet, move, settle a planet, produce, end turns.",
+      "seed": "starfall-tutorial-8",
+      "settings": {
+        "turns": 20,
+        "scenario": "space_gamer_2",
+        "entries": [
+          1,
+          3
+        ]
+      },
+      "me": {
+        "race": "human",
+        "name": "Humans",
+        "color": "#5fa8ff"
+      },
+      "ai": {
+        "ai_level": "cowardly",
+        "race": "alp"
+      },
+      "steps": [
+        {
+          "id": "welcome",
+          "do": "next",
+          "say": "Welcome to Starfall! In this practice game you lead the Humans from your home star. An AI empire is far away and will not move, so take your time. Each step tells you what to do; the highlighted part of the screen is where to do it."
+        },
+        {
+          "id": "home",
+          "do": "open_star",
+          "star": "Scorpii",
+          "highlight": [
+            "[data-star='Scorpii']"
+          ],
+          "say": "Your home colony is at <b>Scorpii</b>, the highlighted star. Tap it to see what is there."
+        },
+        {
+          "id": "select_scouts",
+          "do": "select_fleet",
+          "fleet": {
+            "only": "scout"
+          },
+          "highlight": [
+            "[data-fleet-row='{fleet}']",
+            "[data-fleet='{fleet}']"
+          ],
+          "say": "Your four fleets wait at Scorpii. <b>Scouts</b> are cheap, fast and can go anywhere, so they explore. Tap the <b>Scouts</b> fleet, in the Fleets panel or on the map."
+        },
+        {
+          "id": "split",
+          "do": "split",
+          "fleet": {
+            "only": "scout"
+          },
+          "count": 3,
+          "highlight": [
+            "[data-fleet-row='{fleet}']",
+            "[data-manage]",
+            "[data-col='add']",
+            "[data-apply]"
+          ],
+          "say": "Six scouts in one fleet can explore only one star. Press <b>Manage fleets here…</b>, move <b>3</b> scouts to <b>+ New fleet</b> (set the number to move, then tap a scout and tap the new column), and press <b>Apply now</b>."
+        },
+        {
+          "id": "scouts_kruger",
+          "do": "move",
+          "fleet": {
+            "only": "scout"
+          },
+          "to": "Kruger",
+          "highlight": [
+            "[data-star='Kruger']",
+            "[data-send]"
+          ],
+          "say": "Send one scout fleet to <b>Kruger</b>: with it selected, tap Kruger on the map and press <b>Send … here</b>. (On a computer, right-clicking the star does both.)"
+        },
+        {
+          "id": "scouts_hamal",
+          "do": "move",
+          "fleet": {
+            "only": "scout"
+          },
+          "to": "Hamal",
+          "highlight": [
+            "[data-star='Hamal']",
+            "[data-send]"
+          ],
+          "say": "Now select the <b>other</b> scout fleet and send it to <b>Hamal</b>."
+        },
+        {
+          "id": "corvettes",
+          "do": "move",
+          "fleet": {
+            "only": "corvette"
+          },
+          "to": "Barnard",
+          "highlight": [
+            "[data-fleet-row='{fleet}']",
+            "[data-star='Barnard']",
+            "[data-send]"
+          ],
+          "say": "<b>Barnard</b> is one turn away. Exploring is risky for unarmed ships: each scout or transport may be lost unless a warship is with them. Send the <b>Corvettes</b> to Barnard."
+        },
+        {
+          "id": "transports",
+          "do": "move",
+          "fleet": {
+            "only": "transport"
+          },
+          "to": "Barnard",
+          "highlight": [
+            "[data-fleet-row='{fleet}']",
+            "[data-star='Barnard']",
+            "[data-send]"
+          ],
+          "say": "Now send the <b>Transports</b> to Barnard too. Each carries 1 million colonists."
+        },
+        {
+          "id": "end1",
+          "do": "end_turn",
+          "highlight": [
+            "[data-end]"
+          ],
+          "say": "That is all for turn 1. Your orders were saved as you gave them (the top bar says so). Press <b>End turn</b>."
+        },
+        {
+          "id": "history",
+          "do": "open_tab",
+          "tab": "history",
+          "highlight": [
+            "[data-tab='history']"
+          ],
+          "say": "The turn has been played. Open the <b>History</b> tab to read what happened."
+        },
+        {
+          "id": "land",
+          "do": "debark",
+          "fleet": {
+            "only": "transport"
+          },
+          "at": "Barnard",
+          "highlight": [
+            "[data-fleet-row='{fleet}']",
+            "[data-colonize]"
+          ],
+          "say": "Barnard has a <b>terran</b> planet, the best kind: it grows fastest and scores 3 points. Select the <b>Transports</b> and, in their <b>Colonize</b> box, land all 10 million colonists on it."
+        },
+        {
+          "id": "end2",
+          "do": "end_turn",
+          "highlight": [
+            "[data-end]"
+          ],
+          "say": "Colonists land at the end of the turn. Press <b>End turn</b>."
+        },
+        {
+          "id": "stars",
+          "do": "open_tab",
+          "tab": "stars",
+          "highlight": [
+            "[data-tab='stars']"
+          ],
+          "say": "You have a new colony at Barnard, and your scouts have reached Kruger and Hamal. Open the <b>Stars</b> tab: it lists every star and what you know about it."
+        },
+        {
+          "id": "end3",
+          "do": "end_turn",
+          "highlight": [
+            "[data-end]"
+          ],
+          "say": "Each colony produces every 4 turns. Scorpii produces at the end of next turn. Press <b>End turn</b>."
+        },
+        {
+          "id": "production",
+          "do": "production",
+          "highlight": [
+            "[data-testid='production'] button",
+            "[data-submit-production]"
+          ],
+          "say": "Production is due at Scorpii. Press <b>Open production…</b> in the box above the fleets. In the dialog, spend its industrial points (IP): try some corvettes, factories and research, watching the total. Then press <b>Submit production</b>."
+        },
+        {
+          "id": "end4",
+          "do": "end_turn",
+          "highlight": [
+            "[data-end]"
+          ],
+          "say": "Press <b>End turn</b>: the turn is played, then Scorpii builds what you ordered."
+        },
+        {
+          "id": "done",
+          "do": "finish",
+          "say": "You have finished the tutorial! Keep playing this game as long as you like, or restart it from the games list. The <b>?</b> button explains everything else: battles, research, standing orders and more."
+        }
+      ]
+    },
+    {
+      "id": "battles",
+      "name": "Battles",
+      "blurb": "Put warships together, attack an enemy outpost, read the battle, hold what you took.",
+      "seed": "starfall-battles-5",
+      "settings": {
+        "turns": 20,
+        "scenario": "space_gamer_2",
+        "entries": [
+          1,
+          3
+        ]
+      },
+      "me": {
+        "race": "human",
+        "name": "Humans",
+        "color": "#5fa8ff"
+      },
+      "ai": {
+        "ai_level": "cowardly",
+        "race": "alp"
+      },
+      "setup": {
+        "colonies": [
+          {
+            "owner": "p2",
+            "star": "Barnard",
+            "planet": 0,
+            "population": 5
+          }
+        ],
+        "fleets": [
+          {
+            "owner": "p2",
+            "at": "Barnard",
+            "ships": {
+              "corvette": 2
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "id": "welcome",
+          "do": "next",
+          "say": "Your scouts have spotted an enemy outpost at <b>Barnard</b>: a small colony guarded by two corvettes. In this lesson you take it. The enemy will not move."
+        },
+        {
+          "id": "select",
+          "do": "select_fleet",
+          "fleet": {
+            "only": "corvette"
+          },
+          "highlight": [
+            "[data-fleet-row='{fleet}']",
+            "[data-fleet='{fleet}']"
+          ],
+          "say": "Warships are corvettes, cruisers and dreadnoughts; scouts and transports cannot fight. Tap your <b>Corvettes</b>."
+        },
+        {
+          "id": "merge",
+          "do": "merge",
+          "fleet": {
+            "has": [
+              "corvette",
+              "cruiser"
+            ]
+          },
+          "highlight": [
+            "[data-manage]",
+            "[data-col]",
+            "[data-apply]"
+          ],
+          "say": "Ships that travel together fight together. Press <b>Manage fleets here…</b>, move the <b>cruiser</b> into the Corvettes' column (tap it, then tap that column), and press <b>Apply now</b>."
+        },
+        {
+          "id": "attack",
+          "do": "move",
+          "fleet": {
+            "has": [
+              "corvette",
+              "cruiser"
+            ]
+          },
+          "to": "Barnard",
+          "highlight": [
+            "[data-star='Barnard']",
+            "[data-send]"
+          ],
+          "say": "Send the combined fleet to <b>Barnard</b>. Battles happen only at stars, at the end of the turn."
+        },
+        {
+          "id": "end1",
+          "do": "end_turn",
+          "highlight": [
+            "[data-end]"
+          ],
+          "say": "Press <b>End turn</b> and see what happens."
+        },
+        {
+          "id": "report",
+          "do": "open_tab",
+          "tab": "history",
+          "highlight": [
+            "[data-tab='history']"
+          ],
+          "say": "Open <b>History</b>: it shows the battle round by round, and what happened to the colony."
+        },
+        {
+          "id": "hold",
+          "do": "open_star",
+          "star": "Barnard",
+          "highlight": [
+            "[data-star='Barnard']"
+          ],
+          "say": "With its guards gone and no missile bases, the colony fell to your warships at once. Tap <b>Barnard</b> to see it."
+        },
+        {
+          "id": "after",
+          "do": "next",
+          "say": "You hold a conquered colony only while one of your warships stays at its star; leave, and it goes back to its owner. Its card also lets you ravage it or destroy its factories. Colonies with missile bases fight back, and a planet shield stops attacks altogether."
+        },
+        {
+          "id": "done",
+          "do": "finish",
+          "say": "That is the battle lesson. <b>More → Standing orders</b> decides how your fleets fight when you are not there: the standing-orders lesson shows how."
+        }
+      ]
+    },
+    {
+      "id": "research",
+      "name": "Research",
+      "blurb": "See the technologies, pay for one at production, and use it.",
+      "seed": "starfall-tutorial-8",
+      "settings": {
+        "turns": 20,
+        "scenario": "space_gamer_2",
+        "entries": [
+          1,
+          3
+        ]
+      },
+      "me": {
+        "race": "human",
+        "name": "Humans",
+        "color": "#5fa8ff"
+      },
+      "ai": {
+        "ai_level": "cowardly",
+        "race": "alp"
+      },
+      "start_turn": 4,
+      "steps": [
+        {
+          "id": "welcome",
+          "do": "next",
+          "say": "It is turn 4 and your home colony at Scorpii produces this turn. Some of its industrial points (IP) can go into <b>research</b>: new technologies make ships faster, give better warships and defenses, and open up new planets."
+        },
+        {
+          "id": "tracks",
+          "do": "open_tab",
+          "tab": "research",
+          "highlight": [
+            "[data-tab='research']"
+          ],
+          "say": "Open the <b>Research</b> tab. ✓ marks what you own, ○ what you can pay for now, ✕ what needs another first. Tap a technology to see what it does."
+        },
+        {
+          "id": "pay",
+          "do": "production",
+          "research": {
+            "speed_4": 30
+          },
+          "highlight": [
+            "[data-testid='production'] button",
+            "[data-research]",
+            "[data-submit-production]"
+          ],
+          "say": "You own <b>Speed 3</b>, so <b>Speed 4</b> costs only 30 IP. Press <b>Open production…</b> (above the fleets), choose <b>speed 4</b> as Scorpii's research, put <b>30</b> IP into it, spend the rest as you like, and press <b>Submit production</b>."
+        },
+        {
+          "id": "end1",
+          "do": "end_turn",
+          "highlight": [
+            "[data-end]"
+          ],
+          "say": "Research is paid at the end of the turn. Press <b>End turn</b>."
+        },
+        {
+          "id": "result",
+          "do": "next",
+          "highlight": [
+            "[data-testid='status']"
+          ],
+          "say": "Look at the top bar: your ships now move <b>4</b> units a turn. Progress belongs to the colony that paid it; when one colony pays a technology in full, all your colonies have it."
+        },
+        {
+          "id": "done",
+          "do": "finish",
+          "say": "That is the research lesson. A good habit: every production, put some IP into what you will need next."
+        }
+      ]
+    },
+    {
+      "id": "standing",
+      "name": "Standing orders",
+      "blurb": "Decide how your fleets fight when you are not there: for the empire and for one fleet.",
+      "seed": "starfall-standing-1",
+      "settings": {
+        "turns": 20,
+        "scenario": "space_gamer_2",
+        "entries": [
+          1,
+          3
+        ]
+      },
+      "me": {
+        "race": "human",
+        "name": "Humans",
+        "color": "#5fa8ff"
+      },
+      "ai": {
+        "ai_level": "cowardly",
+        "race": "alp"
+      },
+      "setup": {
+        "fleets": [
+          {
+            "owner": "p2",
+            "at": "Barnard",
+            "ships": {
+              "cruiser": 2
+            }
+          }
+        ]
+      },
+      "steps": [
+        {
+          "id": "welcome",
+          "do": "next",
+          "say": "Battles are fought while you are away, by your <b>standing orders</b>: what to aim at, when to withdraw, whether to attack colonies. Two enemy cruisers wait at <b>Barnard</b>; you will probe them with your corvettes and pull back."
+        },
+        {
+          "id": "open",
+          "do": "open_tab",
+          "tab": "more",
+          "highlight": [
+            "[data-tab='more']"
+          ],
+          "say": "Open <b>More</b>, and find <b>Standing orders</b>: the orders for your whole empire."
+        },
+        {
+          "id": "empire",
+          "do": "standing",
+          "want": {
+            "withdraw.mode": "rounds",
+            "withdraw.n": 1
+          },
+          "highlight": [
+            "[data-standing-use]"
+          ],
+          "say": "Set <b>Withdraw</b> to <b>after N rounds</b> with N = <b>1</b>, and press <b>Use these orders</b>. Your fleets will now fight one round and then pull back."
+        },
+        {
+          "id": "select",
+          "do": "select_fleet",
+          "fleet": {
+            "only": "corvette"
+          },
+          "highlight": [
+            "[data-tab='fleets']",
+            "[data-fleet-row='{fleet}']",
+            "[data-fleet='{fleet}']"
+          ],
+          "say": "A fleet can have its own orders too. Go back to <b>Fleets</b> and tap the <b>Corvettes</b>."
+        },
+        {
+          "id": "fleet",
+          "do": "standing",
+          "fleet": {
+            "only": "corvette"
+          },
+          "want": {
+            "targeting": "weakest"
+          },
+          "highlight": [
+            "[data-fleet-standing]",
+            "[data-fleet-standing] [data-standing-use]"
+          ],
+          "say": "Open <b>This fleet's standing orders</b> under it, set <b>In battle</b> to <b>aim at their weakest ships</b>, and press <b>Use for this fleet</b>. Everything else stays as the empire's."
+        },
+        {
+          "id": "go",
+          "do": "move",
+          "fleet": {
+            "only": "corvette"
+          },
+          "to": "Barnard",
+          "highlight": [
+            "[data-star='Barnard']",
+            "[data-send]"
+          ],
+          "say": "Send the <b>Corvettes</b> to <b>Barnard</b>."
+        },
+        {
+          "id": "end1",
+          "do": "end_turn",
+          "highlight": [
+            "[data-end]"
+          ],
+          "say": "Press <b>End turn</b>."
+        },
+        {
+          "id": "report",
+          "do": "open_tab",
+          "tab": "history",
+          "highlight": [
+            "[data-tab='history']"
+          ],
+          "say": "Open <b>History</b>: your corvettes fought one round and withdrew, as ordered, toward your nearest colony."
+        },
+        {
+          "id": "done",
+          "do": "finish",
+          "say": "That is the standing-orders lesson. Set orders before your fleets arrive: once the turn is played, the battle is over. A fleet's own orders always win over the empire's."
+        }
+      ]
+    }
   ]
 }

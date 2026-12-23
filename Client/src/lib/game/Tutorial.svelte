@@ -19,12 +19,13 @@
 		const id = stepId;
 		untrack(() => {
 			before = { ...o.moves }; hint = ''; tried = ''; void id;
-			if (prevDo === 'open_star') g.starSel = null;      // its card has been seen; it would cover the next stars
+			// a star's card has been seen; it would cover the stars the next step needs
+			if (prevDo === 'open_star' && ['move', 'select_fleet', 'split', 'merge', 'open_star'].includes(step?.do ?? '')) g.starSel = null;
 			prevDo = step?.do ?? '';
 		});
 	});
 
-	const verdict = $derived(step ? judge(step, { v: g.view, selected: g.selected, starSel: g.starSel, tab, moves: o.moves, debarks: o.debarks, before }) : null);
+	const verdict = $derived(step ? judge(step, { v: g.view, selected: g.selected, starSel: g.starSel, tab, moves: o.moves, debarks: o.debarks, before, standing: o.standing, fstand: o.fstand }) : null);
 
 	$effect(() => {
 		const vd = verdict;
@@ -72,11 +73,11 @@
 
 {#if step}
 	<div class={['coach', { small }]} role="region" aria-label="Tutorial" data-step={step.id}>
-		<div class="head"><b>Tutorial</b> <span class="muted">step {T.step + 1} of {T.steps.length}</span><span class="sp"></span>
+		<div class="head"><b>Tutorial</b> <span class="muted">{T.name} · step {T.step + 1} of {T.steps.length}</span><span class="sp"></span>
 			<button class="tiny" onclick={() => (small = !small)} aria-expanded={!small}>{small ? 'Show' : 'Hide'}</button></div>
 		{#if !small}
 			<div class="say">{@html step.say}</div>
-			{#if hint}<div class="hint" role="alert">{hint}</div>{/if}
+			{#if hint}<div class="hint" role="alert">{hint}</div>{:else if verdict?.nudge}<div class="nudge">{verdict.nudge}</div>{/if}
 			{#if step.do === 'next' || step.do === 'finish'}<button class="primary" disabled={busy} onclick={go}>{step.do === 'finish' ? 'Done' : 'Next'}</button>{/if}
 		{/if}
 	</div>
@@ -91,4 +92,5 @@
 	.tiny { padding: 1px 8px; font-size: 0.85em; }
 	.say { margin: 6px 0; line-height: 1.4; }
 	.hint { color: var(--err); margin: 4px 0 6px; }
+	.nudge { color: var(--accent); margin: 4px 0 6px; font-weight: 600; }
 </style>

@@ -172,6 +172,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"users": list(DEV_USERS) if svc.dev else []})
         if p == "/api/games":
             return self._send(*svc.list_games(u))
+        if p == "/api/tutorials":
+            return self._send(*svc.tutorials(u))
         if p == "/api/options":
             return self._send(*svc.creation_options(u))
         if p == "/api/admin/users":
@@ -220,7 +222,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/games":
             return self._send(*svc.create_game(u, body))
         if p == "/api/tutorial":
-            return self._send(*svc.start_tutorial(u, bool(body.get("restart"))))
+            return self._send(*svc.start_tutorial(u, bool(body.get("restart")), body.get("lesson")))
         if p == "/api/feedback":
             return self._send(*svc.feedback(u, body.get("game"), body))
         if p == "/api/notices/dismiss":

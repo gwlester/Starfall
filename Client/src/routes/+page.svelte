@@ -7,12 +7,13 @@
 	import { api, type Json } from '#lib/api.ts';
 	import { gameState, seatLabel, when } from '#lib/lobby.ts';
 
-	let L = $state<Json | null>(null), notices = $state<Json[]>([]), error = $state('');
+	let L = $state<Json | null>(null), lessons = $state<Json[]>([]), notices = $state<Json[]>([]), error = $state('');
 
 	async function load() {
 		try {
-			const [g, n] = await Promise.all([api('/api/games'), api('/api/notices')]);
+			const [g, n, t] = await Promise.all([api('/api/games'), api('/api/notices'), api('/api/tutorials')]);
 			L = g;
+			lessons = t.lessons || [];
 			notices = n.notices || [];
 		} catch (e) {
 			error = (e as Error).message;
@@ -21,9 +22,9 @@
 	onMount(load);
 	$effect(() => { void app.dev; load(); });      // another test user picked: reload
 
-	async function tutorial(restart: boolean) {
-		if (restart && !confirm('Start the tutorial again from the beginning?')) return;
-		const r = await api('/api/tutorial', { restart });
+	async function tutorial(lesson: string, restart: boolean) {
+		if (restart && !confirm('Start this lesson again from the beginning?')) return;
+		const r = await api('/api/tutorial', { lesson, restart });
 		if (r.ok) await goto(resolve('/play/[id]', { id: r.id }));
 		else error = (r.errors || [r.error]).join('; ');
 	}
@@ -50,16 +51,22 @@
 			</div>
 		{/each}
 	{/if}
-	<div class="card learn">
-		{#if L?.mine.some((x: Json) => x.tutorial)}
-			<b>Tutorial</b> <span class="muted">a practice game that shows you how to play</span>
-			<div class="row"><button class="primary" onclick={() => tutorial(false)}>Continue the tutorial</button>
-				<button onclick={() => tutorial(true)}>Start it again</button></div>
-		{:else}
-			<b>New to Starfall?</b> <span class="muted">A short practice game shows you how to play, step by step.</span>
-			<div class="row"><button class="primary" onclick={() => tutorial(false)}>Learn to play</button></div>
-		{/if}
-	</div>
+	{#if lessons.length}
+		<details class="card learn" open={!lessons.every((x) => x.done)}>
+			<summary><b>Learn to play</b> <span class="muted">short practice games that show you how, step by step</span></summary>
+			{#each lessons as x, i (x.id)}
+				<div class="lesson" data-lesson={x.id}>
+					<span class="grow"><b>{i + 1}. {x.name}</b>{#if x.done} <span class="ok">✓ done</span>{/if}<br /><span class="muted">{x.blurb}</span></span>
+					{#if x.game}
+						<button class={{ primary: !x.done }} onclick={() => tutorial(x.id, false)}>{x.done ? 'Open' : 'Continue'}</button>
+						<button onclick={() => tutorial(x.id, true)}>Start again</button>
+					{:else}
+						<button class={{ primary: i === 0 || lessons[i - 1].done }} onclick={() => tutorial(x.id, false)}>Start</button>
+					{/if}
+				</div>
+			{/each}
+		</details>
+	{/if}
 	<div class="row">
 		{#if app.can('creator')}
 			<a class="button primary" href={resolve('/create')}>Create a game</a>
@@ -95,6 +102,8 @@
 </main>
 
 <style>
+	.learn summary { cursor: pointer; }
+	.lesson { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--border); margin-top: 6px; }
 	.notice { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 	.grow { flex: 1; }
 	.button { display: inline-block; padding: 6px 12px; border-radius: 6px; text-decoration: none; }

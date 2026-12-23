@@ -69,16 +69,16 @@
 {/snippet}
 
 {#if fleet}
-	<details class="box">
+	<details class="box" data-fleet-standing>
 		<summary>This fleet's standing orders: <span class="muted">{summary}</span></summary>
 		{@render fields()}
-		<button onclick={save}>Use for this fleet</button>
+		<button data-standing-use onclick={save}>Use for this fleet</button>
 	</details>
 {:else}
 	<p class="muted">What all your fleets do when they meet enemies, unless a fleet has its own (select the fleet). Now: {summary}.</p>
 	{@render fields()}
 	<div class="row"><label><input type="checkbox" bind:checked={F} /> Destroy my own factories when an attacked colony has lost half its missile bases</label></div>
-	<button onclick={save}>Use these orders</button>
+	<button data-standing-use onclick={save}>Use these orders</button>
 {/if}
 
 <style>

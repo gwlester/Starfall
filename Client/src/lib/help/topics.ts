@@ -17,6 +17,15 @@ export const TOPICS: Topic[] = [
 Everyone gives orders for the same turn; when all have ended their turn (or the deadline passes) the server plays it out and shows what happened.</p>
 <p>You score by holding good planets: <b>3 points</b> for each terran planet you control and <b>1</b> for each sub-terran one. The game ends after its last turn,
 or sooner if someone reaches a way to win the game's creator chose.</p>` },
+	{ id: 'tutorial', section: 'Getting started', title: 'The tutorial: learn by playing', need: 'join', game: true, body: `
+<p>The <b>Learn to play</b> box on the Games page has short practice games, one per lesson. Each is your own game against an AI that never moves, with no deadline:</p>
+<ol><li><b>The basics:</b> explore, split a fleet, move, settle a planet, plan production, end turns.</li>
+<li><b>Battles:</b> put warships together, take an enemy outpost, read the battle report, hold what you took.</li>
+<li><b>Research:</b> see the technologies, pay for one at production, and use it.</li>
+<li><b>Standing orders:</b> decide how your fleets fight when you are not there, for the empire and for one fleet.</li></ol>
+<p>A box on the map says what to do next and the place to do it glows. A wrong tap is explained (and a wrong move undone), and End turn waits until the turn's steps are done.
+Hide the box with <b>Hide</b> to see the map. <b>Continue</b> picks up where you left off; <b>Start again</b> (or <b>More → Restart the tutorial</b> in the game) begins the lesson anew.
+When a lesson is done you can keep playing that game as long as you like.</p>` },
 	{ id: 'account', section: 'Getting started', title: 'Your account', need: 'anyone', body: `
 <ul>
 <li><b>Create an account</b> on the sign-in page: a <b>user name</b> (what you sign in with), an optional <b>display name</b> (what other players see), your email and a password of 8 or more characters.</li>

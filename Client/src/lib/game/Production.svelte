@@ -67,7 +67,7 @@
 			{@render buyRow(INST_LABEL[t] || t, o.installations, t, P.costs.requires.installations[t], hv, c,
 				`${t === 'factory' ? factoryCost(hv) : P.costs.installations[t]} IP each${t === 'factory' && hv.has(P.costs.requires.installations[t]) && factoryLimit(hv, c.population_after_growth) != null ? `, at most ${factoryLimit(hv, c.population_after_growth)} in total (${c.factories} now)` : ''}`)}
 		{/each}
-		<div class="row">Research
+		<div class="row" data-research>Research
 			<select value={rtech(c)} onchange={(e) => setResearch(c, e.currentTarget.value, rip(c))} aria-label="Research for {c.star} {c.planet + 1}">
 				<option value="">(none)</option>
 				{#each c.research as r (r.id)}<option value={r.id}>{nice(r.id)} ({r.cost - r.paid} IP to go{r.paid ? ', this colony has paid ' + r.paid : ''})</option>{/each}

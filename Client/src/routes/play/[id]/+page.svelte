@@ -78,7 +78,7 @@
 	const P = $derived(v?.production?.colonies?.length && !v.me.left && v.phase !== 'finished' ? v.production : null);
 	const plans = $derived(P?.submitted ? plansFrom(P) : null);
 	$effect(() => {
-		if (P && !P.submitted && pref('prodOpened:' + g.id) !== String(P.production_turn)) {
+		if (P && !P.submitted && !G.tutorial && pref('prodOpened:' + g.id) !== String(P.production_turn)) {   // in a lesson the coach says when
 			pref('prodOpened:' + g.id, String(P.production_turn));
 			producing = true;
 		}
@@ -100,7 +100,7 @@
 	}
 	async function restartTutorial() {
 		if (!confirm('Start the tutorial again from the beginning?')) return;
-		const r = await api('/api/tutorial', { restart: true });
+		const r = await api('/api/tutorial', { restart: true, lesson: G.tutorial.lesson });
 		if (r.ok) location.replace(resolve('/play/[id]', { id: r.id }));     // a fresh page: a new game
 	}
 	async function forceTurn() {

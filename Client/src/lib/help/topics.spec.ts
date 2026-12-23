@@ -12,6 +12,7 @@ describe('help topics', () => {
 		expect(ids(null)).toEqual(['about', 'account', 'install']);
 		const joiner = ids(['join']);
 		expect(joiner).toContain('move');
+		expect(joiner).toContain('tutorial');
 		expect(joiner).not.toContain('create');
 		expect(joiner).not.toContain('admin-users');
 		expect(joiner).not.toContain('others');

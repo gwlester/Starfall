@@ -2,16 +2,18 @@
 // which checks again the ones that change the game; here each click is checked at once, wrong ones explained.
 import type { Json } from '#lib/api.ts';
 
-export type Step = { id: string; do: string; say: string; highlight?: string[]; fleet?: { only: string }; star?: string;
-	tab?: string; to?: string; at?: string; count?: number };
+export type FleetSpec = { only: string } | { has: string[] };
+export type Step = { id: string; do: string; say: string; highlight?: string[]; fleet?: FleetSpec; star?: string;
+	tab?: string; to?: string; at?: string; count?: number; research?: Record<string, number>; want?: Record<string, unknown> };
 
 /** Steps the server checks before the tutorial goes on. */
-export const SERVER_CHECKED = ['split', 'move', 'debark', 'production'];
+export const SERVER_CHECKED = ['split', 'merge', 'move', 'debark', 'production', 'standing'];
 
-export const matches = (ships: Record<string, number>, spec?: { only: string }) => {
+export const matches = (ships: Record<string, number>, spec?: FleetSpec) => {
 	if (!spec) return true;
 	const have = Object.entries(ships).filter(([, n]) => n > 0).map(([k]) => k);
-	return have.length === 1 && have[0] === spec.only;
+	if ('only' in spec) return have.length === 1 && have[0] === spec.only;
+	return spec.has.every((t) => have.includes(t));
 };
 
 /** My fleets a step is about. */
@@ -23,12 +25,14 @@ export function selectors(v: Json, step: Step): string[] {
 	return (step.highlight || []).flatMap((s) => (s.includes('{fleet}') ? ids.map((id: string) => s.replaceAll('{fleet}', id)) : [s]));
 }
 
-const kind = (step: Step) => (step.fleet ? `${step.fleet.only}s` : 'ships');
+const kind = (step: Step) => (!step.fleet ? 'ships' : 'only' in step.fleet ? `${step.fleet.only}s` : step.fleet.has.map((t) => t + 's').join(' and '));
+const dig = (x: unknown, path: string) => path.split('.').reduce<unknown>((d, k) => (d && typeof d === 'object' ? (d as Record<string, unknown>)[k] : undefined), x);
 
 export type Ctx = { v: Json; selected: string | null; starSel: string | null; tab: string; moves: Record<string, unknown>;
-	debarks: Record<string, Json>; before: Record<string, unknown> };
-/** done: the step is complete on screen; hint: what to say about a wrong click; revert: fleets whose new move to undo. */
-export type Verdict = { done: boolean; hint?: string; revert?: string[] };
+	debarks: Record<string, Json>; before: Record<string, unknown>; standing?: Json | null; fstand?: Record<string, Json> };
+/** done: the step is complete on screen; hint: what to say about a wrong click (it stays up); nudge: what to do first
+ * (shown only while it applies); revert: fleets whose new move to undo. */
+export type Verdict = { done: boolean; hint?: string; revert?: string[]; nudge?: string };
 
 export function judge(step: Step, c: Ctx): Verdict {
 	const v = c.v, name = (id: string) => (v.fleets.find((f: Json) => f.id === id) || {}).name || id;
@@ -45,7 +49,7 @@ export function judge(step: Step, c: Ctx): Verdict {
 			const sizes = fleetsFor(v, step).map((f: Json) => Object.values(f.ships as Record<string, number>).reduce((a, b) => a + b, 0));
 			if (sizes.length >= 2 && sizes.includes(step.count!)) return { done: true };
 			if (sizes.length >= 2) return { done: false, hint: `Split off exactly ${step.count}: open Manage fleets again and move ships back or over.` };
-			return { done: false, hint: c.selected && fits.has(c.selected) ? undefined : `First tap the fleet of ${kind(step)}, so its Manage fleets button shows.` };
+			return { done: false, nudge: c.selected && fits.has(c.selected) ? undefined : `First tap the fleet of ${kind(step)}, so its Manage fleets button shows.` };
 		}
 		case 'move': {
 			const changed = Object.keys({ ...c.moves, ...c.before }).filter((id) => c.moves[id] !== c.before[id]);
@@ -63,15 +67,29 @@ export function judge(step: Step, c: Ctx): Verdict {
 				}
 			}
 			const already = Object.entries(c.before).some(([id, to]) => fits.has(id) && to === step.to);
-			return { done: done || already, hint, revert };
+			const nudge = !done && !already && !(c.selected && fits.has(c.selected) && c.before[c.selected] == null)
+				? `First select the fleet of ${kind(step)} (tap it on the map or in Fleets).` : undefined;
+			return { done: done || already, hint, revert, nudge };
 		}
 		case 'debark': {
 			const ok = Object.entries(c.debarks).some(([id, d]) => fits.has(id) && d && d.count > 0
 				&& (v.fleets.find((f: Json) => f.id === id) || {}).at === step.at);
 			return { done: ok };
 		}
-		case 'production':
-			return { done: !!v.production?.submitted };
+		case 'merge':
+			return { done: fits.size > 0 };
+		case 'production': {
+			const P = v.production;
+			if (!P?.submitted) return { done: false };
+			const short = Object.entries(step.research || {}).find(([t, ip]) => (P.order || []).reduce((a: number, e: Json) => a + (+(e.research || {})[t] || 0), 0) < ip);
+			return short ? { done: false, hint: `Put at least ${short[1]} IP into ${short[0].replace(/_/g, ' ')}, then submit again.` } : { done: true };
+		}
+		case 'standing': {
+			const want = Object.entries(step.want || {});
+			const ok = (x: Json | null | undefined) => !!x && want.every(([k, val]) => dig(x, k) === val);
+			if (!step.fleet) return { done: ok(c.standing) };
+			return { done: Object.entries(c.fstand || {}).some(([id, x]) => fits.has(id) && ok(x)) };
+		}
 		default:
 			return { done: false };
 	}

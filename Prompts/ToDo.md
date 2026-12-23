@@ -63,8 +63,8 @@ Built in `Client/` (SvelteKit 3, static), served at `/`; the old pages are at `/
   - the screen checks each click at once (right fleet selected, right star tapped), highlights the next button, explains a wrong click on the spot, and covers steps that send nothing, such as opening a star card;
   - the server checks the orders actually sent against the expected ones (the final word, the same check the real game uses).
 - Each step is written once as data (prompt, what to highlight, the screen check, the expected orders) and used by both.
-- Built: `Server/data/tutorial.json` (17 steps, seed `starfall-tutorial-8`, quick start at Scorpii), `Server/app/tutorial.py` (server checks; End turn refused until the turn's steps hold), `Client/src/lib/game/tutorial.ts` + `Tutorial.svelte` (coach, highlights, wrong-click hints that undo the click). Lobby: Learn to play / Continue / Start it again; More → Restart the tutorial.
-- Left: you try it; then decide whether to add more lessons (battles, research, standing orders).
+- Built: four lessons in `Server/data/tutorial.json` (the basics, battles, research, standing orders), each its own practice game with a fixed seed, optional setup (enemy fleets and colonies) and start turn; `Server/app/tutorial.py` (server checks; End turn refused until the turn's steps hold); `Client/src/lib/game/tutorial.ts` + `Tutorial.svelte` (coach, highlights, wrong-click hints that undo the click). Lobby: Learn to play box with one row per lesson; Help → Getting started → The tutorial.
+- Left: you try the new lessons.
 
 ### 9. Real-galaxy map
 
