@@ -71,7 +71,7 @@ def _api(event: dict, svc: Service) -> dict:
             import traceback
             log("exception", "error", method=req.method, path=req.path, traceback=traceback.format_exc())
             status, body = 500, {"error": "something went wrong on the server"}
-    log("request", method=req.method, path=req.path, status=status, user=req.user, ms=round((time.time() - t0) * 1000, 1))
+    log("request", method=req.method, path=req.path, status=status, user=req.user, viewer=bool(viewer), ms=round((time.time() - t0) * 1000, 1))
     return {"statusCode": status, "headers": {"content-type": "application/json", "cache-control": "no-store"},
             "body": json.dumps(body)}
 

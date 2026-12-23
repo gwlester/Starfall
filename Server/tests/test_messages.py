@@ -71,7 +71,11 @@ def test_nothing_works_until_the_terms_are_agreed_to(three):
     assert call(svc, "GET", "/api/me", ann)[1]["terms_needed"] is None
     assert call(svc, "GET", "/api/games", ann)[0] == 200
     agreed = svc.store.get_user("ann")["terms"]
-    assert agreed["version"] == "v1" and agreed["at"]
+    assert agreed["version"] == "v1" and agreed["at"] and agreed["ip"] == "1.2.3.4"
+    assert "terms" not in call(svc, "GET", "/api/me", ann)[1]["user"]
+    call(svc, "POST", "/api/me/terms", boss, {"version": "v1"})
+    seen = {x["name"]: x["terms"] for x in call(svc, "GET", "/api/admin/users", boss)[1]["users"]}
+    assert seen["ann"] == agreed and seen["bob"] is None                          # only the admins see it
     svc.terms_version = "v2"                              # changed terms: everyone is asked again
     assert call(svc, "GET", "/api/games", ann)[0] == 403
 

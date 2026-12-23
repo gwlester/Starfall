@@ -179,7 +179,7 @@ def _post(svc, req: Request):
     if svc.needs_terms(u) and p not in TERMS_ALLOWED:
         return (403, {"error": "agree to the terms of service first", "terms": True})
     if p == "/api/me/terms":
-        return svc.agree_terms(u, str(body.get("version", "")))
+        return svc.agree_terms(u, str(body.get("version", "")), req.ip)
     if p == "/api/me/claim_guest":
         return svc.claim_guest(u, str(body.get("token", "")))
     if p == "/api/me/display":

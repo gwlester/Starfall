@@ -276,7 +276,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans, Dige
         if not has(u, "admin"):
             return 403, {"error": "admin only"}
         users = self.store.list_users()
-        return 200, {"users": [public_user(x) for x in users if not x.get("guest")],
+        return 200, {"users": [public_user(x) | {"terms": x.get("terms")} for x in users if not x.get("guest")],
                      "guests": sum(1 for x in users if x.get("guest")), "server_account": getpass.getuser(),
                      "pam_note": "PAM can check only the password of the account the server runs as, unless it runs as root."}
 

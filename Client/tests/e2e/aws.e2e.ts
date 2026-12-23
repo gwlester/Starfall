@@ -45,6 +45,10 @@ test('a new player agrees to the terms before anything else', async ({ page, req
 	expect((await request.get(`${base}/api/games`, h)).status()).toBe(200);
 	await page.goto('/');
 	await expect(page.getByText('Free account: one new game a week')).toBeVisible();
+	await as(page, 'player3');
+	await page.goto('/admin');
+	await expect(page.locator('tr[data-user=player2]')).toContainText(/(127\.0\.0\.1|::1)/);                  // who agreed, when and from where
+	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/agreed.png` });
 });
 
 test('a free account: one game a week, then the buttons wait and the server refuses with the popup', async ({ page, request }) => {

@@ -24,7 +24,7 @@
 		<li><b>Your play:</b> the games you are in, your orders, chat messages, feedback you send, announcements for you, and messages the admins send you (with when you read them).</li>
 		<li><b>Your creations:</b> star maps and themes you save.</li>
 		{#if app.aws}
-		<li><b>Terms of service:</b> which version you agreed to, and when.</li>
+		<li><b>Terms of service:</b> which version you last agreed to, when, and from which internet (IP) address. Only the admins see it, and it is deleted with your account.</li>
 		<li><b>Subscription:</b> whether, and until when, your account is subscribed.</li>
 		<li><b>The server log:</b> each request (what was asked, when, by which user name), kept 30 days. AWS's own network services see your address to deliver the pages.</li>
 		{:else}

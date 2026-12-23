@@ -154,7 +154,7 @@
 			{#if app.aws}<p class="muted">People sign in through Cognito. "Subscribed until": a date gives that account a subscription through the end of that day (UTC); clear it to end it.</p>
 			{:else}<p class="muted">"System password" users sign in with this computer's account password through PAM, from anywhere. The server runs as '{U.server_account}': {U.pam_note}</p>{/if}
 			<div class="wrap"><table>
-				<thead><tr><th>User</th><th>Email</th>{#each ROLES as x (x)}<th title={ROLE_HELP[x]}>{x}</th>{/each}{#if app.aws}<th>Subscribed until</th>{:else}<th title="sign in with this computer's account password (PAM)">system password</th>{/if}<th>Disabled</th><th>Created</th><th>Last sign-in</th><th></th></tr></thead>
+				<thead><tr><th>User</th><th>Email</th>{#each ROLES as x (x)}<th title={ROLE_HELP[x]}>{x}</th>{/each}{#if app.aws}<th>Subscribed until</th><th title="when they last agreed to the terms of service, and from which IP address">Agreed to terms</th>{:else}<th title="sign in with this computer's account password (PAM)">system password</th>{/if}<th>Disabled</th><th>Created</th><th>Last sign-in</th><th></th></tr></thead>
 				<tbody>
 					{#each U.users as u (u.name)}
 						<tr class={{ off: u.disabled }} data-user={u.name}>
@@ -164,6 +164,7 @@
 									onchange={(e) => setUser(u.name, { roles: e.currentTarget.checked ? [...u.roles, x] : u.roles.filter((r: string) => r !== x) })} /></td>
 							{/each}
 							{#if app.aws}<td><DateTimeField quiet dateOnly label="{u.name}: subscribed until" value={day(u.subscribed_until)} onchange={(d) => setUser(u.name, { subscribed_until: until(d) })} /></td>
+								<td title={u.terms ? 'version ' + u.terms.version : undefined}>{#if u.terms}{when(u.terms.at)}<br /><span class="muted">{u.terms.ip || 'address not recorded'}</span>{:else}not yet{/if}</td>
 							{:else}<td><input type="checkbox" aria-label="{u.name}: system password" checked={u.system_auth} onchange={(e) => setUser(u.name, { system_auth: e.currentTarget.checked })} /></td>{/if}
 							<td><input type="checkbox" aria-label="{u.name}: disabled" checked={u.disabled} onchange={(e) => setUser(u.name, { disabled: e.currentTarget.checked })} /></td>
 							<td>{never(u.created)}</td><td>{never(u.last_seen)}</td>

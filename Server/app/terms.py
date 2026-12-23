@@ -17,12 +17,13 @@ class Terms:
     def needs_terms(self, u) -> bool:
         return bool(self.terms_version and u and not u.get("guest") and (u.get("terms") or {}).get("version") != self.terms_version)
 
-    def agree_terms(self, u, version: str):
+    def agree_terms(self, u, version: str, ip: str = ""):
+        """Keeps the last agreement: the version, when, and from which address."""
         if not self.terms_version:
             return 200, {"ok": True}
         if version != self.terms_version:                # the page was open while the terms changed
             return 200, {"ok": False, "errors": ["the terms have changed: reload the page to read the current ones"]}
-        u["terms"] = {"version": version, "at": time.time()}
+        u["terms"] = {"version": version, "at": time.time(), "ip": ip}
         self.store.put_user(u)
         self.log("terms_agreed", user=u["name"], version=version)
         return 200, {"ok": True}
