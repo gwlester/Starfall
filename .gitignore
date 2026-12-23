@@ -35,3 +35,7 @@ Server/local/logs/
 Server/local/feedback/
 Server/local/data/
 Server/local/tls/
+
+# test coverage data
+.coverage
+htmlcov/

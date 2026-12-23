@@ -1504,3 +1504,55 @@ R39-2. **Coming back (your R36-3c).** Recommend: "same race" means the same play
 - Standing orders: empire panel (targeting, withdraw, colony attack, destroy own factories) and per-fleet overrides for targeting, withdraw and colony attack. 268 tests.
 - Random disasters (off/rare/normal/often): meteor, asteroid, solar flare, plague with ship spread and return; Medicine research track; History lines and owner announcements; create form also offers the expanded tech variant. 276 tests.
 - Capture the Flag: capital stars by the entry points (home colony in the quick start); load and land the capital on a transport fleet; a fallen capital turns the empire neutral; the last capital standing wins; AI guards its capital and attacks others'. 283 tests.
+
+## Round 40 - 2026-12-22: Svelte client
+
+### R40. Real client (planned item 7)
+
+Already decided: Svelte 5 + SvelteKit static site + TypeScript, installable (R38-1); first art set drawn in code (R38-2); push notifications later with AWS (R38-3). The server and its API stay as they are.
+
+R40-1. **Switch-over.** Recommend: build it next to the current pages, served at `/new/` while it grows; when it does everything lobby, game and admin do, it moves to `/` and the old pages are deleted. OK?
+
+- **Answer:** ok, but move the old pages to '/old/' until  we close this item out.
+
+R40-2. **Build order.** Recommend: (1) sign-in and lobby, (2) game screen read-only (map, star and fleet cards, History, score), (3) fleet orders (move, split/merge, land colonists, ravage, destroy factories, capital), (4) production and research, (5) chat, standing orders, announcements, (6) create form and admin. Each step usable on its own. OK?
+
+- **Answer:** go with recommendation
+
+R40-3. **Phone layout.** Recommend: on a phone the map fills the screen; panels open as a sheet from the bottom with tabs (Fleets, Colonies, Research, Chat, History, More); a tapped star or fleet shows a small card over the map. On a desktop: map plus a right-hand sidebar, as now. OK?
+
+- **Answer:**  go with recommendation
+
+R40-4. **Giving a move.** Recommend: tap a fleet, then tap a star: the card shows the route and turns to get there with a "Send here" button (no move on a single stray tap). Pinch to zoom, drag to pan; on desktop also wheel zoom and right-click on a star as a shortcut for "Send here". OK?
+
+- **Answer:** go with recommendation
+
+R40-5. **Sending orders.** Now you plan, press "Send orders", then "End turn". Recommend: every change is saved to the server as you make it (still changeable until the turn ends), so the only button is "End turn"; a small "saved" mark shows it worked. If the connection drops, changes wait on the device and go when it is back. OK?
+
+- **Answer:** go with recommendation
+
+R40-6. **Art sets.** Recommend: the game's creator picks the art set when creating the game (a list, with the code-drawn set as the only one at first); each player may switch to another set for their own screen only. A set covers race emblems, ship icons, star glyphs, planet and colony markers. OK?
+
+- **Answer:** I thought we were going to have several code-drawn art sets:
+   1. Retro-sf
+   2. Minimalistic
+   3. Natical/parchment
+   4. Hi tech / futuristic
+
+R40-7. **Readability.** Recommend: player colors also carry a shape (each race's emblem) on the map so color-blind players can tell empires apart; a text-size setting (normal, large); English only for now; dark theme only for now. OK?
+
+- **Answer:**  go with recommendation
+
+R40-8. **Browsers.** Recommend: current Chrome, Edge, Firefox and Safari (desktop), Safari on iPhone/iPad (iOS 16 or later) and Chrome on Android; older browsers get a "please update" page. OK?
+
+- **Answer:** go with recommendation
+
+R40-9. **Testing.** Recommend: unit tests for the parts (Vitest) and click-through tests in a real headless browser against the local dev server (Playwright), run with the Python tests. This also covers what is not checked today: clicking through the forms. OK?
+
+- **Answer:** go with recommendation
+
+### Decisions Added (Round 40) - 2026-12-22
+- **R40-1:** build at `/new/`; when it does everything, it moves to `/` and the old pages move to `/old/` until item 7 is closed, then they are deleted.
+- **R40-2 to R40-5, R40-7 to R40-9:** as recommended (build order sign-in/lobby, read-only game, fleet orders, production/research, chat/standing orders/announcements, create/admin; bottom-sheet phone layout; tap fleet then star with "Send here"; orders saved as you change them, only "End turn"; emblem shapes with colors, text size, English; current browsers, iOS 16+; Vitest and Playwright).
+- **R40-6:** four code-drawn art sets: Retro-SF, Minimalistic, Nautical/parchment, Hi-tech/futuristic; creator picks per game, players may switch for their own screen. Details in R41.
+

@@ -42,43 +42,15 @@ Create an online game based on an old board game.
 
 ## Open questions
 
-### R40. Real client (planned item 7)
+### R41. Art sets (follow-up to R40-6)
 
-Already decided: Svelte 5 + SvelteKit static site + TypeScript, installable (R38-1); first art set drawn in code (R38-2); push notifications later with AWS (R38-3). The server and its API stay as they are.
+You listed four code-drawn sets: Retro-SF, Minimalistic, Nautical/parchment, Hi-tech/futuristic.
 
-R40-1. **Switch-over.** Recommend: build it next to the current pages, served at `/new/` while it grows; when it does everything lobby, game and admin do, it moves to `/` and the old pages are deleted. OK?
-
-- **Answer:**
-
-R40-2. **Build order.** Recommend: (1) sign-in and lobby, (2) game screen read-only (map, star and fleet cards, History, score), (3) fleet orders (move, split/merge, land colonists, ravage, destroy factories, capital), (4) production and research, (5) chat, standing orders, announcements, (6) create form and admin. Each step usable on its own. OK?
+R41-1. **What a set changes.** Recommend: the whole look, not only icons: map background, star and cloud drawing, ship icons, race emblems, planet and colony markers, panel colors and fonts. Words stay the same in every set (one text for help and the tutorial). Nautical/parchment is a light look, so R40-7's "dark theme only" becomes "each set has its own colors". OK?
 
 - **Answer:**
 
-R40-3. **Phone layout.** Recommend: on a phone the map fills the screen; panels open as a sheet from the bottom with tabs (Fleets, Colonies, Research, Chat, History, More); a tapped star or fleet shows a small card over the map. On a desktop: map plus a right-hand sidebar, as now. OK?
-
-- **Answer:**
-
-R40-4. **Giving a move.** Recommend: tap a fleet, then tap a star: the card shows the route and turns to get there with a "Send here" button (no move on a single stray tap). Pinch to zoom, drag to pan; on desktop also wheel zoom and right-click on a star as a shortcut for "Send here". OK?
-
-- **Answer:**
-
-R40-5. **Sending orders.** Now you plan, press "Send orders", then "End turn". Recommend: every change is saved to the server as you make it (still changeable until the turn ends), so the only button is "End turn"; a small "saved" mark shows it worked. If the connection drops, changes wait on the device and go when it is back. OK?
-
-- **Answer:**
-
-R40-6. **Art sets.** Recommend: the game's creator picks the art set when creating the game (a list, with the code-drawn set as the only one at first); each player may switch to another set for their own screen only. A set covers race emblems, ship icons, star glyphs, planet and colony markers. OK?
-
-- **Answer:**
-
-R40-7. **Readability.** Recommend: player colors also carry a shape (each race's emblem) on the map so color-blind players can tell empires apart; a text-size setting (normal, large); English only for now; dark theme only for now. OK?
-
-- **Answer:**
-
-R40-8. **Browsers.** Recommend: current Chrome, Edge, Firefox and Safari (desktop), Safari on iPhone/iPad (iOS 16 or later) and Chrome on Android; older browsers get a "please update" page. OK?
-
-- **Answer:**
-
-R40-9. **Testing.** Recommend: unit tests for the parts (Vitest) and click-through tests in a real headless browser against the local dev server (Playwright), run with the Python tests. This also covers what is not checked today: clicking through the forms. OK?
+R41-2. **When.** Recommend: Minimalistic first, built along with steps 1-6 (simplest to read, used by the click-through tests); then Hi-tech, Retro-SF and Nautical/parchment, all done before item 7 closes and the `/old/` pages are deleted. New games default to Minimalistic. OK, or another first/default?
 
 - **Answer:**
 
