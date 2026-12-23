@@ -9,7 +9,7 @@ from .state import Game
 
 def validate_orders(game: Game, gmap: GameMap, pid: str, order_set: OrderSet) -> list[tuple[int, str]]:
     """Check a whole order set at submission time (moves, reorganization, debark, standing orders)."""
-    from .orders import DebarkOrder, RavageOrder, StandingOrder
+    from .orders import DebarkOrder, DestroyFactoriesOrder, RavageOrder, StandingOrder
     import copy
     scratch = copy.deepcopy(game)                      # reorganizations apply first, so later orders may name new fleets
     errors = movement._run_orders(scratch, gmap, pid, order_set)
@@ -20,6 +20,10 @@ def validate_orders(game: Game, gmap: GameMap, pid: str, order_set: OrderSet) ->
                 errors.append((i, err))
         elif isinstance(o, RavageOrder):
             err = colony.check_ravage(game, pid, o)
+            if err:
+                errors.append((i, err))
+        elif isinstance(o, DestroyFactoriesOrder):
+            err = colony.check_destroy_factories(game, pid, o)
             if err:
                 errors.append((i, err))
         elif isinstance(o, StandingOrder):
@@ -40,6 +44,7 @@ def resolve_turn(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> 
     events += colony.colony_attacks(game, gmap)
     events += colony.ravage(game, order_sets)
     events += colony.debark(game, gmap, order_sets)
+    events += colony.destroy_factories(game, order_sets)  # rule 4.4.10: before upkeep, so a colony held this turn counts
     events += colony.end_of_turn(game, gmap)
     events += neutral.end_of_turn(game, gmap)              # rule H2: the Draconis guards come back, or fall for good
     events += production.resolve_due(game, gmap, order_sets)

@@ -1500,3 +1500,4 @@ R39-2. **Coming back (your R36-3c).** Recommend: "same race" means the same play
 - Rule G racial advantages (round 32): Beavers (Industrial Technology at start, 3 IP factories), Bwbach (capacity by star color for their own colonies), Alp (terran growth /4, other types one worse, never barren), Badgers (fire first in battles and colony attacks); shown to you and to players who met you; create form explains them; light AI tuning. Optional rules got readable names. 242 tests.
 - Optional rules A-F (with A's groups-of-5 option), H2 Draconis guards, and the guarded-system and secret-target ways to win.
 - Expanded tech variant: own research tree; corvettes need research; immobile patrol boats, gunboats and monitors; mega missile bases; climate control; Scout Speed +1; Improved Defense. 261 tests.
+- Conqueror destroys factories: a "Destroy … factories" box on the star card of a colony you hold; runs at the end of the turn; reported to both. 264 tests.

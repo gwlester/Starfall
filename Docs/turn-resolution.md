@@ -142,6 +142,8 @@ A player holding a colony as conqueror may order its people killed: `ravage` (st
 - A colony ravaged to 0 is abandoned (its factories go with it).
 - Both the ravager and the owner see the result in their reports.
 
+**Destroying factories:** `destroy_factories` (star, planet, count) destroys up to all the factories of a colony the player holds as conqueror. No warship limit. It runs at the end of the turn, before conquest upkeep, so a colony conquered this turn qualifies. Both players see the result. The AI does it, along with ravaging, when enemy warships come to take a colony back.
+
 ## 7. Debarking
 
 Debark orders are applied after combat and colony attacks.

@@ -87,7 +87,7 @@ let BG = false;
 let MAP = null, VIEW = null, REPORT = null, user = SF.pref("devUser") || "";
 let cam = { x: 0, y: 0, k: 0.7 };               // world->screen: screen = (world - cam) * k
 const openTurns = new Set();
-let starSel = null, selected = null, draft = { moves: {}, debarks: {}, ravage: {}, reorg: [] }, preview = null, msg = "", cloudLayer = null;
+let starSel = null, selected = null, draft = { moves: {}, debarks: {}, ravage: {}, wreck: {}, reorg: [] }, preview = null, msg = "", cloudLayer = null;
 
 const $ = id => document.getElementById(id);
 // Every call goes to this game: "/api/view" -> "/api/g/<id>/view". Sign-in is the session cookie; on a dev server the
@@ -274,12 +274,13 @@ function fleetStatus(f) {
 // ---- orders being prepared ----
 function setDraftMove(fid, dest) { draft.moves[fid] = dest; delete draft.debarks[fid]; $("send").disabled = false; }
 function pendingToDraft() {
-  draft = { moves: {}, debarks: {}, ravage: {}, reorg: [] };
+  draft = { moves: {}, debarks: {}, ravage: {}, wreck: {}, reorg: [] };
   for (const o of VIEW.pending || []) {
     if (["split", "merge", "dissolve"].includes(o.type)) draft.reorg.push(o);
     if (o.type === "move" && o.destination) draft.moves[o.fleet_id] = o.destination;
     if (o.type === "debark") draft.debarks[o.fleet_id] = { count: o.count, planet: o.planet, want: o.want };
     if (o.type === "ravage") draft.ravage[o.star + "#" + o.planet] = o.count;
+    if (o.type === "destroy_factories") draft.wreck[o.star + "#" + o.planet] = o.count;
   }
 }
 // Drop planned moves and landings for fleets that no longer exist (after a merge, dissolve or immediate reorganization).
@@ -296,6 +297,7 @@ function draftOrders() {
   for (const [fleet_id, destination] of Object.entries(draft.moves)) out.push({ type: "move", fleet_id, destination });
   for (const [fleet_id, d] of Object.entries(draft.debarks)) out.push({ type: "debark", fleet_id, count: d.count, planet: d.planet, want: d.want });
   for (const [k, count] of Object.entries(draft.ravage)) { const [star, planet] = k.split("#"); out.push({ type: "ravage", star, planet: +planet, count }); }
+  for (const [k, count] of Object.entries(draft.wreck)) { const [star, planet] = k.split("#"); out.push({ type: "destroy_factories", star, planet: +planet, count }); }
   return out;
 }
 
@@ -338,7 +340,13 @@ function placeStarPop() {
 }
 
 // What this player's warships at a star can kill this turn (rule 4.4.10: corvette 1, cruiser 3, dreadnought 5 million).
-const RAVAGE_RATE = { corvette: 1, cruiser: 3, dreadnought: 5 };
+const RAVAGE_RATE = { corvette: 1, cruiser: 3, dreadnought: 5, patrol_boat: 1, gunboat: 3, monitor: 5 };
+function wreckBox(star, idx, m) {
+  if (!m.factories && !draft.wreck[star + "#" + idx]) return "";
+  const k = star + "#" + idx, planned = draft.wreck[k] || 0;
+  return `<div class="prow">Destroy <input type="number" class="wrkN" data-k="${k}" min="0" max="${m.factories}" value="${planned}" style="width:4em"> of its ${m.factories} factories
+    <a href="#" class="wrkGo" data-k="${k}">${planned ? "change" : "plan"}</a> <span class="muted">(at the end of the turn)</span>${planned ? ` <span class="ok">${planned} planned (unsent)</span>` : ""}</div>`;
+}
 const ravageLimit = star => VIEW.fleets.filter(f => f.mine && f.at === star).reduce((a, f) => a + Object.entries(f.ships).reduce((b, [t, n]) => b + (RAVAGE_RATE[t] || 0) * n, 0), 0);
 function ravageBox(star, idx, m) {
   const k = star + "#" + idx, lim = ravageLimit(star), planned = draft.ravage[k] || 0;
@@ -356,7 +364,7 @@ function starCard(name) {
   else {
     sys.planets.forEach(p => {
       const c = p.colony;
-      h += `<div class="planet"><b>Planet ${p.index + 1}</b>: ${esc(planetText(p))}` + (c ? `<br><span class="ok">${c.owner === VIEW.me.id ? "Your colony" : esc(sideName(c.owner)) + " colony"}${c.population != null ? ", " + c.population + " million" : ""}${c.shield ? ", shielded" : ""}${c.factories ? ", " + c.factories + " factories" : ""}</span>${(() => { const m = (VIEW.colonies || []).find(x => x.star === name && x.planet === p.index); return m ? "<br>" + prodTag(m) + (m.status === "held" ? ravageBox(name, p.index, m) : "") : ""; })()}` : "") + `</div>`;
+      h += `<div class="planet"><b>Planet ${p.index + 1}</b>: ${esc(planetText(p))}` + (c ? `<br><span class="ok">${c.owner === VIEW.me.id ? "Your colony" : esc(sideName(c.owner)) + " colony"}${c.population != null ? ", " + c.population + " million" : ""}${c.shield ? ", shielded" : ""}${c.factories ? ", " + c.factories + " factories" : ""}</span>${(() => { const m = (VIEW.colonies || []).find(x => x.star === name && x.planet === p.index); return m ? "<br>" + prodTag(m) + (m.status === "held" ? ravageBox(name, p.index, m) + wreckBox(name, p.index, m) : "") : ""; })()}` : "") + `</div>`;
     });
     if (!sys.planets.length) h += `<div class="muted">No planets.</div>`;
   }
@@ -368,6 +376,11 @@ function starCard(name) {
       e.preventDefault(); const k = b.dataset.k, n = Math.max(0, parseInt(document.querySelector(`.ravN[data-k="${k}"]`).value || "0", 10) || 0);
       if (n) draft.ravage[k] = n; else delete draft.ravage[k];
       $("send").disabled = false; say(n ? `Ravage of ${n} million planned. Press Send orders.` : "Ravage cancelled. Press Send orders."); render();
+    });
+    document.querySelectorAll(".wrkGo").forEach(b => b.onclick = e => {
+      e.preventDefault(); const k = b.dataset.k, n = Math.max(0, parseInt(document.querySelector(`.wrkN[data-k="${k}"]`).value || "0", 10) || 0);
+      if (n) draft.wreck[k] = n; else delete draft.wreck[k];
+      $("send").disabled = false; say(n ? `Destruction of ${n} factories planned. Press Send orders.` : "Factory destruction cancelled. Press Send orders."); render();
     });
   }, 0);
   return h + `</div>`;
@@ -784,6 +797,8 @@ function reportLines(events) {
       case "research": lines.push(`Research ${esc(e.tech.replace(/_/g, " "))}: ${e.paid}/${e.cost} IP` + (e.acquired ? " - acquired!" : "") + `.`); break;
       case "order_rejected": lines.push(`Order rejected: ${esc(e.reason)}.`); break;
       case "ravaged": lines.push(e.by === VIEW.me.id ? `Your ships killed ${e.killed} million people at '${esc(e.star)}' planet ${e.planet + 1}${e.killed < e.asked ? ` (you asked for ${e.asked})` : ""}; ${e.population} million left.` : `${esc(sideName(e.by))} killed ${e.killed} million of your people at '${esc(e.star)}' planet ${e.planet + 1}; ${e.population} million left.`); break;
+      case "factories_destroyed": lines.push(e.by === VIEW.me.id ? `Your ships destroyed ${e.destroyed} factories at '${esc(e.star)}' planet ${e.planet + 1}; ${e.factories} left.` : `${esc(sideName(e.by))} destroyed ${e.destroyed} of your factories at '${esc(e.star)}' planet ${e.planet + 1}; ${e.factories} left.`); break;
+      case "factories_failed": lines.push(`Factory destruction at '${esc(e.star)}' planet ${e.planet + 1} did not happen: ${esc(e.reason)}.`); break;
       case "ravage_failed": lines.push(`Ravage at '${esc(e.star)}' planet ${e.planet + 1} did not happen: ${esc(e.reason)}.`); break;
       case "debarked": lines.push(`Fleet '${esc(e.name)}' landed ${e.count} million colonists at '${esc(e.star)}' (planet ${e.planet + 1}); ${e.new_colony ? "new colony" : "colony now"} ${e.population} million.`); break;
       case "debark_failed": lines.push(`Fleet '${esc(e.name)}' could not colonize: ${esc(e.reason)}.`); break;

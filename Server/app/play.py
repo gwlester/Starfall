@@ -13,7 +13,8 @@ from engine.state import Game
 
 TYPE_NAMES = {"MoveOrder": "move", "DebarkOrder": "debark", "SplitOrder": "split", "MergeOrder": "merge",
               "DissolveOrder": "dissolve", "StandingOrder": "standing", "SkipExploreOrder": "skip_explore",
-              "RavageOrder": "ravage", "ProductionOrder": "production"}
+              "RavageOrder": "ravage", "ProductionOrder": "production",
+              "DestroyFactoriesOrder": "destroy_factories"}
 
 
 def order_to_dict(o) -> dict:

@@ -79,6 +79,14 @@ class RavageOrder:
 
 
 @dataclass
+class DestroyFactoriesOrder:
+    """Destroy factories of a colony this player holds as conqueror (rule 4.4.10), at the end of the turn."""
+    star: str
+    planet: int
+    count: int
+
+
+@dataclass
 class ProductionOrder:
     """What a player spends in a production phase. `colonies` is a list of dicts, one per colony being spent:
     {"star": name, "planet": index, "emigrate": n, "ships": {type: n}, "installations": {type: n}, "research": {tech: ip}}
@@ -111,6 +119,8 @@ def parse(items: list[dict]) -> OrderSet:
                                          d.get("destroy_factories")))
             elif kind == "ravage":
                 out.append(RavageOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
+            elif kind == "destroy_factories":
+                out.append(DestroyFactoriesOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
             elif kind == "production":
                 out.append(ProductionOrder([dict(c) for c in d["colonies"]]))
             elif kind == "move":

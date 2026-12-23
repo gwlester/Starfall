@@ -369,3 +369,33 @@ def test_landing_order_may_name_a_fleet_split_off_in_the_same_orders():
     put(g, "t", "p1", {"transport": 10, "corvette": 1})
     os1 = os_(orders.SplitOrder("t", {"transport": 4}, "t2"), deb("t2", 4, planet=0))
     assert turn.validate_orders(g, M, "p1", os1) == []
+
+
+# -- conqueror destroys factories (rule 4.4.10) ---------------------------------------------------------------------
+
+def test_conqueror_destroys_factories_up_to_all():
+    g = new_game()
+    pl = held(g, factories=4)
+    ev = colony.destroy_factories(g, {"p1": os_(orders.DestroyFactoriesOrder(HEX, 0, 9))})
+    assert ev[0]["type"] == "factories_destroyed" and ev[0]["destroyed"] == 4 and pl.colony.factories == 0
+    assert set(ev[0]["participants"]) == {"p1", "p2"}
+
+
+def test_destroy_factories_needs_a_held_colony():
+    g = new_game()
+    pl = held(g)
+    o = orders.DestroyFactoriesOrder(HEX, 0, 2)
+    assert colony.check_destroy_factories(g, "p2", o)            # the owner cannot (that is the standing order)
+    assert colony.check_destroy_factories(g, "p1", orders.DestroyFactoriesOrder(HEX, 0, 0))
+    assert colony.check_destroy_factories(g, "p1", o) is None
+    ev = colony.destroy_factories(g, {"p2": os_(o)})
+    assert ev[0]["type"] == "factories_failed" and pl.colony.factories == 4
+
+
+def test_destroy_factories_round_trips_and_reports_to_both():
+    from app.play import order_to_dict
+    o = orders.parse([order_to_dict(orders.DestroyFactoriesOrder(HEX, 0, 2))]).orders[0]
+    assert o == orders.DestroyFactoriesOrder(HEX, 0, 2)
+    e = {"type": "factories_destroyed", "participants": ["p1", "p2"], "by": "p1", "owner": "p2", "star": HEX,
+         "planet": 0, "destroyed": 2, "asked": 2, "factories": 2}
+    assert view.report_for([e], "p2") and view.report_for([e], "p1")

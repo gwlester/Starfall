@@ -343,11 +343,41 @@ def check_ravage(game: Game, pid: str, o) -> str | None:
     if not (0 <= o.planet < len(system.planets)) or system.planets[o.planet].colony is None:
         return f"there is no colony at {o.star} planet {o.planet + 1}"
     c = system.planets[o.planet].colony
+    what = "ravage" if type(o).__name__ == "RavageOrder" else "destroy the factories of"
     if c.owner == pid and c.conqueror is None:
-        return "you cannot ravage your own colony"
+        return f"you cannot {what} your own colony"
     if c.conqueror not in (None, pid):
         return f"that colony is held by someone else"
     return None
+
+
+def check_destroy_factories(game: Game, pid: str, o) -> str | None:
+    if o.count < 1:
+        return "destroying factories needs a count of at least 1"
+    return check_ravage(game, pid, o) if o.count >= 1 else None
+
+
+def destroy_factories(game: Game, order_sets: dict[str, OrderSet]) -> list[dict]:
+    """The holder of a conquered colony destroys some or all of its factories (rule 4.4.10). Runs at the end of the
+    turn, after colony attacks, so a colony conquered this turn qualifies."""
+    from .orders import DestroyFactoriesOrder
+    events = []
+    for pid in sorted(order_sets):
+        for o in order_sets[pid].orders:
+            if not isinstance(o, DestroyFactoriesOrder):
+                continue
+            system = game.systems.get(o.star)
+            pl = system.planets[o.planet] if system and system.planets and 0 <= o.planet < len(system.planets) else None
+            c = pl.colony if pl else None
+            if c is None or c.conqueror != pid:
+                events.append({"type": "factories_failed", "player": pid, "star": o.star, "planet": o.planet,
+                               "reason": "you do not hold that colony as conqueror"})
+                continue
+            n = max(0, min(o.count, c.factories))
+            c.factories -= n
+            events.append({"type": "factories_destroyed", "participants": [pid, c.owner], "by": pid, "owner": c.owner,
+                           "star": o.star, "planet": o.planet, "destroyed": n, "asked": o.count, "factories": c.factories})
+    return events
 
 
 def ravage(game: Game, order_sets: dict[str, OrderSet]) -> list[dict]:

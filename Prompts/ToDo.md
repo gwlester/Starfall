@@ -46,10 +46,6 @@ None right now.
 
 ## Planned: game features (in order)
 
-### 3. Conqueror destroys factories
-
-The other half of rule 4.4.10: the holder of a conquered colony may destroy its factories.
-
 ### 4. Standing orders (panel and per-fleet overrides)
 
 Decided (R35-1): a standing-orders panel for the whole empire, plus per-fleet overrides, built now.

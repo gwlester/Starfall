@@ -15,7 +15,7 @@ from dataclasses import dataclass, replace
 from . import advantages, movement, production, rules
 from .colony import ravage_limit
 from .gamemap import GameMap
-from .orders import (DebarkOrder, MergeOrder, MoveOrder, OrderSet, ProductionOrder, RavageOrder, SplitOrder,
+from .orders import (DebarkOrder, MergeOrder, MoveOrder, OrderSet, ProductionOrder, RavageOrder, DestroyFactoriesOrder, SplitOrder,
                      StandingOrder)
 from .space import dist
 from .state import Fleet, Game
@@ -352,6 +352,8 @@ class _Planner:
                     n = min(ravage_limit(self.game, system.name, self.pid), c.population)
                     if n > 0:
                         self.orders.append(RavageOrder(system.name, i, n))
+                    if c.factories:                      # and leave the factories in ruins
+                        self.orders.append(DestroyFactoriesOrder(system.name, i, c.factories))
 
     def run(self) -> list:
         self.standing()
