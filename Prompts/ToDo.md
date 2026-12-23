@@ -46,13 +46,6 @@ None right now.
 
 ## Planned: game features (in order)
 
-### 6. Capture the Flag Game
-
-1. Iniital staring position has a star added with one planet -- desginated the capital.
-2. A play can transer the capital to any colony - via a transport from the current capital to the colony.
-3. While in transist, no order can be issued -- unles they have the unlimited communication tech.
-4. If that capital star is caputured the player is emlimnated.
-
 ### 7. Real client
 
 Svelte PWA with game creator  selectable art sets.

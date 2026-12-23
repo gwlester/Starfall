@@ -6,7 +6,7 @@ where they have a fleet or a colony; enemy colonies only as "owner + shield" in 
 """
 from __future__ import annotations
 
-from . import advantages, identity, movement, neutral, production, rules, scoring
+from . import advantages, capital, identity, movement, neutral, production, rules, scoring
 from .gamemap import GameMap
 from .state import Game
 
@@ -95,7 +95,7 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
         "game_id": game.id,
         "turn": game.turn,
         "phase": game.phase,
-        "me": {"id": pid, "name": me.name, "standing": me.standing, "entry": me.entry, "techs": list(me.techs), "left": me.left,
+        "me": {"id": pid, "name": me.name, "standing": me.standing, "capital": capital.of(game, pid), "entry": me.entry, "techs": list(me.techs), "left": me.left,
                "advantage": me.advantage, "advantage_text": advantages.NAMES.get(me.advantage),
                "target": me.target,                                    # rule H4: your secret target (only you see it)
                "status": me.status, "ai_level": me.ai_level if me.left else None,
@@ -136,7 +136,8 @@ def report_for(events: list[dict], pid: str) -> list[dict]:
             out.append(e)
         elif t in ("ravaged", "factories_destroyed", "guards_replenished", "guards_defeated") and pid in e.get("participants", []):
             out.append(e)
-        elif t in ("debarked", "debark_failed", "ravage_failed", "factories_failed", "contact") and e.get("player") == pid:
+        elif t in ("debarked", "debark_failed", "ravage_failed", "factories_failed", "contact", "capital_loaded",
+                   "capital_landed", "capital_failed") and e.get("player") == pid:
             out.append(e)
         elif t == "turn_end":
             out.append(e)

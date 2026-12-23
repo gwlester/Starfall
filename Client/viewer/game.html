@@ -87,7 +87,7 @@ let BG = false;
 let MAP = null, VIEW = null, REPORT = null, user = SF.pref("devUser") || "";
 let cam = { x: 0, y: 0, k: 0.7 };               // world->screen: screen = (world - cam) * k
 const openTurns = new Set();
-let starSel = null, selected = null, draft = { moves: {}, debarks: {}, ravage: {}, wreck: {}, reorg: [], standing: null, fstand: {} }, preview = null, msg = "", cloudLayer = null;
+let starSel = null, selected = null, draft = { moves: {}, debarks: {}, ravage: {}, wreck: {}, reorg: [], standing: null, fstand: {}, capital: [] }, preview = null, msg = "", cloudLayer = null;
 
 const $ = id => document.getElementById(id);
 // Every call goes to this game: "/api/view" -> "/api/g/<id>/view". Sign-in is the session cookie; on a dev server the
@@ -277,7 +277,7 @@ const SENT = new Set();          // standing orders already sent this turn: "" f
 const standTag = k => !(k === "" ? draft.standing : draft.fstand[k]) ? "" : SENT.has(k) ? ' <span class="ok">sent (applies when the turn ends)</span>' : ' <span class="ok">changed (unsent)</span>';
 function pendingToDraft() {
   SENT.clear();
-  draft = { moves: {}, debarks: {}, ravage: {}, wreck: {}, reorg: [], standing: null, fstand: {} };
+  draft = { moves: {}, debarks: {}, ravage: {}, wreck: {}, reorg: [], standing: null, fstand: {}, capital: [] };
   for (const o of VIEW.pending || []) {
     if (o.type === "standing") {
       const v = {}; for (const k of ["targeting", "withdraw", "colony_attack", "destroy_factories"]) if (o[k] != null) v[k] = o[k];
@@ -288,6 +288,7 @@ function pendingToDraft() {
     if (o.type === "debark") draft.debarks[o.fleet_id] = { count: o.count, planet: o.planet, want: o.want };
     if (o.type === "ravage") draft.ravage[o.star + "#" + o.planet] = o.count;
     if (o.type === "destroy_factories") draft.wreck[o.star + "#" + o.planet] = o.count;
+    if (o.type === "load_capital" || o.type === "land_capital") draft.capital.push(o);
   }
 }
 // Drop planned moves and landings for fleets that no longer exist (after a merge, dissolve or immediate reorganization).
@@ -306,6 +307,7 @@ function draftOrders() {
   for (const [fleet_id, d] of Object.entries(draft.debarks)) out.push({ type: "debark", fleet_id, count: d.count, planet: d.planet, want: d.want });
   for (const [k, count] of Object.entries(draft.ravage)) { const [star, planet] = k.split("#"); out.push({ type: "ravage", star, planet: +planet, count }); }
   for (const [k, count] of Object.entries(draft.wreck)) { const [star, planet] = k.split("#"); out.push({ type: "destroy_factories", star, planet: +planet, count }); }
+  out.push(...draft.capital);
   if (draft.standing) out.push({ type: "standing", ...draft.standing });
   for (const [fleet_id, v] of Object.entries(draft.fstand)) out.push({ type: "standing", fleet_id, ...v });
   return out;
@@ -374,7 +376,7 @@ function starCard(name) {
   else {
     sys.planets.forEach(p => {
       const c = p.colony;
-      h += `<div class="planet"><b>Planet ${p.index + 1}</b>: ${esc(planetText(p))}` + (c ? `<br><span class="ok">${c.owner === VIEW.me.id ? "Your colony" : esc(sideName(c.owner)) + " colony"}${c.population != null ? ", " + c.population + " million" : ""}${c.shield ? ", shielded" : ""}${c.factories ? ", " + c.factories + " factories" : ""}</span>${(() => { const m = (VIEW.colonies || []).find(x => x.star === name && x.planet === p.index); return m ? "<br>" + prodTag(m) + (m.status === "held" ? ravageBox(name, p.index, m) + wreckBox(name, p.index, m) : "") : ""; })()}` : "") + `</div>`;
+      h += `<div class="planet"><b>Planet ${p.index + 1}</b>: ${esc(planetText(p))}` + (c ? `<br><span class="ok">${c.owner === VIEW.me.id ? (capitalOf() && capitalOf().star === name && capitalOf().planet === p.index ? "★ Your capital" : "Your colony") : esc(sideName(c.owner)) + " colony"}${c.population != null ? ", " + c.population + " million" : ""}${c.shield ? ", shielded" : ""}${c.factories ? ", " + c.factories + " factories" : ""}</span>${(() => { const m = (VIEW.colonies || []).find(x => x.star === name && x.planet === p.index); return m ? "<br>" + prodTag(m) + (m.status === "held" ? ravageBox(name, p.index, m) + wreckBox(name, p.index, m) : "") : ""; })()}` : "") + `</div>`;
     });
     if (!sys.planets.length) h += `<div class="muted">No planets.</div>`;
   }
@@ -699,6 +701,34 @@ async function applyManage() {
 
 // Collapsible side-panel sections; which ones are closed is remembered between visits.
 const closedSecs = new Set(JSON.parse(SF.pref("closedSecs") || "[]"));
+// ---- Capture the Flag: the capital ----
+const capitalOf = () => VIEW.me.capital || null;
+function capitalBox(f) {
+  const cap = capitalOf(); if (!cap || cap.fallen) return "";
+  const planned = draft.capital.find(o => o.fleet_id === f.id);
+  const tr = (f.ships.transport || 0) + (f.ships.transport_cet || 0);
+  let h = "";
+  if (cap.star && f.at === cap.star && tr && !draft.capital.some(o => o.type === "load_capital"))
+    h = `<button id="capLoad">Load the capital onto this fleet</button> <span class="muted">(while it travels only this fleet takes new orders, unless you have Unlimited Ship Communication; lose this fleet and your empire falls)</span>`;
+  const carrying = cap.carrier === f.id || draft.capital.some(o => o.type === "load_capital" && o.fleet_id === f.id);
+  if (carrying) {
+    const own = (VIEW.colonies || []).filter(c => c.star === f.at && c.status === "own");
+    h = `<span class="ok">This fleet carries your capital.</span> ` + (own.length ? `Land it at <select id="capPlanet">${own.map(c => `<option value="${c.planet}">planet ${c.planet + 1} (${c.population} million)</option>`).join("")}</select> <button id="capLand">Land the capital</button>` : `<span class="muted">Bring it to a star with one of your colonies to land it.</span>`);
+  }
+  if (planned) h += ` <span class="ok">${planned.type === "load_capital" ? "loading" : "landing at planet " + (planned.planet + 1)} planned (unsent) <a href="#" id="capUndo">cancel</a></span>`;
+  return h ? `<div class="box">${h}</div>` : "";
+}
+function wireCapital() {
+  const ld = $("capLoad"); if (ld) ld.onclick = () => { draft.capital.push({ type: "load_capital", fleet_id: selected }); $("send").disabled = false; say("Loading the capital planned. Press Send orders."); render(); };
+  const ln = $("capLand"); if (ln) ln.onclick = () => { draft.capital = draft.capital.filter(o => o.type !== "land_capital"); draft.capital.push({ type: "land_capital", fleet_id: selected, planet: +$("capPlanet").value }); $("send").disabled = false; say("Landing the capital planned. Press Send orders."); render(); };
+  const u = $("capUndo"); if (u) u.onclick = e => { e.preventDefault(); draft.capital = draft.capital.filter(o => o.fleet_id !== selected); $("send").disabled = false; render(); };
+}
+function capitalText() {
+  const cap = capitalOf(); if (!cap) return "";
+  if (cap.fallen) return `<div class="err">Your capital fell on turn ${cap.fallen}.</div>`;
+  const where = cap.carrier ? `travelling on fleet '${esc(nameOf(cap.carrier))}'` : `at '${esc(cap.star)}' planet ${cap.planet + 1}`;
+  return `<div>Capture the Flag: your capital is <b>${where}</b>. If it is conquered or wiped out (or its fleet destroyed) your empire falls: colonies and ships turn neutral. The last capital standing wins.</div>`;
+}
 // ---- Standing orders (planned item 4): the empire's, and overrides for one fleet ----
 const TARGET_TEXT = { spread: "spread fire over the enemy", strongest: "aim at their strongest ships", weakest: "aim at their weakest ships" };
 const withdrawText = w => w.mode === "never" ? "never withdraw" : w.mode === "rounds" ? `withdraw after ${w.n} round${w.n > 1 ? "s" : ""}` : `withdraw when outgunned ${w.ratio} to 1`;
@@ -801,7 +831,7 @@ function render() {
   let h = pbanner + sec("fleets", `Fleets (${mineFleets.length})`, fl);
   const sel = mineFleets.find(f => f.id === selected);
   if (sel) {
-    h += `<div class="box"><button id="rename">Rename fleet</button> <button id="manage">Manage fleets here\u2026</button></div>` + colonizeBox(sel) + fleetStandingBox(sel);
+    h += `<div class="box"><button id="rename">Rename fleet</button> <button id="manage">Manage fleets here\u2026</button></div>` + (capitalOf() && capitalOf().carrier === sel.id ? "" : colonizeBox(sel)) + capitalBox(sel) + fleetStandingBox(sel);
   }
   const seen = VIEW.fleets.filter(f => !f.mine);
   h += playersSection() + chatSection() + scoreSection() + standingSection() + coloniesSection() + researchSection();
@@ -831,7 +861,7 @@ function render() {
   const po = $("prodOpen"); if (po) po.onclick = openProduction;
   if (VIEW.production.colonies.length && !VIEW.production.submitted && prodAutoOpened !== VIEW.production.production_turn && !PROD) { prodAutoOpened = VIEW.production.production_turn; openProduction(); }
   const mg = $("manage"); if (mg) mg.onclick = openManage;
-  wireStanding();
+  wireStanding(); wireCapital();
   const rn = $("rename");
   if (rn) rn.onclick = async () => {
     const f = fleetOf(selected), name = prompt("New name for this fleet:", f.name);
@@ -869,7 +899,13 @@ function reportLines(events) {
         const w = (e.winners || []).map(x => (T.find(r => r.player === x) || {}).name || sideName(x));
         lines.push(`The game is over: ${WHY[e.reason] || "it ended"}${w.length ? `; ${w.map(esc).join(" and ")} ${w.length > 1 ? "share the win" : "won"}` : ""}. See the standings at the top.`); break;
       }
-      case "player_eliminated": lines.push(e.player === VIEW.me.id ? "Your empire was eliminated: no fleets and no colonies are left." : `${esc(sideName(e.player))} was eliminated.`); break;
+      case "player_eliminated":
+        if (e.how === "capital") { const why = { conquered: `was conquered${e.by ? " by " + esc(sideName(e.by)) : ""}`, wiped_out: "was wiped out", carrier_destroyed: "was lost with the fleet carrying it" }[e.why] || "fell";
+          lines.push(e.player === VIEW.me.id ? `Your capital ${why}. Your empire has fallen; its colonies and ships are neutral now.` : `${esc(sideName(e.player))}'s capital ${why}; that empire has fallen and its colonies and ships are neutral.`); break; }
+        lines.push(e.player === VIEW.me.id ? "Your empire was eliminated: no fleets and no colonies are left." : `${esc(sideName(e.player))} was eliminated.`); break;
+      case "capital_loaded": lines.push(`Your capital left '${esc(e.star)}' on fleet '${esc(e.name)}'.`); break;
+      case "capital_landed": lines.push(`Your capital is now at '${esc(e.star)}' planet ${e.planet + 1}.`); break;
+      case "capital_failed": lines.push(`The capital did not land: ${esc(e.reason)}.`); break;
       case "guards_replenished": lines.push(`The Draconis guards are back to full strength (${e.restored} restored).`); break;
       case "guards_defeated": lines.push(`The Draconis guards have fallen to ${e.by.map(x => esc(x === VIEW.me.id ? "you" : sideName(x))).join(" and ")}.`); break;
       case "contact": lines.push(`First contact with ${esc(sideName(e.other))}${e.star ? ` at '${esc(e.star)}'` : ""}. Their name and color now show; you can rename them for yourself in Players.`); break;
@@ -920,7 +956,7 @@ function scoreSection() {
   const L = VIEW.limits || {};
   const tgt = VIEW.me.target ? `<div>Your secret target: <b>${esc(sideName(VIEW.me.target))}</b> (you win when they are eliminated; nobody else knows)</div>` : "";
   const grd = VIEW.guards ? `<div class="muted">Draconis guards: ${VIEW.guards.state === "standing" ? "5 neutral dreadnoughts hold Draconis; they come back to full strength unless all fall and someone holds the star with a warship" : "fallen"}.</div>` : "";
-  const wins = tgt + grd + (L.win_conditions || []).map(w => `<div class="muted">· ${esc(w.name)}: first to reach it wins${w.id === "terran10" ? ` (you control ${s.terran})` : w.id === "pop500" ? ` (you have ${s.population} million)` : ""}</div>`).join("");
+  const wins = capitalText() + tgt + grd + (L.win_conditions || []).map(w => `<div class="muted">· ${esc(w.name)}: first to reach it wins${w.id === "terran10" ? ` (you control ${s.terran})` : w.id === "pop500" ? ` (you have ${s.population} million)` : ""}</div>`).join("");
   return sec("score", `Your score: ${s.points} point${s.points === 1 ? "" : "s"}`,
     `<div>${s.terran} terran × 3 + ${s.sub_terran} sub-terran × 1 · population ${s.population} million</div>
      <div class="muted">${L.turns ? `The game ends after turn ${L.turns}` : "No turn limit"}; most points wins, population breaks ties. You control a planet with your colony on it; a conquered one with a warship there; an empty one with any ship there, or with your colony elsewhere at that star and no enemy ships. Others' scores show at the end.</div>${wins}`);

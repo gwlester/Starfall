@@ -5,7 +5,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Optional
 
-from . import advantages, identity, neutral, fleets as fleetnames
+from . import advantages, capital, identity, neutral, fleets as fleetnames
 from . import gamemap, rules, space
 from .rng import GameRng, new_seed
 from .state import AI_LEVELS, Colony, Fleet, Game, Planet, Player, Settings, StarSystem
@@ -115,6 +115,7 @@ def create_game(settings: Settings, seats: list[Seat], seed: Optional[str] = Non
         for p in players:
             p.opening_done = True
         game.phase = "orders"
+    capital.place(game, gmap)                               # Capture the Flag: a capital star per player
     return game
 
 

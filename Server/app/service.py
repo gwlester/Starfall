@@ -413,7 +413,7 @@ class Service(Talk):
                 scenario=st.get("scenario", "standard"), star_source=st.get("star_source", "cards"),
                 optional_rules=list(st.get("optional_rules", [])), kicked_policy=st.get("kicked_policy", "ai"),
                 opening_purchase=bool(st.get("opening_purchase", True)), expanded_tech=bool(st.get("expanded_tech", False)),
-                disasters=str(st.get("disasters") or "off"),
+                disasters=str(st.get("disasters") or "off"), capture_the_flag=bool(st.get("capture_the_flag", False)),
                 race_choice=st.get("race_choice", "pick"), takeover_level=st.get("takeover_level", "balanced"),
                 rejoin_limit=int(st.get("rejoin_limit", 0) or 0))
         except (TypeError, ValueError) as e:
@@ -428,7 +428,7 @@ class Service(Talk):
                 errors.append(f"{scoring.WIN_CONDITIONS[c]['name'].split(' (')[0]}: needs optional rule {need[0]}")
         if settings.disasters not in disasters.FREQUENCIES:
             errors.append("random disasters: off, rare, normal or often")
-        if settings.turns is None and not settings.win_conditions:
+        if settings.turns is None and not settings.win_conditions and not settings.capture_the_flag:
             errors.append("a game with no turn limit needs at least one way to win")
         if settings.deadline_days is not None and not 1 <= settings.deadline_days <= 30:
             errors.append("turn deadline: 1 to 30 days, or none")

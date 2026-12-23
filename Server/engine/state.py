@@ -22,6 +22,7 @@ class Settings:
     scenario: str = "standard"            # "standard" or "space_gamer_2"
     expanded_tech: bool = False
     disasters: str = "off"                # off | rare | normal | often (engine/disasters.py)
+    capture_the_flag: bool = False        # capitals; the last capital standing wins (engine/capital.py)
     optional_rules: list[str] = field(default_factory=list)  # ids from optional_rules.json
     turns: Optional[int] = 44             # None = no turn limit (then win_conditions must name one way to win)
     win_conditions: list[str] = field(default_factory=list)   # rule H ways to win: "terran10", "pop500"

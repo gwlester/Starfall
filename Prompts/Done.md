@@ -1503,3 +1503,4 @@ R39-2. **Coming back (your R36-3c).** Recommend: "same race" means the same play
 - Conqueror destroys factories: a "Destroy … factories" box on the star card of a colony you hold; runs at the end of the turn; reported to both. 264 tests.
 - Standing orders: empire panel (targeting, withdraw, colony attack, destroy own factories) and per-fleet overrides for targeting, withdraw and colony attack. 268 tests.
 - Random disasters (off/rare/normal/often): meteor, asteroid, solar flare, plague with ship spread and return; Medicine research track; History lines and owner announcements; create form also offers the expanded tech variant. 276 tests.
+- Capture the Flag: capital stars by the entry points (home colony in the quick start); load and land the capital on a transport fleet; a fallen capital turns the empire neutral; the last capital standing wins; AI guards its capital and attacks others'. 283 tests.

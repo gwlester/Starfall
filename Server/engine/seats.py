@@ -95,7 +95,7 @@ def check_end(game: Game) -> list[dict]:
     from . import scoring
     started = sum(1 for p in game.players if p.user_id)
     left = humans(game)
-    if started >= 2 and len(left) == 1:                 # the last human standing wins (R31-1)
+    if started >= 2 and len(left) == 1 and not game.settings.capture_the_flag:   # last human standing wins (R31-1, not R37-4)
         return scoring.finish(game, "last_human", [left[0].id])
     if started >= 1 and not left:                       # no humans left (or a solo game's human left): standings
         return scoring.finish(game, "humans")

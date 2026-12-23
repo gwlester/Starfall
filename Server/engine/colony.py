@@ -34,9 +34,15 @@ def is_besieged(game: Game, system: StarSystem, planet: Planet) -> bool:
 
 def check_debark(game: Game, pid: str, o: DebarkOrder) -> str | None:
     """Static checks at submission time."""
+    from . import capital
     f = game.fleets.get(o.fleet_id)
     if f is None or f.owner != pid:
         return f"no such fleet {o.fleet_id!r}"
+    if capital.carrier(game, pid) == o.fleet_id:
+        return "the fleet carrying your capital cannot land colonists"
+    err = capital.in_transit_block(game, pid, [o.fleet_id])
+    if err:
+        return err
     if o.count < 1:
         return "count must be at least 1"
     if (o.planet is None) == (o.want is None):

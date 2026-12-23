@@ -8,13 +8,15 @@ from __future__ import annotations
 import dataclasses
 
 from engine import ai, fleets, movement, orders, production, seats, setup, space, turn, view
+from engine import gamemap
 from engine.gamemap import GameMap
 from engine.state import Game
 
 TYPE_NAMES = {"MoveOrder": "move", "DebarkOrder": "debark", "SplitOrder": "split", "MergeOrder": "merge",
               "DissolveOrder": "dissolve", "StandingOrder": "standing", "SkipExploreOrder": "skip_explore",
               "RavageOrder": "ravage", "ProductionOrder": "production",
-              "DestroyFactoriesOrder": "destroy_factories"}
+              "DestroyFactoriesOrder": "destroy_factories", "LoadCapitalOrder": "load_capital",
+              "LandCapitalOrder": "land_capital"}
 
 
 def order_to_dict(o) -> dict:
@@ -23,7 +25,7 @@ def order_to_dict(o) -> dict:
 
 class GameRun:
     def __init__(self, game: Game, gmap: GameMap, pending=None, prod_pending=None, history=None, log=None):
-        self.game, self.gmap = game, gmap
+        self.game, self.gmap = game, gamemap.for_game(game, gmap)     # plus any stars this game added (capitals)
         self.pending: dict[str, orders.OrderSet] = pending or {}
         self.prod_pending: dict[str, orders.ProductionOrder] = prod_pending or {}
         self.history: dict[str, list[dict]] = history or {}

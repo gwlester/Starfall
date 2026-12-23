@@ -291,13 +291,24 @@ def _run_orders(game: Game, gmap: GameMap, pid: str, order_set: OrderSet) -> lis
     errors: list[tuple[int, str]] = []
     if game.player(pid).status != "active":
         return [(0, "player is not active")]
+    from . import capital
     for i, o in enumerate(order_set.orders):
         if isinstance(o, (SplitOrder, MergeOrder, DissolveOrder)):
+            ids = list(o.fleet_ids) if isinstance(o, MergeOrder) else [o.fleet_id]
+            err = capital.in_transit_block(game, pid, ids) or (
+                "the fleet carrying your capital cannot be reorganized" if capital.carrier(game, pid) in ids else None)
+            if err:
+                errors.append((i, err))
+                continue
             err = _apply_reorg(game, pid, o)
             if err:
                 errors.append((i, err))
     for i, o in enumerate(order_set.orders):
         if isinstance(o, MoveOrder):
+            err = capital.in_transit_block(game, pid, [o.fleet_id])
+            if err:
+                errors.append((i, err))
+                continue
             err, route, star = _plan_move(game, gmap, pid, o)
             if err:
                 errors.append((i, err))

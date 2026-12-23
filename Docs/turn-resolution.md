@@ -243,6 +243,16 @@ Creation option: off (default), rare (1 in 120 per colony per turn), normal (1 i
 - **Coming back:** a colony the plague empties is abandoned. A colony founded on that planet within 8 turns: the plague returns (same level) 1 to 4 turns later, 1 in 2 for the same player, 1 in 20 for another.
 - **Who hears:** the owner, and players with ships at that star (History). The owner also gets an announcement.
 
+## 10f. Capture the Flag (`engine/capital.py`)
+
+Creation option. Counts as a way to win for a game with no turn limit.
+
+- **Capitals:** in the standard start each player gets a new yellow star (Arxa, Belcor, Cindra or Dorvane, by entry point) placed toward the map centre from their entry point, at least 1.5 units from any star and outside clouds, with one terran planet (capacity 60) and a 20 million colony they have explored. These stars are kept in `game.extras["extra_stars"]` and added to the map by `gamemap.for_game`. In the quick start the home colony is the capital.
+- **Moving it:** `load_capital` (fleet_id), at the start of the turn: the fleet must be at the capital star with a transport. `land_capital` (fleet_id, planet), at the end of the turn after landings: one of your own, unconquered colonies at the fleet's star becomes the capital. While it travels, orders to move, reorganize or land colonists are refused for every other fleet unless you have Unlimited Ship Communication. The carrying fleet cannot be reorganized or land colonists.
+- **The fall:** checked at the end of the turn, after disasters. A capital colony that is conquered (held at the end of the turn), gone or no longer yours, or a carrier fleet that is gone or has no transport, eliminates the player. Their colonies become neutral at once. Their fleets become neutral, keep the route they are on, then stay. Neutrals defend but never produce, attack or score; anyone can conquer their colonies.
+- **Winning:** checked with the other ways to win; when exactly one player's capital stands, that player wins (reason "victory", reached "last_capital"). Last human standing does not apply.
+- **AI:** keeps a warship fleet at its own capital and attacks enemy capitals before other colonies. It never moves its capital.
+
 ## 10c. Optional rule G: racial advantages (`engine/advantages.py`)
 
 Off by default. Each race carries one advantage; Humans have none.

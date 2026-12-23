@@ -12,7 +12,7 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass, replace
 
-from . import advantages, movement, production, rules
+from . import advantages, capital, movement, production, rules
 from .colony import ravage_limit
 from .gamemap import GameMap
 from .orders import (DebarkOrder, MergeOrder, MoveOrder, OrderSet, ProductionOrder, RavageOrder, DestroyFactoriesOrder, SplitOrder,
@@ -325,13 +325,23 @@ class _Planner:
                 return
         if f.at in self.k.own_colony_stars and f.at in self.k.enemy_ships:
             return
-        # 2. attack a known enemy colony when strong enough
+        guarded = {x.at for x in self.scratch.fleets_of(self.pid) if x.id != f.id and x.at and warships_only(x)}
+        # 1b. Capture the Flag: keep a guard at our own capital
+        mine = capital.of(self.game, self.pid)
+        if mine and mine.get("star") and mine["star"] not in guarded and mine["star"] not in self.claimed:
+            if f.at == mine["star"]:
+                self.claimed.add(f.at)
+                return
+            if self.go(f, mine["star"]):
+                return
+        # 2. attack a known enemy colony when strong enough (in Capture the Flag, enemy capitals first)
         if prof.attack_at is not None and value(f.ships) >= prof.attack_at:
-            for s in self.by_distance(f, self.k.enemy_colonies):
+            caps = [c["star"] for p, c in capital.capitals(self.game).items()
+                    if capital.on(self.game) and p != self.pid and "star" in c and "fallen" not in c]
+            for s in self.by_distance(f, caps) + self.by_distance(f, self.k.enemy_colonies):
                 if self.k.enemy_ships.get(s, 0) * prof.withdraw_ratio < value(f.ships) and self.go(f, s):
                     return
         # 3. guard: sit at an unguarded own colony (cautious and balanced) or wait at the nearest one
-        guarded = {x.at for x in self.scratch.fleets_of(self.pid) if x.id != f.id and x.at and warships_only(x)}
         if f.at in self.k.own_colony_stars and f.at not in guarded:
             return
         cols = [s for s in self.k.own_colony_stars if s not in guarded and s not in self.claimed]

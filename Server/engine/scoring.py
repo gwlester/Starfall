@@ -144,6 +144,13 @@ def finish(game: Game, reason: str, winners: list[str] | None = None, turn: int 
 
 def check_wins(game: Game) -> list[dict]:
     """End-of-turn check of the creator's ways to win. Returns the game_over event, if any."""
+    from . import capital
+    if game.phase != "finished" and capital.last_standing(game):        # Capture the Flag: the last capital wins
+        who = capital.last_standing(game)
+        ev = finish(game, "victory", who)
+        ev[0]["reached"] = game.result["reached"] = {who[0]: ["last_capital"]}
+        game.extras.pop("guards_just_defeated", None)
+        return ev
     conds = [c for c in game.settings.win_conditions if c in WIN_CONDITIONS]
     if not conds or game.phase == "finished":
         game.extras.pop("guards_just_defeated", None)

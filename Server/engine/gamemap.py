@@ -69,6 +69,17 @@ def from_dict(d: dict) -> GameMap:
     return GameMap(d["id"], d["name"], stars, clouds, entries, space.Obstacles(clouds))
 
 
+def for_game(game, base: GameMap) -> GameMap:
+    """The map of one game: the base map plus the stars the game added (Capture the Flag capitals)."""
+    extra = (getattr(game, "extras", None) or {}).get("extra_stars") or []
+    if not extra or all(s["name"] in base.stars for s in extra):
+        return base
+    stars = dict(base.stars)
+    for s in extra:
+        stars[s["name"]] = Star(s["name"], (float(s["pos"][0]), float(s["pos"][1])), s["color"])
+    return GameMap(base.id, base.name, stars, base.clouds, base.entries, base.obstacles)
+
+
 def load(map_id: str = "original", data_dir: Path = DATA_DIR) -> GameMap:
     with open(data_dir / "maps" / f"{map_id}.json") as f:
         return from_dict(json.load(f))

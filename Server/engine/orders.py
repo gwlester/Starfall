@@ -89,6 +89,19 @@ class DestroyFactoriesOrder:
 
 
 @dataclass
+class LoadCapitalOrder:
+    """Capture the Flag: put the capital on this fleet (it needs a transport and must be at the capital star)."""
+    fleet_id: str
+
+
+@dataclass
+class LandCapitalOrder:
+    """Capture the Flag: make the colony at this planet of the carrying fleet's star the capital (end of turn)."""
+    fleet_id: str
+    planet: int
+
+
+@dataclass
 class ProductionOrder:
     """What a player spends in a production phase. `colonies` is a list of dicts, one per colony being spent:
     {"star": name, "planet": index, "emigrate": n, "ships": {type: n}, "installations": {type: n}, "research": {tech: ip}}
@@ -121,6 +134,10 @@ def parse(items: list[dict]) -> OrderSet:
                                          d.get("destroy_factories"), d.get("fleet_id")))
             elif kind == "ravage":
                 out.append(RavageOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
+            elif kind == "load_capital":
+                out.append(LoadCapitalOrder(str(d["fleet_id"])))
+            elif kind == "land_capital":
+                out.append(LandCapitalOrder(str(d["fleet_id"]), int(d["planet"])))
             elif kind == "destroy_factories":
                 out.append(DestroyFactoriesOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
             elif kind == "production":
