@@ -70,11 +70,28 @@ None right now.
   - unstarted games: TTL = created + 30 days; their chat and notices with the same TTL;
   - quick games: no timer; they start only when full (decided 2026-12-23), else go as unstarted games.
 - The local server keeps its daily run (startup and 00:00 UTC): SQLite has no TTL.
-- Real-time games (1-15 minute turns) are off on AWS until item 7: the create form offers only days there. The local server keeps them.
+- Real-time games (1-15 minute turns) are off on AWS until item 7 (subscription): the create form offers only days there. The local server keeps them.
 
-### 7. Ads, and a subscription for ad-free play (AWS only)
+### 7. Subscription: real-time games (AWS only)
 
-- Ads only when running on AWS; never on the local server.
+- A paid subscription (monthly and yearly) gives access to real-time games (1-15 minute turns). Once item 8 is done it also removes the ads.
+- Every player in a real-time game needs one, the creator included (R45-1). Players without one still see these games in the lists; pressing Join opens a popup saying a subscription is needed, with the Subscribe button. The create form offers minute time limits only to subscribers.
+- A finer timer than item 6's hourly schedule: an EventBridge Scheduler one-off at each real-time game's deadline (inside its free allowance).
+- A subscription that ends (cancelled or a failed payment): the player stays in real-time games already started (not removed mid-game) but cannot join or create new ones.
+- Payments (decided 2026-12-23, after looking at how KnG sells the VCM Server and MIDI Player): FastSpring through KnG's existing store, not Stripe. FastSpring is the seller of record (it collects and pays sales tax and VAT); KnG's flow is tested in the sandbox (`~/Projects/KnG/Prompts/FastSpring_implementation.md`).
+  - In the KnG store: a Starfall subscription product (monthly, yearly) and its own Popup Checkout.
+  - The billing code and its Terraform live in the private KnG repo (e.g. `src/starfall_billing/`, `terraform/starfall_billing.tf`), never in this public repo; it reuses the FastSpring API credentials and webhook secret KnG already keeps in SSM. Written fresh on KnG's pattern, not copied into this repo.
+  - A billing Lambda of its own (function URL):
+    - after the checkout popup closes, the browser sends it the order reference with the player's Cognito token; it checks the token, confirms the order with FastSpring's Orders API, and marks that account subscribed;
+    - FastSpring webhooks (signature checked, as KnG's) for renewal, failed payment and cancellation mark it subscribed or not (check the exact subscription event names in FastSpring's docs). A separate webhook from VCM's; each ignores the other's products.
+  - The billing Lambda updates the player's own record in Starfall's users table directly (fields such as `subscribed_until` and `fastspring_subscription`), so the change shows at once. Its IAM role may update only those fields of that table (a `dynamodb:Attributes` condition). Starfall's Terraform puts the table's name and ARN in SSM for the KnG Terraform to read. Fallback if that is not workable: a Cognito group "subscriber".
+  - Cancelling and card changes: FastSpring's own customer account page (a link from Account), no billing pages of ours.
+  - This public repo has only the Subscribe button with FastSpring's popup script (the store name is public), the billing URL, and code that reads `subscribed_until`.
+- Check before building: FastSpring's fee for subscriptions in KnG's terms; the privacy page updated for payments (FastSpring as seller), and checked.
+
+### 8. Ads (AWS only)
+
+- Ads only when running on AWS; never on the local server. Players with a subscription (item 7) see none.
 - Where (R44-8 in Done.md): the games list, Help and between turns; never on the map while playing. Who: everyone without a subscription, guests included. The game is for 13 and up.
 - Signing up for Google AdSense (once Starfall is live on AWS with its privacy page; the applicant must be 18 or older):
   1. Sign in at adsense.google.com with a Google account and add the site. AdSense takes a whole domain, not a subdomain: the KnG domain is the site, and once it is approved the `starfall.` subdomain can show ads too (check this in AdSense's help when applying). So the KnG site's own pages must meet the content rules as well.
@@ -84,21 +101,10 @@ None right now.
   5. After approval: ad units placed by hand (Auto ads suit a single-page app badly). Ads between turns: apply to Google's H5 Games Ads (the Ad Placement API, made for web games), which needs its own approval; until then, ordinary ad units only.
   6. Consent: AdSense's own Privacy & messaging tool (a Google-certified consent banner, free) for players in the EU, UK and Switzerland, and its US state privacy messages.
   7. Payment: Google mails a PIN to the address once earnings reach US$10; it pays once the balance passes US$100.
-- Real-time games (1-15 minute turns) on AWS only for subscribers, every player in the game, the creator included (R45-1). Players without a subscription still see them in the lists; pressing Join opens a popup saying a subscription is needed, with the Go ad-free button. The create form offers minute time limits only to subscribers. Needs a finer timer than item 6's hourly schedule (e.g. an EventBridge Scheduler one-off at each game's deadline, inside its free allowance).
-- A paid subscription (monthly and yearly) removes the ads and allows real-time games.
-- Payments (decided 2026-12-23, after looking at how KnG sells the VCM Server and MIDI Player): FastSpring through KnG's existing store, not Stripe. FastSpring is the seller of record (it collects and pays sales tax and VAT); KnG's flow is tested in the sandbox (`~/Projects/KnG/Prompts/FastSpring_implementation.md`).
-  - In the KnG store: a Starfall subscription product (monthly, yearly) and its own Popup Checkout.
-  - The billing code and its Terraform live in the private KnG repo (e.g. `src/starfall_billing/`, `terraform/starfall_billing.tf`), never in this public repo; it reuses the FastSpring API credentials and webhook secret KnG already keeps in SSM. Written fresh on KnG's pattern, not copied into this repo.
-  - A billing Lambda of its own (function URL):
-    - after the checkout popup closes, the browser sends it the order reference with the player's Cognito token; it checks the token, confirms the order with FastSpring's Orders API, and marks that account subscribed;
-    - FastSpring webhooks (signature checked, as KnG's) for renewal, failed payment and cancellation mark it subscribed or not (check the exact subscription event names in FastSpring's docs). A separate webhook from VCM's; each ignores the other's products.
-  - The billing Lambda updates the player's own record in Starfall's users table directly (fields such as `subscribed_until` and `fastspring_subscription`), so the change shows at once. Its IAM role may update only those fields of that table (a `dynamodb:Attributes` condition). Starfall's Terraform puts the table's name and ARN in SSM for the KnG Terraform to read. Fallback if that is not workable: a Cognito group "ad_free".
-  - Cancelling and card changes: FastSpring's own customer account page (a link from Account), no billing pages of ours.
-  - This public repo has only the "Go ad-free" button with FastSpring's popup script (the store name is public), the billing URL, and code that reads `subscribed_until`.
-- A subscription that ends (cancelled or a failed payment) brings the ads back; the player stays in real-time games already started (they are not removed mid-game) but cannot join new ones.
-- Check before building: FastSpring's fee for subscriptions in KnG's terms; the privacy page rewritten for ads, cookies and payments, and checked.
+- The Subscribe button and its wording gain "no ads" once this is done.
+- Check before building: the privacy page rewritten for ads and cookies (the ad company's data use, consent), and checked.
 
-### 8. Raise test coverage
+### 9. Raise test coverage
 
 Target: more than 90% line, branch and function coverage, for the server (`engine/`, `app/`, the local server) and the Svelte client.
 
