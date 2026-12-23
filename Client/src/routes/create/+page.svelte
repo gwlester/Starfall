@@ -29,7 +29,7 @@
 	const T = $derived((O?.themes || []).find((t: Json) => t.id === artSet));
 	const privateLook = $derived(!!T?.private);
 	$effect(() => { if (M?.private || privateLook) vis = 'invite'; });
-	let race = $state('pick'), side = $state('pick'), vis = $state('public'), dl = $state('3'), missed = $state('kick'); // dl: '' none, '3' days, 'm5' minutes (real time)
+	let autoStart = $state(false), race = $state('pick'), side = $state('pick'), vis = $state('public'), dl = $state('3'), missed = $state('kick'); // dl: '' none, '3' days, 'm5' minutes (real time)
 	let turns = $state(44), noLimit = $state(false), wins = $state<string[]>([]);
 	let scenario = $state('standard'), opening = $state(true), expanded = $state(false), ctf = $state(false), disasters = $state('off');
 	let stars = $state('cards'), kick = $state('ai'), takeover = $state('balanced'), rejoin = $state(0), rules = $state<string[]>([]);
@@ -53,7 +53,7 @@
 			}
 		busy = true;
 		const body = {
-			name, creator_plays: play, side_choice: side, visibility: vis, art_set: artSet,
+			name, creator_plays: play, side_choice: side, visibility: vis, art_set: artSet, auto_start: autoStart,
 			seats: seats.slice(0, n).map((s) => ({ kind: s.kind, invite: s.invite, ai_level: s.ai_level, entry: s.entry ? +s.entry : null, race: s.race || null })),
 			me: play && race === 'pick' ? me : null,
 			settings: { map_id: map === RANDOM ? 'original' : map, random_map: randomMap, shared_races: shared, deadline_days: dl && !dl.startsWith('m') ? +dl : null, deadline_minutes: dl.startsWith('m') ? +dl.slice(1) : null, missed_turn: missed, turns: noLimit ? null : turns, win_conditions: wins, scenario, opening_purchase: opening,
@@ -109,6 +109,8 @@
 			<select id="cSide" bind:value={side}><option value="pick">each player picks</option><option value="random">assigned at random at the start</option></select>
 			<label for="cVis">Who can join</label>
 			<select id="cVis" bind:value={vis}><option value="public" disabled={!!M?.private || privateLook}>anyone (open seats)</option><option value="invite">invited users only</option></select>
+			<label for="cAuto">Start the game</label>
+			<select id="cAuto" bind:value={autoStart}><option value={false}>when I press Start</option><option value={true}>by itself when every seat is taken</option></select>
 			<label for="cDl">Turn time limit</label>
 			<select id="cDl" bind:value={dl}><option value="">none (test game)</option>
 				<optgroup label="days">{#each [1, 2, 3, 5, 7, 10, 14, 21, 30] as d (d)}<option value={String(d)}>{d} day{d > 1 ? 's' : ''}</option>{/each}</optgroup>

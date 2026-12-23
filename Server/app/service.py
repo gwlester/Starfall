@@ -350,6 +350,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
                 "tutorial": bool(m.get("tutorial")),
                 "map": self._map_summary(m),
                 "shared_races": bool(m["settings"].get("shared_races")),
+                "auto_start": bool(m.get("auto_start") or m.get("quick")),
                 "invite_code": m.get("invite_code") if (me or m["creator"] == u["name"] or has(u, "admin")) else None}
 
     def _seats_out(self, m: dict, viewer: str | None = None) -> list[dict]:
@@ -579,7 +580,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
                 "side_choice": "random" if body.get("side_choice") == "random" else "pick",
                 "art_set": art_set, "art_name": theme["name"] if theme else None,
                 "settings": settings.to_dict(), "seats": seats, "turn": None, "deadline": None, "waiting": [],
-                "ready": [], "phase": None} | (extra_meta or {})
+                "ready": [], "phase": None, "auto_start": bool(body.get("auto_start"))} | (extra_meta or {})
         if visibility == "invite":                          # the code in a copied invitation link (R44-5)
             meta["invite_code"] = secrets.token_urlsafe(6)
         self.store.put_game({"id": gid, "meta": meta, "body": {"map": map_dict} | ({"theme": theme} if theme else {})})
@@ -635,7 +636,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
             s["user"] = u["name"]
             self.store.put_game(rec, expect_version=rec["version"])
             self.log("game_joined", game=gid, user=u["name"], seat=seat)
-            self._quick_full(gid)
+            self._start_if_full(gid)
         return 200, {"ok": True}
 
     def invite_code(self, u, gid, action: str):

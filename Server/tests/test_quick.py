@@ -71,3 +71,18 @@ def test_a_quick_game_never_starts_until_full(svc):
 
 def test_the_system_name_is_kept(svc):
     assert "kept" in svc.signup("Starfall", "s@x.org", "password123")[1]["errors"][0]
+
+
+def test_a_creator_may_have_a_game_start_by_itself_when_full(svc):
+    boss = svc.store.get_user("boss")
+    ann = player(svc, "ann")
+    body = {"name": "Auto", "seats": [{"kind": "open"}, {"kind": "open"}, {"kind": "ai"}], "auto_start": True,
+            "settings": {"opening_purchase": False}}
+    gid = svc.create_game(boss, body)[1]["id"]
+    assert svc.get_lobby(ann, gid)[1]["auto_start"]
+    assert svc.store.get_game(gid)["meta"]["status"] == "lobby"
+    svc.join(ann, gid, 1, None)
+    assert svc.store.get_game(gid)["meta"]["status"] == "running"
+    plain = svc.create_game(boss, body | {"auto_start": False})[1]["id"]
+    svc.join(ann, plain, 1, None)
+    assert svc.store.get_game(plain)["meta"]["status"] == "lobby"

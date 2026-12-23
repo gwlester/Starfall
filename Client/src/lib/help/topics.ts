@@ -55,7 +55,7 @@ until a week after you last play. <b>Create an account</b> from the Lessons page
 <li>Press <b>Take this seat</b>. You can change your choice (<b>Save my choice</b>) or <b>Leave this game</b> until it starts.</li></ol>
 <p>In a game where <i>players may share a race</i>, a race someone has already picked is still open to you; you then play by its rules under your own title and color.
 Seats marked <i>invite</i> are kept for one user. Your race and entry point stay hidden from the others until you meet in the game.
-The game's creator starts the game; you get an announcement when it does.</p>` },
+The game's creator starts the game, or it starts by itself when every seat is taken if the creator chose that; you get an announcement when it does.</p>` },
 	{ id: 'invite-link', section: 'Games', title: 'Invite a friend', need: 'join', body: `
 <p>Once you have a seat in a game that has not started and still has open seats, its <b>Details</b> page has <b>Invite a friend</b>:
 <b>Copy invitation link</b> (then paste it into an email or message), <b>Share…</b> on phones and tablets, or <b>Email…</b>.
@@ -175,6 +175,7 @@ A private map can only be used in a game for invited users (players are AI or in
 <li><b>Players and seats:</b> 2 up to the map's number of entry points (4 on the original map, up to 12 on others); each seat is open, kept for an invited user, or an AI (with a level and race). Tick <i>I play in this game</i> to take the first open seat.</li>
 <li><b>Races and entry points:</b> chosen by each player, fixed, or random. Tick <i>players may share a race</i> to let several players have the same race; each copy plays by that race's rules with its own title and color. Without it, seats past the four races play as Humans.</li>
 <li><b>Who can join:</b> anyone, or invited users only.</li>
+<li><b>Start the game:</b> when you press <b>Start</b> (on the game's Details page), or by itself as soon as every seat is taken.</li>
 <li><b>Turn time limit:</b> how long players have for each turn: 1 to 30 days, or 1 to 15 minutes for a <i>real-time</i> game where everyone plays at once; <i>none</i> for test games.</li>
 <li><b>A player who misses the time limit:</b> leaves the game (see <i>A player who leaves</i>), or is skipped (their turn is played as if they had ended it without orders).</li>
 <li><b>Game length</b> (10 to 44 turns, or no limit) and <b>ways to win</b>; a game with no turn limit needs at least one.</li>

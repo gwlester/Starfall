@@ -55,9 +55,14 @@ class Quick:
         self.log("quick_games", by=u["name"], made=made, errors=len(errors))
         return 200, {"ok": not errors, "made": made, "at": at, "errors": errors}
 
-    def _quick_full(self, gid: str) -> None:
-        """After a join: a quick game whose last seat is now taken starts."""
+    def _start_if_full(self, gid: str) -> None:
+        """After a join: a game set to start when full (the creator's choice; every quick game) whose last seat is
+        now taken starts, as if its creator had pressed Start."""
         rec = self.store.get_game(gid)
         m = rec["meta"] if rec else {}
-        if m.get("quick") and m.get("status") == "lobby" and all(s.get("user") or s["kind"] == "ai" for s in m["seats"]):
-            self.start(self.system_user(), gid)
+        if not (m.get("auto_start") or m.get("quick")) or m.get("status") != "lobby":
+            return
+        if all(s.get("user") or s["kind"] == "ai" for s in m["seats"]):
+            who = self.system_user() if m.get("quick") else self.store.get_user(m["creator"])
+            if who:
+                self.start(who, gid)
