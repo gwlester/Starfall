@@ -80,7 +80,7 @@ One item per game: its lobby data and its current state. Not its history (next t
 | `map` | B | gz: the game's own copy of its map (creator and random maps; none for built-in maps). |
 | `theme` | B | gz: the game's own copy of a creator's theme, if any. |
 | `deadline_job` | S | Name of this turn's EventBridge Scheduler one-off job, if any. |
-| `expires` | N | **TTL.** Unstarted: created + 30 days. Finished: finished + 90 days (item 10). Lesson games of a guest: as the guest. None while running. |
+| `expires` | N | **TTL.** Unstarted: created + 30 days. Finished: finished + 90 days (`FINISHED_DAYS`). Lesson games of a guest: as the guest. None while running. |
 
 - Index `by_status` (partition `status`, sort `created`; projects `meta` only, not the state): the open games
   (`lobby`), and the games in play and finished for players with the view role, without reading any state.

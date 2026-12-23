@@ -49,6 +49,7 @@
 - Games can start by themselves when every seat is taken: the creator's choice on the create form ("Start the game"); quick games always do, and no longer start after a week with AI.
 - Quick games: the admin picks the turn time limit (days, or minutes for real-time quick games).
 - Smaller game records, no more star cards (closed): no random-number log, compact reports, planets always generated, a Sol-like home system for the quick start.
+- Keep finished games for 90 days (closed): deleted with their chat by the daily run; the game's page shows the date.
 
 ---
 
@@ -1833,4 +1834,13 @@ Measured 2026-12-23 on a local 4-player game at turn 12: 135 KB, of which the hi
 - As built: rounding and leaving out empty fields apply to the stored turn reports, not to the game state. Only top-level `null` fields are left out (a `null` inside an event can mean something, e.g. "settle as" none); empty lists stay. The explored event's `card_drawn` became `new_system`. Lessons fix a star's planets with `setup.systems` (the basics lesson's Barnard: terran 40); the standing-orders lesson got a new seed for the same battle.
 - Measured after (2026-12-23, a 4-empire quick-start test game with 3 AIs, at turn 13): 99.5 KB, of which state 22.8 KB (systems 14 KB, fleets 5.8 KB, random numbers 57 bytes, was 8.3 KB) and history 69 KB.
 - Built: the random-number log is no longer kept or stored (`GameRng.KEEP_LOG`, on only in tests); turn reports rounded to 2 decimals with top-level nulls left out (`app/play.py` `compact`); the star cards removed everywhere (data file, decks, `card_id`, `star_source`, the map flag, the create form's choice, the lobby row, help); planets always generated on first exploring; a fixed Sol-like home system for the quick start (`engine/setup.py` `HOME_SYSTEM`); lessons may fix planets (`setup.systems`). Tests updated; 400 server tests, 65 unit and 48 browser tests pass.
+- Closed 2026-12-23 (testing by the user continues; problems come back as new items).
+
+## Keep finished games for 90 days - closed 2026-12-23
+
+- For everyone (decided 2026-12-23): a finished game, with its chat, is deleted 90 days after it ends. Lesson games are not "finished" in this sense (they go with their player, or the guest rule).
+- Local server: in the daily run (startup and 00:00 UTC). AWS: a DynamoDB TTL set when the game ends (item 6).
+- Document it: the privacy page ("How long it is kept"), help (the games list and Your account), and a line on a finished game's page ("deleted on <date>").
+- Can be done before item 6.
+- Built: meta `finished` set when a game ends; the daily run deletes a finished game and its chat `FINISHED_DAYS` = 90 days later (`Server/app/service.py` `_delete_at`, `expire_lobbies`, `daily` now reports `games_expired`); lesson games excluded; lists skip games past their date; a game's Details page shows the deletion date (unstarted and finished); privacy page, help (Your account, the games list, Run your game) and `Docs/dynamodb.md` updated. Tests: 2 server, 1 browser (`keep.e2e.ts`); 402 server, 65 unit and 49 browser tests pass. A finished game from before this change has no `finished` time and is kept (none exist now).
 - Closed 2026-12-23 (testing by the user continues; problems come back as new items).

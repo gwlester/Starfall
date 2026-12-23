@@ -46,13 +46,6 @@ None right now.
 
 ## Planned: housekeeping and sharing
 
-### 2. Keep finished games for 90 days
-
-- For everyone (decided 2026-12-23): a finished game, with its chat, is deleted 90 days after it ends. Lesson games are not "finished" in this sense (they go with their player, or the guest rule).
-- Local server: in the daily run (startup and 00:00 UTC). AWS: a DynamoDB TTL set when the game ends (item 6).
-- Document it: the privacy page ("How long it is kept"), help (the games list and Your account), and a line on a finished game's page ("deleted on <date>").
-- Can be done before item 6.
-
 ## Planned: platform
 
 ### 6. Real backend on AWS (at the stable gate)

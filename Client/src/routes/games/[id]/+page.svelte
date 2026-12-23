@@ -73,6 +73,7 @@
 		<h2>{g.name}</h2>
 		<div class="card">
 			<span class="muted">Created by {g.creator} on {when(g.created)} · {g.visibility === 'invite' ? 'invitation only' : 'public'} · races: {RACE_MODES[g.race_choice]} · entry points: {g.side_choice === 'random' ? 'assigned at random at the start' : 'chosen by each player'}{g.status === 'lobby' && g.auto_start ? ' · starts by itself when every seat is taken' : ''}</span><br />
+			{#if g.delete_at}<span class="muted" data-testid="delete-at">{g.status === 'finished' ? 'Finished games are kept 90 days: this one is deleted' : 'Deleted if it has not started'} on {new Date(g.delete_at * 1000).toLocaleDateString()}.</span><br />{/if}
 			<GameSettings settings={g.settings} map={g.map} />
 			{#if g.art_set}<br /><span class="muted">Look: {g.art_name ?? ART_SETS.find((a) => a.id === g.art_set)?.name ?? g.art_set} <a href={resolve('/art') + '?set=' + g.art_set}>samples</a></span>{/if}
 		</div>

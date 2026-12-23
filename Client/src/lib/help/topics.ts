@@ -35,7 +35,7 @@ until a week after you last play. <b>Create an account</b> from the Lessons page
 <li><b>Passkeys:</b> on the Account page, <b>Add a passkey</b> (give it a name, like "my phone"), then sign in with <b>Sign in with a passkey</b>: your phone, fingerprint, face or security key instead of the password, which still works. Add one per device; <b>Remove</b> one you no longer use. Passkeys work only at a secure address with the server's name in it, not at a bare number like 192.168.1.5.</li>
 <li>You are signed out after {session} minutes without activity. Orders you have made are kept.</li>
 <li>A new account can join games. An admin can let you see other games in play, or create games.</li>
-<li><b>Delete my account</b> (Account page, with your password) removes your account at once. Your games in play are given up and you appear as "former player" in finished games, chat and public maps. An account with no sign-in for 6 months is deleted the same way, and a game that has not started within 30 days is deleted too.</li>
+<li><b>Delete my account</b> (Account page, with your password) removes your account at once. Your games in play are given up and you appear as "former player" in finished games, chat and public maps. An account with no sign-in for 6 months is deleted the same way. A game that has not started within 30 days is deleted, and so is a finished game 90 days after it ends (with its chat); a game's Details page shows the date.</li>
 </ul>` },
 	{ id: 'install', section: 'Getting started', title: 'Put it on your phone or tablet', need: 'anyone', body: `
 <p>Starfall works in the browser, and can also be installed like an app:</p>
@@ -48,6 +48,7 @@ until a week after you last play. <b>Create an account</b> from the Lessons page
 	{ id: 'lobby', section: 'Games', title: 'The games list', need: 'join', body: `
 <p>The <b>Games</b> page lists <b>your games</b> (with <span class="due">your move</span> when the turn waits for you) and <b>open games you can join</b>.
 <b>Play</b> opens a game; <b>Details</b> shows its seats and settings, and <b>Settings</b> opens them right in the list. Each game shows its turn time limit and, once running, ⏱ the time left in the turn.</p>
+<p>Finished games stay in the list for 90 days after they end, then are deleted with their chat (the game's <b>Details</b> page shows the date).</p>
 <p><b>Announcements</b> at the top tell you when a game starts, when it is your turn and when a game ends. <b>Dismiss</b> clears one.</p>` },
 	{ id: 'join', section: 'Games', title: 'Join a game', need: 'join', body: `
 <ol><li>Open the game's <b>Details</b>.</li>
@@ -185,7 +186,7 @@ A private map can only be used in a game for invited users (players are AI or in
 <li><b>Look:</b> the art set players see (each may pick their own on the Account page).</li></ul>` },
 	{ id: 'manage', section: 'Creating games', title: 'Run your game', need: 'creator', body: `
 <ul><li>On your game's <b>Details</b> page, press <b>Start the game</b> when you are ready; empty seats can go to AI players. Nobody can join after that.</li>
-<li><b>Delete</b> removes a game that has not started. Games nobody starts are deleted after 30 days.</li>
+<li><b>Delete</b> removes a game that has not started. Games nobody starts are deleted after 30 days, and finished games 90 days after they end.</li>
 <li><b>Players who left</b> lists who resigned or missed the time limit; <b>Let back in</b> returns their empire to them, if the game allows it.</li>
 <li>In your game's chat you can <b>remove</b> a message for everyone.</li></ul>` },
 

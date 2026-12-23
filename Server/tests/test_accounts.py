@@ -6,7 +6,7 @@ import pytest
 
 from app import auth
 from app.accounts import FORMER, INACTIVE_DAYS
-from app.service import LOBBY_DAYS, Service
+from app.service import FINISHED_DAYS, LOBBY_DAYS, Service
 from app.storage import SqliteStorage
 
 FIXTURES = Path(__file__).parent / "data" / "maps"
@@ -108,4 +108,31 @@ def test_unstarted_games_go_after_30_days_daily_and_lists_skip_them_before(svc):
         assert svc.list_games(boss)[1]["mine"] == []                                # hidden at once
     finally:
         sm._now = real
-    assert svc.daily(later)["lobbies_expired"] == [gid] and svc.store.get_game(gid) is None
+    assert svc.daily(later)["games_expired"] == [gid] and svc.store.get_game(gid) is None
+
+
+def test_finished_games_go_90_days_after_they_end(svc):
+    boss = svc.store.get_user("boss")
+    gid = game(svc, boss, seats=1)
+    assert svc.start(boss, gid)[1]["ok"]
+    assert svc.admin_end_game(boss, gid)[1]["ok"]
+    m = svc.store.get_game(gid)["meta"]
+    assert m["status"] == "finished" and m["finished"] <= time.time()
+    summary = next(g for g in svc.list_games(boss)[1]["mine"] if g["id"] == gid)
+    assert summary["delete_at"] == m["finished"] + FINISHED_DAYS * 86400               # shown on the game's page
+    assert svc.daily(m["finished"] + (FINISHED_DAYS - 1) * 86400)["games_expired"] == []
+    assert svc.store.get_game(gid)
+    assert svc.daily(m["finished"] + (FINISHED_DAYS + 1) * 86400)["games_expired"] == [gid]
+    assert svc.store.get_game(gid) is None
+
+
+def test_games_in_play_and_lessons_have_no_clean_up_date(svc):
+    boss = svc.store.get_user("boss")
+    gid = game(svc, boss, seats=1)
+    svc.start(boss, gid)
+    assert next(g for g in svc.list_games(boss)[1]["mine"] if g["id"] == gid)["delete_at"] is None
+    tid = svc.start_tutorial(boss)[1]["id"]
+    rec = svc.store.get_game(tid)
+    rec["meta"] |= {"status": "finished", "finished": 0}
+    svc.store.put_game(rec)
+    assert tid not in svc.daily(time.time())["games_expired"] and svc.store.get_game(tid)

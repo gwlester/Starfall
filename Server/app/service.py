@@ -31,6 +31,7 @@ KICKED_POLICIES = ("ai", "remove", "freeze")
 MISSED_TURN = ("kick", "skip")            # what a missed time limit does to the player
 ART_SETS = ("minimal", "hitech", "retro", "parchment")   # the client's built-in looks; creators' themes are "theme:<id>" (app/themes.py)
 LOBBY_DAYS = 30                       # unstarted games are deleted after this (R25-3)
+FINISHED_DAYS = 90                    # finished games are deleted this long after they end (decided 2026-12-23)
 SEAT_KINDS = ("open", "invite", "ai")
 
 
@@ -351,6 +352,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
                 "map": self._map_summary(m),
                 "shared_races": bool(m["settings"].get("shared_races")),
                 "auto_start": bool(m.get("auto_start") or m.get("quick")),
+                "delete_at": self._delete_at(m),
                 "invite_code": m.get("invite_code") if (me or m["creator"] == u["name"] or has(u, "admin")) else None}
 
     def _seats_out(self, m: dict, viewer: str | None = None) -> list[dict]:
@@ -826,6 +828,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
         m["turn"], m["phase"] = run.game.turn, run.game.phase
         if run.game.phase == "finished":
             m["status"] = "finished"
+            m.setdefault("finished", _now())                 # kept FINISHED_DAYS from here
             m["waiting"] = []
             m["deadline"] = None
             return
@@ -1032,11 +1035,26 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
         return 200, {"ok": True, "step": t["step"]}
 
     @staticmethod
-    def _expired_lobby(m: dict, now: float) -> bool:
-        return m["status"] == "lobby" and m["created"] < now - LOBBY_DAYS * 86400
+    def _delete_at(m: dict) -> float | None:
+        """When a game is deleted by the clean-up: unstarted games LOBBY_DAYS after they were made, finished ones
+        FINISHED_DAYS after they ended; lesson games never this way (they go with their player)."""
+        if m.get("tutorial"):
+            return None
+        if m["status"] == "lobby":
+            return m["created"] + LOBBY_DAYS * 86400
+        if m["status"] == "finished" and m.get("finished"):
+            return m["finished"] + FINISHED_DAYS * 86400
+        return None
+
+    @classmethod
+    def _expired_lobby(cls, m: dict, now: float) -> bool:
+        """Past its clean-up time: an old unstarted or finished game (named before finished games had one)."""
+        at = cls._delete_at(m)
+        return at is not None and at < now
 
     def expire_lobbies(self, now: float | None = None) -> list[str]:
-        """Unstarted games LOBBY_DAYS old go (daily; on AWS a DynamoDB TTL, which may lag, so lists skip them too)."""
+        """Unstarted games LOBBY_DAYS old and games finished FINISHED_DAYS ago go, with their chat (daily; on AWS a
+        DynamoDB TTL, which may lag, so lists skip them too)."""
         now = now or _now()
         gone = []
         with self.lock:
@@ -1045,14 +1063,14 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
                     self.store.delete_game(rec["id"])
                     self.store.delete_chat_of(rec["id"])
                     gone.append(rec["id"])
-                    self.log("lobby_expired", game=rec["id"])
+                    self.log("lobby_expired" if rec["meta"]["status"] == "lobby" else "finished_expired", game=rec["id"])
         return gone
 
     # -- once a day ----------------------------------------------------------------------------------------
     def daily(self, now: float | None = None) -> dict:
         """Housekeeping run at startup and at 00:00 UTC (the local server; on AWS a daily schedule)."""
         now = now or _now()
-        out = {"lobbies_expired": self.expire_lobbies(now),
+        out = {"games_expired": self.expire_lobbies(now),
                "accounts_deleted": self.delete_inactive(now)}
         self.log("daily", **{k: len(v) for k, v in out.items()})
         return out

@@ -32,7 +32,7 @@
 		<li><b>Guests:</b> deleted with their lessons a week after their last action.</li>
 		<li><b>Games that never start:</b> deleted after 30 days.</li>
 		<li><b>Accounts:</b> deleted after 6 months with no sign-in.</li>
-		<li>Finished games are kept; a deleted player appears in them as "former player".</li>
+		<li><b>Finished games:</b> deleted, with their chat, 90 days after they end. Until then a deleted player appears in them as "former player".</li>
 	</ul>
 
 	<h3>Removing your data</h3>
