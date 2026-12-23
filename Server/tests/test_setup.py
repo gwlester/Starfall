@@ -20,8 +20,6 @@ def test_standard_setup_four_players():
     g = make(4)
     assert [p.entry for p in g.players] == [1, 2, 3, 4]
     assert g.phase == "opening"
-    assert sum(len(v) for v in g.decks.values()) == 78
-    assert {c: len(v) for c, v in g.decks.items()} == {"blue": 11, "green": 12, "yellow": 20, "orange": 13, "red": 22}
     for p in g.players:
         assert p.opening_ip == 25 and not p.opening_done
         ships = {}
@@ -38,13 +36,18 @@ def test_two_players_use_opposite_entries():
     assert [p.entry for p in g.players] == [1, 3]
 
 
-def test_decks_are_shuffled_and_seed_deterministic():
-    a, b = make(4), make(4)
-    assert a.decks == b.decks
-    c = setup.create_game(Settings(), seats(4), seed="another")
-    assert c.decks != a.decks
-    original_order = [x["id"] for x in rules.star_cards()["decks"]["yellow"]]
-    assert a.decks["yellow"] != original_order and sorted(a.decks["yellow"]) == sorted(original_order)
+def test_setup_is_seed_deterministic():
+    assert make(4).to_dict() == make(4).to_dict()
+
+
+def test_old_records_with_cards_still_load():
+    d = make(4).to_dict()
+    d["settings"]["star_source"] = "cards"
+    d["decks"] = {"yellow": ["yellow-1"]}
+    for s in d["systems"].values():
+        s["card_id"] = None
+    g = Game.from_dict(d)
+    assert "star_source" not in g.to_dict()["settings"] and "decks" not in g.to_dict()
 
 
 def test_bad_settings_rejected():
@@ -63,11 +66,6 @@ def test_random_ai_level_resolved():
     g = setup.create_game(Settings(), s, seed="r")
     assert g.players[1].ai_level in ("cowardly", "cautious", "balanced", "aggressive")
     assert g.players[0].ai_level is None and not g.players[0].is_ai
-
-
-def test_random_star_source_has_no_decks():
-    g = make(4, star_source="random")
-    assert g.decks == {}
 
 
 def test_opening_purchase_over_budget_rejected_and_nothing_changes():
@@ -132,7 +130,9 @@ def test_space_gamer_2_scenario():
         system = g.colonies_of(p.id)[0][0]
         m = gamemap.load("original")
         assert space.dist(m.entries[p.entry], m.stars[system.name].pos) < 9
-    assert sum(len(v) for v in g.decks.values()) == 78 - 4
+    # the same fixed system at every home star
+    assert all([(pl.type, pl.capacity, pl.mineral_rich) for pl in g.colonies_of(p.id)[0][0].planets]
+               == [tuple(x) for x in setup.HOME_SYSTEM] for p in g.players)
 
 
 def test_racial_advantages_follow_the_race():

@@ -1,6 +1,13 @@
 from collections import Counter
 
+import pytest
+
 from engine.rng import GameRng
+
+
+@pytest.fixture(autouse=True)
+def _keep_rolls(monkeypatch):
+    monkeypatch.setattr(GameRng, "KEEP_LOG", True)          # rolls are not logged in play; these tests look at them
 
 
 def test_deterministic_and_resumable():
@@ -39,3 +46,10 @@ def test_shuffle_is_permutation_and_deterministic():
     s1 = GameRng("s").shuffle(items)
     assert sorted(s1) == items and s1 != items
     assert GameRng("s").shuffle(items) == s1
+
+
+def test_rolls_are_not_stored():
+    r = GameRng("s")
+    r.roll(6, "x")
+    assert r.to_dict() == {"seed": "s", "counter": 1}
+    assert GameRng.from_dict({"seed": "s", "counter": 1, "log": [[0, "x", 6, 3]]}).log == []

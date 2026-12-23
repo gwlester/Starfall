@@ -48,6 +48,7 @@
 - Privacy and license pages closed; details at the end of this file.
 - Games can start by themselves when every seat is taken: the creator's choice on the create form ("Start the game"); quick games always do, and no longer start after a week with AI.
 - Quick games: the admin picks the turn time limit (days, or minutes for real-time quick games).
+- Smaller game records, no more star cards (closed): no random-number log, compact reports, planets always generated, a Sol-like home system for the quick start.
 
 ---
 
@@ -1815,3 +1816,21 @@ R45-1. **Who must subscribe for a real-time game on AWS.** Recommend: only the c
 
 Decisions Added (2026-12-23): every player in a real-time game on AWS needs a subscription, the creator included; others see such games in the lists, and Join opens a popup saying a subscription is needed, with the Go ad-free button (item 7).
 
+## Smaller game records, and no more star cards (before item 6) - closed 2026-12-23
+
+Measured 2026-12-23 on a local 4-player game at turn 12: 135 KB, of which the history (each player's turn reports) is 101 KB and grows about 8 KB a turn; fleet moves are half of the history. DynamoDB items are at most 400 KB (`Docs/dynamodb.md`).
+
+1. Round coordinates in reports (and in stored positions where the engine allows) to 2 decimals: `12.124355652982139` becomes `12.12`. Moves are half the history; this cuts them by about a third.
+2. Leave empty fields out of report events (`"from": null`, `"at": null`, empty `lost` and `contacts`); the client treats a missing field as empty.
+3. Drop the random-number log (decided 2026-12-23): every draw is SHA-256 of the game's secret seed and a counter, so any roll can be worked out again from the seed and the counter, which stay; the log (8 KB at turn 12, never trimmed) adds only a label per draw. This reverses the round 8 note "every roll logged for audit and replay".
+
+4. No more star cards (decided 2026-12-23, for consistency): every map, the original included, gets its planets from the random generator (`Server/data/random_star_systems.json`) the first time a star is explored, as every other map already does. This reverses R42-4 for the original map (cards there, the generator elsewhere).
+   - Goes: `Server/data/star_cards.json`, the decks in the game state, the card draw in exploration and at setup, the "star systems: cards / random" choice on the create form (`star_source`), card fields in reports (`card_id`, `card_drawn`), and the card mentions in `mapcheck`, `gamemap`, the map editor and help.
+   - The quick start's home stars (setup draws yellow cards today until one has a large enough terran planet): one fixed home star system, written in the code, the same for every home star (decided 2026-12-23), modelled on the Sun's four inner planets: barren 10 mineral-rich (Mercury), barren 20 (Venus), terran 60 (Earth, the home planet), minimal terran 20 (Mars). Home stars stay yellow (G) stars, as the maps require.
+   - The tutorial needs no rework: it never stands for a real game. Its lessons may fix the planets they need in their own setup (as they already set up fleets and colonies); only their tests change if what is found changes.
+   - Old saved games: none to keep. The two on this computer (made with decks) were deleted 2026-12-23; loading needs no conversion code. (A copy of the database from before is in the session scratchpad.)
+- Old saved games keep working: reading ignores a stored log, the old `star_source`, `decks` and `card_id` fields, and accepts unrounded numbers.
+- As built: rounding and leaving out empty fields apply to the stored turn reports, not to the game state. Only top-level `null` fields are left out (a `null` inside an event can mean something, e.g. "settle as" none); empty lists stay. The explored event's `card_drawn` became `new_system`. Lessons fix a star's planets with `setup.systems` (the basics lesson's Barnard: terran 40); the standing-orders lesson got a new seed for the same battle.
+- Measured after (2026-12-23, a 4-empire quick-start test game with 3 AIs, at turn 13): 99.5 KB, of which state 22.8 KB (systems 14 KB, fleets 5.8 KB, random numbers 57 bytes, was 8.3 KB) and history 69 KB.
+- Built: the random-number log is no longer kept or stored (`GameRng.KEEP_LOG`, on only in tests); turn reports rounded to 2 decimals with top-level nulls left out (`app/play.py` `compact`); the star cards removed everywhere (data file, decks, `card_id`, `star_source`, the map flag, the create form's choice, the lobby row, help); planets always generated on first exploring; a fixed Sol-like home system for the quick start (`engine/setup.py` `HOME_SYSTEM`); lessons may fix planets (`setup.systems`). Tests updated; 400 server tests, 65 unit and 48 browser tests pass.
+- Closed 2026-12-23 (testing by the user continues; problems come back as new items).

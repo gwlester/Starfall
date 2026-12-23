@@ -8,8 +8,9 @@ the spacing of the original board's hexes (ships move 2-8 units a turn, command 
      "clouds":  [{"x", "y", "r", "sides"?}],         discs; overlapping discs make one cloud
      "entries": [{"x", "y"}],                        one per player, numbered from 1 in this order
      "home_stars": ["star", ...],                    one per entry (quick start), type G
-     "guarded": "star" | null,                       where optional rule H2 puts the neutral guards
-     "star_cards": true}                             only the original map: planets come from the card decks
+     "guarded": "star" | null}                       where optional rule H2 puts the neutral guards
+
+Planets are not in the map: the engine generates a star's planets the first time it is explored.
 
 The original board's hex file (`maps/source/original-hex.json`) is read only by `from_hex_dict`, to make the original
 map once (`tools/convert_original_map.py`).
@@ -53,7 +54,6 @@ class GameMap:
     max_players: int = 4
     home_stars: dict[int, str] = field(default_factory=dict)   # entry number -> quick-start home star
     guarded: str | None = None
-    star_cards: bool = False
     author: str = ""
     description: str = ""
 
@@ -121,7 +121,7 @@ def from_dict(d: dict) -> GameMap:
     homes = {i + 1: h for i, h in enumerate(d.get("home_stars") or []) if h}
     return GameMap(str(d["id"]), str(d["name"]), stars, clouds, entries, space.Obstacles(clouds),
                    max_players=int(d.get("max_players") or len(entries)), home_stars=homes,
-                   guarded=d.get("guarded") or None, star_cards=bool(d.get("star_cards")),
+                   guarded=d.get("guarded") or None,
                    author=str(d.get("author") or ""), description=str(d.get("description") or ""))
 
 
@@ -176,4 +176,4 @@ def from_hex_dict(d: dict, home_hexes: list[str], guarded: str | None) -> dict:
     return {"format": FORMAT, "id": d["id"], "name": d["name"], "author": "Starfall",
             "description": "The original board: 54 stars, 8 clouds, 4 corners to enter from.",
             "max_players": len(entries), "stars": stars, "clouds": clouds, "entries": entries,
-            "home_stars": home_stars, "guarded": guarded, "star_cards": True}
+            "home_stars": home_stars, "guarded": guarded}

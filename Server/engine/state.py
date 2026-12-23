@@ -18,7 +18,6 @@ AI_LEVELS = ("cowardly", "cautious", "balanced", "aggressive")
 @dataclass
 class Settings:
     map_id: str = "original"
-    star_source: str = "cards"            # "cards" or "random"
     scenario: str = "standard"            # "standard" or "space_gamer_2"
     expanded_tech: bool = False
     disasters: str = "off"                # off | rare | normal | often (engine/disasters.py)
@@ -52,7 +51,8 @@ class Settings:
 
     @classmethod
     def from_dict(cls, d: dict) -> "Settings":
-        return cls(**d)
+        known = cls.__dataclass_fields__
+        return cls(**{k: v for k, v in d.items() if k in known})      # a field since dropped (star_source) is ignored
 
 
 def default_standing() -> dict:
@@ -166,8 +166,7 @@ class Planet:
 class StarSystem:
     name: str
     color: str
-    planets: Optional[list[Planet]] = None  # None until someone first explores the star
-    card_id: Optional[str] = None
+    planets: Optional[list[Planet]] = None  # None until someone first explores the star (then generated)
     explored_by: list[str] = field(default_factory=list)
 
 
@@ -179,7 +178,6 @@ class Game:
     players: list[Player]
     systems: dict[str, StarSystem]          # by star name
     fleets: dict[str, Fleet]
-    decks: dict[str, list[str]]             # color -> remaining card ids (top first); empty with random source
     rng: GameRng
     turn: int = 1
     phase: str = "opening"                  # opening | orders | production | finished
@@ -231,7 +229,7 @@ class Game:
                     Planet(p["type"], p["capacity"], p["mineral_rich"], Colony(**p["colony"]) if p["colony"] else None)
                     for p in s["planets"]
                 ]
-            systems[name] = StarSystem(s["name"], s["color"], planets, s["card_id"], list(s["explored_by"]))
+            systems[name] = StarSystem(s["name"], s["color"], planets, list(s["explored_by"]))
         return cls(
             id=d["id"],
             engine_version=d["engine_version"],
@@ -239,7 +237,6 @@ class Game:
             players=[Player(**p) for p in d["players"]],
             systems=systems,
             fleets={k: Fleet(**v) for k, v in d["fleets"].items()},
-            decks={k: list(v) for k, v in d["decks"].items()},
             rng=GameRng.from_dict(d["rng"]),
             turn=d["turn"],
             phase=d["phase"],

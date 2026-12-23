@@ -87,7 +87,7 @@ or your turn is just skipped (played as if you had ended it without orders; your
 <li><b>Clouds</b> (the shaded shapes) stop a fleet at their edge, and ships starting in or next to one move only 1 unit that turn.</li>
 <li>A fleet that passes a star where an enemy is stops there.</li></ul>` },
 	{ id: 'explore', section: 'Playing', title: 'Explore stars', need: 'join', game: true, body: `
-<p>A fleet that <b>stops</b> at a star you have not explored finds out its planets. Exploring is risky for scouts and transports:
+<p>A fleet that <b>stops</b> at a star you have not explored finds out its planets (a star's planets are rolled at random the first time anyone explores it, then stay the same for everyone). Exploring is risky for scouts and transports:
 each may be lost on a roll of 1 in 6, unless one of your warships is there too.</p>
 <p>The <b>Stars</b> panel lists every star: explored or not, its planets, who has colonies there, and which have room to settle.
 Tap a name to show it on the map.</p>` },
@@ -146,7 +146,7 @@ and whether to wreck your own factories before a colony falls. Press <b>Use thes
 	{ id: 'conquer', section: 'Fighting', title: 'Attack and conquer colonies', need: 'join', game: true, body: `
 <p>When only your ships are left at a star after the battle, your warships attack enemy colonies there (unless your standing orders say not to).
 An undefended colony falls at once; otherwise your ships fight its missile bases. A colony with a planet shield cannot be attacked.</p>
-<p>You hold a conquered colony as long as a warship of yours stays at its star. Tap the star: its card lets you <b>ravage</b> it (kill its people; limited by your warships there)
+<p>You hold a conquered colony as long as a warship of yours stays at its star. Tap the star: its panel lets you <b>ravage</b> it (kill its people; limited by your warships there)
 or <b>destroy its factories</b>.</p>` },
 	{ id: 'capital', section: 'Fighting', title: 'Capture the Flag: your capital', need: 'join', game: true, option: 'capture_the_flag', body: `
 <p>Each empire has a capital. If it is conquered or lost, your empire falls; the last capital standing wins.</p>
@@ -180,7 +180,7 @@ A private map can only be used in a game for invited users (players are AI or in
 <li><b>A player who misses the time limit:</b> leaves the game (see <i>A player who leaves</i>), or is skipped (their turn is played as if they had ended it without orders).</li>
 <li><b>Game length</b> (10 to 44 turns, or no limit) and <b>ways to win</b>; a game with no turn limit needs at least one.</li>
 <li><b>Scenario:</b> standard (fleets enter from the edge, optional 25 IP opening purchase) or quick start (home colonies).</li>
-<li>Options: expanded technology, Capture the Flag, random disasters, star systems from cards or random (other maps always roll them at random), and the optional rules (hover one for a summary). The guarded-star rule (H2) needs a map with a guarded star.</li>
+<li>Options: expanded technology, Capture the Flag, random disasters, and the optional rules (hover one for a summary). The guarded-star rule (H2) needs a map with a guarded star.</li>
 <li><b>A player who leaves</b>: taken over by an AI, frozen, or removed; and how many times you may let someone back in.</li>
 <li><b>Look:</b> the art set players see (each may pick their own on the Account page).</li></ul>` },
 	{ id: 'manage', section: 'Creating games', title: 'Run your game', need: 'creator', body: `

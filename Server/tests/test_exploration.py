@@ -1,9 +1,18 @@
 from collections import Counter
 
+import pytest
+
+from engine.rng import GameRng
+
 from engine import exploration, gamemap, movement, orders, setup, space
 from engine.state import Colony, Fleet, Settings
 
 M = gamemap.load("original")
+
+
+@pytest.fixture(autouse=True)
+def _keep_rolls(monkeypatch):
+    monkeypatch.setattr(GameRng, "KEEP_LOG", True)          # rolls are not logged in play; these tests look at them
 
 
 def new_game(n=2, seed="ex-seed", **kw):
@@ -22,40 +31,36 @@ def arrive(g, fid, owner, ships, star_name):
     return f
 
 
-def test_first_exploration_draws_card_and_reveals_planets():
+def test_first_exploration_generates_and_reveals_planets():
     g = new_game()
     arrive(g, "a", "p1", {"corvette": 1}, "Canis")  # yellow
-    before = len(g.decks["yellow"])
     ev = exploration.explore(g, M)
-    assert len(ev) == 1 and ev[0]["type"] == "explored" and ev[0]["card_drawn"] and ev[0]["first_time"]
-    assert len(g.decks["yellow"]) == before - 1
+    assert len(ev) == 1 and ev[0]["type"] == "explored" and ev[0]["new_system"] and ev[0]["first_time"]
     s = g.systems["Canis"]
-    assert s.planets is not None and s.card_id.startswith("yellow-") and s.explored_by == ["p1"]
+    assert s.planets is not None and s.explored_by == ["p1"]
     assert ev[0]["planets"] == [{"type": p.type, "capacity": p.capacity, "mineral_rich": p.mineral_rich} for p in s.planets]
 
 
-def test_second_explorer_sees_the_same_planets_no_new_card():
+def test_second_explorer_sees_the_same_planets():
     g = new_game()
     arrive(g, "a", "p1", {"corvette": 1}, "Canis")
     exploration.explore(g, M)
-    deck = len(g.decks["yellow"])
+    first = g.systems["Canis"].planets
     g.turn += 1
     arrive(g, "b", "p2", {"corvette": 1}, "Canis")
     ev = exploration.explore(g, M)
-    assert len(g.decks["yellow"]) == deck
+    assert g.systems["Canis"].planets is first
     e = [x for x in ev if x["player"] == "p2"][0]
-    assert not e["card_drawn"] and e["first_time"]
+    assert not e["new_system"] and e["first_time"]
     assert Counter(g.systems["Canis"].explored_by) == {"p1": 1, "p2": 1}
 
 
-def test_same_turn_two_explorers_one_card():
+def test_same_turn_two_explorers_one_system():
     g = new_game()
     arrive(g, "a", "p1", {"corvette": 1}, "Canis")
     arrive(g, "b", "p2", {"corvette": 1}, "Canis")
-    deck = len(g.decks["yellow"])
     ev = exploration.explore(g, M)
-    assert len(g.decks["yellow"]) == deck - 1
-    assert [e["card_drawn"] for e in ev] == [True, False]
+    assert [e["new_system"] for e in ev] == [True, False]
     assert ev[0]["planets"] == ev[1]["planets"]
     # each sees the other as a contact
     assert ev[0]["contacts"]["ships"][0]["owner"] == "p2"
@@ -170,8 +175,8 @@ def test_sightings_tell_colony_owner_about_passing_enemies():
     assert exploration.sightings(g, [ev]) == []
 
 
-def test_random_source_generates_systems_by_tables():
-    g = new_game(star_source="random", seed="rnd")
+def test_systems_are_generated_by_tables():
+    g = new_game(seed="rnd")
     counts, types = Counter(), Counter()
     for color in ("yellow", "red", "blue", "green", "orange"):
         for i in range(60):
@@ -181,10 +186,9 @@ def test_random_source_generates_systems_by_tables():
             counts[color] += 1
     assert types[("yellow", "terran")] > types[("blue", "terran")] == 0
     assert types[("blue", "barren")] > 0
-    # exploring with the random source needs no deck
     arrive(g, "a", "p1", {"corvette": 1}, "Canis")
     ev = exploration.explore(g, M)
-    assert ev[0]["type"] == "explored" and g.decks == {}
+    assert ev[0]["type"] == "explored"
 
 
 def test_deterministic():

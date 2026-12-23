@@ -13,6 +13,14 @@ from .state import AI_LEVELS, Colony, Fleet, Game, Planet, Player, Settings, Sta
 DEFAULT_ENTRIES = {2: [1, 3], 3: [1, 2, 3], 4: [1, 2, 3, 4]}     # on a map with 4 entries (the original board)
 MAX_PLAYERS = 12
 HOME_MIN_CAPACITY = 60  # space_gamer_2 home planet: a terran planet of at least this capacity
+# The quick start's home star system, the same for every player (decided 2026-12-23, when the star cards went),
+# modelled on the Sun's four inner planets, in order out from the star: (type, capacity, mineral rich).
+HOME_SYSTEM = (
+    ("barren", 10, True),            # like Mercury: small, airless, rich in metals
+    ("barren", 20, False),           # like Venus: a hostile world
+    ("terran", 60, False),           # like Earth: the home planet
+    ("minimal_terran", 20, False),   # like Mars: cold and thin-aired, but can be settled
+)
 
 
 @dataclass
@@ -27,10 +35,6 @@ class Seat:
 
 class SetupError(ValueError):
     pass
-
-
-def _planets_from_card(card: dict) -> list[Planet]:
-    return [Planet(p["type"], p["capacity"], p["mineral_rich"]) for p in card["planets"]]
 
 
 def default_entries(n_entries: int, n_players: int) -> list[int]:
@@ -52,10 +56,6 @@ def create_game(settings: Settings, seats: list[Seat], seed: Optional[str] = Non
     top = min(gmap.max_players, len(gmap.entries), MAX_PLAYERS)
     if not 2 <= len(seats) <= top:
         raise SetupError(f"this map takes 2 to {top} players")
-    if not gmap.star_cards:
-        settings.star_source = "random"                 # the card decks belong to the original map (R42-4)
-    if settings.star_source not in ("cards", "random"):
-        raise SetupError("star_source must be 'cards' or 'random'")
     if settings.scenario not in ("standard", "space_gamer_2"):
         raise SetupError("unknown scenario")
     valid_optional = {r["id"] for r in rules.optional_rules()["rules"]}
@@ -69,16 +69,11 @@ def create_game(settings: Settings, seats: list[Seat], seed: Optional[str] = Non
 
     rng = GameRng(seed or new_seed())
 
-    # Systems and (for card games) shuffled decks.
+    # Systems: planets are generated when a star is first explored.
     systems = {
         s.name: StarSystem(s.name, s.color)
         for s in sorted(gmap.stars.values(), key=lambda s: s.name)
     }
-    decks: dict[str, list[str]] = {}
-    if settings.star_source == "cards":
-        for color in gamemap.STAR_COLORS:
-            ids = [c["id"] for c in rules.star_cards()["decks"][color]]
-            decks[color] = rng.shuffle(ids, f"shuffle {color} deck")
 
     players = []
     for i, seat in enumerate(seats):
@@ -101,7 +96,6 @@ def create_game(settings: Settings, seats: list[Seat], seed: Optional[str] = Non
         players=players,
         systems=systems,
         fleets={},
-        decks=decks,
         rng=rng,
     )
     try:
@@ -158,21 +152,7 @@ def _place_home_colonies(game: Game, gmap, scen: dict) -> None:
             raise SetupError("two players share a home star")
         used.add(star.name)
         system = game.systems[star.name]
-        # Draw yellow cards until one has a terran planet big enough; the others return to the deck.
-        deck = game.decks.get("yellow")
-        planets = None
-        if deck is not None:
-            skipped = []
-            while deck:
-                cid = deck.pop(0)
-                card = next(c for c in rules.star_cards()["decks"]["yellow"] if c["id"] == cid)
-                if any(pl["type"] == "terran" and pl["capacity"] >= HOME_MIN_CAPACITY for pl in card["planets"]):
-                    planets, system.card_id = _planets_from_card(card), cid
-                    break
-                skipped.append(cid)
-            deck.extend(skipped)
-        if planets is None:
-            planets = [Planet("terran", 60)]
+        planets = [Planet(*x) for x in HOME_SYSTEM]          # the same fixed system at every home star
         system.planets = planets
         home = next(pl for pl in planets if pl.type == "terran" and pl.capacity >= HOME_MIN_CAPACITY)
         home.colony = Colony(owner=p.id, population=scen["home_colony"]["population"])

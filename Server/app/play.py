@@ -23,6 +23,22 @@ def order_to_dict(o) -> dict:
     return {"type": TYPE_NAMES[type(o).__name__], **dataclasses.asdict(o)}
 
 
+
+def _round(x):
+    if isinstance(x, float):
+        return round(x, 2)
+    if isinstance(x, list):
+        return [_round(y) for y in x]
+    if isinstance(x, dict):
+        return {k: _round(v) for k, v in x.items()}
+    return x
+
+
+def compact(e: dict) -> dict:
+    """A report event as kept in the history (ToDo 1): numbers to 2 decimals (positions are shown to 1), and no
+    top-level field that is None. Nested None values stay: some mean something (a planet you cannot settle)."""
+    return {k: _round(v) for k, v in e.items() if v is not None}
+
 class GameRun:
     def __init__(self, game: Game, gmap: GameMap, pending=None, prod_pending=None, history=None, log=None,
                  map_dict: dict | None = None, theme: dict | None = None):
@@ -163,7 +179,7 @@ class GameRun:
     def _record(self, events, turn_no):
         self.new_events += events
         for p in self.game.players:
-            mine = view.report_for(events, p.id)
+            mine = [compact(e) for e in view.report_for(events, p.id)]
             hist = self.history.setdefault(p.id, [])
             if hist and hist[-1]["turn"] == turn_no:
                 hist[-1]["events"] += mine

@@ -510,7 +510,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
                 deadline_days=(int(st["deadline_days"]) if st.get("deadline_days") else None),
                 deadline_minutes=(int(st["deadline_minutes"]) if st.get("deadline_minutes") else None),
                 missed_turn=str(st.get("missed_turn") or "kick"),
-                scenario=st.get("scenario", "standard"), star_source=st.get("star_source", "cards"),
+                scenario=st.get("scenario", "standard"),
                 optional_rules=list(st.get("optional_rules", [])), kicked_policy=st.get("kicked_policy", "ai"),
                 opening_purchase=bool(st.get("opening_purchase", True)), expanded_tech=bool(st.get("expanded_tech", False)),
                 disasters=str(st.get("disasters") or "off"), capture_the_flag=bool(st.get("capture_the_flag", False)),

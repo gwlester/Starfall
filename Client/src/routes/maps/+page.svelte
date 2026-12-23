@@ -40,7 +40,7 @@
 		if (r.error) return say(r.error, true);
 		const mine = r.owner === app.me?.name;
 		if (copy) {
-			edit({ ...r.map, id: '', name: `${r.map.name} (copy)`.slice(0, 40), author: '', star_cards: undefined }, '', true);
+			edit({ ...r.map, id: '', name: `${r.map.name} (copy)`.slice(0, 40), author: '' }, '', true);
 			await runCheck(); // a copy is checked as a new map
 		} else {
 			edit(r.map, mine ? id : '', mine);

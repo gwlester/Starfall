@@ -61,7 +61,6 @@ export function settingsList(st: Json, map?: Json, names: Names = {}): [string, 
 	if (st.win_conditions?.length) rows.push(['Ways to win', st.win_conditions.map((w: string) => names[w] || w).join('; ')]);
 	rows.push(['Scenario', SCENARIOS[st.scenario] || st.scenario]);
 	rows.push(['Opening purchase', st.opening_purchase ? 'on' : 'off']);
-	rows.push(['Star systems', st.star_source === 'cards' ? 'from the star cards' : 'rolled at random']);
 	rows.push(['Races', `${RACE_MODES[st.race_choice] || st.race_choice || 'each player picks'}${st.shared_races ? '; players may share a race' : ''}`]);
 	rows.push(['Technology', st.expanded_tech ? 'expanded variant' : 'standard']);
 	rows.push(['Capture the Flag', st.capture_the_flag ? 'on' : 'off']);

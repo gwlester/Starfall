@@ -1,5 +1,5 @@
 {
- "description": "Random star system generation with percentile rolls (1-100). Ranges are inclusive. Used when a game selects the random generator instead of card decks.",
+ "description": "Random star system generation with percentile rolls (1-100). Ranges are inclusive. Every game uses it (the star cards were dropped 2026-12-23).",
  "star_color": [
   {
    "range": [

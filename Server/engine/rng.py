@@ -1,9 +1,10 @@
 """Deterministic, serializable random numbers.
 
 Rolls come from SHA-256(seed, counter), so a game can be resumed from its stored
-(seed, counter) and replayed exactly. Every roll is appended to a log with its
-purpose. The seed is generated with `secrets` at game creation and never leaves
-the server.
+(seed, counter) and replayed exactly, and any roll can be worked out again from the
+seed and its counter. Rolls are not logged or stored (ToDo 1, 2026-12-23); tests set
+KEEP_LOG to see them. The seed is generated with `secrets` at game creation and never
+leaves the server.
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ def new_seed() -> str:
 
 @dataclass
 class GameRng:
+    KEEP_LOG = False                        # tests only: keep [counter, purpose, sides, result] in memory
     seed: str
     counter: int = 0
     log: list = field(default_factory=list)  # [counter, purpose, sides, result]
@@ -37,7 +39,8 @@ class GameRng:
             x = self._next_u64()
             if x < limit:
                 result = x % sides + 1
-                self.log.append([c, purpose, sides, result])
+                if self.KEEP_LOG:
+                    self.log.append([c, purpose, sides, result])
                 return result
 
     def shuffle(self, items: list, purpose: str = "") -> list:
@@ -51,9 +54,9 @@ class GameRng:
     def choice(self, items: list, purpose: str = ""):
         return items[self.roll(len(items), purpose) - 1]
 
-    def to_dict(self, with_log: bool = True) -> dict:
-        return {"seed": self.seed, "counter": self.counter, "log": list(self.log) if with_log else []}
+    def to_dict(self) -> dict:
+        return {"seed": self.seed, "counter": self.counter}
 
     @classmethod
     def from_dict(cls, d: dict) -> "GameRng":
-        return cls(d["seed"], d["counter"], [list(x) for x in d.get("log", [])])
+        return cls(d["seed"], d["counter"])            # an old stored "log" is ignored

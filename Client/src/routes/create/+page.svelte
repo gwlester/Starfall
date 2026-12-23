@@ -32,7 +32,7 @@
 	let autoStart = $state(false), race = $state('pick'), side = $state('pick'), vis = $state('public'), dl = $state('3'), missed = $state('kick'); // dl: '' none, '3' days, 'm5' minutes (real time)
 	let turns = $state(44), noLimit = $state(false), wins = $state<string[]>([]);
 	let scenario = $state('standard'), opening = $state(true), expanded = $state(false), ctf = $state(false), disasters = $state('off');
-	let stars = $state('cards'), kick = $state('ai'), takeover = $state('balanced'), rejoin = $state(0), rules = $state<string[]>([]);
+	let kick = $state('ai'), takeover = $state('balanced'), rejoin = $state(0), rules = $state<string[]>([]);
 	let artSet = $state('minimal');
 	let me = $state<Ident>({ race: null });
 
@@ -57,7 +57,7 @@
 			seats: seats.slice(0, n).map((s) => ({ kind: s.kind, invite: s.invite, ai_level: s.ai_level, entry: s.entry ? +s.entry : null, race: s.race || null })),
 			me: play && race === 'pick' ? me : null,
 			settings: { map_id: map === RANDOM ? 'original' : map, random_map: randomMap, shared_races: shared, deadline_days: dl && !dl.startsWith('m') ? +dl : null, deadline_minutes: dl.startsWith('m') ? +dl.slice(1) : null, missed_turn: missed, turns: noLimit ? null : turns, win_conditions: wins, scenario, opening_purchase: opening,
-				expanded_tech: expanded, disasters, capture_the_flag: ctf, star_source: stars, kicked_policy: kick, race_choice: race, takeover_level: takeover,
+				expanded_tech: expanded, disasters, capture_the_flag: ctf, kicked_policy: kick, race_choice: race, takeover_level: takeover,
 				rejoin_limit: rejoin, optional_rules: rules }
 		};
 		const r = await api('/api/games', body);
@@ -135,9 +135,6 @@
 			<label for="cDis">Random disasters</label>
 			<span><select id="cDis" bind:value={disasters}>{#each O.disasters || ['off'] as d (d)}<option>{d}</option>{/each}</select>
 				<span class="muted">meteors, asteroids, solar flares and plague (normal: about 1 in 60 per colony each turn); adds Medicine research</span></span>
-			<label for="cStars">Star systems</label>
-			{#if map === 'original'}<select id="cStars" bind:value={stars}><option value="cards">from the star cards</option><option value="random">rolled at random</option></select>
-			{:else}<span class="muted">rolled at random (the star cards belong to the original map)</span>{/if}
 			<label for="cKick">A player who leaves</label>
 			<span><select id="cKick" bind:value={kick}><option value="ai">an AI takes over</option><option value="freeze">empire frozen</option><option value="remove">empire removed</option></select>
 				{#if kick === 'ai'}<select aria-label="AI level that takes over" bind:value={takeover}>{#each O.ai_levels as l (l)}<option>{l}</option>{/each}</select>{/if}</span>

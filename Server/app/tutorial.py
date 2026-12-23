@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from engine import exploration, fleets as fleetnames, orders
-from engine.state import Colony, Fleet
+from engine.state import Colony, Fleet, Planet
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "tutorial.json"
 SERVER_CHECKED = ("split", "merge", "move", "debark", "production", "standing")
@@ -39,7 +39,11 @@ def summaries() -> list[dict]:
 # -- setting a lesson up ----------------------------------------------------------------------------------
 
 def apply_setup(game, gmap, setup: dict) -> None:
-    """Put the lesson's extra pieces on the board: other players' fleets and colonies (their stars explored by them)."""
+    """Put the lesson's extra pieces on the board: fixed star systems ({"star": [[type, capacity, mineral rich]]},
+    so a lesson does not depend on what a star rolls), other players' fleets and colonies (their stars explored by
+    them)."""
+    for star, planets in setup.get("systems", {}).items():
+        game.systems[star].planets = [Planet(t, cap, bool(rich)) for t, cap, rich in planets]
     for c in setup.get("colonies", []):
         system = game.systems[c["star"]]
         exploration.reveal_system(game, system)

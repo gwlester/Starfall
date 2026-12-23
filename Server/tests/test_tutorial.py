@@ -72,7 +72,7 @@ def test_the_whole_tutorial_with_the_server_checks(svc):
     assert v["turn"] == 2 and step_id(svc, joe, gid) == "history"
     assert next_(svc, joe, gid)["ok"]
     bar = next(s for s in v["systems"] if s["name"] == "Barnard")
-    assert [p["type"] for p in bar["planets"]] == ["terran"]             # the fixed seed: the same for everyone
+    assert [p["type"] for p in bar["planets"]] == ["terran"]             # fixed by the lesson: the same for everyone
     play(svc, joe, gid, "orders", {"orders": [{"type": "debark", "fleet_id": fl["Transports"], "count": 10, "planet": 0}]})
     assert next_(svc, joe, gid)["ok"] and play(svc, joe, gid, "end_turn")["ok"]
     assert next_(svc, joe, gid)["ok"] and play(svc, joe, gid, "end_turn")["ok"]            # stars, end3
@@ -80,7 +80,7 @@ def test_the_whole_tutorial_with_the_server_checks(svc):
     assert v["turn"] == 4 and step_id(svc, joe, gid) == "production"
     assert sorted(c["star"] for c in v["colonies"]) == ["Barnard", "Scorpii"]
     assert not next_(svc, joe, gid)["ok"]
-    assert play(svc, joe, gid, "production", {"colonies": [{"star": "Scorpii", "planet": 0, "ships": {"corvette": 2}}]})["ok"]
+    assert play(svc, joe, gid, "production", {"colonies": [{"star": "Scorpii", "planet": 2, "ships": {"corvette": 2}}]})["ok"]
     assert next_(svc, joe, gid)["ok"] and play(svc, joe, gid, "end_turn")["ok"]
     assert step_id(svc, joe, gid) == "done" and next_(svc, joe, gid)["ok"]
     assert step_id(svc, joe, gid) is None
@@ -152,9 +152,9 @@ def test_research_lesson(svc):
     v = play(svc, joe, gid, "view")
     assert v["turn"] == 4 and v["production"]["colonies"] and v["me"]["speed"] == 3        # begins at production
     assert next_(svc, joe, gid)["ok"] and next_(svc, joe, gid)["ok"]
-    play(svc, joe, gid, "production", {"colonies": [{"star": "Scorpii", "planet": 0, "research": {"speed_4": 20}}]})
+    play(svc, joe, gid, "production", {"colonies": [{"star": "Scorpii", "planet": 2, "research": {"speed_4": 20}}]})
     assert "30 IP into speed 4" in next_(svc, joe, gid)["errors"][0]
-    play(svc, joe, gid, "production", {"colonies": [{"star": "Scorpii", "planet": 0, "research": {"speed_4": 30}, "ships": {"corvette": 2}}]})
+    play(svc, joe, gid, "production", {"colonies": [{"star": "Scorpii", "planet": 2, "research": {"speed_4": 30}, "ships": {"corvette": 2}}]})
     assert next_(svc, joe, gid)["ok"] and play(svc, joe, gid, "end_turn")["ok"]
     assert play(svc, joe, gid, "view")["me"]["speed"] == 4
     assert next_(svc, joe, gid)["ok"] and next_(svc, joe, gid)["ok"] and step_id(svc, joe, gid) is None

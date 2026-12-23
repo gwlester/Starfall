@@ -62,10 +62,6 @@ def scenarios() -> dict:
     return _load("scenarios")
 
 
-def star_cards() -> dict:
-    return _load("star_cards")
-
-
 def random_tables() -> dict:
     return _load("random_star_systems")
 

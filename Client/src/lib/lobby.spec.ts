@@ -15,7 +15,7 @@ describe('lobby helpers', () => {
 		expect(seatLabel({ kind: 'open' })).toBe('open');
 	});
 	it('writes the settings as rows and as one line', () => {
-		const st = { turns: null, deadline_days: 3, scenario: 'standard', star_source: 'cards', opening_purchase: true,
+		const st = { turns: null, deadline_days: 3, scenario: 'standard', opening_purchase: true,
 			expanded_tech: true, capture_the_flag: true, disasters: 'rare', kicked_policy: 'freeze', rejoin_limit: 2, optional_rules: ['A_simple_growth'] };
 		const rows = Object.fromEntries(settingsList(st, undefined, { A_simple_growth: 'A. Simple growth' }));
 		expect(rows['Game length']).toBe('no turn limit');

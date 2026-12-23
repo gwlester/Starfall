@@ -45,23 +45,11 @@ def generate_planets(game: Game, color: str) -> list[Planet]:
     return planets
 
 
-def _planets_from_card(card: dict) -> list[Planet]:
-    return [Planet(p["type"], p["capacity"], p["mineral_rich"]) for p in card["planets"]]
-
-
 def reveal_system(game: Game, system: StarSystem) -> None:
-    """Make sure the system's planets exist (draw a card, or generate)."""
-    if system.planets is not None:
-        return
-    if game.settings.star_source == "random":
+    """Make sure the system's planets exist: generated the first time anyone explores the star (every map; the
+    star cards were dropped 2026-12-23)."""
+    if system.planets is None:
         system.planets = generate_planets(game, system.color)
-        return
-    deck = game.decks[system.color]
-    if not deck:
-        raise RuntimeError(f"{system.color} star deck is empty")
-    card_id = deck.pop(0)
-    card = next(c for c in rules.star_cards()["decks"][system.color] if c["id"] == card_id)
-    system.planets, system.card_id = _planets_from_card(card), card_id
 
 
 # -- exploration ---------------------------------------------------------------------
@@ -116,7 +104,7 @@ def explore(game: Game, gmap: GameMap, skips: dict[str, set[str]] | None = None)
             system.explored_by.append(pid)
         events.append({
             "type": "explored", "player": pid, "star": system.name, "color": system.color,
-            "first_time": first_time, "card_drawn": was_new, "lost": lost,
+            "first_time": first_time, "new_system": was_new, "lost": lost,
             "planets": [{"type": p.type, "capacity": p.capacity, "mineral_rich": p.mineral_rich} for p in system.planets],
             "contacts": _contacts(game, pid, system),
         })

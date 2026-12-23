@@ -1,5 +1,5 @@
 {
-  "_doc": "Tutorial mode (ToDo 8): lessons, each its own practice game. `setup` adds other players' fleets and colonies (stars by name, planet by index) and `start_turn` plays empty turns first. Each step is written once and used by both sides: the screen shows `say`, highlights `highlight` (CSS selectors; {fleet} becomes the ids of fleets matching `fleet`) and checks the step at once; the server checks the steps that change orders or fleets (`do` = split, merge, move, debark, production, standing) when asked to go on and again at End turn. `do` kinds: next (a Next button), open_star, select_fleet, open_tab, split, merge, move, debark, production (optional `research`: {tech: at least IP}), standing (`want`: {field or dotted path: value}; with `fleet`, that fleet's override), end_turn, finish. `fleet` picks fleets by their ships: {\"only\": type} or {\"has\": [types]}. A fixed seed makes every learner see the same cluster; the AI gives no orders.",
+  "_doc": "Tutorial mode (ToDo 8): lessons, each its own practice game. `setup` fixes star systems (`systems`: {star: [[type, capacity, mineral rich]]}, as planets are otherwise rolled when first explored) and adds other players' fleets and colonies (stars by name, planet by index) and `start_turn` plays empty turns first. Each step is written once and used by both sides: the screen shows `say`, highlights `highlight` (CSS selectors; {fleet} becomes the ids of fleets matching `fleet`) and checks the step at once; the server checks the steps that change orders or fleets (`do` = split, merge, move, debark, production, standing) when asked to go on and again at End turn. `do` kinds: next (a Next button), open_star, select_fleet, open_tab, split, merge, move, debark, production (optional `research`: {tech: at least IP}), standing (`want`: {field or dotted path: value}; with `fleet`, that fleet's override), end_turn, finish. `fleet` picks fleets by their ships: {\"only\": type} or {\"has\": [types]}. A fixed seed makes every learner see the same cluster; the AI gives no orders.",
   "lessons": [
     {
       "id": "basics",
@@ -32,7 +32,10 @@
         {
           "id": "map",
           "do": "next",
-          "highlight": [".clouds", ".range"],
+          "highlight": [
+            ".clouds",
+            ".range"
+          ],
           "say": "First, the map. Stars come in five types, shown by color: blue (B), green (F), yellow (G), orange (K) and red (M); yellow stars most often have good planets. The shaded shapes are <b>clouds</b>: a fleet stops at a cloud's edge and crosses it slowly. The dashed circles show your <b>range</b>: ships other than scouts must end each turn inside them. Press <b>Next</b>."
         },
         {
@@ -202,7 +205,18 @@
           "do": "finish",
           "say": "You have finished the tutorial! Keep playing this game as long as you like, or restart it from the games list. The <b>?</b> button explains everything else: battles, research, standing orders and more."
         }
-      ]
+      ],
+      "setup": {
+        "systems": {
+          "Barnard": [
+            [
+              "terran",
+              40,
+              false
+            ]
+          ]
+        }
+      }
     },
     {
       "id": "battles",
@@ -324,7 +338,7 @@
         {
           "id": "after",
           "do": "next",
-          "say": "You hold a conquered colony only while one of your warships stays at its star; leave, and it goes back to its owner. Its card also lets you ravage it or destroy its factories. Colonies with missile bases fight back, and a planet shield stops attacks altogether."
+          "say": "You hold a conquered colony only while one of your warships stays at its star; leave, and it goes back to its owner. Its panel also lets you ravage it or destroy its factories. Colonies with missile bases fight back, and a planet shield stops attacks altogether."
         },
         {
           "id": "done",
@@ -411,7 +425,7 @@
       "id": "standing",
       "name": "Standing orders",
       "blurb": "Decide how your fleets fight when you are not there: for the empire and for one fleet.",
-      "seed": "starfall-standing-1",
+      "seed": "starfall-standing-2",
       "settings": {
         "turns": 20,
         "scenario": "space_gamer_2",

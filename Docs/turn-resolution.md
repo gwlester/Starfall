@@ -72,9 +72,7 @@ Movement is simultaneous and continuous in time. Each ship with speed *s* takes 
 For each player and each star hex where that player has a ship that has stopped (not just passed through), unless the player chose to skip that hex:
 
 1. **Risk.** Applies if the player has not explored this star before. Roll a d6 for each scout and transport, unless a warship of the same player is present. A roll of 1 destroys the ship; a destroyed transport's passengers die.
-2. **Planets.** If at least one ship of the player is still there, the player learns the planets.
-   - **Card decks:** the first time anyone explores a star, its card is drawn from that color's shuffled deck and bound to the star.
-   - **Random generator:** the system is generated the first time anyone explores it.
+2. **Planets.** If at least one ship of the player is still there, the player learns the planets. The system is generated (`Server/data/random_star_systems.json`) the first time anyone explores it; there are no card decks.
 3. **Contacts.** The player learns which enemy ships are in the hex and which enemy colonies are there. Size, factories and bases stay hidden; a planet shield is revealed.
 
 **Passing ships.** A colony owner is told about every enemy ship that entered or passed through a star hex holding one of their colonies this turn.

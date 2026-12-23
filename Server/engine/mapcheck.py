@@ -84,8 +84,6 @@ def clean(d: dict) -> tuple[dict, list[str]]:
 def check(d: dict, builtin: bool = False) -> dict:
     """{"ok", "errors", "warnings", "map", "stats"} for a map dict."""
     m, errors = clean(d)
-    if builtin and isinstance(d, dict) and d.get("star_cards"):
-        m["star_cards"] = True
     warnings: list[str] = []
     stats: dict = {}
     if errors:

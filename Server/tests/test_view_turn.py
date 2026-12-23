@@ -1,5 +1,5 @@
 from engine import exploration, gamemap, movement, orders, setup, turn, view
-from engine.state import Colony, Fleet, Settings
+from engine.state import Colony, Fleet, Planet, Settings
 
 M = gamemap.load("original")
 
@@ -31,6 +31,7 @@ def test_view_shows_planets_after_exploring_and_hides_enemy_colony_details():
     g = game()
     s = M.star_by_name("Canis")
     g.fleets["m"] = Fleet("m", "p1", {"corvette": 1}, s.pos, s.name, arrived_turn=g.turn)
+    g.systems["Canis"].planets = [Planet("terran", 40)]                    # rolled planets may be none
     exploration.explore(g, M)
     g.systems["Canis"].planets[0].colony = Colony("p2", 20, factories=7, shield=True)
     v = view.player_view(g, M, "p1")

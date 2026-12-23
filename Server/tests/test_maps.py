@@ -33,7 +33,7 @@ def test_original_map_is_the_hex_board_exactly():
         assert m.stars[s["name"]].pos == space.hex_center(h.col, h.row)
     cells = [space.hex_polygon(space.hex_center(hexgrid.parse(x).col, hexgrid.parse(x).row)) for g in src["clouds"] for x in g]
     assert [p for c in m.clouds for p in c.polys] == cells                    # the same hexes, the same 8 clouds
-    assert len(m.clouds) == 8 and m.max_players == 4 and m.star_cards and m.guarded == "Draconis"
+    assert len(m.clouds) == 8 and m.max_players == 4 and m.guarded == "Draconis"
     assert m.home_stars == {1: "Scorpii", 2: "Ceti", 3: "Canis", 4: "Bootis"}
     assert all(m.stars[h].color == "yellow" for h in m.home_stars.values())
     assert mapcheck.check(ORIGINAL, builtin=True)["ok"]
@@ -52,14 +52,14 @@ def test_real_maps_pass_the_checks(mid):
     d = gamemap.load_dict(mid)
     r = mapcheck.check(d)
     assert r["ok"], r["errors"]
-    assert "CC BY-SA" in d["description"] and not d.get("star_cards")
+    assert "CC BY-SA" in d["description"]
 
 
 def test_ten_players_on_the_large_magellanic_cloud():
     gmap = gamemap.load("real-lmc")
     seats = [Seat(f"AI {i}", ai_level="balanced") for i in range(10)]
     g = setup.create_game(Settings(opening_purchase=False, map_id="real-lmc"), seats, seed="lmc", gmap=gmap)
-    assert len(g.players) == 10 and g.settings.star_source == "random"
+    assert len(g.players) == 10
     from engine import ai
     gmap = gamemap.for_game(g, gmap)
     for _ in range(2):
@@ -161,7 +161,6 @@ def test_six_players_on_a_generated_map(scenario):
     seats = [Seat(f"AI {i}", ai_level="balanced") for i in range(6)]
     g = setup.create_game(Settings(scenario=scenario, opening_purchase=False, capture_the_flag=True,
                                    optional_rules=["H2_draconis_guards"]), seats, seed="six", gmap=gmap)
-    assert g.settings.star_source == "random"                                 # no card decks off the original map
     assert sorted(p.entry for p in g.players) == [1, 2, 3, 4, 5, 6]
     assert g.extras["guard_star"] == d["guarded"]
     assert len({p.title or p.race for p in g.players}) == 6                   # 4 races and 2 Humans
