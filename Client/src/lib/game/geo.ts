@@ -74,6 +74,72 @@ export function cloudOutline(centres: Pt[]): Pt[][] {
 	return loops;
 }
 
+/** A disc of a cloud: centre, radius and (optional) the number of sides the engine uses for it. */
+export type Disc = [number, number, number, number?];
+
+/** True when the discs are the original board's hexes (drawn as hexes, not circles). */
+export const isHexCloud = (c: number[][]): boolean => c.every((d) => d.length < 3 || d[3] === 6);
+
+/** The outline(s) of a union of discs, as point loops (counter-clockwise), in world units. */
+export function discOutline(discs: Disc[], step = 0.15): Pt[][] {
+	const TAU = Math.PI * 2;
+	const arcs: { pts: Pt[]; a: Pt; b: Pt }[] = [];
+	const loops: Pt[][] = [];
+	discs.forEach(([x, y, r], i) => {
+		const cover: [number, number][] = [];
+		for (let j = 0; j < discs.length; j++) {
+			if (j === i) continue;
+			const [x2, y2, r2] = discs[j], d = Math.hypot(x2 - x, y2 - y);
+			if (d >= r + r2 || d + r2 <= r) continue; // apart, or j inside i
+			if (d + r <= r2) { if (d + r < r2 || j < i) return; continue; } // i inside j (equal discs: keep one)
+			const phi = Math.atan2(y2 - y, x2 - x), al = Math.acos(Math.min(1, Math.max(-1, (r * r + d * d - r2 * r2) / (2 * r * d))));
+			let lo = (phi - al) % TAU;
+			if (lo < 0) lo += TAU;
+			const hi = lo + 2 * al;
+			if (hi > TAU) cover.push([lo, TAU], [0, hi - TAU]);
+			else cover.push([lo, hi]);
+		}
+		const at = (t: number): Pt => [x + r * Math.cos(t), y + r * Math.sin(t)];
+		const sample = (a: number, b: number): Pt[] => {
+			const k = Math.max(2, Math.ceil((b - a) / step) + 1);
+			return Array.from({ length: k }, (_, q) => at(a + ((b - a) * q) / (k - 1)));
+		};
+		if (!cover.length) { loops.push(sample(0, TAU).slice(0, -1)); return; }
+		cover.sort((p, q) => p[0] - q[0]);
+		const merged: [number, number][] = [];
+		for (const c of cover) {
+			if (merged.length && c[0] <= merged[merged.length - 1][1]) merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], c[1]);
+			else merged.push([...c]);
+		}
+		const free: [number, number][] = [];
+		let t = 0;
+		for (const [lo, hi] of merged) { if (lo > t) free.push([t, lo]); t = Math.max(t, hi); }
+		if (t < TAU) free.push([t, TAU]);
+		if (free.length > 1 && free[0][0] === 0 && free[free.length - 1][1] === TAU) { // join across angle 0
+			const last = free.pop()!;
+			free[0] = [last[0], free[0][1] + TAU];
+		}
+		for (const [a, b] of free) if (b - a > 1e-9) { const pts = sample(a, b); arcs.push({ pts, a: pts[0], b: pts[pts.length - 1] }); }
+	});
+	const left = new Set(arcs.map((_, i) => i));
+	while (left.size) {
+		const first = left.values().next().value as number;
+		left.delete(first);
+		const loop: Pt[] = [...arcs[first].pts.slice(0, -1)];
+		let end = arcs[first].b;
+		for (let guard = 0; guard < arcs.length; guard++) {
+			let best = -1, bd = 1e-3;
+			for (const k of left) { const d = Math.hypot(arcs[k].a[0] - end[0], arcs[k].a[1] - end[1]); if (d < bd) { bd = d; best = k; } }
+			if (best < 0) break;
+			left.delete(best);
+			loop.push(...arcs[best].pts.slice(0, -1));
+			end = arcs[best].b;
+		}
+		loops.push(loop);
+	}
+	return loops;
+}
+
 /** Small stable noise in [0, 1) from a string, so each star pulses on its own rhythm. */
 export function hash01(str: string, salt: number): number {
 	let h = 2166136261 ^ salt;

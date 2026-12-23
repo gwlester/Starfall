@@ -328,7 +328,10 @@ class Service(Talk, Maps):
                 "deadline_days": m["settings"].get("deadline_days"), "side_choice": m.get("side_choice", "pick"),
                 "phase": m.get("phase"), "art_set": m.get("art_set", "minimal"), "can_manage": m["creator"] == u["name"] or has(u, "admin"),
                 "unread": self.chat_unread(u, rec["id"], me) if me and m["status"] != "lobby" else 0,
-                "tutorial": bool(m.get("tutorial"))}
+                "tutorial": bool(m.get("tutorial")),
+                "map": m.get("map") or {"id": m["settings"].get("map_id", "original"), "name": "Original map", "entries": 4,
+                                        "max_players": 4, "stars": 54},
+                "shared_races": bool(m["settings"].get("shared_races"))}
 
     def _seats_out(self, m: dict, viewer: str | None = None) -> list[dict]:
         """Seats for the lobby. Who plays which race, Human or entry point stays hidden from the others (they meet in

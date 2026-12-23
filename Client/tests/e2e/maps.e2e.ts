@@ -1,0 +1,80 @@
+import { expect, test } from '@playwright/test';
+import { asDevUser } from './util.ts';
+
+// ToDo 9: creators' star maps, the admin's review, and games on other maps.
+
+test('a creator generates a map, paints a cloud, saves it and offers it; an admin approves it', async ({ page }) => {
+	page.on('dialog', (d) => d.accept(''));
+	await asDevUser(page, 'player1');
+	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Maps' }).click();
+	await page.getByLabel('Name', { exact: true }).first().fill('E2E Six');
+	await page.getByLabel('Stars', { exact: true }).fill('60');
+	await page.getByLabel('Players', { exact: true }).selectOption('6');
+	await page.getByRole('button', { name: 'Generate' }).click();
+	const editor = page.getByTestId('map-editor');
+	await expect(editor).toBeVisible();
+	await expect(page.locator('[data-entry]')).toHaveCount(6);
+	await expect(page.getByTestId('map-check')).toContainText('All checks pass');
+
+	const discs = async () => +((await page.locator('section#editor p.muted').first().textContent()) || '').match(/(\d+) cloud discs/)![1];
+	const before = await discs();
+	await page.getByLabel('Paint cloud').check();
+	const b = (await editor.boundingBox())!;
+	await page.mouse.move(b.x + 40, b.y + 40);
+	await page.mouse.down();
+	for (let i = 1; i < 8; i++) await page.mouse.move(b.x + 40 + i * 12, b.y + 40);
+	await page.mouse.up();
+	expect(await discs()).toBeGreaterThan(before);
+
+	await page.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByRole('status')).toHaveText('Saved.');
+	const row = page.locator('[data-map]').filter({ hasText: 'E2E Six' });
+	await expect(row).toContainText('private');
+	await row.getByRole('button', { name: 'Offer to everyone' }).click();
+	await expect(row).toContainText('waiting for an admin');
+
+	await asDevUser(page, 'player3');
+	await page.goto('/admin');
+	const waiting = page.locator('[data-review]').filter({ hasText: 'E2E Six' });
+	await waiting.getByRole('button', { name: 'Approve', exact: true }).click();
+	await expect(page.getByRole('status')).toContainText('is public');
+
+	await asDevUser(page, 'player2');
+	await page.goto('/maps');
+	await expect(page.locator('[data-map]').filter({ hasText: 'E2E Six' })).toBeVisible();
+	await page.goto('/create');
+	await page.locator('#cMap').selectOption((await page.locator('#cMap option', { hasText: 'E2E Six' }).getAttribute('value'))!);
+	await expect(page.getByLabel('Players', { exact: true }).locator('option')).toHaveCount(5);   // 2 to 6
+});
+
+test('a game on a new random map for six players', async ({ page }) => {
+	await asDevUser(page, 'player1');
+	await page.goto('/create');
+	await page.getByLabel('Name').fill('Random six');
+	await page.locator('#cMap').selectOption('__random');
+	await page.getByLabel('number of stars').fill('70');
+	await page.getByLabel('Players', { exact: true }).selectOption('6');
+	await page.getByLabel(/players may share a race/).check();
+	await page.getByLabel('Turn deadline').selectOption('');
+	await page.getByRole('button', { name: 'Create' }).click();
+	await expect(page.getByRole('heading', { name: 'Random six' })).toBeVisible();
+	await expect(page.getByText(/map: Random map \(70 stars\)/)).toBeVisible();
+	page.on('dialog', (d) => d.accept());
+	await page.getByRole('button', { name: /Start/ }).click();
+	await page.getByRole('link', { name: /Play/ }).first().click();
+	await expect(page.getByTestId('status')).toContainText('Turn 1');
+	await expect(page.locator('.clouds path').first()).toBeAttached();
+});
+
+test('the original map can be viewed and copied, but not changed in place', async ({ page }) => {
+	await asDevUser(page, 'player1');
+	await page.goto('/maps');
+	const orig = page.locator('[data-map="original"]');
+	await orig.getByRole('button', { name: 'View' }).click();
+	await expect(page.locator('[data-star="Draconis"]')).toBeVisible();
+	await expect(page.getByRole('toolbar', { name: 'Map tools' })).toHaveCount(0);
+	await orig.getByRole('button', { name: 'Copy to my maps' }).click();
+	await expect(page.getByRole('toolbar', { name: 'Map tools' })).toBeVisible();
+	await expect(page.getByLabel('Name', { exact: true }).first()).toHaveValue('Original map (copy)');
+	await expect(page.getByTestId('map-check')).toContainText('inside a cloud');      // new maps may not
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Geo, cloudOutline, fit, hash01, toScreen, toWorld, zoomAt, type Pt } from './geo.ts';
+import { Geo, cloudOutline, discOutline, isHexCloud, fit, hash01, toScreen, toWorld, zoomAt, type Pt } from './geo.ts';
 
 describe('geometry', () => {
 	const g = new Geo([-10, -5, 10, 5]);
@@ -39,5 +39,30 @@ describe('geometry', () => {
 		expect(hash01('Vega', 5)).not.toBe(hash01('Vega', 9));
 		expect(hash01('x', 1)).toBeGreaterThanOrEqual(0);
 		expect(hash01('x', 1)).toBeLessThan(1);
+	});
+});
+
+describe('disc clouds', () => {
+	it('one disc is one round loop', () => {
+		const [loop] = discOutline([[0, 0, 1]]);
+		expect(loop.length).toBeGreaterThan(30);
+		for (const p of loop) expect(Math.hypot(p[0], p[1])).toBeCloseTo(1, 6);
+	});
+	it('two overlapping discs make one outline with nothing inside the union', () => {
+		const loops = discOutline([[0, 0, 1], [1.5, 0, 1]]);
+		expect(loops.length).toBe(1);
+		for (const p of loops[0]) {
+			const d1 = Math.hypot(p[0], p[1]), d2 = Math.hypot(p[0] - 1.5, p[1]);
+			expect(Math.min(d1, d2)).toBeGreaterThan(0.999);
+		}
+		expect(Math.max(...loops[0].map((p) => p[0]))).toBeCloseTo(2.5, 2);
+	});
+	it('a disc inside another adds nothing; apart discs make two loops', () => {
+		expect(discOutline([[0, 0, 2], [0.5, 0, 0.5]]).length).toBe(1);
+		expect(discOutline([[0, 0, 1], [5, 0, 1]]).length).toBe(2);
+	});
+	it('hex clouds are told apart', () => {
+		expect(isHexCloud([[0, 0, 0.577, 6]])).toBe(true);
+		expect(isHexCloud([[0, 0, 1]])).toBe(false);
 	});
 });

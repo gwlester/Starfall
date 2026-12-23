@@ -18,7 +18,14 @@
 	type Seat = { kind: 'open' | 'invite' | 'ai'; invite: string; ai_level: string; entry: string; race: string };
 	const seat = (i: number): Seat => ({ kind: i >= 2 ? 'ai' : 'open', invite: '', ai_level: 'balanced', entry: '', race: '' });
 	let name = $state(`${app.me?.name ?? 'My'}'s game`), map = $state('original'), n = $state(3), play = $state(true);
-	let seats = $state<Seat[]>([0, 1, 2, 3].map(seat));
+	let seats = $state<Seat[]>(Array.from({ length: 12 }, (_, i) => seat(i)));
+	let rndStars = $state(54), shared = $state(false);
+	const RANDOM = '__random';
+	const M = $derived(map === RANDOM ? null : (O?.maps || []).find((m: Json) => m.id === map));
+	const maxN = $derived(map === RANDOM ? O?.max_players || 12 : M?.max_players || 4);
+	const entryNums = $derived(Array.from({ length: map === RANDOM ? n : M?.max_players || 4 }, (_, i) => i + 1));
+	$effect(() => { if (n > maxN) n = maxN; });
+	$effect(() => { if (M?.private) vis = 'invite'; });
 	let race = $state('pick'), side = $state('pick'), vis = $state('public'), dl = $state('3');
 	let turns = $state(44), noLimit = $state(false), wins = $state<string[]>([]);
 	let scenario = $state('standard'), opening = $state(true), expanded = $state(false), ctf = $state(false), disasters = $state('off');
@@ -38,7 +45,7 @@
 			name, creator_plays: play, side_choice: side, visibility: vis, art_set: artSet,
 			seats: seats.slice(0, n).map((s) => ({ kind: s.kind, invite: s.invite, ai_level: s.ai_level, entry: s.entry ? +s.entry : null, race: s.race || null })),
 			me: play && race === 'pick' ? me : null,
-			settings: { map_id: map, deadline_days: dl ? +dl : null, turns: noLimit ? null : turns, win_conditions: wins, scenario, opening_purchase: opening,
+			settings: { map_id: map === RANDOM ? 'original' : map, random_map: map === RANDOM ? { stars: rndStars } : null, shared_races: shared, deadline_days: dl ? +dl : null, turns: noLimit ? null : turns, win_conditions: wins, scenario, opening_purchase: opening,
 				expanded_tech: expanded, disasters, capture_the_flag: ctf, star_source: stars, kicked_policy: kick, race_choice: race, takeover_level: takeover,
 				rejoin_limit: rejoin, optional_rules: rules }
 		};
@@ -59,9 +66,16 @@
 	{:else}
 		<div class="form">
 			<label for="cName">Name</label><input id="cName" maxlength="60" bind:value={name} />
-			<label for="cMap">Map</label><select id="cMap" bind:value={map}>{#each O.maps as m (m.id)}<option value={m.id}>{m.name}</option>{/each}</select>
+			<label for="cMap">Map</label>
+			<span><select id="cMap" bind:value={map}>
+					{#each O.maps as m (m.id)}<option value={m.id}>{m.name} ({m.stars} stars, up to {m.max_players} players){m.private ? ' · private' : ''}</option>{/each}
+					<option value={RANDOM}>a new random map, just for this game</option>
+				</select>
+				{#if map === RANDOM}<label class="inl">stars <input aria-label="number of stars" type="number" min={O.random_map?.min || 10} max={O.random_map?.max || 500} bind:value={rndStars} style="width:5em" /></label>{/if}
+				<a href={resolve('/maps')}>make or upload a map</a>
+				{#if M?.private}<span class="muted">a private map: only for a game by invitation (players are AI or invited)</span>{/if}</span>
 			<label for="cN">Players</label>
-			<span><select id="cN" bind:value={n}><option value={2}>2</option><option value={3}>3</option><option value={4}>4</option></select>
+			<span><select id="cN" bind:value={n}>{#each Array.from({ length: maxN - 1 }, (_, i) => i + 2) as k (k)}<option value={k}>{k}</option>{/each}</select>
 				<label class="inl"><input type="checkbox" bind:checked={play} /> I play in this game (first open seat)</label></span>
 			{#each seats.slice(0, n) as s, i (i)}
 				<span class="lab">Seat {i + 1}</span>
@@ -72,16 +86,18 @@
 						<select aria-label="Seat {i + 1} AI level" bind:value={s.ai_level}>{#each O.ai_levels as l (l)}<option>{l}</option>{/each}</select>
 						<select aria-label="Seat {i + 1} AI race" bind:value={s.race}><option value="">race: any free one</option>{#each O.sides as sd (sd.id)}<option value={sd.id}>{sd.name}</option>{/each}</select>
 					{/if}
-					<select aria-label="Seat {i + 1} entry point" bind:value={s.entry}><option value="">entry point: any</option>{#each [1, 2, 3, 4] as e (e)}<option value={String(e)}>entry point {e}</option>{/each}</select>
+					<select aria-label="Seat {i + 1} entry point" bind:value={s.entry}><option value="">entry point: any</option>{#each entryNums as e (e)}<option value={String(e)}>entry point {e}</option>{/each}</select>
 				</span>
 			{/each}
 			<label for="cRace">Races</label>
 			<select id="cRace" bind:value={race}><option value="pick">each player picks a race or Human</option><option value="by_seat">set by entry point</option><option value="random">assigned at random</option></select>
+			<span class="lab">Shared races</span>
+			<label class="inl"><input type="checkbox" bind:checked={shared} /> players may share a race (each copy plays by the race's rules, with its own title and color); without it, seats past the four races play as Humans</label>
 			{#if play && race === 'pick'}<span class="lab">Your side</span><IdentPicker sides={O.sides} bind:value={me} />{/if}
 			<label for="cSide">Entry points</label>
 			<select id="cSide" bind:value={side}><option value="pick">each player picks</option><option value="random">assigned at random at the start</option></select>
 			<label for="cVis">Who can join</label>
-			<select id="cVis" bind:value={vis}><option value="public">anyone (open seats)</option><option value="invite">invited users only</option></select>
+			<select id="cVis" bind:value={vis}><option value="public" disabled={!!M?.private}>anyone (open seats)</option><option value="invite">invited users only</option></select>
 			<label for="cDl">Turn deadline</label>
 			<select id="cDl" bind:value={dl}><option value="">none (test game)</option>{#each [1, 2, 3, 5, 7, 10, 14, 21, 30] as d (d)}<option value={String(d)}>{d} day{d > 1 ? 's' : ''}</option>{/each}</select>
 			<label for="cTurns">Game length</label>
@@ -103,7 +119,8 @@
 			<span><select id="cDis" bind:value={disasters}>{#each O.disasters || ['off'] as d (d)}<option>{d}</option>{/each}</select>
 				<span class="muted">meteors, asteroids, solar flares and plague (normal: about 1 in 60 per colony each turn); adds Medicine research</span></span>
 			<label for="cStars">Star systems</label>
-			<select id="cStars" bind:value={stars}><option value="cards">from the star cards</option><option value="random">rolled at random</option></select>
+			{#if map === 'original'}<select id="cStars" bind:value={stars}><option value="cards">from the star cards</option><option value="random">rolled at random</option></select>
+			{:else}<span class="muted">rolled at random (the star cards belong to the original map)</span>{/if}
 			<label for="cKick">A player who leaves</label>
 			<span><select id="cKick" bind:value={kick}><option value="ai">an AI takes over</option><option value="freeze">empire frozen</option><option value="remove">empire removed</option></select>
 				{#if kick === 'ai'}<select aria-label="AI level that takes over" bind:value={takeover}>{#each O.ai_levels as l (l)}<option>{l}</option>{/each}</select>{/if}</span>

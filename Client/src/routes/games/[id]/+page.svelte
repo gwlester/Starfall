@@ -30,6 +30,8 @@
 
 	const pickRace = $derived(g?.race_choice === 'pick');
 	const pickEntry = $derived(g?.side_choice === 'pick');
+	const entryNums = $derived(Array.from({ length: g?.map?.entries || 4 }, (_, i) => i + 1));
+	const takenRaces = $derived(g?.shared_races ? [] : g?.taken?.races || []);
 	const identOut = (i: Ident) => (i.race === 'human' ? { race: 'human', name: i.name, color: i.color } : { race: i.race || null });
 	async function act(path: string, body: unknown, confirmText?: string) {
 		if (confirmText && !confirm(confirmText)) return;
@@ -52,7 +54,7 @@
 		<h2>{g.name}</h2>
 		<div class="card">
 			<span class="muted">Created by {g.creator} on {when(g.created)} · {g.visibility === 'invite' ? 'invitation only' : 'public'} · races: {RACE_MODES[g.race_choice]} · entry points: {g.side_choice === 'random' ? 'assigned at random at the start' : 'chosen by each player'}</span><br />
-			{settingsText(g.settings)}
+			{settingsText(g.settings, g.map)}
 			{#if g.art_set}<br /><span class="muted">Look: {ART_SETS.find((a) => a.id === g.art_set)?.name ?? g.art_set} <a href={resolve('/art') + '?set=' + g.art_set}>samples</a></span>{/if}
 		</div>
 
@@ -66,11 +68,11 @@
 
 				{#if canJoin(s)}
 					<div class="row">
-						{#if pickRace}<IdentPicker sides={opts.sides} taken={g.taken.races} bind:value={joins[s.seat].ident} />{/if}
+						{#if pickRace}<IdentPicker sides={opts.sides} taken={takenRaces} bind:value={joins[s.seat].ident} />{/if}
 						{#if pickEntry}
 							<select aria-label="entry point" bind:value={joins[s.seat].entry}>
 								<option value="">entry point: any</option>
-								{#each [1, 2, 3, 4] as e (e)}<option value={String(e)} disabled={g.taken.entries.includes(e)}>entry point {e}{g.taken.entries.includes(e) ? ' (taken)' : ''}</option>{/each}
+								{#each entryNums as e (e)}<option value={String(e)} disabled={g.taken.entries.includes(e)}>entry point {e}{g.taken.entries.includes(e) ? ' (taken)' : ''}</option>{/each}
 							</select>
 						{/if}
 						<button class="primary" onclick={() => act('join', { seat: s.seat, entry: joins[s.seat].entry ? +joins[s.seat].entry : null, identity: pickRace ? identOut(joins[s.seat].ident) : null })}>Take this seat</button>
@@ -78,11 +80,11 @@
 				{/if}
 				{#if isMine(s) && g.status === 'lobby' && (pickRace || pickEntry)}
 					<div class="row">
-						{#if pickRace}<IdentPicker sides={opts.sides} taken={g.taken.races} bind:value={mine.ident} />{/if}
+						{#if pickRace}<IdentPicker sides={opts.sides} taken={takenRaces} bind:value={mine.ident} />{/if}
 						{#if pickEntry}
 							<select aria-label="entry point" bind:value={mine.entry}>
 								<option value="">entry point: any</option>
-								{#each [1, 2, 3, 4] as e (e)}<option value={String(e)} disabled={g.taken.entries.includes(e) && String(e) !== mine.entry}>entry point {e}</option>{/each}
+								{#each entryNums as e (e)}<option value={String(e)} disabled={g.taken.entries.includes(e) && String(e) !== mine.entry}>entry point {e}</option>{/each}
 							</select>
 						{/if}
 						<button onclick={() => act('identity', { entry: mine.entry ? +mine.entry : null, identity: pickRace ? identOut(mine.ident) : null })}>Save my choice</button>

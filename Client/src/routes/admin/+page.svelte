@@ -1,12 +1,14 @@
 <script lang="ts">
-	// Admin: users and their roles, running games, announcements, feedback.
+	// Admin: users and their roles, running games, star maps waiting for review, announcements, feedback.
 	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
 	import { api, errorText, type Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
 	import { when } from '#lib/lobby.ts';
 
 	const ROLES = ['join', 'view', 'creator', 'admin'];
 	const ROLE_HELP: Record<string, string> = { join: 'join games that have not started', view: 'see games in play and finished games', creator: 'create games', admin: 'this screen' };
+	let MP = $state<Json>({ pending: [], public: [] });
 	let U = $state<Json | null>(null), G = $state<Json[]>([]), A = $state<Json[]>([]), F = $state<Json[]>([]);
 	let msg = $state(''), bad = $state(false), showDone = $state(false);
 	let annText = $state(''), annStart = $state(''), annEnd = $state(''), annMsg = $state('');
@@ -22,11 +24,21 @@
 	async function announcements() {
 		A = (await api('/api/admin/announcements')).announcements || [];
 	}
+	async function maps() {
+		MP = await api('/api/admin/maps');
+	}
+	async function review(m: Json, approve: boolean) {
+		const note = approve ? '' : prompt(`Why is '${m.name}' not approved? (sent to ${m.author_display || m.owner})`, '') ?? null;
+		if (note === null) return;
+		const r = await api(`/api/admin/maps/${m.id}/review`, { approve, note });
+		say(r.ok ? `'${m.name}' is ${r.status === 'public' ? 'public' : 'not approved'}.` : errorText(r), !r.ok);
+		await maps();
+	}
 	async function feedback() {
 		F = (await api('/api/admin/feedback')).feedback || [];
 	}
 	onMount(() => {
-		if (app.can('admin')) Promise.all([users(), games(), announcements(), feedback()]);
+		if (app.can('admin')) Promise.all([users(), games(), maps(), announcements(), feedback()]);
 	});
 
 	async function setUser(name: string, body: Json) {
@@ -109,6 +121,23 @@
 				</tbody>
 			</table></div>
 		{:else}<p class="muted">No running games.</p>{/if}
+
+		<h2>Star maps</h2>
+		<p class="muted">Creators offer their maps to everyone; approve them to make them public. Open one to look before you decide. Taking a public map back (not approved) leaves games already using it alone.</p>
+		{#each MP.pending || [] as m (m.id)}
+			<div class="note" data-review={m.id}>
+				<b>{m.name}</b> by {m.author_display || m.owner} · {m.stars} stars · up to {m.max_players} players · <a href={resolve('/maps') + '?view=' + m.id}>open</a>
+				<span class="right"><button onclick={() => review(m, true)}>Approve</button> <button onclick={() => review(m, false)}>Not approved</button></span>
+				{#if m.description}<div class="text">{m.description}</div>{/if}
+			</div>
+		{:else}<p class="muted">No maps waiting.</p>{/each}
+		{#if MP.public?.length}
+			<details><summary>Public maps from creators ({MP.public.length})</summary>
+				{#each MP.public as m (m.id)}
+					<div class="note">{m.name} by {m.author_display || m.owner} · <a href={resolve('/maps') + '?view=' + m.id}>open</a> <button class="right" onclick={() => review(m, false)}>Take back</button></div>
+				{/each}
+			</details>
+		{/if}
 
 		<h2>Announcements</h2>
 		<p class="muted">Shown to every signed-in user as a banner on every page, between the start and end (leave either empty for "now" / "until deleted"), until they dismiss it.</p>

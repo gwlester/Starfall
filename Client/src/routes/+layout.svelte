@@ -47,7 +47,7 @@
 {#if !inGame}
 	<header>
 		<a class="brand" href={resolve('/')}>Starfall</a>
-		<nav aria-label="Main">{#if app.me}<a href={resolve('/')} aria-current={page.route.id === '/' ? 'page' : undefined}>Games</a>{/if}<a href={resolve('/help')} aria-current={page.route.id === '/help' ? 'page' : undefined}>Help</a></nav>
+		<nav aria-label="Main">{#if app.me}<a href={resolve('/')} aria-current={page.route.id === '/' ? 'page' : undefined}>Games</a>{/if}{#if app.me}<a href={resolve('/maps')} aria-current={page.route.id === '/maps' ? 'page' : undefined}>Maps</a>{/if}<a href={resolve('/help')} aria-current={page.route.id === '/help' ? 'page' : undefined}>Help</a></nav>
 		<span class="sp"></span>
 		{#if app.devUsers.length}
 			<select aria-label="Dev mode: act as a test user" value={app.dev} onchange={(e) => app.setDev(e.currentTarget.value)}>

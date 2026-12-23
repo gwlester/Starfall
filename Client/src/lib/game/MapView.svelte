@@ -4,7 +4,7 @@
 	// Drag to pan, pinch or wheel to zoom, tap a fleet or star. Right-click (desktop) or long-press gives `onsend`.
 	import type { Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
-	import { S, cloudOutline, fit, hash01, toScreen, toWorld, zoomAt, type Cam, type Pt, type XY } from './geo.ts';
+	import { S, cloudOutline, discOutline, fit, isHexCloud, type Disc, hash01, toScreen, toWorld, zoomAt, type Cam, type Pt, type XY } from './geo.ts';
 	import { shipCount } from './text.ts';
 	import type { Game } from './game.svelte.ts';
 	import type { Snippet } from 'svelte';
@@ -47,7 +47,7 @@
 	// the background (once per art set and map size), scaled with the map
 	const PAD = 400;
 	const bg = $derived(g.geo ? A.background(g.geo.w + 2 * PAD, g.geo.h + 2 * PAD) : '');
-	const outlines = $derived((g.map?.clouds || []).flatMap((c: Pt[]) => cloudOutline(c)));
+	const outlines = $derived((g.map?.clouds || []).flatMap((c: number[][]) => (isHexCloud(c) ? cloudOutline(c.map((d) => [d[0], d[1]] as Pt)) : discOutline(c as Disc[]))));
 	const clouds = $derived(g.geo ? outlines.map((loop: Pt[]) => A.cloud(loop.map((p) => { const s = sc(p); return [s.x, s.y]; }))).join('') : '');
 
 	const v = $derived(g.view);

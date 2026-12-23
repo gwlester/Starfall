@@ -296,3 +296,13 @@ def test_options_list_the_maps_you_may_use(svc):
     maps = {x["id"]: x for x in svc.creation_options(cat)[1]["maps"]}
     assert maps["original"]["max_players"] == 4 and maps[mid]["private"]
     assert mid not in {x["id"] for x in svc.creation_options(user(svc, "kim", ("creator",)))[1]["maps"]}
+
+
+def test_the_editor_can_let_the_generator_pick(svc):
+    cat = user(svc, "cat", ("join", "creator"))
+    bare = svc.map_generate(cat, {"stars": 40, "max_players": 3, "auto": False})[1]["map"]
+    assert not svc.map_check(cat, {"map": bare})[1]["ok"]
+    out = svc.map_autopick(cat, {"map": bare, "what": ["entries", "homes", "guarded", "clouds"]})[1]
+    assert out["ok"] and out["check"]["ok"], out["check"]["errors"]
+    assert len(out["map"]["entries"]) == 3 and out["map"]["guarded"] and out["map"]["clouds"]
+    assert svc.map_autopick(user(svc, "joe"), {"map": bare})[0] == 403

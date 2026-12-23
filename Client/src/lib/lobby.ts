@@ -28,14 +28,16 @@ export function seatLabel(s: Json): string {
 }
 
 /** The game's settings as one readable line. */
-export function settingsText(st: Json): string {
+export function settingsText(st: Json, map?: Json): string {
 	const bits = [
+		...(map ? [`map: ${map.name} (${map.stars} stars, up to ${map.max_players} players)`] : []),
 		st.turns ? `${st.turns} turns` : 'no turn limit',
 		st.deadline_days ? `${st.deadline_days}-day turn deadline` : 'no deadline',
 		`scenario ${st.scenario}`,
 		`stars from ${st.star_source}`,
 		`opening purchase ${st.opening_purchase ? 'on' : 'off'}`
 	];
+	if (st.shared_races) bits.push('players may share a race');
 	if (st.expanded_tech) bits.push('expanded technology');
 	if (st.capture_the_flag) bits.push('Capture the Flag');
 	if (st.disasters && st.disasters !== 'off') bits.push(`disasters ${st.disasters}`);
