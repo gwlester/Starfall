@@ -1,0 +1,257 @@
+<script lang="ts">
+	// The star map, drawn as SVG with the art set's shapes. Stars, fleets and labels are placed in screen coordinates
+	// so they keep a readable size at any zoom; only the background scales with the map.
+	// Drag to pan, pinch or wheel to zoom, tap a fleet or star. Right-click (desktop) or long-press gives `onsend`.
+	import type { Json } from '#lib/api.ts';
+	import { app } from '#lib/app.svelte.ts';
+	import { S, cloudOutline, fit, hash01, toScreen, toWorld, zoomAt, type Cam, type Pt, type XY } from './geo.ts';
+	import { shipCount } from './text.ts';
+	import type { Game } from './game.svelte.ts';
+	import type { Snippet } from 'svelte';
+
+	let { g, inset = 0, onsend, card }: {
+		g: Game;
+		/** Pixels at the bottom covered by the phone's sheet: fitting the map leaves them out. */
+		inset?: number;
+		/** Right-click or long-press on a star, or on empty space: a destination for the selected fleet. */
+		onsend?: (dest: string | Pt, at: XY) => void;
+		/** The open star's card, placed next to the star. */
+		card?: Snippet;
+	} = $props();
+
+	let w = $state(0), h = $state(0);
+	let cam = $state<Cam>({ x: 0, y: 0, k: 1 });
+	/** Until the player pans or zooms, the map keeps fitting the space it has (the sheet and the window can change). */
+	let moved = false;
+	const A = $derived(app.art as Json);
+	const esc = (t: string) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+	export function fitView(): void {
+		if (!g.geo || !w || !h) return;
+		moved = false;
+		cam = fit(g.geo, w, Math.max(120, h - inset));
+	}
+	export function zoom(f: number): void {
+		moved = true;
+		cam = zoomAt(cam, w / 2, (h - inset) / 2, f);
+	}
+	$effect(() => {
+		if (g.geo && w && h && inset >= 0 && !moved) fitView();
+	});
+
+	const sc = (p: Pt): XY => toScreen(cam, g.geo!.px(p));
+	/** Symbols grow a little when zoomed in and shrink a little when zoomed out. */
+	const sz = $derived(Math.max(0.85, Math.min(1.6, cam.k * 1.6)));
+	const showLabels = $derived(cam.k * S > 25);
+
+	// the background (once per art set and map size), scaled with the map
+	const PAD = 400;
+	const bg = $derived(g.geo ? A.background(g.geo.w + 2 * PAD, g.geo.h + 2 * PAD) : '');
+	const outlines = $derived((g.map?.clouds || []).flatMap((c: Pt[]) => cloudOutline(c)));
+	const clouds = $derived(g.geo ? outlines.map((loop: Pt[]) => A.cloud(loop.map((p) => { const s = sc(p); return [s.x, s.y]; }))).join('') : '');
+
+	const v = $derived(g.view);
+	const entries = $derived(g.geo ? Object.entries(g.map.entries as Record<string, Pt>).map(([n, p]) => ({ n, s: sc(p) })) : []);
+	const ranges = $derived.by(() => {
+		if (!v || v.me.range == null || !g.geo) return '';
+		const R = v.me.range * S * cam.k;
+		const sources: Pt[] = [v.me.entry];
+		for (const s of v.systems) if (s.planets.some((p: Json) => p.colony?.owner === v.me.id)) sources.push(g.star(s.name).pos);
+		return sources.map((p) => { const c = sc(p); return A.range(c.x, c.y, R); }).join('');
+	});
+	const routes = $derived.by(() => {
+		if (!v || !g.geo) return [];
+		return g.mine.filter((f: Json) => f.route?.length).map((f: Json) => ({
+			line: A.route([f.pos || v.me.entry, ...f.route].map((p: Pt) => { const s = sc(p); return [s.x, s.y]; })),
+			stops: (f.stops || []).map(sc)
+		}));
+	});
+	const starList = $derived(g.geo ? (g.map.stars as Json[]).map((st) => ({
+		st, s: sc(st.pos), explored: g.systems.has(st.name),
+		ph: (hash01(st.name, 5) * -6).toFixed(2), per: (2.2 + hash01(st.name, 9) * 3.8).toFixed(2)
+	})) : []);
+	const colonies = $derived.by(() => {
+		const out: { key: string; s: XY; color: string; due: boolean }[] = [];
+		if (!v || !g.geo) return out;
+		for (const sys of v.systems) {
+			const st = g.star(sys.name);
+			if (!st) continue;
+			const s = sc(st.pos);
+			let i = 0;
+			for (const pl of sys.planets) if (pl.colony) {
+				const due = pl.colony.owner === v.me.id && (v.colonies || []).some((c: Json) => c.star === sys.name && c.planet === pl.index && c.due_now);
+				out.push({ key: sys.name + pl.index, s: { x: s.x - 9 * sz + i * 9 * sz, y: s.y - 13 * sz }, color: g.colorOf(pl.colony.owner), due });
+				i++;
+			}
+		}
+		return out;
+	});
+	const fleets = $derived.by(() => {
+		const out: { f: Json; s: XY; color: string; dim: boolean }[] = [];
+		if (!v || !g.geo) return out;
+		const slots: Record<string, number> = {};
+		for (const f of v.fleets) {
+			const at: Pt = f.pos || (f.at && g.star(f.at)?.pos) || v.me.entry, key = f.at || at.join(',');
+			const n = (slots[key] = (slots[key] || 0) + 1), s = sc(at);
+			out.push({ f, s: { x: s.x + 16 * sz + (n - 1) * 25 * sz, y: s.y + 12 * sz }, color: g.colorOf(f.owner), dim: !f.pos && !f.at });
+		}
+		return out;
+	});
+	const cardAt = $derived.by(() => {
+		if (!g.starSel || !g.geo) return null;
+		const st = g.star(g.starSel);
+		return st ? sc(st.pos) : null;
+	});
+	let cardW = $state(280), cardH = $state(200);
+	const cardPos = $derived.by(() => {
+		if (!cardAt) return null;
+		let x = cardAt.x + 18, y = cardAt.y - 14;
+		if (x + cardW > w - 6) x = cardAt.x - 18 - cardW; // flip to the left near the right edge
+		x = Math.max(4, Math.min(x, w - cardW - 4));
+		y = Math.max(4, Math.min(y, h - inset - cardH - 4));
+		return { x, y };
+	});
+
+	// ---- pointer handling: pan, pinch, tap, long-press ----
+	let svgEl: SVGSVGElement = $state()!;
+	const pointers = new Map<number, XY>();
+	let drag: { x: number; y: number; moved: boolean; target: Element | null; t: number } | null = null;
+	let pinch: number | null = null;
+	let press: ReturnType<typeof setTimeout> | null = null;
+	const local = (e: PointerEvent | MouseEvent): XY => {
+		const r = svgEl.getBoundingClientRect();
+		return { x: e.clientX - r.left, y: e.clientY - r.top };
+	};
+	const hit = (el: EventTarget | null) => (el instanceof Element ? el.closest('[data-star],[data-fleet]') : null);
+
+	function down(e: PointerEvent) {
+		if (e.button !== 0 && e.pointerType === 'mouse') return;
+		svgEl.setPointerCapture(e.pointerId);
+		const p = local(e);
+		pointers.set(e.pointerId, p);
+		if (pointers.size === 1) {
+			drag = { ...p, moved: false, target: hit(e.target), t: Date.now() };
+			if (press) clearTimeout(press);
+			if (e.pointerType !== 'mouse') press = setTimeout(() => { if (drag && !drag.moved) { send(drag.target, drag); drag = null; } }, 550);
+		} else pinch = null;
+	}
+	function move(e: PointerEvent) {
+		const prev = pointers.get(e.pointerId);
+		if (!prev) return;
+		const p = local(e);
+		pointers.set(e.pointerId, p);
+		if (pointers.size === 2) {
+			const [a, b] = [...pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+			if (pinch) {
+				moved = true;
+				cam = zoomAt(cam, (a.x + b.x) / 2, (a.y + b.y) / 2, d / pinch);
+			}
+			pinch = d;
+			if (drag) drag.moved = true;
+			return;
+		}
+		if (drag && Math.abs(p.x - drag.x) + Math.abs(p.y - drag.y) > 6) drag.moved = true;
+		if (drag?.moved) {
+			moved = true;
+			cam = { ...cam, x: cam.x - (p.x - prev.x) / cam.k, y: cam.y - (p.y - prev.y) / cam.k };
+		}
+	}
+	function up(e: PointerEvent) {
+		pointers.delete(e.pointerId);
+		pinch = null;
+		if (press) clearTimeout(press);
+		if (drag && !drag.moved && pointers.size === 0) tap(drag.target);
+		if (pointers.size === 0) drag = null;
+	}
+	function tap(t: Element | null) {
+		const fid = t?.getAttribute('data-fleet'), star = t?.getAttribute('data-star');
+		if (fid) {
+			const f = g.view?.fleets.find((x: Json) => x.id === fid);
+			if (f?.mine) g.selectFleet(g.selected === fid ? null : fid);
+			else if (f?.at) g.openStar(f.at);
+		} else if (star) g.openStar(g.starSel === star ? null : star);
+		else {
+			g.openStar(null);
+			g.selectFleet(null);
+		}
+	}
+	function send(t: Element | null, at: XY) {
+		const star = t?.getAttribute('data-star');
+		if (star) onsend?.(star, at);
+		else if (!t && g.geo) onsend?.(g.geo.units(toWorld(cam, at.x, at.y)).map((x) => Math.round(x * 100) / 100) as Pt, at);
+	}
+	function wheel(e: WheelEvent) {
+		e.preventDefault();
+		const p = local(e);
+		moved = true;
+		cam = zoomAt(cam, p.x, p.y, e.deltaY < 0 ? 1.15 : 1 / 1.15);
+	}
+	function context(e: MouseEvent) {
+		e.preventDefault();
+		send(hit(e.target), local(e));
+	}
+</script>
+
+<div class="map" bind:clientWidth={w} bind:clientHeight={h} style="background:{A.ui.bg}">
+	{#if g.geo}
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<svg bind:this={svgEl} width={w} height={h} font-family={A.font.replace(/"/g, "'")} role="application" aria-label="Star map"
+			onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onwheel={wheel} oncontextmenu={context}>
+			<g transform="translate({(-PAD - cam.x) * cam.k} {(-PAD - cam.y) * cam.k}) scale({cam.k})">{@html bg}</g>
+			<g class="clouds">{@html clouds}</g>
+			{#each entries as en (en.n)}
+				<g class="entry">{@html A.entry(en.s.x, en.s.y) + A.label(en.s.x + 11, en.s.y - 9, 'E' + en.n)}</g>
+			{/each}
+			<g class="range">{@html ranges}</g>
+			{#each routes as r, i (i)}
+				<g class="route">{@html r.line}
+					{#each r.stops as p, j (j)}<circle cx={p.x} cy={p.y} r="3.5" fill={j === 0 ? A.ui.accent : 'none'} stroke={A.ui.accent} stroke-width="1.5" />{/each}
+				</g>
+			{/each}
+			{#each starList as x (x.st.name)}
+				<g class="star" data-star={x.st.name} transform="translate({x.s.x} {x.s.y})">
+					<circle r={16 * sz} fill="transparent" />
+					<g class="glyph" style="--ph:{x.ph}s;--per:{x.per}s" transform="scale({sz})">{@html A.star(x.st.color, 6)}</g>
+					{#if x.explored}<circle r={11 * sz} fill="none" stroke={A.ui.text} stroke-opacity=".45" stroke-width="1" />{/if}
+					{#if g.starSel === x.st.name}<circle r={15 * sz} fill="none" stroke={A.ui.accent} stroke-width="2" />{/if}
+				</g>
+				{#if showLabels}<g class="label">{@html A.label(x.s.x + 10 * sz, x.s.y + 4 + 12 * sz, esc(x.st.name))}</g>{/if}
+			{/each}
+			{#each colonies as c (c.key)}
+				<g class="colony" transform="translate({c.s.x} {c.s.y}) scale({sz})">{@html A.colony(c.color)}
+					{#if c.due}<circle r="7" fill="none" stroke={A.ui.accent} stroke-width="1.5" />{/if}
+				</g>
+			{/each}
+			{#each fleets as x (x.f.id)}
+				<g class={["fleet", { dim: x.dim }]} data-fleet={x.f.id} transform="translate({x.s.x} {x.s.y}) scale({sz * 1.2})">
+					<rect x="-12" y="-11" width="24" height="22" fill="transparent" />
+					{@html A.fleet(x.color, String(shipCount(x.f.ships)))}
+					{#if g.selected === x.f.id}<rect x="-13" y="-11" width="26" height="22" rx="4" fill="none" stroke={A.ui.accent} stroke-width="2" />{/if}
+				</g>
+			{/each}
+		</svg>
+		<div class="zoom">
+			<button aria-label="Zoom in" onclick={() => zoom(1.3)}>+</button>
+			<button aria-label="Zoom out" onclick={() => zoom(1 / 1.3)}>−</button>
+			<button aria-label="Show the whole map" onclick={fitView}>⤢</button>
+		</div>
+		{#if cardPos && card}
+			<div class="card" style="left:{cardPos.x}px;top:{cardPos.y}px" bind:clientWidth={cardW} bind:clientHeight={cardH}>{@render card()}</div>
+		{/if}
+	{/if}
+</div>
+
+<style>
+	.map { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: none; user-select: none; }
+	svg { display: block; cursor: grab; }
+	.star, .fleet { cursor: pointer; }
+	.fleet.dim { opacity: 0.55; }
+	.label, .clouds, .range, .route, .entry { pointer-events: none; }
+	.glyph { animation: pulse var(--per) ease-in-out var(--ph) infinite alternate; }
+	@keyframes pulse { from { opacity: 0.72; } to { opacity: 1; } }
+	@media (prefers-reduced-motion: reduce) { .glyph { animation: none; } }
+	.zoom { position: absolute; left: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
+	.zoom button { width: 34px; height: 34px; padding: 0; font-size: 18px; line-height: 1; opacity: 0.85; }
+	.card { position: absolute; width: min(300px, calc(100% - 8px)); max-height: calc(100% - 8px); overflow: auto; z-index: 5;
+		background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px #0008; touch-action: auto; user-select: text; }
+</style>

@@ -1,0 +1,29 @@
+<script lang="ts">
+	// My colonies, with what they hold and when they next produce.
+	import type { Json } from '#lib/api.ts';
+	import { app } from '#lib/app.svelte.ts';
+	import type { Game } from '../game.svelte.ts';
+	import { PLANET } from '../text.ts';
+
+	let { g }: { g: Game } = $props();
+	const C = $derived(g.view?.colonies || []);
+	const starColor = (n: string) => (app.art as Json).starColors[g.star(n)?.color] || 'inherit';
+</script>
+
+{#each C as c (c.star + c.planet)}
+	<div class="col">
+		<button class="link" onclick={() => g.openStar(c.star)}><b style="color:{starColor(c.star)}">{c.star}</b></button>
+		planet {c.planet + 1}: {PLANET[c.type]}{c.mineral_rich ? ', mineral-rich' : ''}
+		{#if c.status === 'held'}<span class="ok">conquered from {g.words!.sideName(c.other)}</span>{/if}
+		{#if c.status === 'conquered'}<span class="err">held by {g.words!.sideName(c.other)}</span>{/if}
+		<br /><span class="muted">{g.words!.colonyLine(c)}</span>
+		{#if c.plague}<br /><span class="err">plague (level {c.plague.level}, {c.plague.left} more turn(s))</span>{/if}
+		<br /><span class={g.words!.prodTag(c).due ? 'due' : 'muted'}>{g.words!.prodTag(c).text}</span>
+	</div>
+{:else}<p class="muted">You have no colonies yet.</p>{/each}
+
+<style>
+	.col { margin: 6px 0; }
+	.link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+	.due { color: var(--accent); font-weight: 600; }
+</style>

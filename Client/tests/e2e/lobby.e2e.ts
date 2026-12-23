@@ -1,12 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { asDevUser } from './util.ts';
 
 // Step 1 of the new client (R40-2): sign-in and the lobby.
-
-async function asDevUser(page: Page, user: string) {
-	await page.goto('/new/');
-	await page.getByLabel('Dev mode: act as a test user').selectOption(user);
-	await expect(page.getByText(`${user} (dev)`)).toBeVisible();
-}
 
 test('a visitor sees the sign-in page and wrong passwords are refused', async ({ page }) => {
 	await page.goto('/new/');

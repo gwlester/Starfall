@@ -1,6 +1,160 @@
 <script lang="ts">
+	// The game screen (R40-3): on phones a full-screen map with a bottom sheet of tabs; on desktops the map with a sidebar.
+	import { onDestroy, onMount } from 'svelte';
 	import { page } from '$app/state';
-	import OldPage from '#lib/components/OldPage.svelte';
+	import { resolve } from '$app/paths';
+	import { pref } from '#lib/session.ts';
+	import { Game } from '#lib/game/game.svelte.ts';
+	import MapView from '#lib/game/MapView.svelte';
+	import StarCard from '#lib/game/StarCard.svelte';
+	import Fleets from '#lib/game/panels/Fleets.svelte';
+	import Colonies from '#lib/game/panels/Colonies.svelte';
+	import Research from '#lib/game/panels/Research.svelte';
+	import History from '#lib/game/panels/History.svelte';
+	import Score from '#lib/game/panels/Score.svelte';
+	import Players from '#lib/game/panels/Players.svelte';
+	import Explored from '#lib/game/panels/Explored.svelte';
+	import EndScreen from '#lib/game/panels/EndScreen.svelte';
+
+	const g = new Game(page.params.id!);
+	onMount(() => {
+		g.start().then(() => {
+			const m = /star=([A-Za-z]+)/.exec(location.hash); // e.g. #star=Canis opens that card
+			if (m && g.star(m[1])) g.openStar(m[1]);
+		}).catch((e: Error) => (g.error = String(e.message || e)));
+	});
+	onDestroy(() => g.stop());
+
+	const TABS = [['fleets', 'Fleets'], ['colonies', 'Colonies'], ['research', 'Research'], ['history', 'History'], ['more', 'More']] as const;
+	type Tab = (typeof TABS)[number][0];
+	let tab = $state<Tab>((pref('gameTab') as Tab) || 'fleets');
+	const pick = (t: Tab) => {
+		tab = t;
+		pref('gameTab', t);
+		if (!wide && sheet === 'min') sheet = 'half';
+	};
+
+	let innerWidth = $state(1000);
+	const wide = $derived(innerWidth >= 900);
+	/** The phone's sheet: just the tabs, half the screen, or most of it. */
+	let sheet = $state<'min' | 'half' | 'full'>('half');
+	let sheetH = $state(0);
+	let mapView: MapView | undefined = $state();
+
+	const v = $derived(g.view);
+	const G = $derived(v?.game || {});
+	const status = $derived.by(() => {
+		if (!v || !g.words) return '';
+		const wait = G.ready ? ` · turn ended, waiting for ${(G.waiting || []).map((p: string) => g.words!.sideName(p)).join(', ') || 'the others'}` : '';
+		const dl = G.deadline ? ` · deadline ${new Date(G.deadline * 1000).toLocaleString()}` : '';
+		return `${g.words.sideName(v.me.id)} · Turn ${v.turn}${v.limits?.turns ? ' of ' + v.limits.turns : ''}${v.phase === 'finished' ? ' (game over)' : ''} · speed ${v.me.speed} · range ${v.me.range ?? 'unlimited'}${dl}${wait}`;
+	});
+	const canEnd = $derived(!!v && !v.me.left && v.phase !== 'finished' && v.phase !== 'opening');
+
+	async function endTurn() {
+		const P = v.production;
+		if (P?.colonies.length && !P.submitted && !confirm(`You have not submitted production for ${P.colonies.length} colon${P.colonies.length > 1 ? 'ies' : 'y'} that produce this turn. Unspent IP goes to each colony's most recent research, or is lost. End the turn anyway?`)) return;
+		await g.endTurn();
+	}
+	async function forceTurn() {
+		if (!confirm('Resolve this turn now, without waiting for the other players?')) return;
+		await g.forceTurn();
+	}
+
+	// drag the sheet's handle up or down on a phone
+	let dragY: number | null = null;
+	function handleDown(e: PointerEvent) {
+		dragY = e.clientY;
+		(e.currentTarget as Element).setPointerCapture(e.pointerId);
+	}
+	function handleUp(e: PointerEvent) {
+		if (dragY == null) return;
+		const d = e.clientY - dragY;
+		dragY = null;
+		const order = ['min', 'half', 'full'] as const, i = order.indexOf(sheet);
+		if (Math.abs(d) < 8) sheet = sheet === 'min' ? 'half' : sheet === 'half' ? 'full' : 'half';
+		else sheet = order[Math.max(0, Math.min(2, i + (d < 0 ? 1 : -1)))];
+	}
 </script>
 
-<OldPage url={'/game.html?g=' + page.params.id} what="game screen" />
+<svelte:window bind:innerWidth />
+<svelte:head><title>Starfall · {G.name || 'game'}</title></svelte:head>
+
+<div class={["game", { wide }]}>
+	<div class="bar">
+		<a href={resolve('/')} title="Back to your games">← Games</a>
+		<b class="name">{G.name || ''}</b>
+		<span class="muted status" data-testid="status">{status}</span>
+		<span class="sp"></span>
+		{#if G.can_force && v?.phase !== 'finished'}<button onclick={forceTurn} title="Dev server: resolve the turn now without waiting for the others">Force turn</button>{/if}
+		<button class="primary" disabled={!canEnd} onclick={endTurn}>{G.ready ? 'Turn ended' : 'End turn'}</button>
+	</div>
+	{#if g.msg}<div class={["msg", { err: g.msgBad }]} role="status">{g.msg} <button class="x" aria-label="Dismiss" onclick={() => g.say('')}>✕</button></div>{/if}
+	{#if g.error}
+		<main><p class="err">{g.error}</p><p><a href={resolve('/')}>Back to your games</a></p></main>
+	{:else if !v}
+		<main><p class="muted">Loading the game…</p></main>
+	{:else}
+		<div class="main">
+			<div class="mapArea">
+				<MapView bind:this={mapView} {g} inset={wide ? 0 : sheetH}>
+					{#snippet card()}<StarCard {g} name={g.starSel!} />{/snippet}
+				</MapView>
+			</div>
+			<aside class="sheet {sheet}" bind:clientHeight={sheetH} aria-label="Game panels">
+				{#if !wide}<div class="handle" role="separator" aria-label="Drag to resize" onpointerdown={handleDown} onpointerup={handleUp}><span></span></div>{/if}
+				<div class="tabs" role="tablist">
+					{#each TABS as [id, label] (id)}
+						<button role="tab" aria-selected={tab === id} class={{ on: tab === id }} onclick={() => pick(id)}>{label}</button>
+					{/each}
+				</div>
+				<div class="content" role="tabpanel">
+					{#if v.me.left}
+						<div class="box err">You {v.me.left === 'resigned' ? 'resigned from' : 'were removed from (missed deadline)'} this game.
+							{v.me.ai_level ? `An AI (${v.me.ai_level}) plays your empire now.` : v.me.status === 'kicked' ? 'Your empire is frozen or removed.' : ''}
+							You can still look around; the game's creator may let you back in if the game allows it.</div>
+					{/if}
+					{#if v.phase === 'finished'}<EndScreen {g} />{/if}
+					{#if tab === 'fleets'}<Fleets {g} />
+					{:else if tab === 'colonies'}<Colonies {g} />
+					{:else if tab === 'research'}<Research {g} />
+					{:else if tab === 'history'}<History {g} />
+					{:else}
+						<h3>Score</h3><Score {g} />
+						<h3>Players</h3><Players {g} />
+						<h3>Explored stars</h3><Explored {g} />
+					{/if}
+				</div>
+			</aside>
+		</div>
+	{/if}
+</div>
+
+<style>
+	.game { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+	.bar { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; background: var(--panel); }
+	.bar .status { font-size: 0.9em; }
+	.sp { flex: 1; }
+	.msg { padding: 5px 34px 5px 10px; border-bottom: 1px solid var(--border); position: relative; background: var(--panel); }
+	.msg .x { position: absolute; right: 4px; top: 2px; background: none; border: 0; color: var(--muted); }
+	main { padding: 16px; }
+	.main { flex: 1; position: relative; display: flex; min-height: 0; }
+	.mapArea { flex: 1; min-width: 0; }
+	.sheet { background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+	.tabs { display: flex; border-bottom: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; }
+	.tabs button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); padding: 8px 6px; white-space: nowrap; }
+	.tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+	.content { overflow-y: auto; padding: 8px 10px 16px; flex: 1; min-height: 0; }
+	.content :global(h3) { margin: 12px 0 4px; }
+	.content :global(h3:first-child) { margin-top: 4px; }
+	/* phone: a bottom sheet over the map */
+	.game:not(.wide) .sheet { position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px solid var(--border); border-radius: 12px 12px 0 0;
+		box-shadow: 0 -4px 18px #0006; transition: height 0.18s ease; padding-bottom: env(safe-area-inset-bottom); }
+	.game:not(.wide) .sheet.min { height: 76px; }
+	.game:not(.wide) .sheet.half { height: 45%; }
+	.game:not(.wide) .sheet.full { height: 88%; }
+	.handle { display: flex; justify-content: center; padding: 7px 0 5px; cursor: ns-resize; touch-action: none; flex-shrink: 0; }
+	.handle span { width: 44px; height: 5px; border-radius: 3px; background: var(--border); }
+	/* desktop: a sidebar */
+	.wide .sheet { width: 380px; border-left: 1px solid var(--border); }
+</style>

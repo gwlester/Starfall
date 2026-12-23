@@ -1,0 +1,39 @@
+<script lang="ts">
+	// My fleets (tap one to select it; the map marks it) and the enemy ships I can see.
+	import type { Json } from '#lib/api.ts';
+	import type { Snippet } from 'svelte';
+	import type { Game } from '../game.svelte.ts';
+	import { shipsText } from '../text.ts';
+	import Emblem from '../Emblem.svelte';
+
+	let { g, selectedExtra, fleetNote }: { g: Game; selectedExtra?: Snippet<[Json]>; fleetNote?: Snippet<[Json]> } = $props();
+	const v = $derived(g.view);
+	const me = $derived(v?.players.find((p: Json) => p.me));
+	const seen = $derived((v?.fleets || []).filter((f: Json) => !f.mine));
+</script>
+
+{#if v}
+	{#if !g.mine.length}<p class="muted">You have no fleets.</p>{/if}
+	{#each g.mine as f (f.id)}
+		<div class={["fleet", { sel: g.selected === f.id }]} data-fleet-row={f.id}>
+			<button class="row" onclick={() => g.selectFleet(g.selected === f.id ? null : f.id)} aria-pressed={g.selected === f.id}>
+				<Emblem race={me?.human ? 'human' : me?.race} color={g.colorOf(f.owner)} />
+				<span>{g.words!.fleetStatus(f)}{@render fleetNote?.(f)}<br /><span class="muted">{shipsText(f.ships)}</span></span>
+			</button>
+			{#if g.selected === f.id}{@render selectedExtra?.(f)}{/if}
+		</div>
+	{/each}
+	<h3>Enemy ships seen ({seen.length})</h3>
+	{#each seen as f (f.id)}
+		<div class="muted"><Emblem race={v.players.find((p: Json) => p.id === f.owner)?.race} color={g.colorOf(f.owner)} size={13} />
+			{g.words!.sideName(f.owner)} at {f.at ? `'${f.at}'` : g.words!.placeOf(f)}: {shipsText(f.ships)}</div>
+	{:else}<p class="muted">None</p>{/each}
+{/if}
+
+<style>
+	.fleet { border: 1px solid var(--border); border-radius: 6px; margin: 4px 0; }
+	.fleet.sel { border-color: var(--accent); }
+	.row { display: flex; flex-wrap: nowrap; gap: 8px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; color: var(--text); padding: 6px 8px; font: inherit; }
+	.row > :global(*:last-child) { flex: 1; min-width: 0; }
+	h3 { margin: 12px 0 4px; }
+</style>

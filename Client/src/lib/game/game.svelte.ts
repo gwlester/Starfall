@@ -1,0 +1,109 @@
+// One game as this player sees it: the map, the view (fog of war applied by the server), the turn reports,
+// and what is selected on screen. Pages and panels share one Game.
+import { api, type Json } from '../api.ts';
+import { app } from '../app.svelte.ts';
+import { Geo } from './geo.ts';
+import { Words } from './text.ts';
+
+export const NEUTRAL_COLOR = '#b9b9b9';
+
+export class Game {
+	map = $state.raw<Json | null>(null);
+	view = $state.raw<Json | null>(null);
+	report = $state.raw<Json | null>(null);
+	error = $state('');
+	/** The selected fleet (one of mine) and the star whose card is open. */
+	selected = $state<string | null>(null);
+	starSel = $state<string | null>(null);
+	msg = $state('');
+	msgBad = $state(false);
+	geo = $derived(this.map ? new Geo(this.map.bounds) : null);
+	words = $derived(this.view ? new Words(this.view) : null);
+	stars = $derived(new Map<string, Json>((this.map?.stars || []).map((s: Json) => [s.name, s])));
+	systems = $derived(new Map<string, Json>((this.view?.systems || []).map((s: Json) => [s.name, s])));
+	mine = $derived((this.view?.fleets || []).filter((f: Json) => f.mine));
+	private timer: ReturnType<typeof setInterval> | null = null;
+
+	constructor(public id: string) {}
+
+	/** A call to this game's API: "view" -> /api/g/<id>/view. */
+	call(path: string, body?: unknown, background = false): Promise<Json> {
+		return api(`/api/g/${encodeURIComponent(this.id)}/${path}`, body, { background });
+	}
+
+	async start(): Promise<void> {
+		const m = await this.call('map');
+		if (m.error) {
+			this.error = m.error;
+			return;
+		}
+		this.map = m;
+		await this.load();
+		// keep an eye on the game while waiting for the others
+		this.timer = setInterval(() => this.poll(), 15000);
+	}
+	stop(): void {
+		if (this.timer) clearInterval(this.timer);
+		this.timer = null;
+		app.gameArtId = null;
+	}
+	async load(background = false): Promise<void> {
+		const v = await this.call('view', undefined, background);
+		if (v.error) {
+			this.error = v.error;
+			return;
+		}
+		this.error = '';
+		this.view = v;
+		app.gameArtId = v.game?.art_set || null;
+		if (this.selected && !this.mine.some((f: Json) => f.id === this.selected)) this.selected = null;
+		this.report = await this.call('report', undefined, background);
+	}
+	async poll(): Promise<void> {
+		if (!this.view?.game?.ready || document.visibilityState !== 'visible') return;
+		const t = this.view.turn;
+		await this.load(true);
+		if (this.view && this.view.turn !== t) this.say(`Turn resolved. It is now turn ${this.view.turn}.`);
+	}
+	say(t: string, bad = false): void {
+		this.msg = t;
+		this.msgBad = bad;
+	}
+
+	star(name: string): Json {
+		return this.stars.get(name);
+	}
+	/** A player's color on this screen: the art set may redraw a race's own color (unless I gave them my own). */
+	colorOf(pid: string): string {
+		if (pid === 'neutral') return app.art.id === 'parchment' ? '#7a6243' : NEUTRAL_COLOR;
+		const p = (this.view?.players || []).find((x: Json) => x.id === pid);
+		if (!p) return '#888';
+		const pal = (app.art as Json).players;
+		if (pal && !p.labelled && p.race && p.met && p.color === p.real_color) return pal[p.race] || p.color;
+		return p.color;
+	}
+	selectFleet(id: string | null): void {
+		this.selected = id;
+	}
+	openStar(name: string | null): void {
+		this.starSel = name;
+	}
+
+	async endTurn(): Promise<void> {
+		const r = await this.call('end_turn', {});
+		await this.load();
+		this.sayEnd(r);
+	}
+	async forceTurn(): Promise<void> {
+		const r = await this.call('force_turn', {});
+		await this.load();
+		this.sayEnd(r);
+	}
+	sayEnd(r: Json): void {
+		if (r.ok === false || r.error) return this.say((r.errors || [r.error]).join('; '), true);
+		if (!r.resolved) return this.say(`Turn ended. Waiting for ${r.waiting?.length ? r.waiting.map((p: string) => this.words?.sideName(p) ?? p).join(', ') : 'the others'}.`);
+		this.say(r.auto_skipped
+			? `Turn resolved. ${r.auto_skipped} more turn${r.auto_skipped > 1 ? 's were' : ' was'} skipped automatically because you had nothing you could do. It is now turn ${r.turn}.`
+			: `Turn resolved. It is now turn ${r.turn}.`);
+	}
+}

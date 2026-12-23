@@ -1,0 +1,142 @@
+// Words for what the server sends: places, ships, planets, fleets and the turn reports. Plain text (Svelte escapes it).
+import type { Json } from '../api.ts';
+
+export const PLANET: Record<string, string> = { terran: 'terran', sub_terran: 'sub-terran', minimal_terran: 'minimal-terran', barren: 'barren' };
+export const ADV: Record<string, string> = { beavers: 'cheap factories', bwbach: 'bigger colonies at red, orange and yellow stars',
+	alp: 'fast terran growth, poor on other planets', badgers: 'fire first in combat' };
+export const WHY: Record<string, string> = { turns: 'the last turn has been played', victory: 'a way to win was reached',
+	last_human: 'one human player is left', humans: 'too few human players are left', admin: 'an admin ended it',
+	last_standing: 'one capital is left standing' };
+
+export const nice = (id: string) => id.replace(/_/g, ' ');
+export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const fmtN = (v: number) => v.toFixed(1).replace('-', '\u2212');
+export const coord = (pt: number[]) => `(${fmtN(pt[0])}, ${fmtN(pt[1])})`;
+export const placeStar = (n: string) => `'${n}'`;
+/** A destination is a star name or a point. */
+export const placeDest = (d: string | number[] | null | undefined) => (!d ? '?' : typeof d === 'string' ? placeStar(d) : coord(d));
+export const shipCount = (ships: Record<string, number>) => Object.values(ships).reduce((a, b) => a + b, 0);
+export const shipsText = (ships: Record<string, number>) =>
+	Object.entries(ships).map(([t, n]) => `${n} ${nice(t.replace('_cet', ''))}`).join(', ');
+
+export function planetText(p: Json): string {
+	return `${PLANET[p.type]}, up to ${p.capacity} million${p.bonus ? ` (+${p.bonus} for you)` : ''}${p.mineral_rich ? ', mineral-rich' : ''}`
+		+ (p.settle_as === null ? ' · you cannot settle it' : p.settle_as && p.settle_as !== p.type ? ` · counts as ${PLANET[p.settle_as]} for you` : '');
+}
+
+/** Names and places for one player's view of a game. */
+export class Words {
+	constructor(public v: Json) {}
+	sideName(pid: string): string {
+		if (pid === 'neutral') return 'Neutral';
+		return (this.v.players.find((p: Json) => p.id === pid) || {}).side_name || pid;
+	}
+	fleetOf(id: string): Json {
+		return this.v.fleets.find((f: Json) => f.id === id);
+	}
+	fleetName(id: string): string {
+		return this.fleetOf(id)?.name ?? id;
+	}
+	placeOf(f: Json): string {
+		return f.at ? placeStar(f.at) : coord(f.pos || this.v.me.entry);
+	}
+	fleetStatus(f: Json): string {
+		const nm = `Fleet '${f.name}'`;
+		if (!f.pos) return `${nm} waiting to enter at ${coord(this.v.me.entry)}` + (f.destination ? ` for ${placeDest(f.destination)}` : '');
+		if (f.at) return f.destination ? `${nm} at ${placeStar(f.at)} heading for ${placeDest(f.destination)}` : `${nm} at ${placeStar(f.at)}`;
+		const to = f.destination ? placeDest(f.destination) : f.route?.length ? coord(f.route[f.route.length - 1]) : null;
+		return to ? `${nm} at ${coord(f.pos)} in transit to ${to}` : `${nm} at ${coord(f.pos)}`;
+	}
+	prodTag(c: Json): { text: string; due: boolean } {
+		if (c.next_production == null) return { text: 'no more production', due: false };
+		if (c.due_now) return { text: 'produces at the end of this turn', due: true };
+		return { text: `settled turn ${c.founded_turn} · produces after turn ${c.next_production} (in ${c.next_production - this.v.turn + 1} turns)`, due: false };
+	}
+	colonyLine(c: Json): string {
+		const bases = c.missile_bases + c.adv_missile_bases + (c.mega_missile_bases || 0);
+		return `${c.population} of ${c.capacity} million · ${c.factories} factories · ${bases} missile bases${c.shield ? ' · shielded' : ''}`;
+	}
+
+	disasterLine(e: Json): string {
+		const where = `'${e.star}'` + (e.planet != null ? ` planet ${e.planet + 1}` : ''), whose = e.owner && e.owner !== this.v.me.id ? ` (${this.sideName(e.owner)})` : '';
+		if (e.kind === 'plague') return `A level ${e.level} plague ${({ ships: 'came with ships', returned: 'came back' } as Json)[e.how] || 'broke out'} at ${where}${whose}; it lasts ${e.turns} turn(s).`;
+		if (e.kind === 'flare') {
+			const cols = e.colonies.filter((c: Json) => c.killed).map((c: Json) => `planet ${c.planet + 1} lost ${c.killed} million`);
+			const ships = Object.entries(e.ships).map(([o, t]) => `${this.sideName(o)} lost ${shipsText(t as Record<string, number>)}`);
+			return `A massive solar flare struck ${where}: ${[...cols, ...ships].join('; ') || 'no harm done'}.`;
+		}
+		const what = e.kind === 'meteor' ? 'Meteor' : 'Asteroid';
+		if (e.stopped_by) return `${what} impact at ${where}${whose} stopped by the ${e.stopped_by}.`;
+		return `${what} impact at ${where}${whose}: ${e.killed} million died, ${e.factories} factories${e.bases ? `, ${e.bases} missile bases` : ''} destroyed${e.shield_halved ? ' (the shield halved it)' : ''}.`;
+	}
+
+	/** One turn's events as sentences: one line per fleet for movement, names and places instead of grid labels. */
+	reportLines(events: Json[]): string[] {
+		const lines: string[] = [], moved = new Map<string, Json>(), done = new Set<string>(), me = this.v.me.id, side = (p: string) => this.sideName(p);
+		const at = (e: Json) => `'${e.star}' planet ${e.planet + 1}`;
+		for (const e of events) if (e.type === 'move') moved.set(e.fleet, e);
+		for (const e of events) {
+			switch (e.type) {
+				case 'arrived': lines.push(`Fleet '${e.name}' arrived at ${placeStar(e.star)}.`); done.add(e.fleet); break;
+				case 'stopped': lines.push(`Fleet '${e.name}' stopped${e.star ? ' at ' + placeStar(e.star) : ''}${e.reason === 'enemy' ? ': enemy ships are there' : e.reason === 'range' ? ': it would leave command range' : ''}.`); done.add(e.fleet); break;
+				case 'explored': lines.push(`Explored '${e.star}': ` + (e.planets.length ? e.planets.map(planetText).join('; ') : 'no planets')
+					+ (e.lost && Object.keys(e.lost).length ? ` (lost ${Object.entries(e.lost).map(([k, n]) => n + ' ' + k).join(', ')})` : '') + '.'); break;
+				case 'exploration_failed': lines.push(`The ships at ${placeStar(e.star)} were lost exploring; nothing was learned.`); break;
+				case 'player_left': lines.push(e.player === me ? `You ${e.how === 'resigned' ? 'resigned' : 'were removed for missing the deadline'}.`
+					: `${side(e.player)} ${e.how === 'resigned' ? 'resigned' : 'was removed for missing the deadline'}; ${({ ai: 'an AI now plays their empire', freeze: 'their empire is frozen', remove: 'their empire is gone' } as Json)[e.policy]}.`); break;
+				case 'player_back': lines.push(e.player === me ? 'You are back in the game.' : `${side(e.player)} is back in the game.`); break;
+				case 'game_over': {
+					const T = this.v.result?.table || [];
+					const w = (e.winners || []).map((x: string) => (T.find((r: Json) => r.player === x) || {}).name || side(x));
+					lines.push(`The game is over: ${WHY[e.reason] || 'it ended'}${w.length ? `; ${w.join(' and ')} ${w.length > 1 ? 'share the win' : 'won'}` : ''}. See the standings at the top.`); break;
+				}
+				case 'player_eliminated':
+					if (e.how === 'capital') {
+						const why = ({ conquered: `was conquered${e.by ? ' by ' + side(e.by) : ''}`, wiped_out: 'was wiped out', carrier_destroyed: 'was lost with the fleet carrying it' } as Json)[e.why] || 'fell';
+						lines.push(e.player === me ? `Your capital ${why}. Your empire has fallen; its colonies and ships are neutral now.` : `${side(e.player)}'s capital ${why}; that empire has fallen and its colonies and ships are neutral.`);
+						break;
+					}
+					lines.push(e.player === me ? 'Your empire was eliminated: no fleets and no colonies are left.' : `${side(e.player)} was eliminated.`); break;
+				case 'capital_loaded': lines.push(`Your capital left '${e.star}' on fleet '${e.name}'.`); break;
+				case 'capital_landed': lines.push(`Your capital is now at ${at(e)}.`); break;
+				case 'capital_failed': lines.push(`The capital did not land: ${e.reason}.`); break;
+				case 'guards_replenished': lines.push(`The Draconis guards are back to full strength (${e.restored} restored).`); break;
+				case 'guards_defeated': lines.push(`The Draconis guards have fallen to ${e.by.map((x: string) => (x === me ? 'you' : side(x))).join(' and ')}.`); break;
+				case 'contact': lines.push(`First contact with ${side(e.other)}${e.star ? ` at '${e.star}'` : ''}. Their name and color now show; you can rename them for yourself in Players.`); break;
+				case 'sighting': lines.push(`Ships of ${side(e.fleet_owner)} (${shipsText(e.ships)}) were seen at '${e.star}'.`); break;
+				case 'production': lines.push(`Production at ${at(e)}: growth +${e.growth}, ${e.ip} IP, spent ${e.spent}`
+					+ (e.emigrated ? `, ${e.emigrated} million emigrated (+${e.bonus} bonus)` : '')
+					+ (Object.keys(e.built || {}).length ? `, built ${Object.entries(e.built).map(([k, n]) => n + ' ' + nice(k.replace('_cet', ''))).join(', ')}` : '')
+					+ (Object.keys(e.installed || {}).length ? `, installed ${Object.entries(e.installed).map(([k, n]) => n + ' ' + nice(k)).join(', ')}` : '')
+					+ (e.lost_ip ? `, ${e.lost_ip} IP lost` : '') + (e.died ? `, ${e.died} million died of overcrowding` : '') + '.'); break;
+				case 'research': lines.push(`Research ${nice(e.tech)}: ${e.paid}/${e.cost} IP` + (e.acquired ? ' - acquired!' : '.')); break;
+				case 'order_rejected': lines.push(`Order rejected: ${e.reason}.`); break;
+				case 'ravaged': lines.push(e.by === me ? `Your ships killed ${e.killed} million people at ${at(e)}${e.killed < e.asked ? ` (you asked for ${e.asked})` : ''}; ${e.population} million left.`
+					: `${side(e.by)} killed ${e.killed} million of your people at ${at(e)}; ${e.population} million left.`); break;
+				case 'factories_destroyed': lines.push(e.by === me ? `Your ships destroyed ${e.destroyed} factories at ${at(e)}; ${e.factories} left.`
+					: `${side(e.by)} destroyed ${e.destroyed} of your factories at ${at(e)}; ${e.factories} left.`); break;
+				case 'factories_failed': lines.push(`Factory destruction at ${at(e)} did not happen: ${e.reason}.`); break;
+				case 'ravage_failed': lines.push(`Ravage at ${at(e)} did not happen: ${e.reason}.`); break;
+				case 'debarked': lines.push(`Fleet '${e.name}' landed ${e.count} million colonists at '${e.star}' (planet ${e.planet + 1}); ${e.new_colony ? 'new colony' : 'colony now'} ${e.population} million.`); break;
+				case 'debark_failed': lines.push(`Fleet '${e.name}' could not colonize: ${e.reason}.`); break;
+				case 'colony_attack': lines.push(`Colony attack at '${e.star}': ${side(e.attacker)} against ${side(e.owner)} - ${e.outcome.replace('_', ' ')}.`); break;
+				case 'battle': {
+					const tot: Record<string, Record<string, number>> = {};
+					for (const r of e.rounds) for (const [o, t] of Object.entries(r.destroyed as Json)) for (const [k, n] of Object.entries(t as Json)) {
+						tot[o] = tot[o] || {};
+						tot[o][k] = (tot[o][k] || 0) + (n as number);
+					}
+					const lost = Object.entries(tot).map(([o, t]) => side(o) + ' lost ' + Object.entries(t).map(([k, n]) => n + ' ' + k).join(', ')).join('; ');
+					const wd = e.withdrew.map((w: Json) => side(w.player) + ' withdrew to ' + coord(w.to)).join('; ');
+					lines.push(`Battle at '${e.star}': ${e.rounds.length} round(s). ${lost || 'no losses'}${wd ? '. ' + wd : ''}.`); break;
+				}
+				case 'colony_conquered': case 'colony_reverted': case 'overpopulation': case 'colony_abandoned':
+					lines.push(`${e.type.replace('_', ' ')} at '${e.star}'${e.lost ? ': ' + e.lost + ' million died' : ''}${e.cause === 'plague' ? ' (the plague killed everyone)' : ''}.`); break;
+				case 'disaster': lines.push(this.disasterLine(e)); break;
+				case 'plague': lines.push(`Plague (level ${e.level}) at ${at(e)}${e.owner !== me ? ' (' + side(e.owner) + ')' : ''}: ${e.killed} million died, ${e.population} left${e.cured ? '; it is over' : e.population > 0 ? `; ${e.left} more turn(s)` : ''}.`); break;
+			}
+		}
+		for (const [fid, e] of moved) if (!done.has(fid)) lines.unshift(`Fleet '${e.name}' moved to ${e.at ? placeStar(e.at) : coord(e.to)}.`);
+		return lines;
+	}
+}
