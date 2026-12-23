@@ -70,6 +70,9 @@ class Storage:
     def list_chat(self, gid: str) -> list[dict]: raise NotImplementedError
     def put_chat(self, msg: dict) -> None: raise NotImplementedError
     def delete_chat_of(self, gid: str) -> None: raise NotImplementedError
+    # settings (admin choices kept in the database)
+    def get_setting(self, key: str, default=None): raise NotImplementedError
+    def put_setting(self, key: str, value) -> None: raise NotImplementedError
 
 
 _SCHEMA = """
@@ -84,6 +87,7 @@ CREATE TABLE IF NOT EXISTS chat     (id INTEGER PRIMARY KEY AUTOINCREMENT, game 
 CREATE INDEX IF NOT EXISTS chat_game ON chat (game, id);
 CREATE TABLE IF NOT EXISTS maps     (id TEXT PRIMARY KEY, meta TEXT NOT NULL, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS themes   (id TEXT PRIMARY KEY, meta TEXT NOT NULL, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
 
@@ -277,3 +281,11 @@ class SqliteStorage(Storage):
 
     def delete_chat_of(self, gid):
         self._exec("DELETE FROM chat WHERE game = ?", (gid,))
+
+    # settings
+    def get_setting(self, key, default=None):
+        r = self._one("SELECT value FROM settings WHERE key = ?", (key,))
+        return json.loads(r[0]) if r else default
+
+    def put_setting(self, key, value):
+        self._exec("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (key, json.dumps(value)))

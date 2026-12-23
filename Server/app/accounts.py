@@ -10,11 +10,11 @@ from __future__ import annotations
 
 import time
 
-from . import auth
+from . import auth, retention
 
 FORMER = "former-player"
 FORMER_DISPLAY = "former player"
-INACTIVE_DAYS = 183                     # about 6 months
+from .retention import INACTIVE_DAYS  # noqa: E402  (about 6 months)
 
 
 class Accounts:
@@ -32,8 +32,7 @@ class Accounts:
         return 200, {"ok": True}
 
     def _keeps_account(self, u: dict) -> bool:
-        from .service import has
-        return bool(u.get("system") or u.get("first") or u.get("guest") or has(u, "admin"))
+        return retention.keeps_account(u)
 
     def delete_inactive(self, now: float | None = None) -> list[str]:
         now = time.time() if now is None else now

@@ -16,7 +16,7 @@ import time
 from engine import advantages, disasters, gamemap, identity, mapcheck, rules, scoring, seats as seatsmod, setup
 from engine.state import AI_LEVELS, Settings
 
-from . import auth, tutorial
+from . import auth, retention, tutorial
 from .guests import Guests, is_guest
 from .quick import Quick
 from .passkeys import Passkeys
@@ -30,8 +30,7 @@ from .talk import Talk
 KICKED_POLICIES = ("ai", "remove", "freeze")
 MISSED_TURN = ("kick", "skip")            # what a missed time limit does to the player
 ART_SETS = ("minimal", "hitech", "retro", "parchment")   # the client's built-in looks; creators' themes are "theme:<id>" (app/themes.py)
-LOBBY_DAYS = 30                       # unstarted games are deleted after this (R25-3)
-FINISHED_DAYS = 90                    # finished games are deleted this long after they end (decided 2026-12-23)
+from .retention import FINISHED_DAYS, LOBBY_DAYS  # noqa: E402  (kept here for the tests' imports)
 SEAT_KINDS = ("open", "invite", "ai")
 
 
@@ -1038,15 +1037,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
 
     @staticmethod
     def _delete_at(m: dict) -> float | None:
-        """When a game is deleted by the clean-up: unstarted games LOBBY_DAYS after they were made, finished ones
-        FINISHED_DAYS after they ended; lesson games never this way (they go with their player)."""
-        if m.get("tutorial"):
-            return None
-        if m["status"] == "lobby":
-            return m["created"] + LOBBY_DAYS * 86400
-        if m["status"] == "finished" and m.get("finished"):
-            return m["finished"] + FINISHED_DAYS * 86400
-        return None
+        return retention.game_delete_at(m)
 
     @classmethod
     def _expired_lobby(cls, m: dict, now: float) -> bool:

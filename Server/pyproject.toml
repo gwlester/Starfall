@@ -5,7 +5,7 @@ requires-python = ">=3.14"
 dependencies = ["webauthn>=2.5"]       # passkeys on the local server (ToDo 3)
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-cov"]
+dev = ["pytest", "pytest-cov", "boto3", "moto[dynamodb,scheduler,cognitoidp]"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
