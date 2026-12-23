@@ -241,8 +241,9 @@ async function createPage() {
       <select id="cTake" title="AI level that takes over">${OPTS.ai_levels.map(l => `<option ${l === "balanced" ? "selected" : ""}>${l}</option>`).join("")}</select></div>
     <div class="row"><label>Times a player may be let back in</label><select id="cRejoin">${[0, 1, 2, 3, 4, 5].map(n => `<option>${n}</option>`).join("")}</select>
       <span class="muted">(missed deadline or resigned; not after "empire removed")</span></div>
-    <div class="row"><label>Optional rules</label><span>${OPTS.optional_rules.filter(r => r.id !== "H_victory").map(r => `<label style="min-width:0;display:block" title="${esc(r.summary)}"><input type="checkbox" class="orule" value="${r.id}"> ${esc(r.name || r.id)}</label>`
-      + (r.id === "G_racial_advantages" ? `<div class="muted" style="margin:0 0 4px 22px">${Object.entries(OPTS.advantages).map(([k, t]) => `<div><b>${esc((OPTS.sides.find(s => s.id === k) || {}).name || k)}:</b> ${esc(t)}</div>`).join("")}<div>Humans have no advantage.</div></div>` : "")).join("")}</span></div>
+    <div class="row"><label>Optional rules</label><span>${OPTS.optional_rules.filter(r => r.id !== "H_victory").map(r => { const sub = r.parent && r.parent !== "H_victory";
+        return `<label style="min-width:0;display:block${sub ? ";margin-left:22px" : ""}" title="${esc(r.summary)}"><input type="checkbox" class="orule" value="${r.id}"${sub ? ` data-parent="${r.parent}" disabled` : ""}> ${sub ? "↳ " : ""}${esc(r.name || r.id)}</label>`
+      + (r.id === "G_racial_advantages" ? `<div class="muted" style="margin:0 0 4px 22px">${Object.entries(OPTS.advantages).map(([k, t]) => `<div><b>${esc((OPTS.sides.find(s => s.id === k) || {}).name || k)}:</b> ${esc(t)}</div>`).join("")}<div>Humans have no advantage.</div></div>` : ""); }).join("")}</span></div>
 
     <div class="row"><button class="primary" id="cGo">Create</button></div><div id="cMsg" class="err"></div>`;
   const seats = () => { const n = +$("cN").value; $("cSeats").innerHTML = Array.from({ length: n }, (_, i) => seatRow(i)).join("");
@@ -252,6 +253,9 @@ async function createPage() {
   $("cRace").onchange = meRow; $("cPlay").onchange = meRow;
   $("cKick").onchange = () => { $("cTake").style.display = $("cKick").value === "ai" ? "" : "none"; };
   $("cNoLimit").onchange = () => { $("cTurns").disabled = $("cNoLimit").checked; };
+  document.querySelectorAll(".orule").forEach(b => b.addEventListener("change", () => {      // sub-options follow their rule
+    document.querySelectorAll(`.orule[data-parent="${b.value}"]`).forEach(c => { c.disabled = !b.checked; if (!b.checked) c.checked = false; });
+  }));
   $("cScen").onchange = () => { $("cOpen").disabled = $("cScen").value !== "standard"; };
   $("cGo").onclick = async () => {
     const body = { name: $("cName").value, creator_plays: $("cPlay").checked, side_choice: $("cSide").value, visibility: $("cVis").value,

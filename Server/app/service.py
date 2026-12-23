@@ -428,6 +428,11 @@ class Service(Talk):
                 errors.append(f"{scoring.WIN_CONDITIONS[c]['name'].split(' (')[0]}: needs optional rule {need[0]}")
         if settings.disasters not in disasters.FREQUENCIES:
             errors.append("random disasters: off, rare, normal or often")
+        by_id = {r["id"]: r for r in rules.optional_rules()["rules"]}
+        for rid in settings.optional_rules:                 # a sub-option (e.g. A's groups of 5) needs its rule on
+            parent = by_id.get(rid, {}).get("parent")
+            if parent and parent != "H_victory" and parent not in settings.optional_rules:
+                errors.append(f"{by_id[rid]['name']}: needs {by_id[parent]['name']}")
         if settings.turns is None and not settings.win_conditions and not settings.capture_the_flag:
             errors.append("a game with no turn limit needs at least one way to win")
         if settings.deadline_days is not None and not 1 <= settings.deadline_days <= 30:

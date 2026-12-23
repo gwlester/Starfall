@@ -8,7 +8,7 @@
   },
   {
    "id": "A_groups_of_5",
-   "name": "A option. Transports in groups of 5",
+   "name": "Transports and emigrants move in groups of 5",
    "parent": "A_simple_growth",
    "summary": "Emigrants, transport splits and landings go in fives, except when a colony is emptied or a fleet lands all its transports."
   },

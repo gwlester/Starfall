@@ -182,3 +182,12 @@ def test_admin_ends_a_running_game(svc):
     msgs = svc.chat(U(svc, "joe"), gid, "chat", {}, {})[1]["messages"]
     assert msgs[-1]["text"].startswith("The game is over: an admin ended it")
     assert any(n["kind"] == "game_over" for n in svc.notices(U(svc, "joe"))[1]["notices"])
+
+
+def test_a_sub_option_needs_its_rule(svc):
+    boss = U(svc, "boss")
+    body = {"seats": [{"kind": "open"}, {"kind": "ai"}], "settings": {"optional_rules": ["A_groups_of_5"]}}
+    out = svc.create_game(boss, body)[1]
+    assert not out["ok"] and any("needs A. Simple growth" in e for e in out["errors"])
+    body["settings"]["optional_rules"] = ["A_simple_growth", "A_groups_of_5"]
+    assert svc.create_game(boss, body)[1]["ok"]
