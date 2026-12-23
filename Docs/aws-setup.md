@@ -21,7 +21,7 @@ Check: `terraform version` and `aws --version`.
 
 ## 2. Sign the CLI in to the KnG account
 
-With IAM Identity Center (SSO):
+With IAM Identity Center (SSO). The start URL is the AWS access portal URL: in the console, IAM Identity Center → Dashboard → "AWS access portal URL" (like `https://d-xxxxxxxxxx.awsapps.com/start`). Region: the one Identity Center is in. Scope: press Enter.
 
 ```sh
 aws configure sso --profile kng        # pick the KnG account and an admin role
