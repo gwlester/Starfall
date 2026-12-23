@@ -46,6 +46,13 @@ None right now.
 
 ## Planned: housekeeping and sharing
 
+### 10. Keep finished games for 90 days
+
+- For everyone (decided 2026-12-23): a finished game, with its chat, is deleted 90 days after it ends. Lesson games are not "finished" in this sense (they go with their player, or the guest rule).
+- Local server: in the daily run (startup and 00:00 UTC). AWS: a DynamoDB TTL set when the game ends (item 6).
+- Document it: the privacy page ("How long it is kept"), help (the games list and Your account), and a line on a finished game's page ("deleted on <date>").
+- Can be done before item 6.
+
 ## Planned: platform
 
 ### 6. Real backend on AWS (at the stable gate)
@@ -72,12 +79,21 @@ None right now.
 - The local server keeps its daily run (startup and 00:00 UTC): SQLite has no TTL.
 - Real-time games (1-15 minute turns) are off on AWS until item 7 (subscription): the create form offers only days there. The local server keeps them.
 
-### 7. Subscription: real-time games (AWS only)
+### 7. Subscription: real-time games and creators' extras (AWS only)
 
-- A paid subscription (monthly and yearly) gives access to real-time games (1-15 minute turns). Once item 8 is done it also removes the ads.
+- A paid subscription (monthly and yearly) gives access to real-time games (1-15 minute turns) and the creators' extras below. Once item 8 is done it also removes the ads.
 - Every player in a real-time game needs one, the creator included (R45-1). Players without one still see these games in the lists; pressing Join opens a popup saying a subscription is needed, with the Subscribe button. The create form offers minute time limits only to subscribers.
 - Timer: the same one-off job per game deadline as item 6, so nothing new; with turns of minutes a real-time game's job may fire every few minutes, but only while it is played and only when someone misses the limit.
-- A subscription that ends (cancelled or a failed payment): the player stays in real-time games already started (not removed mid-game) but cannot join or create new ones.
+- Real-time quick games: Admin → Quick games gets a choice of turn time limit, so it can make real-time quick games (made by the system user "Starfall", which needs no subscription). Every player who joins one still needs a subscription.
+- Creators' extras (decided 2026-12-23). Only the creator needs the subscription; anyone may join their games, and playing stays free:
+  1. Creating games: without a subscription, one game a week (the creator role comes with every account on AWS; lesson games and the admin's quick games do not count). Subscribers create as many as they like.
+  2. Making themes (the Themes page: save, upload, offer) is for subscribers. Playing in a game that uses someone's theme stays free.
+  3. Making star maps (the map editor: save, upload, offer) is for subscribers. Playing on any public map stays free; a one-off random map in the create form stays free (it is not saved). (The last point is Claude's reading; say if random maps should be for subscribers too.)
+  4. Big games: more than 6 players, or a very large map (the 260-star size), need a subscribed creator.
+  5. AI seats: without a subscription, at most 3 AI seats in a game; subscribers up to the map's limit.
+- Free for everyone, never behind the subscription: joining games, the tutorial and guests, all the rules options, built-in looks, chat, invitation links, invitation-only games, quick games, help and accessibility, passkeys, deleting the account.
+- A subscription that ends (cancelled or a failed payment): the player stays in real-time games already started (not removed mid-game) but cannot join or create new ones. Their maps and themes stay (and stay usable in games); they cannot make or change any until they subscribe again; the weekly game limit applies again.
+- The local server keeps everything free, as now.
 - Payments (decided 2026-12-23, after looking at how KnG sells the VCM Server and MIDI Player): FastSpring through KnG's existing store, not Stripe. FastSpring is the seller of record (it collects and pays sales tax and VAT); KnG's flow is tested in the sandbox (`~/Projects/KnG/Prompts/FastSpring_implementation.md`).
   - In the KnG store: a Starfall subscription product (monthly, yearly) and its own Popup Checkout.
   - The billing code and its Terraform live in the private KnG repo (e.g. `src/starfall_billing/`, `terraform/starfall_billing.tf`), never in this public repo; it reuses the FastSpring API credentials and webhook secret KnG already keeps in SSM. Written fresh on KnG's pattern, not copied into this repo.
