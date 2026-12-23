@@ -60,17 +60,13 @@ def test_a_full_quick_game_starts_by_itself(svc):
     assert svc.play(ann, gid, "view", {})[0] == 200
 
 
-def test_a_quick_game_waiting_a_week_with_two_players_starts_with_ai(svc):
+def test_a_quick_game_never_starts_until_full(svc):
     boss = svc.store.get_user("boss")
-    a, b = svc.admin_quick_games(boss, [{"players": 4, "map_id": "original"}, {"players": 4, "map_id": "original"}])[1]["made"]
+    gid = svc.admin_quick_games(boss, [{"players": 4, "map_id": "original"}])[1]["made"][0]
     ann, bob = player(svc, "ann"), player(svc, "bob")
-    svc.join(ann, a, 0, None), svc.join(bob, a, 1, None), svc.join(ann, b, 0, None)
-    assert svc.daily()["quick_started"] == []
-    later = time.time() + 8 * 86400
-    assert svc.daily(later)["quick_started"] == [a]
-    m = svc.store.get_game(a)["meta"]
-    assert m["status"] == "running" and sum(s["kind"] == "ai" for s in m["seats"]) == 2
-    assert svc.store.get_game(b)["meta"]["status"] == "lobby"
+    svc.join(ann, gid, 0, None), svc.join(bob, gid, 1, None)
+    svc.daily(time.time() + 20 * 86400)
+    assert svc.store.get_game(gid)["meta"]["status"] == "lobby"
 
 
 def test_the_system_name_is_kept(svc):

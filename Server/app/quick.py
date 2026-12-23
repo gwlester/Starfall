@@ -3,8 +3,8 @@
 The admin's browser picks each game's number of players (2 to 8) and its map (a built-in map, an approved creator
 map, or one it generates), and sends the list; the server makes the games through `create_game`, as the system
 user "starfall" (display name "Starfall"), who does not play and cannot sign in. Every seat is open. A quick game
-starts by itself when its last seat is taken; one that has waited QUICK_FILL_DAYS with at least 2 players starts
-with AI in the empty seats (checked by `daily`). Those with fewer go after 30 days like any lobby.
+starts by itself when its last seat is taken, and only then (decided 2026-12-23); one never filled goes after 30
+days like any lobby.
 """
 from __future__ import annotations
 
@@ -13,7 +13,6 @@ import time
 SYSTEM_USER = "starfall"
 QUICK_MAX = 10
 QUICK_PLAYERS = (2, 8)
-QUICK_FILL_DAYS = 7
 QUICK_SETTINGS = {"deadline_days": 3, "missed_turn": "skip", "turns": 44, "scenario": "standard"}
 
 
@@ -62,15 +61,3 @@ class Quick:
         m = rec["meta"] if rec else {}
         if m.get("quick") and m.get("status") == "lobby" and all(s.get("user") or s["kind"] == "ai" for s in m["seats"]):
             self.start(self.system_user(), gid)
-
-    def quick_fill(self, now: float | None = None) -> list[str]:
-        """Quick games that waited QUICK_FILL_DAYS with at least 2 players start, AI in the empty seats."""
-        now = time.time() if now is None else now
-        started = []
-        for rec in self.store.list_games():
-            m = rec["meta"]
-            if (m.get("quick") and m["status"] == "lobby" and m["created"] < now - QUICK_FILL_DAYS * 86400
-                    and sum(1 for s in m["seats"] if s.get("user")) >= 2):
-                if self.start(self.system_user(), rec["id"], "ai")[1].get("ok"):
-                    started.append(rec["id"])
-        return started

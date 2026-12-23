@@ -32,7 +32,7 @@
 - Data: `Server/local/data/starfall.db` (SQLite). Delete it to start over.
 - Log: `Server/local/logs/server.log` (JSON lines, emptied at each start).
 - Turn time limits are checked every 5 seconds (and whenever a player looks at a game).
-- Daily housekeeping runs at startup and at 00:00 UTC: quick games waiting a week start with AI, games not started within 30 days are deleted, accounts with no sign-in for 6 months are deleted (not admins or the first user).
+- Daily housekeeping runs at startup and at 00:00 UTC: games not started within 30 days are deleted, accounts with no sign-in for 6 months are deleted (not admins or the first user).
 
 ## Sessions
 

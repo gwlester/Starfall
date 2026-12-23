@@ -1773,7 +1773,7 @@ Decisions Added (2026-12-23): passkeys for the local server too, besides Cognito
 ## Quick games (admin) - closed 2026-12-23
 
 - Admin page: make public games so visitors see games to join; random maps (built-in, creator maps and generated ones), 2 to 8 players. Details: R44-4 (in Done.md).
-- Built: server `app/quick.py` (`POST /api/admin/quick`, system user "starfall" who cannot sign in, a quick game starts when full, `daily` starts those waiting 7 days with 2 or more players; `daily` runs at startup and 00:00 UTC); client `lib/quick.ts` (picks players and maps, makes 30% of maps in the browser), Admin → Quick games, help topic "Quick games for visitors"; tests `test_quick.py`, `quick.spec.ts`, `quick.e2e.ts`.
+- Built: server `app/quick.py` (`POST /api/admin/quick`, system user "starfall" who cannot sign in, a quick game starts when full, and only then (the start after a week with AI was dropped 2026-12-23); `daily` runs at startup and 00:00 UTC); client `lib/quick.ts` (picks players and maps, makes 30% of maps in the browser), Admin → Quick games, help topic "Quick games for visitors"; tests `test_quick.py`, `quick.spec.ts`, `quick.e2e.ts`.
 - Closed 2026-12-23 (testing by the user continues; problems come back as new items).
 
 ## Copy an invitation link - closed 2026-12-23

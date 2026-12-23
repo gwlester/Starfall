@@ -137,7 +137,7 @@
 		{/if}
 
 		<h2>Quick games</h2>
-		<p class="muted">Public games for visitors to join, made by "Starfall": 2 to 8 open seats each, on a random map (built-in, approved, or made here), 3-day turns, a missed turn is skipped. A quick game starts when its last seat is taken, or after a week with at least 2 players (AI takes the empty seats).</p>
+		<p class="muted">Public games for visitors to join, made by "Starfall": 2 to 8 open seats each, on a random map (built-in, approved, or made here), 3-day turns, a missed turn is skipped. A quick game starts when its last seat is taken (only then); one that never fills goes after 30 days.</p>
 		<div class="row">
 			<label>How many <select aria-label="how many quick games" bind:value={quickN}>{#each Array.from({ length: QUICK_MAX }, (_, i) => i + 1) as n (n)}<option value={n}>{n}</option>{/each}</select></label>
 			<button class="primary" onclick={quickGames} disabled={quickBusy}>Make quick games</button>

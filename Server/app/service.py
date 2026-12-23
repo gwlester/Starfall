@@ -1051,7 +1051,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
     def daily(self, now: float | None = None) -> dict:
         """Housekeeping run at startup and at 00:00 UTC (the local server; on AWS a daily schedule)."""
         now = now or _now()
-        out = {"quick_started": self.quick_fill(now), "lobbies_expired": self.expire_lobbies(now),
+        out = {"lobbies_expired": self.expire_lobbies(now),
                "accounts_deleted": self.delete_inactive(now)}
         self.log("daily", **{k: len(v) for k, v in out.items()})
         return out

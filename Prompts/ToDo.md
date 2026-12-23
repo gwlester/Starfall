@@ -71,7 +71,7 @@ R45-1. **Who must subscribe for a real-time game on AWS.** Recommend: only the c
   - guests: the guest record, their sessions and their lesson games all get TTL = last action + 7 days, moved on as they play;
   - accounts: TTL = last sign-in + 6 months, moved on at each sign-in; none on admins, the first user or the system user (removed when the admin role is given, set when it is taken away). The stream Lambda then does the rest of `delete_user` (seats freed or given up, "former player", private maps and themes, notices);
   - unstarted games: TTL = created + 30 days; their chat and notices with the same TTL;
-  - quick games: a timer item with TTL = created + 7 days; when it goes, the stream Lambda starts the game if it has at least 2 players (so 7 to about 9 days).
+  - quick games: no timer; they start only when full (decided 2026-12-23), else go as unstarted games.
 - The local server keeps its daily run (startup and 00:00 UTC): SQLite has no TTL.
 - Real-time games (1-15 minute turns) are off on AWS until item 7: the create form offers only days there. The local server keeps them.
 
