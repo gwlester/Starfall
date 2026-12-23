@@ -7,6 +7,21 @@
 	import { coord, planetText, shipsText } from './text.ts';
 
 	let { g, name, planetExtra }: { g: Game; name: string; planetExtra?: Snippet<[Json, Json]> } = $props();
+	const o = $derived(g.orders);
+	// "Send here" for the selected fleet (tap a fleet, then a star)
+	const fleet = $derived(g.selected ? g.words?.fleetOf(g.selected) : null);
+	const sendable = $derived(!!fleet && !g.view?.me.left && g.view?.phase !== 'finished' && !(fleet.at === name && !fleet.destination && !(fleet.id in o.moves)));
+	const already = $derived(!!fleet && (fleet.id in o.moves ? o.moves[fleet.id] === name : fleet.destination === name));
+	let sendErr = $state('');
+	async function send() {
+		sendErr = (await o.moveTo(fleet.id, name)) || '';
+		if (!sendErr) g.say(`Fleet '${fleet.name}' is going to '${name}'.`);
+	}
+	// what my warships here can kill this turn (rule 4.4.10: corvette 1, cruiser 3, dreadnought 5 million)
+	const RATE: Record<string, number> = { corvette: 1, cruiser: 3, dreadnought: 5, patrol_boat: 1, gunboat: 3, monitor: 5 };
+	const ravageLimit = $derived(g.mine.filter((f: Json) => f.at === name).reduce((a: number, f: Json) => a + Object.entries(f.ships).reduce((b, [t, n]) => b + (RATE[t] || 0) * (n as number), 0), 0));
+	const counts: Record<string, number> = $state({});
+	const val = (k: string, planned: number) => counts[k] ?? planned;
 	const v = $derived(g.view);
 	const st = $derived(g.star(name));
 	const sys = $derived(g.systems.get(name));
@@ -21,6 +36,27 @@
 	}
 </script>
 
+{#snippet held(idx: number, m: Json)}
+	<!-- a colony I hold as conqueror: my warships here may kill its people or destroy its factories (rule 4.4.10) -->
+	{@render countBox('ravage', idx, `Ravage: kill`, 'million', Math.min(ravageLimit, m.population), ravageLimit
+		? `your warships here can kill ${ravageLimit} million a turn` : '', !ravageLimit)}
+	{#if m.factories || o.wreck[name + '#' + idx]}{@render countBox('wreck', idx, 'Destroy', `of its ${m.factories} factories`, m.factories, 'at the end of the turn', false)}{/if}
+{/snippet}
+
+{#snippet countBox(kind: 'ravage' | 'wreck', idx: number, before: string, after: string, max: number, note: string, none: boolean)}
+	{#if none}
+		<div class="muted">Your warships here could kill its people (ravage); none are here now.</div>
+	{:else}
+		<div class="count">
+			{before} <input type="number" min="0" {max} style="width:4em" aria-label={kind === 'ravage' ? 'Millions to kill' : 'Factories to destroy'}
+				value={val(kind + idx, o[kind][name + '#' + idx] || 0)} oninput={(e) => (counts[kind + idx] = Math.max(0, Math.min(max, Math.round(+e.currentTarget.value || 0))))} /> {after}
+			<button class="small" onclick={() => o.setCount(kind, name + '#' + idx, val(kind + idx, o[kind][name + '#' + idx] || 0))}>{o[kind][name + '#' + idx] ? 'Change' : 'Plan'}</button>
+			{#if note}<span class="muted">({note})</span>{/if}
+			{#if o[kind][name + '#' + idx]}<span class="ok">{o[kind][name + '#' + idx]} planned</span>{/if}
+		</div>
+	{/if}
+{/snippet}
+
 {#if st && v}
 	<section class="sc" style="border-color:{col}" data-card={name}>
 		<header style="background:{col}22">
@@ -28,6 +64,13 @@
 			<button class="x" aria-label="Close" onclick={() => g.openStar(null)}>✕</button>
 		</header>
 		<div class="body">
+			{#if sendable}
+				<div class="send">
+					{#if already}<span class="ok">Fleet '{fleet.name}' is going here.</span>
+					{:else}<button class="primary" onclick={send}>Send '{fleet.name}' here</button>{/if}
+					{#if sendErr}<div class="err" role="alert">{sendErr}</div>{/if}
+				</div>
+			{/if}
 			{#if v.guards && v.guards.star === name && v.guards.state === 'standing'}
 				<p class="err">Guarded by 5 neutral dreadnoughts (they fight anyone who arrives).</p>
 			{/if}
@@ -42,6 +85,7 @@
 						{#if p.colony}<br /><span class="ok">{colonyText(p)}</span>{/if}
 						{#if mineAt(p.index)}
 							<br /><span class={g.words!.prodTag(mineAt(p.index)).due ? 'due' : 'muted'}>{g.words!.prodTag(mineAt(p.index)).text}</span>
+							{#if mineAt(p.index).status === 'held'}{@render held(p.index, mineAt(p.index))}{/if}
 							{@render planetExtra?.(p, mineAt(p.index))}
 						{/if}
 					</div>
@@ -62,4 +106,7 @@
 	.planet { margin: 4px 0; }
 	p { margin: 4px 0; }
 	.due { color: var(--accent); font-weight: 600; }
+	.send { margin: 4px 0 8px; }
+	.count { margin: 3px 0; }
+	.small { padding: 2px 8px; font-size: 0.88em; }
 </style>

@@ -1,0 +1,220 @@
+// This turn's orders (R40-4): every change saves itself to the server, so the only button left is "End turn".
+// While the server cannot be reached the orders wait on this device and are sent when it can.
+import { ApiError, type Json } from '../api.ts';
+import { pref } from '../session.ts';
+import type { Game } from './game.svelte.ts';
+import type { Pt } from './geo.ts';
+
+export type Dest = string | Pt | null;
+export interface Debark { count: number; planet: number | null; want: string | null }
+export type Status = 'saved' | 'saving' | 'waiting' | 'offline' | 'error';
+
+const PASS = ['split', 'merge', 'dissolve', 'skip_explore']; // orders this screen does not edit but keeps
+
+export class Orders {
+	moves = $state<Record<string, Dest>>({});
+	debarks = $state<Record<string, Debark>>({});
+	ravage = $state<Record<string, number>>({});
+	wreck = $state<Record<string, number>>({});
+	capital = $state<Json[]>([]);
+	standing = $state<Json | null>(null);
+	fstand = $state<Record<string, Json>>({});
+	other: Json[] = [];
+	/** Routes worked out for moves the view does not show yet. */
+	previews = $state<Record<string, { route: Pt[]; stops: Pt[] }>>({});
+	status = $state<Status>('saved');
+	errors = $state<string[]>([]);
+	turn = -1;
+	private ver = 0;
+	private timer: ReturnType<typeof setTimeout> | null = null;
+	private retry: ReturnType<typeof setInterval> | null = null;
+
+	constructor(private g: Game, private delay = 400) {}
+
+	private get key(): string {
+		return `orders:${this.g.id}:${this.turn}`;
+	}
+
+	/** After the view loads: a new turn starts from what the server holds, or from orders still waiting on this device. */
+	sync(v: Json): void {
+		if (v.turn === this.turn) return;
+		if (this.turn >= 0) pref(`orders:${this.g.id}:${this.turn}`, null);
+		this.turn = v.turn;
+		this.previews = {};
+		const queued = pref(this.key);
+		if (queued) {
+			try {
+				this.fromList(JSON.parse(queued));
+				this.status = 'waiting';
+				this.schedule(0);
+				return;
+			} catch {
+				pref(this.key, null);
+			}
+		}
+		this.fromList(v.pending || []);
+		this.status = 'saved';
+		this.errors = [];
+	}
+
+	fromList(list: Json[]): void {
+		this.moves = {};
+		this.debarks = {};
+		this.ravage = {};
+		this.wreck = {};
+		this.capital = [];
+		this.standing = null;
+		this.fstand = {};
+		this.other = [];
+		for (const o of list) {
+			if (o.type === 'move') this.moves[o.fleet_id] = o.destination ?? null;
+			else if (o.type === 'debark') this.debarks[o.fleet_id] = { count: o.count, planet: o.planet ?? null, want: o.want ?? null };
+			else if (o.type === 'ravage') this.ravage[o.star + '#' + o.planet] = o.count;
+			else if (o.type === 'destroy_factories') this.wreck[o.star + '#' + o.planet] = o.count;
+			else if (o.type === 'load_capital' || o.type === 'land_capital') this.capital.push(o);
+			else if (o.type === 'standing') {
+				const x: Json = {};
+				for (const k of ['targeting', 'withdraw', 'colony_attack', 'destroy_factories']) if (o[k] != null) x[k] = o[k];
+				if (o.fleet_id) this.fstand[o.fleet_id] = x;
+				else this.standing = x;
+			} else if (PASS.includes(o.type)) this.other.push(o);
+		}
+	}
+
+	list(): Json[] {
+		const out: Json[] = [...this.other];
+		for (const [fleet_id, destination] of Object.entries(this.moves)) out.push({ type: 'move', fleet_id, destination });
+		for (const [fleet_id, d] of Object.entries(this.debarks)) out.push({ type: 'debark', fleet_id, count: d.count, planet: d.planet, want: d.want });
+		for (const [k, count] of Object.entries(this.ravage)) {
+			const [star, planet] = k.split('#');
+			out.push({ type: 'ravage', star, planet: +planet, count });
+		}
+		for (const [k, count] of Object.entries(this.wreck)) {
+			const [star, planet] = k.split('#');
+			out.push({ type: 'destroy_factories', star, planet: +planet, count });
+		}
+		out.push(...this.capital);
+		if (this.standing) out.push({ type: 'standing', ...this.standing });
+		for (const [fleet_id, x] of Object.entries(this.fstand)) out.push({ type: 'standing', fleet_id, ...x });
+		return out;
+	}
+
+	/** Something changed: keep it on this device and save it soon. */
+	changed(): void {
+		pref(this.key, JSON.stringify(this.list()));
+		this.ver++;
+		this.status = 'waiting';
+		this.schedule(this.delay);
+	}
+	private schedule(ms: number): void {
+		if (this.timer) clearTimeout(this.timer);
+		this.timer = setTimeout(() => this.save(), ms);
+	}
+	/** Send now (also before ending the turn). */
+	async flush(): Promise<boolean> {
+		if (this.timer) {
+			clearTimeout(this.timer);
+			this.timer = null;
+		}
+		if (this.status === 'saved') return true;
+		return this.save();
+	}
+	async save(): Promise<boolean> {
+		this.timer = null;
+		const list = this.list(), ver = this.ver;
+		this.status = 'saving';
+		let r: Json;
+		try {
+			r = await this.g.call('orders', { orders: list });
+		} catch (e) {
+			if (!(e instanceof ApiError)) throw e;
+			this.status = 'offline';
+			this.retry ??= setInterval(() => this.save(), 10000);
+			return false;
+		}
+		if (this.retry) clearInterval(this.retry);
+		this.retry = null;
+		if (ver !== this.ver) return false; // changed again meanwhile: that save is on its way
+		if (r.ok) {
+			pref(this.key, null);
+			this.status = 'saved';
+			this.errors = [];
+			await this.g.refreshView();
+			this.previews = {};
+			return true;
+		}
+		this.status = 'error';
+		this.errors = (r.errors || [r.error]).map((e: Json) => (Array.isArray(e) ? e[1] : String(e)));
+		return false;
+	}
+	stop(): void {
+		if (this.timer) clearTimeout(this.timer);
+		if (this.retry) clearInterval(this.retry);
+	}
+
+	// ---- changes ----
+	async moveTo(fid: string, dest: Dest): Promise<string | null> {
+		if (dest === null) {
+			this.moves[fid] = null;
+			delete this.previews[fid];
+			this.changed();
+			return null;
+		}
+		const q = typeof dest === 'string' ? dest : dest.join(',');
+		const r = await this.g.call(`route?fleet=${encodeURIComponent(fid)}&to=${encodeURIComponent(q)}`);
+		if (r.error) return r.error;
+		this.moves[fid] = dest;
+		delete this.debarks[fid];
+		this.previews[fid] = { route: r.route, stops: r.stops };
+		this.changed();
+		return null;
+	}
+	cancelMove(fid: string): void {
+		delete this.moves[fid];
+		delete this.previews[fid];
+		this.changed();
+	}
+	setDebark(fid: string, d: Debark | null): void {
+		if (d) this.debarks[fid] = d;
+		else delete this.debarks[fid];
+		this.changed();
+	}
+	setCount(kind: 'ravage' | 'wreck', key: string, n: number): void {
+		if (n > 0) this[kind][key] = n;
+		else delete this[kind][key];
+		this.changed();
+	}
+	loadCapital(fid: string): void {
+		this.capital = [...this.capital.filter((o) => o.type !== 'load_capital'), { type: 'load_capital', fleet_id: fid }];
+		this.changed();
+	}
+	landCapital(fid: string, planet: number): void {
+		this.capital = [...this.capital.filter((o) => o.type !== 'land_capital'), { type: 'land_capital', fleet_id: fid, planet }];
+		this.changed();
+	}
+	cancelCapital(fid: string): void {
+		this.capital = this.capital.filter((o) => o.fleet_id !== fid);
+		this.changed();
+	}
+	setStanding(x: Json | null, fid?: string): void {
+		if (fid) {
+			if (x && Object.keys(x).length) this.fstand[fid] = x;
+			else delete this.fstand[fid];
+		} else this.standing = x;
+		this.changed();
+	}
+	/** Drop orders for fleets that are gone (after a merge or another reorganization). Returns how many. */
+	prune(live: Set<string>): number {
+		let n = 0;
+		for (const m of [this.moves, this.debarks, this.fstand, this.previews] as Record<string, unknown>[])
+			for (const id of Object.keys(m)) if (!live.has(id)) {
+				delete m[id];
+				n++;
+			}
+		const before = this.capital.length;
+		this.capital = this.capital.filter((o) => live.has(o.fleet_id));
+		n += before - this.capital.length;
+		if (n) this.changed();
+		return n;
+	}
+}

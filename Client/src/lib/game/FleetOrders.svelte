@@ -1,0 +1,126 @@
+<script lang="ts">
+	// Orders for the selected fleet: where it goes, landing colonists, the capital (Capture the Flag), renaming and
+	// reorganizing. Every change saves itself.
+	import type { Json } from '#lib/api.ts';
+	import { errorText } from '#lib/api.ts';
+	import type { Snippet } from 'svelte';
+	import type { Game } from './game.svelte.ts';
+	import { placeDest, planetText } from './text.ts';
+	import ManageFleets from './ManageFleets.svelte';
+
+	let { g, f, extra }: { g: Game; f: Json; extra?: Snippet<[Json]> } = $props();
+	const o = $derived(g.orders);
+	const v = $derived(g.view);
+	const planned = $derived(f.id in o.moves ? o.moves[f.id] : undefined);
+	const going = $derived(planned !== undefined ? planned : f.destination);
+	const changed = $derived(planned !== undefined && JSON.stringify(planned) !== JSON.stringify(f.destination ?? null));
+	const turns = $derived((o.previews[f.id]?.stops || (planned === undefined || !changed ? f.stops : null) || []).length);
+	let managing = $state(false);
+
+	// ---- colonize ----
+	const tr = $derived((f.ships.transport || 0) + (f.ships.transport_cet || 0));
+	const sys = $derived(f.at ? g.systems.get(f.at) : null);
+	const deb = $derived(o.debarks[f.id]);
+	let count = $state(0), target = $state('');
+	$effect(() => {
+		count = deb ? deb.count : tr;
+		target = deb ? (deb.planet != null ? 'p:' + deb.planet : 'w:' + deb.want) : '';
+	});
+	function colonize() {
+		const n = Math.max(1, Math.min(tr, Math.round(count || 1)));
+		const t = target || (sys?.planets.length ? 'p:' + sys.planets[0].index : 'w:any');
+		o.setDebark(f.id, { count: n, planet: t.startsWith('p:') ? +t.slice(2) : null, want: t.startsWith('w:') ? t.slice(2) : null });
+	}
+	const capitalOrBlocked = $derived(v.me.capital && v.me.capital.carrier === f.id);
+
+	// ---- capital ----
+	const cap = $derived(v.me.capital && !v.me.capital.fallen ? v.me.capital : null);
+	const capPlanned = $derived(o.capital.find((x: Json) => x.fleet_id === f.id));
+	const carrying = $derived(!!cap && (cap.carrier === f.id || o.capital.some((x: Json) => x.type === 'load_capital' && x.fleet_id === f.id)));
+	const canLoad = $derived(!!cap && cap.star && f.at === cap.star && tr > 0 && !o.capital.some((x: Json) => x.type === 'load_capital'));
+	const ownHere = $derived((v.colonies || []).filter((c: Json) => c.star === f.at && c.status === 'own'));
+	let landAt = $state(0);
+
+	async function rename() {
+		const name = prompt('New name for this fleet:', f.name);
+		if (name === null) return;
+		const r = await g.call('rename', { fleet_id: f.id, name });
+		if (r.ok) {
+			g.say(`Renamed to '${r.name}'.`);
+			await g.refreshView();
+		} else g.say(errorText(r), true);
+	}
+</script>
+
+<div class="fo">
+	<div class="box">
+		{#if going === null && planned !== undefined}
+			<span class="ok">Holds where it is.</span>
+		{:else if going}
+			<span class="ok">Going to {placeDest(going)}{turns ? ` (${turns} turn${turns > 1 ? 's' : ''})` : ''}.</span>
+		{:else}
+			<span class="muted">No move order.</span>
+		{/if}
+		{#if changed}<button class="small" onclick={() => o.cancelMove(f.id)}>Undo</button>{/if}
+		{#if going}<button class="small" onclick={() => o.moveTo(f.id, null)}>Stop here</button>{/if}
+		<div class="muted hint">To move it, tap a star on the map and press <b>Send here</b>{v.me.techs.includes('unlimited_ship_communication') ? ', or long-press (right-click) empty space' : ''}. On a computer, right-click a star.</div>
+	</div>
+	<div class="row">
+		<button onclick={rename}>Rename</button>
+		<button onclick={() => (managing = true)}>Manage fleets here…</button>
+	</div>
+
+	{#if tr && !capitalOrBlocked}
+		<div class="box">
+			<b>Colonize</b> <span class="muted">({tr} transport{tr > 1 ? 's' : ''}, 1 million colonists each)</span>
+			{#if !f.at}
+				<div class="muted">Colonists land only when the fleet is at a star.</div>
+			{:else}
+				<div class="row">
+					<label>Colonists <input type="number" min="1" max={tr} bind:value={count} style="width:4em" /></label>
+					<select bind:value={target} aria-label="Where to land">
+						{#each sys?.planets || [] as p (p.index)}
+							<option value={'p:' + p.index} disabled={(p.colony && p.colony.owner !== v.me.id) || (p.type === 'barren' && !f.ships.transport_cet)}>
+								Planet {p.index + 1}: {planetText(p)}{p.colony ? (p.colony.owner === v.me.id ? ' (yours)' : ` (${g.words!.sideName(p.colony.owner)})`) : ''}{p.type === 'barren' && !f.ships.transport_cet ? ' (needs newer transports)' : ''}
+							</option>
+						{/each}
+						<option value="w:terran">Best terran planet found</option>
+						<option value="w:sub_terran">Best terran or sub-terran planet found</option>
+						<option value="w:any">Best planet of any kind found</option>
+					</select>
+					<button onclick={colonize}>{deb ? 'Change' : 'Colonize'}</button>
+				</div>
+				<div class="muted">Landing happens at the end of the turn, after exploration and combat, and only if the fleet is at the star then.{going ? ' This fleet has a move order, so it must arrive this turn.' : ''}</div>
+			{/if}
+			{#if deb}<div class="ok">Planned: land {deb.count} on {deb.planet != null ? 'planet ' + (deb.planet + 1) : 'the best ' + (deb.want || '').replace('_', '-') + ' planet found'}
+				<button class="small" onclick={() => o.setDebark(f.id, null)}>Cancel</button></div>{/if}
+		</div>
+	{/if}
+
+	{#if cap && (canLoad || carrying || capPlanned)}
+		<div class="box">
+			{#if carrying}
+				<span class="ok">This fleet carries your capital.</span>
+				{#if ownHere.length}
+					<div class="row">Land it at <select bind:value={landAt} aria-label="Planet for the capital">{#each ownHere as c (c.planet)}<option value={c.planet}>planet {c.planet + 1} ({c.population} million)</option>{/each}</select>
+						<button onclick={() => o.landCapital(f.id, landAt || ownHere[0].planet)}>Land the capital</button></div>
+				{:else}<div class="muted">Bring it to a star with one of your colonies to land it.</div>{/if}
+			{:else if canLoad}
+				<button onclick={() => o.loadCapital(f.id)}>Load the capital onto this fleet</button>
+				<div class="muted">While it travels only this fleet takes new orders, unless you have Unlimited Ship Communication; lose this fleet and your empire falls.</div>
+			{/if}
+			{#if capPlanned}<div class="ok">{capPlanned.type === 'load_capital' ? 'Loading' : 'Landing at planet ' + (capPlanned.planet + 1)} planned <button class="small" onclick={() => o.cancelCapital(f.id)}>Cancel</button></div>{/if}
+		</div>
+	{/if}
+	{@render extra?.(f)}
+</div>
+
+{#if managing}<ManageFleets {g} fleetId={f.id} onclose={() => (managing = false)} />{/if}
+
+<style>
+	.fo { padding: 0 8px 8px; }
+	.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+	.hint { font-size: 0.9em; margin-top: 3px; }
+	.small { padding: 2px 8px; font-size: 0.88em; margin-left: 4px; }
+	select { max-width: 100%; }
+</style>

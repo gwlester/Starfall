@@ -61,10 +61,14 @@
 	});
 	const routes = $derived.by(() => {
 		if (!v || !g.geo) return [];
-		return g.mine.filter((f: Json) => f.route?.length).map((f: Json) => ({
-			line: A.route([f.pos || v.me.entry, ...f.route].map((p: Pt) => { const s = sc(p); return [s.x, s.y]; })),
-			stops: (f.stops || []).map(sc)
-		}));
+		const o = g.orders, out: { line: string; stops: XY[] }[] = [];
+		for (const f of g.mine) {
+			if (f.id in o.moves && o.moves[f.id] === null) continue; // told to hold
+			const pv = o.previews[f.id], route: Pt[] = pv ? pv.route : f.route || [], stops: Pt[] = pv ? pv.stops : f.stops || [];
+			if (!route.length) continue;
+			out.push({ line: A.route([f.pos || v.me.entry, ...route].map((p: Pt) => { const s = sc(p); return [s.x, s.y]; })), stops: stops.map(sc) });
+		}
+		return out;
 	});
 	const starList = $derived(g.geo ? (g.map.stars as Json[]).map((st) => ({
 		st, s: sc(st.pos), explored: g.systems.has(st.name),

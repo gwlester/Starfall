@@ -1,0 +1,95 @@
+<script lang="ts">
+	// Move ships between the fleets that share a place: drag a ship type onto another fleet, or tap it then tap a fleet.
+	// Applied at once (any turn), so the new fleets can be given orders straight away.
+	import { untrack } from 'svelte';
+	import type { Json } from '#lib/api.ts';
+	import type { Game } from './game.svelte.ts';
+	import { coord, nice, placeStar } from './text.ts';
+	import { moveShips, reorgOrders, type Column } from './manage.ts';
+
+	let { g, fleetId, onclose }: { g: Game; fleetId: string; onclose: () => void } = $props();
+	// a snapshot of the fleets when the dialog opens
+	const start = untrack(() => {
+		const v = g.view, sel = g.words!.fleetOf(fleetId), keyOf = (f: Json) => f.at || (f.pos ? f.pos.join(',') : 'offmap');
+		return {
+			v,
+			where: sel.at ? 'at ' + placeStar(sel.at) : sel.pos ? 'at ' + coord(sel.pos) : 'waiting to enter at ' + coord(v.me.entry),
+			cols: g.mine.filter((f: Json) => keyOf(f) === keyOf(sel)).map((f: Json) => ({ id: f.id, name: f.name, orig: { ...f.ships }, ships: { ...f.ships } })) as Column[]
+		};
+	});
+	const v = start.v, where = start.where;
+	let cols = $state<Column[]>(start.cols);
+	let n = $state(1), all = $state(false), picked = $state<{ i: number; t: string } | null>(null), err = $state(''), busy = $state(false);
+	const total = (c: Column) => Object.values(c.ships).reduce((a, b) => a + b, 0);
+
+	function move(from: number, t: string, to: number | 'new') {
+		cols = moveShips(cols, from, t, to, all ? cols[from].ships[t] : Math.max(1, n));
+		picked = null;
+	}
+	function dropOn(to: number | 'new', e: DragEvent) {
+		e.preventDefault();
+		const [i, t] = (e.dataTransfer?.getData('text/plain') || '').split('|');
+		if (t) move(+i, t, to);
+	}
+	function tapCol(to: number | 'new', e: MouseEvent) {
+		const el = e.target as HTMLElement;
+		if (picked && !el.closest('.chip') && !el.closest('input')) move(picked.i, picked.t, to);
+	}
+	let seq = 0;
+	const newId = () => `${v.me.id}-r${(Date.now() % 1e6).toString(36)}${seq++}${Math.floor(Math.random() * 1e3)}`;
+	async function apply() {
+		const ords = reorgOrders(cols, newId);
+		if (!ords.length) return onclose();
+		busy = true;
+		const r = await g.call('reorganize', { orders: ords });
+		busy = false;
+		if (!r.ok) {
+			err = (r.errors || [[0, r.error]]).map((e: Json) => (Array.isArray(e) ? e[1] : e)).join('; ');
+			return;
+		}
+		await g.load(true);
+		const dropped = g.orders.prune(new Set(g.mine.map((f: Json) => f.id)));
+		g.say('Fleets reorganized.' + (dropped ? ` ${dropped} planned order${dropped > 1 ? 's' : ''} for fleets that no longer exist ${dropped > 1 ? 'were' : 'was'} dropped.` : ''));
+		onclose();
+	}
+</script>
+
+<div class="overlay" role="presentation" onclick={(e) => e.target === e.currentTarget && onclose()}>
+	<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="mgTitle">
+		<h2 id="mgTitle">Manage fleets {where}</h2>
+		<p class="muted">Drag a ship type onto another fleet, or tap a ship type then tap a fleet. All ships in a fleet move at your current speed ({v.me.speed}).
+			Changes apply right away, so you can give the new fleets orders straight after.</p>
+		<div class="row">Move <input type="number" min="1" bind:value={n} aria-label="Ships to move at a time" style="width:4em" /> ships at a time
+			<label><input type="checkbox" bind:checked={all} /> all of that type</label></div>
+		<div class="cols">
+			{#each cols as c, i (c.id ?? 'new' + i)}
+				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+				<div class={['col', { empty: total(c) === 0 }]} data-col={c.id ?? 'new'} ondragover={(e) => e.preventDefault()} ondrop={(e) => dropOn(i, e)} onclick={(e) => tapCol(i, e)}>
+					<b>{#if c.id}{c.name}{:else}<input class="nm" placeholder="New fleet name" bind:value={c.name} />{/if}</b> <span class="muted">{total(c)}</span>
+					{#each Object.entries(c.ships).filter(([, k]) => k > 0) as [t, k] (t)}
+						<button class={['chip', { pk: picked?.i === i && picked?.t === t }]} draggable="true"
+							ondragstart={(e) => e.dataTransfer?.setData('text/plain', i + '|' + t)} onclick={() => (picked = { i, t })}>{k} {nice(t.replace('_cet', ''))}</button>
+					{/each}
+				</div>
+			{/each}
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+			<div class="col new" data-col="add" ondragover={(e) => e.preventDefault()} ondrop={(e) => dropOn('new', e)} onclick={(e) => tapCol('new', e)}>+ New fleet<br /><span class="muted">drop or tap here</span></div>
+		</div>
+		{#if err}<p class="err" role="alert">{err}</p>{/if}
+		<button class="primary" disabled={busy} onclick={apply}>Apply now</button> <button onclick={onclose}>Cancel</button>
+	</div>
+</div>
+
+<style>
+	.overlay { position: fixed; inset: 0; background: #0009; z-index: 50; display: flex; align-items: center; justify-content: center; }
+	.dlg { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; width: min(760px, 96vw); max-height: 92vh; overflow: auto; }
+	h2 { margin: 0 0 6px; font-size: 1.1em; }
+	.cols { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+	.col { min-width: 130px; min-height: 90px; border: 1px dashed var(--border); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+	.col.empty { opacity: 0.6; }
+	.col.new { align-items: center; justify-content: center; text-align: center; color: var(--accent); cursor: pointer; }
+	.chip { cursor: grab; padding: 4px 8px; }
+	.chip.pk { outline: 2px solid var(--accent); }
+	.nm { width: 9em; }
+	.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+</style>

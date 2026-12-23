@@ -15,6 +15,9 @@
 	import Players from '#lib/game/panels/Players.svelte';
 	import Explored from '#lib/game/panels/Explored.svelte';
 	import EndScreen from '#lib/game/panels/EndScreen.svelte';
+	import FleetOrders from '#lib/game/FleetOrders.svelte';
+	import type { Json } from '#lib/api.ts';
+	import type { Pt } from '#lib/game/geo.ts';
 
 	const g = new Game(page.params.id!);
 	onMount(() => {
@@ -51,6 +54,16 @@
 	});
 	const canEnd = $derived(!!v && !v.me.left && v.phase !== 'finished' && v.phase !== 'opening');
 
+	/** Right-click or long-press on the map: send the selected fleet there. */
+	async function sendTo(dest: string | Pt) {
+		if (!g.selected) return g.say('Select one of your fleets first (tap it on the map or in Fleets).', true);
+		const f = g.words!.fleetOf(g.selected);
+		const err = await g.orders.moveTo(g.selected, dest);
+		if (err) g.say(err, true);
+		else g.say(`Fleet '${f.name}' is going to ${typeof dest === 'string' ? `'${dest}'` : 'that point'}.`);
+	}
+	const SAVE: Record<string, string> = { saved: 'Orders saved', saving: 'Saving…', waiting: 'Saving…', offline: 'Offline: orders wait on this device', error: 'Orders not saved' };
+
 	async function endTurn() {
 		const P = v.production;
 		if (P?.colonies.length && !P.submitted && !confirm(`You have not submitted production for ${P.colonies.length} colon${P.colonies.length > 1 ? 'ies' : 'y'} that produce this turn. Unspent IP goes to each colony's most recent research, or is lost. End the turn anyway?`)) return;
@@ -86,9 +99,11 @@
 		<b class="name">{G.name || ''}</b>
 		<span class="muted status" data-testid="status">{status}</span>
 		<span class="sp"></span>
+		{#if v && canEnd}<span class={['save', g.orders.status]} data-testid="save" title={g.orders.errors.join('; ')}>{SAVE[g.orders.status]}</span>{/if}
 		{#if G.can_force && v?.phase !== 'finished'}<button onclick={forceTurn} title="Dev server: resolve the turn now without waiting for the others">Force turn</button>{/if}
 		<button class="primary" disabled={!canEnd} onclick={endTurn}>{G.ready ? 'Turn ended' : 'End turn'}</button>
 	</div>
+	{#if g.orders.status === 'error'}<div class="msg err" role="alert">Your last change was not saved: {g.orders.errors.join('; ')}</div>{/if}
 	{#if g.msg}<div class={["msg", { err: g.msgBad }]} role="status">{g.msg} <button class="x" aria-label="Dismiss" onclick={() => g.say('')}>✕</button></div>{/if}
 	{#if g.error}
 		<main><p class="err">{g.error}</p><p><a href={resolve('/')}>Back to your games</a></p></main>
@@ -97,7 +112,7 @@
 	{:else}
 		<div class="main">
 			<div class="mapArea">
-				<MapView bind:this={mapView} {g} inset={wide ? 0 : sheetH}>
+				<MapView bind:this={mapView} {g} inset={wide ? 0 : sheetH} onsend={sendTo}>
 					{#snippet card()}<StarCard {g} name={g.starSel!} />{/snippet}
 				</MapView>
 			</div>
@@ -115,7 +130,10 @@
 							You can still look around; the game's creator may let you back in if the game allows it.</div>
 					{/if}
 					{#if v.phase === 'finished'}<EndScreen {g} />{/if}
-					{#if tab === 'fleets'}<Fleets {g} />
+					{#if tab === 'fleets'}
+						<Fleets {g}>
+							{#snippet selectedExtra(f: Json)}{#if !v.me.left && v.phase !== 'finished'}<FleetOrders {g} {f} />{/if}{/snippet}
+						</Fleets>
 					{:else if tab === 'colonies'}<Colonies {g} />
 					{:else if tab === 'research'}<Research {g} />
 					{:else if tab === 'history'}<History {g} />
@@ -135,6 +153,9 @@
 	.bar { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; background: var(--panel); }
 	.bar .status { font-size: 0.9em; }
 	.sp { flex: 1; }
+	.save { font-size: 0.85em; color: var(--muted); }
+	.save.saved::before { content: '✓ '; color: var(--ok); }
+	.save.offline, .save.error { color: var(--err); }
 	.msg { padding: 5px 34px 5px 10px; border-bottom: 1px solid var(--border); position: relative; background: var(--panel); }
 	.msg .x { position: absolute; right: 4px; top: 2px; background: none; border: 0; color: var(--muted); }
 	main { padding: 16px; }

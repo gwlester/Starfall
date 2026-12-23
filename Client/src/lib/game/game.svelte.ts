@@ -4,6 +4,7 @@ import { api, type Json } from '../api.ts';
 import { app } from '../app.svelte.ts';
 import { Geo } from './geo.ts';
 import { Words } from './text.ts';
+import { Orders } from './orders.svelte.ts';
 
 export const NEUTRAL_COLOR = '#b9b9b9';
 
@@ -23,8 +24,11 @@ export class Game {
 	systems = $derived(new Map<string, Json>((this.view?.systems || []).map((s: Json) => [s.name, s])));
 	mine = $derived((this.view?.fleets || []).filter((f: Json) => f.mine));
 	private timer: ReturnType<typeof setInterval> | null = null;
+	orders: Orders;
 
-	constructor(public id: string) {}
+	constructor(public id: string) {
+		this.orders = new Orders(this);
+	}
 
 	/** A call to this game's API: "view" -> /api/g/<id>/view. */
 	call(path: string, body?: unknown, background = false): Promise<Json> {
@@ -45,6 +49,7 @@ export class Game {
 	stop(): void {
 		if (this.timer) clearInterval(this.timer);
 		this.timer = null;
+		this.orders.stop();
 		app.gameArtId = null;
 	}
 	async load(background = false): Promise<void> {
@@ -53,11 +58,20 @@ export class Game {
 			this.error = v.error;
 			return;
 		}
+		this.setView(v);
+		this.report = await this.call('report', undefined, background);
+	}
+	/** The view only (after orders are saved: routes and planned moves come back from the server). */
+	async refreshView(): Promise<void> {
+		const v = await this.call('view', undefined, true);
+		if (!v.error) this.setView(v);
+	}
+	private setView(v: Json): void {
 		this.error = '';
 		this.view = v;
 		app.gameArtId = v.game?.art_set || null;
+		this.orders.sync(v);
 		if (this.selected && !this.mine.some((f: Json) => f.id === this.selected)) this.selected = null;
-		this.report = await this.call('report', undefined, background);
 	}
 	async poll(): Promise<void> {
 		if (!this.view?.game?.ready || document.visibilityState !== 'visible') return;
@@ -90,6 +104,7 @@ export class Game {
 	}
 
 	async endTurn(): Promise<void> {
+		if (!(await this.orders.flush())) return this.say('Your orders are not saved yet, so the turn was not ended. ' + (this.orders.errors.join('; ') || 'The server cannot be reached.'), true);
 		const r = await this.call('end_turn', {});
 		await this.load();
 		this.sayEnd(r);
