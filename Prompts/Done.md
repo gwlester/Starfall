@@ -39,7 +39,7 @@
 - Items 7 (real client), 8 (tutorial mode) and 9 (creators' star maps, more than 4 players, shared races) closed; details at the end of this file.
 - Items 10 (twelve real-star maps) and 11 (creators' themes) closed; details at the end of this file.
 - Turn time limits in minutes (real-time games), skip or kick on a missed limit, time left and settings on the games list and in the game.
-- Rounds 43 (passkeys, outside sign-in) and 44 (follow-ups, items 14-19) answered; moved to the end of this file.
+- Rounds 43 (passkeys, outside sign-in), 44 (follow-ups) and 45 (real-time games: every player subscribes) answered; moved to the end of this file.
 - Guests: "Try the tutorial" on the sign-in and Help pages makes a guest (no password, lessons only, `app/guests.py`); 5 an hour from one address; deleted with their lessons a week after their last action; registering from the same browser keeps the lessons. Closed 2026-12-23 (testing by the user continues; problems come back as new items).
 - Quick games for visitors (admin) closed; details at the end of this file.
 - Copy an invitation link closed; details at the end of this file.
@@ -1805,3 +1805,12 @@ Decisions Added (2026-12-23): passkeys for the local server too, besides Cognito
 - Two pages, linked from Help (and the sign-in page). Details: R44-6 (in Done.md).
 - Built: `LICENSE` (MIT for the code; real-star maps CC BY-SA 4.0; art and game text all rights reserved), README License section; pages `/privacy` (what is kept, what for, how long, how to remove it) and `/license` (code, art and text, real-star map credits, libraries), readable without signing in; links from Help, the sign-in page and the Account page; test `legal.e2e.ts`. Have the privacy page checked before ads (item 7).
 - Closed 2026-12-23 (testing by the user continues; problems come back as new items).
+
+## Round 45 - 2026-12-23: real-time games for subscribers (item 7)
+
+R45-1. **Who must subscribe for a real-time game on AWS.** Recommend: only the creator needs a subscription to create one; anyone may join it (more players for subscribers' games, and a reason to subscribe). Or must every player in it subscribe?
+
+- **Answer:** every player. Players without a subscription see real-time games but cannot join them (a popup when they press join says a subscription is needed).
+
+Decisions Added (2026-12-23): every player in a real-time game on AWS needs a subscription, the creator included; others see such games in the lists, and Join opens a popup saying a subscription is needed, with the Go ad-free button (item 7).
+

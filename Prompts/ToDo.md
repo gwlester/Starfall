@@ -42,11 +42,7 @@ Create an online game based on an old board game.
 
 ## Open questions
 
-## Round 45 - 2026-12-23: real-time games for subscribers (item 7)
-
-R45-1. **Who must subscribe for a real-time game on AWS.** Recommend: only the creator needs a subscription to create one; anyone may join it (more players for subscribers' games, and a reason to subscribe). Or must every player in it subscribe?
-
-- **Answer:**
+None right now.
 
 ## Planned: housekeeping and sharing
 
@@ -62,6 +58,7 @@ R45-1. **Who must subscribe for a real-time game on AWS.** Recommend: only the c
 - Address: `starfall.<KnG domain>`. The DNS is at GoDaddy: two CNAME records added there by hand, once (the site to CloudFront, and the certificate check for ACM, made in us-east-1). No Route 53 zone.
 - No email to players (no SES): no warning before an inactive account is deleted.
 - Cognito sign-in (passwords and passkeys), with Google and Facebook sign-in (R43-2, R44-2; app registrations with both companies, privacy and data-deletion pages); guests keep a session token of our own (R44-3); roles `join` (default: join unstarted games only), `view`, `creator`, `admin` (round 24).
+- First admin: Terraform seeds Cognito with the owner's account (every role), by the owner's email. The email goes in a gitignored `terraform.tfvars` (or an SSM parameter), never in this public repo. Cognito emails a temporary password; the owner sets a real one, or a passkey, at the first sign-in. The local server's PAM first user stays as it is.
 - Feedback in DynamoDB with an admin-only page.
 - Terraform; Lambda on Python 3.14.
 - One code base that works out at run time (not build time) where it is running and adapts: on AWS (detected from the Lambda environment, e.g. `AWS_LAMBDA_FUNCTION_NAME`) it uses DynamoDB, Cognito and the Lambda handlers; on a Linux box it uses SQLite, the system (PAM) sign-in and the local HTTP server. No build flags or separate packages; an environment variable can force either mode for testing.
@@ -77,9 +74,18 @@ R45-1. **Who must subscribe for a real-time game on AWS.** Recommend: only the c
 
 ### 7. Ads, and a subscription for ad-free play (AWS only)
 
-- Ads only when running on AWS; never on the local server. Network: Google AdSense, with a consent banner for EU and UK players (R44-8 in Done.md).
-- A paid subscription (monthly and yearly) removes the ads.
-- Real-time games (1-15 minute turns) on AWS only for subscribers (2026-12-23). Needs a finer timer than item 6's hourly schedule (e.g. an EventBridge Scheduler one-off at each game's deadline, inside its free allowance). Who must subscribe: R45-1.
+- Ads only when running on AWS; never on the local server.
+- Where (R44-8 in Done.md): the games list, Help and between turns; never on the map while playing. Who: everyone without a subscription, guests included. The game is for 13 and up.
+- Signing up for Google AdSense (once Starfall is live on AWS with its privacy page; the applicant must be 18 or older):
+  1. Sign in at adsense.google.com with a Google account and add the site. AdSense takes a whole domain, not a subdomain: the KnG domain is the site, and once it is approved the `starfall.` subdomain can show ads too (check this in AdSense's help when applying). So the KnG site's own pages must meet the content rules as well.
+  2. Payee details: name and address (KnG Consulting or you), and US tax information (W-9) in AdSense's Payments section.
+  3. Prove the site is yours: the AdSense code snippet in the page head (or its meta tag), and an `ads.txt` file at the root of the KnG domain (on the KnG site, not on starfall.) with the line AdSense gives.
+  4. Google reviews the site: days to a few weeks. It wants original content, clear navigation, a privacy page, and nothing against its policies.
+  5. After approval: ad units placed by hand (Auto ads suit a single-page app badly). Ads between turns: apply to Google's H5 Games Ads (the Ad Placement API, made for web games), which needs its own approval; until then, ordinary ad units only.
+  6. Consent: AdSense's own Privacy & messaging tool (a Google-certified consent banner, free) for players in the EU, UK and Switzerland, and its US state privacy messages.
+  7. Payment: Google mails a PIN to the address once earnings reach US$10; it pays once the balance passes US$100.
+- Real-time games (1-15 minute turns) on AWS only for subscribers, every player in the game, the creator included (R45-1). Players without a subscription still see them in the lists; pressing Join opens a popup saying a subscription is needed, with the Go ad-free button. The create form offers minute time limits only to subscribers. Needs a finer timer than item 6's hourly schedule (e.g. an EventBridge Scheduler one-off at each game's deadline, inside its free allowance).
+- A paid subscription (monthly and yearly) removes the ads and allows real-time games.
 - Payments (decided 2026-12-23, after looking at how KnG sells the VCM Server and MIDI Player): FastSpring through KnG's existing store, not Stripe. FastSpring is the seller of record (it collects and pays sales tax and VAT); KnG's flow is tested in the sandbox (`~/Projects/KnG/Prompts/FastSpring_implementation.md`).
   - In the KnG store: a Starfall subscription product (monthly, yearly) and its own Popup Checkout.
   - The billing code and its Terraform live in the private KnG repo (e.g. `src/starfall_billing/`, `terraform/starfall_billing.tf`), never in this public repo; it reuses the FastSpring API credentials and webhook secret KnG already keeps in SSM. Written fresh on KnG's pattern, not copied into this repo.
@@ -89,7 +95,8 @@ R45-1. **Who must subscribe for a real-time game on AWS.** Recommend: only the c
   - The billing Lambda updates the player's own record in Starfall's users table directly (fields such as `subscribed_until` and `fastspring_subscription`), so the change shows at once. Its IAM role may update only those fields of that table (a `dynamodb:Attributes` condition). Starfall's Terraform puts the table's name and ARN in SSM for the KnG Terraform to read. Fallback if that is not workable: a Cognito group "ad_free".
   - Cancelling and card changes: FastSpring's own customer account page (a link from Account), no billing pages of ours.
   - This public repo has only the "Go ad-free" button with FastSpring's popup script (the store name is public), the billing URL, and code that reads `subscribed_until`.
-- Check before building: FastSpring's fee for subscriptions in KnG's terms; the privacy page rewritten for ads and payments, and checked.
+- A subscription that ends (cancelled or a failed payment) brings the ads back; the player stays in real-time games already started (they are not removed mid-game) but cannot join new ones.
+- Check before building: FastSpring's fee for subscriptions in KnG's terms; the privacy page rewritten for ads, cookies and payments, and checked.
 
 ### 8. Raise test coverage
 
