@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import socket
 import ssl
 import subprocess
@@ -23,8 +22,9 @@ import traceback
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, urlparse
 
+from app.router import DEV_USERS, MAX_BODY, Request, route
 from app.service import Service
 from app.storage import SqliteStorage
 
@@ -33,7 +33,6 @@ LOG_PATH = Path(os.environ.get("STARFALL_LOG", ROOT / "Server" / "local" / "logs
 DB_PATH = Path(os.environ.get("STARFALL_DB", ROOT / "Server" / "local" / "data" / "starfall.db"))
 APP_DIR = ROOT / "Client" / "build"          # the Svelte client (npm run build in Client/), served at /
 TLS_DIR = ROOT / "Server" / "local" / "tls"
-DEV_USERS = ("player1", "player2", "player3")
 # Demo game seats in dev mode: dev user names or "ai:<level>".
 SEATS = [x.strip() for x in os.environ.get("STARFALL_SEATS", "player1,player2,player3,ai:balanced").split(",") if x.strip()]
 STATIC = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
@@ -64,17 +63,6 @@ def log(event: str, level: str = "info", **fields):
         LOG.write(event, level, **fields)
 
 
-GAME_RE = re.compile(r"^/api/g/([0-9a-f]+)/([a-z_]+)$")
-LOBBY_RE = re.compile(r"^/api/games/([0-9a-f]+)(?:/([a-z_]+))?$")
-ADMIN_USER_RE = re.compile(r"^/api/admin/users/([A-Za-z0-9_.-]+)(/reset)?$")
-ADMIN_FB_RE = re.compile(r"^/api/admin/feedback/(\d+)$")
-ADMIN_END_RE = re.compile(r"^/api/admin/games/([0-9a-f]+)/end$")
-ADMIN_ANN_RE = re.compile(r"^/api/admin/announcements/(\d+)/delete$")
-MAP_RE = re.compile(r"^/api/maps/([A-Za-z0-9_-]+)(?:/(delete|share))?$")
-ADMIN_MAP_RE = re.compile(r"^/api/admin/maps/([A-Za-z0-9_-]+)/review$")
-THEME_RE = re.compile(r"^/api/themes/([A-Za-z0-9_-]+)(?:/(delete|share))?$")
-ADMIN_THEME_RE = re.compile(r"^/api/admin/themes/([A-Za-z0-9_-]+)/review$")
-MAX_BODY = 4 * 1024 * 1024
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -108,35 +96,6 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def _token(self):
-        """The session token from 'Authorization: Bearer <token>' (no cookies: many people block them)."""
-        h = self.headers.get("Authorization") or ""
-        return h[7:].strip() if h[:7].lower() == "bearer " else None
-
-    def _local(self) -> bool:
-        return self.client_address[0] in ("127.0.0.1", "::1")
-
-    def _me(self):
-        svc = self.svc
-        dev = self.headers.get("X-Dev-User")
-        u = None
-        if svc.dev and dev in DEV_USERS:
-            u = svc.ensure_dev_user(dev)
-        else:
-            # background checks (the game page looking for a new turn) do not keep a session alive
-            u = svc.session_user(self._token(), active=self.headers.get("X-Background") != "1")
-        self._uname = u["name"] if u else None
-        return u
-
-    def _body(self):
-        n = int(self.headers.get("Content-Length") or 0)
-        if n > MAX_BODY:
-            return None
-        try:
-            return json.loads(self.rfile.read(n) or b"{}")
-        except ValueError:
-            return None
-
     def _app(self, path: str):
         """The Svelte client: a file of the build, else its single-page fallback (client-side routes). A missing file
         with an extension (an icon, a script) is a 404, not the page."""
@@ -153,178 +112,25 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, {"error": "the client is not built (run npm run build in Client/)"})
         return self._send(200, f.read_bytes(), STATIC[".html"], "no-cache")
 
-    # -- routes -------------------------------------------------------------------------------------------
-    def do_GET(self):
+    # -- routes (app/router.py, shared with AWS) ----------------------------------------------------------
+    def _api(self, method: str):
         url = urlparse(self.path)
-        q = {k: v[0] for k, v in parse_qs(url.query).items()}
-        p = url.path
+        n = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(n) if 0 < n <= MAX_BODY else (b"x" * (MAX_BODY + 1) if n else b"")
+        req = Request(method, url.path, {k: v[0] for k, v in parse_qs(url.query).items()},
+                      {k.lower(): v for k, v in self.headers.items()}, raw, self.client_address[0])
+        st, out = route(self.svc, req)
+        self._uname = req.user
+        return self._send(st, out)
+
+    def do_GET(self):
+        p = urlparse(self.path).path
         if not p.startswith("/api/"):
             return self._app(p)
-        svc, u = self.svc, self._me()
-        if u and u.get("guest") and not svc.guest_may("GET", p):
-            return self._send(403, {"error": "guests may only play the tutorial; register to do more"})
-        if p == "/api/me":
-            return self._send(*svc.me(u))
-        if p == "/api/me/passkeys":
-            return self._send(*svc.passkeys_list(u))
-        if p == "/api/dev/users":
-            return self._send(200, {"users": list(DEV_USERS) if svc.dev else []})
-        if p == "/api/games":
-            return self._send(*svc.list_games(u))
-        if p == "/api/tutorials":
-            return self._send(*svc.tutorials(u))
-        if p == "/api/options":
-            return self._send(*svc.creation_options(u))
-        if p == "/api/maps":
-            return self._send(*svc.maps_list(u))
-        if p == "/api/admin/maps":
-            return self._send(*svc.admin_maps(u))
-        m = MAP_RE.match(p)
-        if m and not m.group(2):
-            return self._send(*svc.map_get(u, m.group(1)))
-        if p == "/api/themes":
-            return self._send(*svc.themes_list(u))
-        if p == "/api/admin/themes":
-            return self._send(*svc.admin_themes(u))
-        m = THEME_RE.match(p)
-        if m and not m.group(2):
-            return self._send(*svc.theme_get(u, m.group(1)))
-        if p == "/api/admin/users":
-            return self._send(*svc.admin_users(u))
-        if p == "/api/admin/feedback":
-            return self._send(*svc.admin_feedback(u))
-        if p == "/api/admin/announcements":
-            return self._send(*svc.admin_announcements(u))
-        if p == "/api/admin/games":
-            return self._send(*svc.admin_games(u))
-        if p == "/api/notices":
-            return self._send(*svc.notices(u))
-        m = LOBBY_RE.match(p)
-        if m and not m.group(2):
-            return self._send(*svc.get_lobby(u, m.group(1)))
-        m = GAME_RE.match(p)
-        if m and m.group(2) in ("view", "map", "report", "route", "theme"):
-            return self._send(*svc.play(u, m.group(1), m.group(2), {}, q))
-        if m and m.group(2) == "chat":
-            return self._send(*svc.chat(u, m.group(1), "chat", {}, q))
-        return self._send(404, {"error": "not found"})
+        return self._api("GET")
 
     def do_POST(self):
-        p = urlparse(self.path).path
-        body = self._body()
-        if body is None:
-            return self._send(400, {"error": "bad json"})
-        svc = self.svc
-        if p == "/api/signin":
-            st, out = svc.signin(body.get("name", ""), body.get("password", ""), local=self._local())
-            return self._send(st, out)                 # the page keeps out["token"] and sends it in a header
-        if p == "/api/passkey/begin":
-            return self._send(*svc.passkey_signin_begin(self.headers.get("Origin")))
-        if p == "/api/passkey/finish":
-            return self._send(*svc.passkey_signin_finish(body.get("id", ""), body.get("credential") or {}))
-        if p == "/api/guest":
-            return self._send(*svc.start_guest(self.client_address[0]))
-        if p == "/api/signup":
-            st, out = svc.signup(body.get("name", ""), body.get("email", ""), body.get("password", ""),
-                                 body.get("display", ""), guest=svc.session_user(self._token()))
-            return self._send(st, out)
-        if p == "/api/signout":
-            st, out = svc.signout(self._token())
-            return self._send(st, out)
-        u = self._me()
-        if u is None:
-            return self._send(401, {"error": "sign in first"})
-        if u.get("guest") and not svc.guest_may("POST", p):
-            return self._send(403, {"error": "guests may only play the tutorial; register to do more"})
-        if p == "/api/me/display":
-            return self._send(*svc.set_display(u, body.get("display", "")))
-        if p == "/api/me/passkeys/begin":
-            return self._send(*svc.passkey_add_begin(u, self.headers.get("Origin")))
-        if p == "/api/me/passkeys/finish":
-            return self._send(*svc.passkey_add_finish(u, body.get("id", ""), body.get("credential") or {}, body.get("name", "")))
-        if p == "/api/me/passkeys/delete":
-            return self._send(*svc.passkey_delete(u, str(body.get("id", ""))))
-        if p == "/api/me/delete":
-            return self._send(*svc.delete_account(u, body.get("password", "")))
-        if p == "/api/me/password":
-            return self._send(*svc.change_password(u, body.get("current", ""), body.get("new", ""), self._local()))
-        if p == "/api/games":
-            return self._send(*svc.create_game(u, body))
-        if p == "/api/maps":
-            return self._send(*svc.map_save(u, body))
-        if p == "/api/maps/check":
-            return self._send(*svc.map_check(u, body))
-        m = MAP_RE.match(p)
-        if m and m.group(2) == "delete":
-            return self._send(*svc.map_delete(u, m.group(1)))
-        if m and m.group(2) == "share":
-            return self._send(*svc.map_share(u, m.group(1), bool(body.get("public"))))
-        m = ADMIN_MAP_RE.match(p)
-        if m:
-            return self._send(*svc.admin_review_map(u, m.group(1), bool(body.get("approve")), body.get("note", "")))
-        if p == "/api/themes":
-            return self._send(*svc.theme_save(u, body))
-        if p == "/api/themes/check":
-            return self._send(*svc.theme_check(u, body))
-        m = THEME_RE.match(p)
-        if m and m.group(2) == "delete":
-            return self._send(*svc.theme_delete(u, m.group(1)))
-        if m and m.group(2) == "share":
-            return self._send(*svc.theme_share(u, m.group(1), bool(body.get("public"))))
-        m = ADMIN_THEME_RE.match(p)
-        if m:
-            return self._send(*svc.admin_review_theme(u, m.group(1), bool(body.get("approve")), body.get("note", "")))
-        if p == "/api/admin/quick":
-            return self._send(*svc.admin_quick_games(u, body.get("games"), body.get("time_limit")))
-        if p == "/api/tutorial":
-            return self._send(*svc.start_tutorial(u, bool(body.get("restart")), body.get("lesson")))
-        if p == "/api/feedback":
-            return self._send(*svc.feedback(u, body.get("game"), body))
-        if p == "/api/notices/dismiss":
-            return self._send(*svc.dismiss(u, body.get("id"), body.get("system_id")))
-        if p == "/api/admin/announcements":
-            return self._send(*svc.admin_add_announcement(u, body.get("text"), body.get("start"), body.get("end")))
-        m = ADMIN_END_RE.match(p)
-        if m:
-            return self._send(*svc.admin_end_game(u, m.group(1)))
-        m = ADMIN_ANN_RE.match(p)
-        if m:
-            return self._send(*svc.admin_delete_announcement(u, int(m.group(1))))
-        m = LOBBY_RE.match(p)
-        if m and m.group(2):
-            gid, act = m.groups()
-            if act == "join":
-                return self._send(*svc.join(u, gid, body.get("seat"), body.get("entry"), body.get("identity"), body.get("code")))
-            if act == "code":
-                return self._send(*svc.invite_code(u, gid, str(body.get("action", ""))))
-            if act == "readmit":
-                return self._send(*svc.readmit(u, gid, body.get("player", "")))
-            if act == "identity":
-                return self._send(*svc.set_identity(u, gid, body.get("entry"), body.get("identity")))
-            if act == "leave":
-                return self._send(*svc.leave(u, gid))
-            if act == "start":
-                return self._send(*svc.start(u, gid, body.get("empty", "ai")))
-            if act == "delete":
-                return self._send(*svc.delete_game(u, gid))
-        m = GAME_RE.match(p)
-        if m:
-            if m.group(2) == "feedback":
-                return self._send(*svc.feedback(u, m.group(1), body))
-            if m.group(2) in ("chat_post", "chat_delete", "chat_mute"):
-                return self._send(*svc.chat(u, m.group(1), m.group(2), body))
-            return self._send(*svc.play(u, m.group(1), m.group(2), body))
-        m = ADMIN_USER_RE.match(p)
-        if m:
-            if m.group(2):
-                return self._send(*svc.admin_reset_password(u, unquote(m.group(1))))
-            return self._send(*svc.admin_update_user(u, unquote(m.group(1)), body.get("roles"), body.get("disabled"),
-                                                     body.get("system_auth")))
-        m = ADMIN_FB_RE.match(p)
-        if m:
-            return self._send(*svc.admin_feedback_done(u, int(m.group(1)), bool(body.get("done"))))
-        return self._send(404, {"error": "not found"})
-
+        return self._api("POST")
 
 def make_demo(svc: Service) -> str | None:
     """Dev mode: a started demo game with the STARFALL_SEATS seats, unless one exists already."""
