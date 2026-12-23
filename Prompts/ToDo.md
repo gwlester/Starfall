@@ -57,7 +57,7 @@ None right now.
 
 ### 6. Real backend on AWS (at the stable gate)
 
-- Lambda handlers over `Server/app/`, DynamoDB storage adapter (tested with `moto`).
+- Lambda handlers over `Server/app/`, DynamoDB storage adapter (tested with `moto`). Table layout: `Docs/dynamodb.md` (game state compressed and history one item per turn, for the 400 KB item limit; queries instead of `list_games`).
 - Cost (decided 2026-12-23): aim for AWS's lasting free allowances in the KnG account (opened 2019, so no first-year offers):
   - no API Gateway: CloudFront in front of a Lambda function URL; our code checks Cognito's tokens itself (`cryptography` is already a dependency);
   - DynamoDB tables in provisioned mode with small capacity (the free allowance covers provisioned only);
