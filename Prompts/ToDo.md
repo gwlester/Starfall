@@ -62,7 +62,7 @@ None right now.
 - Feedback in DynamoDB with an admin-only page.
 - Terraform; Lambda on Python 3.14.
 - One code base that works out at run time (not build time) where it is running and adapts: on AWS (detected from the Lambda environment, e.g. `AWS_LAMBDA_FUNCTION_NAME`) it uses DynamoDB, Cognito and the Lambda handlers; on a Linux box it uses SQLite, the system (PAM) sign-in and the local HTTP server. No build flags or separate packages; an environment variable can force either mode for testing.
-- Time limits: the local server checks every 5 seconds; on AWS one EventBridge Scheduler schedule, hourly (720 runs a month, inside its free allowance), plus the check that already runs when a player looks at a game or ends a turn. A turn whose time is up may wait up to an hour if nobody looks; that is fine for turns of days.
+- Time limits (decided 2026-12-23): the local server checks every 5 seconds. On AWS there is no standing schedule: each running game with a time limit has one EventBridge Scheduler one-off job at its current turn's deadline, which runs the Lambda once to play the overdue turn. When a turn is played (everyone ended it, or a player opened the game after the deadline), the game replaces its job with one for the next deadline, so the old one never fires; a finished or deleted game deletes its job; jobs delete themselves once they have run. No running games, no runs; most jobs never fire, since players move in time. The check when a player looks at a game or ends a turn stays. No switching to an hourly schedule when busy.
 - Clean-up by DynamoDB TTL, no daily scan or schedule (decided 2026-12-23). TTL deletes an item some time after its time (up to about 2 days late), so reads skip items past their time. A DynamoDB Stream on the tables (old image) sends each TTL deletion to a small Lambda that does what has to follow (Lambda reading a stream is free):
   - sessions: TTL = their end;
   - guests: the guest record, their sessions and their lesson games all get TTL = last action + 7 days, moved on as they play;
@@ -76,7 +76,7 @@ None right now.
 
 - A paid subscription (monthly and yearly) gives access to real-time games (1-15 minute turns). Once item 8 is done it also removes the ads.
 - Every player in a real-time game needs one, the creator included (R45-1). Players without one still see these games in the lists; pressing Join opens a popup saying a subscription is needed, with the Subscribe button. The create form offers minute time limits only to subscribers.
-- A finer timer than item 6's hourly schedule: an EventBridge Scheduler one-off at each real-time game's deadline (inside its free allowance).
+- Timer: the same one-off job per game deadline as item 6, so nothing new; with turns of minutes a real-time game's job may fire every few minutes, but only while it is played and only when someone misses the limit.
 - A subscription that ends (cancelled or a failed payment): the player stays in real-time games already started (not removed mid-game) but cannot join or create new ones.
 - Payments (decided 2026-12-23, after looking at how KnG sells the VCM Server and MIDI Player): FastSpring through KnG's existing store, not Stripe. FastSpring is the seller of record (it collects and pays sales tax and VAT); KnG's flow is tested in the sandbox (`~/Projects/KnG/Prompts/FastSpring_implementation.md`).
   - In the KnG store: a Starfall subscription product (monthly, yearly) and its own Popup Checkout.
