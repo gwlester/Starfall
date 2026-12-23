@@ -18,6 +18,10 @@ describe('help topics', () => {
 		expect(joiner).not.toContain('others');
 		expect(joiner).not.toContain('dev');
 		expect(ids(['join', 'creator'])).toContain('manage');
+		expect(joiner).toContain('maps');
+		expect(joiner).not.toContain('maps-make');
+		expect(ids(['join', 'creator'])).toEqual(expect.arrayContaining(['maps-make', 'maps-share', 'map-format']));
+		expect(ids(['admin'])).toContain('admin-maps');
 		expect(ids(['join', 'view'])).toContain('others');
 		const admin = ids(['admin']);
 		expect(admin).toContain('admin-users');

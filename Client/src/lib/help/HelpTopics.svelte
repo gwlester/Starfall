@@ -35,4 +35,5 @@
 	.body :global(p) { margin: 6px 0; }
 	.body :global(ul), .body :global(ol) { margin: 6px 0; padding-left: 1.3em; }
 	.body :global(li) { margin: 3px 0; }
+	.body :global(pre) { overflow-x: auto; font-size: 0.85em; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
 </style>

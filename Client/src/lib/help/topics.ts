@@ -8,12 +8,12 @@ export type Option = 'capture_the_flag' | 'disasters' | 'expanded_tech' | 'G_rac
 
 export type Topic = { id: string; section: string; title: string; need: Need; game?: boolean; option?: Option; body: string };
 
-export const SECTIONS = ['Getting started', 'Games', 'Playing', 'Production and research', 'Fighting', 'Other players', 'Creating games', 'Admin', 'Test server'] as const;
+export const SECTIONS = ['Getting started', 'Games', 'Playing', 'Production and research', 'Fighting', 'Other players', 'Creating games', 'Star maps', 'Admin', 'Test server'] as const;
 
 export const TOPICS: Topic[] = [
 	// ---- Getting started ----
 	{ id: 'about', section: 'Getting started', title: 'What Starfall is', need: 'anyone', game: true, body: `
-<p>Starfall is a turn-based game of exploring, settling and conquering a star cluster, for 2 to 4 empires (people or AI).
+<p>Starfall is a turn-based game of exploring, settling and conquering a star cluster, for 2 to 4 empires (people or AI) on the original map, and up to 12 on larger maps.
 Everyone gives orders for the same turn; when all have ended their turn (or the deadline passes) the server plays it out and shows what happened.</p>
 <p>You score by holding good planets: <b>3 points</b> for each terran planet you control and <b>1</b> for each sub-terran one. The game ends after its last turn,
 or sooner if someone reaches a way to win the game's creator chose.</p>` },
@@ -49,7 +49,8 @@ When a lesson is done you can keep playing that game as long as you like.</p>` }
 <ol><li>Open the game's <b>Details</b>.</li>
 <li>At a free seat, pick your race (or play as Humans with your own name and color) and entry point, if the game lets you choose.</li>
 <li>Press <b>Take this seat</b>. You can change your choice (<b>Save my choice</b>) or <b>Leave this game</b> until it starts.</li></ol>
-<p>Seats marked <i>invite</i> are kept for one user. Your race and entry point stay hidden from the others until you meet in the game.
+<p>In a game where <i>players may share a race</i>, a race someone has already picked is still open to you; you then play by its rules under your own title and color.
+Seats marked <i>invite</i> are kept for one user. Your race and entry point stay hidden from the others until you meet in the game.
 The game's creator starts the game; you get an announcement when it does.</p>` },
 	{ id: 'others', section: 'Games', title: 'Other games in play', need: 'view', body: `
 <p>You may see games you are not in: they are listed under <b>Other games</b> on the Games page. <b>Details</b> shows the seats, settings and turn.</p>` },
@@ -157,13 +158,15 @@ Fleets can carry plague from star to star.</p>` },
 	// ---- Creating games ----
 	{ id: 'create', section: 'Creating games', title: 'Create a game', need: 'creator', body: `
 <p>Press <b>Create a game</b> on the Games page. The main choices:</p>
-<ul><li><b>Players and seats:</b> 2 to 4; each seat is open, kept for an invited user, or an AI (with a level and race). Tick <i>I play in this game</i> to take the first open seat.</li>
-<li><b>Races and entry points:</b> chosen by each player, fixed, or random.</li>
+<ul><li><b>Map:</b> the original map, a map from the Maps page (yours or a public one), or <i>a new random map, just for this game</i> with the number of stars you give.
+A private map can only be used in a game for invited users (players are AI or invited).</li>
+<li><b>Players and seats:</b> 2 up to the map's number of entry points (4 on the original map, up to 12 on others); each seat is open, kept for an invited user, or an AI (with a level and race). Tick <i>I play in this game</i> to take the first open seat.</li>
+<li><b>Races and entry points:</b> chosen by each player, fixed, or random. Tick <i>players may share a race</i> to let several players have the same race; each copy plays by that race's rules with its own title and color. Without it, seats past the four races play as Humans.</li>
 <li><b>Who can join:</b> anyone, or invited users only.</li>
 <li><b>Turn deadline:</b> how long players have for each turn; <i>none</i> for test games.</li>
 <li><b>Game length</b> (10 to 44 turns, or no limit) and <b>ways to win</b>; a game with no turn limit needs at least one.</li>
 <li><b>Scenario:</b> standard (fleets enter from the edge, optional 25 IP opening purchase) or quick start (home colonies).</li>
-<li>Options: expanded technology, Capture the Flag, random disasters, star systems from cards or random, and the optional rules (hover one for a summary).</li>
+<li>Options: expanded technology, Capture the Flag, random disasters, star systems from cards or random (other maps always roll them at random), and the optional rules (hover one for a summary). The guarded-star rule (H2) needs a map with a guarded star.</li>
 <li><b>A player who leaves</b>: taken over by an AI, frozen, or removed; and how many times you may let someone back in.</li>
 <li><b>Look:</b> the art set players see (each may pick their own on the Account page).</li></ul>` },
 	{ id: 'manage', section: 'Creating games', title: 'Run your game', need: 'creator', body: `
@@ -171,6 +174,49 @@ Fleets can carry plague from star to star.</p>` },
 <li><b>Delete</b> removes a game that has not started. Games nobody starts are deleted after 30 days.</li>
 <li><b>Players who left</b> lists who resigned or missed a deadline; <b>Let back in</b> returns their empire to them, if the game allows it.</li>
 <li>In your game's chat you can <b>remove</b> a message for everyone.</li></ul>` },
+
+	// ---- Star maps ----
+	{ id: 'maps', section: 'Star maps', title: 'Star maps', need: 'join', body: `
+<p>The <b>Maps</b> page (top) lists the maps everyone can use: the original map and maps made by players and approved by an admin.
+<b>View</b> shows one: stars by type (B blue, F green, G yellow, K orange, M red), clouds, the numbered entry points (◇) where empires enter, the home stars (○) used by the quick start, and the guarded star (□).
+<b>Download</b> saves it as a file.</p>
+<p>A game keeps its own copy of its map, so a map that changes later never changes a game.</p>` },
+	{ id: 'maps-make', section: 'Star maps', title: 'Make a map', need: 'creator', body: `
+<ol><li>On the <b>Maps</b> page, under <i>New map</i>, give the number of stars and players and press <b>Generate</b>.
+Stars are scattered as thickly as real stars near the Sun, seen from above, and spaced like the original map, so speeds and ranges feel the same.
+Tick <i>let the generator pick…</i> to have it place the entry points (evenly along the edge), home stars, the guarded star and clouds too.
+Or upload a map file instead (see <i>The map file</i>), or <b>Copy to my maps</b> to start from another map.</li>
+<li>Change it with the tools above the map:
+<ul><li><b>Look:</b> drag to move; wheel, + and − to zoom.</li>
+<li><b>Paint cloud</b> (press and drag; the slider sets the brush) and <b>Erase cloud</b>. Clouds never cover a star or an entry point.</li>
+<li><b>Entry points:</b> click near the edge to add one, click one to remove it. The map takes one player per entry point.</li>
+<li><b>Home stars:</b> pick the entry, then click its star (it becomes type G).</li>
+<li><b>Guarded star:</b> click a star; click again to clear.</li></ul>
+<b>Let the generator pick</b> fills in any of these for you.</li>
+<li>Press <b>Check</b>, then <b>Save</b>. A map must pass every check to be saved:
+names of 3 to 20 letters or digits, all different; stars at least 1 unit apart; no star inside a cloud; entry points at the edge;
+every star reachable from every entry point in hops of 8 units or less; one home star (type G) per entry point.
+An <i>uneven start</i> (some entry points with far fewer stars nearby) is only a warning.</li></ol>
+<p>The editor does not move, add or rename stars: change those in the file and upload it again. Stars on maps other than the original get their planets at random.</p>` },
+	{ id: 'maps-share', section: 'Star maps', title: 'Private and public maps', need: 'creator', body: `
+<p>A new map is <b>private</b>: only you see it, and you can use it in your own games for invited users. <b>Offer to everyone</b> sends it to the admins;
+once one approves it, everyone can use it. If it is not approved you get an announcement with the reason.</p>
+<p>Saving a change to a public map makes it private again until it is approved anew. <b>Make private</b> takes it back; <b>Delete</b> removes it (games using it keep their copy).</p>` },
+	{ id: 'map-format', section: 'Star maps', title: 'The map file', need: 'creator', body: `
+<p>A map file is JSON. Distances are in map units (1 unit is the gap between neighbouring hexes on the original board; ships move 2 to 8 a turn); east and north are positive.</p>
+<pre>{
+ "name": "My map", "description": "…", "max_players": 4,
+ "stars":   [{"name": "Vega", "x": 1.5, "y": -3, "type": "G"}, …],
+ "clouds":  [{"x": 0, "y": 2, "r": 1.2}, …],
+ "entries": [{"x": -14, "y": 10}, …],
+ "home_stars": ["Vega", …],
+ "guarded": "Draconis"
+}</pre>
+<ul><li><b>type</b>: B, F, G, K or M.</li>
+<li><b>clouds</b>: discs; overlapping discs make one cloud.</li>
+<li><b>entries</b>: one per player (<b>max_players</b> of them), numbered from 1 in this order.</li>
+<li><b>home_stars</b>: one type G star per entry, in the same order (the quick-start scenario puts each empire's home colony there).</li>
+<li><b>guarded</b>: optional; where the guarded-star rule puts 5 neutral dreadnoughts.</li></ul>` },
 
 	// ---- Admin ----
 	{ id: 'admin-users', section: 'Admin', title: 'Users and permissions', need: 'admin', body: `
@@ -184,6 +230,9 @@ Fleets can carry plague from star to star.</p>` },
 	{ id: 'admin-games', section: 'Admin', title: 'Running games', need: 'admin', body: `
 <p>The Admin page lists running games with their last turn. <b>End now</b> finishes a game; it is scored as it stands.
 Admins can also remove messages in any game's chat.</p>` },
+	{ id: 'admin-maps', section: 'Admin', title: 'Approving star maps', need: 'admin', body: `
+<p>Maps that creators offer to everyone wait under <b>Star maps</b> on the Admin page. <b>open</b> shows the map; <b>Approve</b> makes it public;
+<b>Not approved</b> asks for a reason, which the creator gets as an announcement. <b>Take back</b> under <i>Public maps from creators</i> withdraws an approved map; games already using it are not touched.</p>` },
 	{ id: 'admin-notices', section: 'Admin', title: 'Announcements and feedback', need: 'admin', body: `
 <p><b>Announcements</b> show at the top of every page, from a start time until an end time (or until deleted). Players can dismiss them.</p>
 <p><b>Feedback</b> lists what players sent from their games, newest first, with the game and turn; tick <i>done</i> when handled.</p>` },
