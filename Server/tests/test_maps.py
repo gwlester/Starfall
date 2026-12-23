@@ -7,12 +7,19 @@ import pytest
 from app import auth
 from app.service import Service
 from app.storage import SqliteStorage
-from engine import gamemap, mapcheck, mapgen, setup, space, turn
+from engine import gamemap, mapcheck, setup, space, turn
 from engine.orders import OrderSet
 from engine.setup import Seat
 from engine.state import Settings
 
 ORIGINAL = gamemap.load_dict("original")
+FIXTURES = __import__("pathlib").Path(__file__).parent / "data" / "maps"
+
+
+def made(name: str) -> dict:
+    """A map made by the generator (the browser's, Client/src/lib/maps/mapgen.ts; these were saved from its first
+    version): small-30-3, six-40-6, six-60-6, six-80-6, five-60-5, and bare-40 (stars only)."""
+    return json.loads((FIXTURES / f"{name}.json").read_text())
 
 
 # -- the format and the original map -------------------------------------------------------------------------
@@ -49,7 +56,7 @@ def test_overlapping_discs_make_one_cloud():
 # -- checks --------------------------------------------------------------------------------------------------
 
 def small_map(**over):
-    m = mapgen.generate(30, 3, seed="t")
+    m = made("small-30-3")
     return {**m, "name": "Test map"} | over
 
 
@@ -97,36 +104,17 @@ def test_uneven_start_is_only_a_warning():
     assert far
 
 
-# -- the generator -------------------------------------------------------------------------------------------
+# -- the generator's maps --------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("n, players", [(20, 2), (54, 4), (150, 8), (300, 12)])
-def test_generated_maps_have_the_original_spacing_and_pass(n, players):
-    m = mapgen.generate(n, players, seed=f"s{n}")
-    pts = [(s["x"], s["y"]) for s in m["stars"]]
-    assert abs(mapgen._mean_nn(pts) - mapgen.MEAN_GAP) < 0.15
-    r = mapcheck.check(m)
+@pytest.mark.parametrize("name", ["small-30-3", "six-40-6", "six-60-6", "six-80-6", "five-60-5"])
+def test_generated_maps_pass(name):
+    r = mapcheck.check(made(name))
     assert r["ok"], r["errors"]
-    assert len(m["entries"]) == players and len(m["home_stars"]) == players and m["guarded"]
-    assert all(s["name"].startswith("SFC ") for s in m["stars"])
 
 
-def test_entries_are_evenly_spaced_along_the_perimeter():
-    m = mapgen.generate(120, 6, seed="even")
-    hull = mapcheck._hull([(s["x"], s["y"]) for s in m["stars"]])
-    per = sum(space.dist(a, b) for a, b in zip(hull, hull[1:] + hull[:1]))
-    e = [(x["x"], x["y"]) for x in m["entries"]]
-    gaps = [space.dist(e[i], e[(i + 1) % 6]) for i in range(6)]
-    assert max(gaps) - min(gaps) < 0.15 * per / 6
-
-
-def test_generator_is_repeatable_and_has_limits():
-    assert mapgen.generate(40, 2, seed=1) == mapgen.generate(40, 2, seed=1)
-    with pytest.raises(ValueError):
-        mapgen.generate(5, 2)
-    with pytest.raises(ValueError):
-        mapgen.generate(40, 13)
-    bare = mapgen.generate(40, 3, seed=2, auto=False)
-    assert bare["entries"] == [] and bare["home_stars"] == [] and bare["clouds"] == []
+def test_a_map_with_stars_only_fails():
+    r = mapcheck.check(made("bare-40"))
+    assert not r["ok"] and any("entry points" in e for e in r["errors"])
 
 
 # -- the engine on other maps --------------------------------------------------------------------------------
@@ -138,7 +126,7 @@ def run_turns(game, gmap, n):
 
 @pytest.mark.parametrize("scenario", ["standard", "space_gamer_2"])
 def test_six_players_on_a_generated_map(scenario):
-    d = mapgen.generate(80, 6, seed="six")
+    d = made("six-80-6")
     gmap = gamemap.from_dict(d | {"id": "six"})
     seats = [Seat(f"AI {i}", ai_level="balanced") for i in range(6)]
     g = setup.create_game(Settings(scenario=scenario, opening_purchase=False, capture_the_flag=True,
@@ -182,7 +170,7 @@ def test_shared_races_get_their_own_names_and_colors():
 
 
 def test_by_seat_past_four_entries():
-    gmap = gamemap.from_dict(mapgen.generate(60, 6, seed="bs") | {"id": "bs"})
+    gmap = gamemap.from_dict(made("six-60-6") | {"id": "bs"})
     seats = [Seat(f"AI {i}", ai_level="balanced") for i in range(6)]
     g = setup.create_game(Settings(race_choice="by_seat", opening_purchase=False), seats, seed="x", gmap=gmap)
     assert [p.race for p in g.players][4:] == [None, None]                     # Humans past the fourth entry
@@ -212,9 +200,9 @@ def user(svc, name, roles=("join",)):
 def test_creators_save_offer_and_admins_review(svc):
     boss = svc.store.get_user("boss")
     cat, joe = user(svc, "cat", ("join", "creator")), user(svc, "joe")
-    assert svc.map_generate(joe, {"stars": 30})[0] == 403
-    gen = svc.map_generate(cat, {"stars": 30, "max_players": 3, "name": "Cat's map"})[1]
-    assert gen["ok"] and gen["check"]["ok"] and gen["map"]["author"]
+    gen = {"map": made("small-30-3") | {"name": "Cat's map"}}
+    assert svc.map_save(joe, gen)[0] == 403 and svc.map_check(joe, gen)[0] == 403
+    assert svc.map_check(cat, gen)[1]["ok"]
     bad = copy.deepcopy(gen["map"])
     bad["entries"] = bad["entries"][:2]
     assert not svc.map_save(cat, {"map": bad})[1]["ok"]
@@ -241,7 +229,7 @@ def test_creators_save_offer_and_admins_review(svc):
 def test_private_maps_only_in_invitation_games_and_games_keep_a_copy(svc):
     cat = user(svc, "cat", ("join", "creator"))
     joe = user(svc, "joe")
-    m = svc.map_generate(cat, {"stars": 40, "max_players": 6, "name": "Six"})[1]["map"]
+    m = made("six-40-6") | {"name": "Six"}
     mid = svc.map_save(cat, {"map": m})[1]["id"]
     seats = [{"kind": "open"}] + [{"kind": "ai", "ai_level": "cowardly"}] * 4 + [{"kind": "invite", "invite": "joe"}]
     body = {"name": "Big", "seats": seats, "settings": {"map_id": mid, "opening_purchase": False}}
@@ -268,8 +256,13 @@ def test_seat_count_follows_the_map(svc):
     five = [{"kind": "open"}] + [{"kind": "ai", "ai_level": "cowardly"}] * 4
     out = svc.create_game(boss, {"seats": five, "settings": {"opening_purchase": False}})[1]
     assert any("2 to 4 seats" in e for e in out["errors"])
-    out = svc.create_game(boss, {"seats": five, "settings": {"opening_purchase": False, "random_map": {"stars": 60}}})[1]
+    bad = made("five-60-5")
+    bad["home_stars"] = bad["home_stars"][:4]
+    out = svc.create_game(boss, {"seats": five, "settings": {"opening_purchase": False, "random_map": bad}})[1]
+    assert any(e.startswith("random map: one home star per entry") for e in out["errors"])     # checked by the server
+    out = svc.create_game(boss, {"seats": five, "settings": {"opening_purchase": False, "random_map": made("five-60-5")}})[1]
     assert out["ok"], out
+    assert svc.store.get_game(out["id"])["meta"]["map"]["name"] == "Random map (60 stars)"
     assert svc.start(boss, out["id"])[1]["ok"]
     v = svc.play(boss, out["id"], "map", {})[1]
     assert len(v["stars"]) == 60 and len(v["entries"]) == 5 and v["stars"][0]["name"].startswith("SFC")
@@ -291,18 +284,13 @@ def test_shared_races_in_the_lobby(svc):
 
 def test_options_list_the_maps_you_may_use(svc):
     cat = user(svc, "cat", ("join", "creator"))
-    m = svc.map_generate(cat, {"stars": 30, "max_players": 3})[1]["map"]
+    m = made("small-30-3")
     mid = svc.map_save(cat, {"map": m})[1]["id"]
     maps = {x["id"]: x for x in svc.creation_options(cat)[1]["maps"]}
     assert maps["original"]["max_players"] == 4 and maps[mid]["private"]
     assert mid not in {x["id"] for x in svc.creation_options(user(svc, "kim", ("creator",)))[1]["maps"]}
 
 
-def test_the_editor_can_let_the_generator_pick(svc):
-    cat = user(svc, "cat", ("join", "creator"))
-    bare = svc.map_generate(cat, {"stars": 40, "max_players": 3, "auto": False})[1]["map"]
-    assert not svc.map_check(cat, {"map": bare})[1]["ok"]
-    out = svc.map_autopick(cat, {"map": bare, "what": ["entries", "homes", "guarded", "clouds"]})[1]
-    assert out["ok"] and out["check"]["ok"], out["check"]["errors"]
-    assert len(out["map"]["entries"]) == 3 and out["map"]["guarded"] and out["map"]["clouds"]
-    assert svc.map_autopick(user(svc, "joe"), {"map": bare})[0] == 403
+def test_options_send_the_star_type_odds(svc):
+    odds = svc.creation_options(svc.store.get_user("boss"))[1]["star_odds"]
+    assert odds == [[15, "B"], [30, "F"], [55, "G"], [70, "K"], [100, "M"]]

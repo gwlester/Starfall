@@ -8,6 +8,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import { when } from '#lib/lobby.ts';
 	import MapEditor from '#lib/maps/MapEditor.svelte';
+	import * as mapgen from '#lib/maps/mapgen.ts';
 
 	let L = $state<Json | null>(null), msg = $state(''), bad = $state(false);
 	let draft = $state<Json | null>(null), draftId = $state(''), draftMine = $state(false), check = $state<Json | null>(null);
@@ -47,10 +48,13 @@
 		}
 	}
 	async function generate() {
-		const r = await api('/api/maps/generate', { stars: genStars, max_players: genPlayers, auto: genAuto, name: genName });
-		if (!r.ok) return say(errorText(r), true);
-		edit(r.map);
-		check = r.check;
+		try {
+			const m = mapgen.generate(+genStars, +genPlayers, undefined, { auto: genAuto, name: genName.trim().slice(0, 40), odds: L?.star_odds, author: app.me?.display || app.me?.name || '' });
+			edit(m);
+			await runCheck();
+		} catch (e) {
+			say((e as Error).message, true);
+		}
 	}
 	async function upload(ev: Event) {
 		const f = (ev.currentTarget as HTMLInputElement).files?.[0];
@@ -68,11 +72,14 @@
 		if (!draft) return;
 		check = await api('/api/maps/check', { map: draft });
 	}
-	async function autopick(what: string[]) {
-		const r = await api('/api/maps/autopick', { map: draft, what });
-		if (!r.ok) return say(errorText(r), true);
-		draft = r.map;
-		check = r.check;
+	async function autopick(what: mapgen.Pick[]) {
+		if (!draft) return;
+		try {
+			draft = mapgen.autopick(structuredClone($state.snapshot(draft)) as mapgen.StarMap, what);
+		} catch (e) {
+			return say((e as Error).message, true);
+		}
+		await runCheck();
 	}
 	async function save() {
 		const r = await api('/api/maps', { id: draftId || null, map: draft });

@@ -13,11 +13,11 @@ import secrets
 import threading
 import time
 
-from engine import advantages, disasters, gamemap, identity, mapgen, rules, scoring, seats as seatsmod, setup
+from engine import advantages, disasters, gamemap, identity, mapcheck, rules, scoring, seats as seatsmod, setup
 from engine.state import AI_LEVELS, Settings
 
 from . import auth, tutorial
-from .maps import Maps
+from .maps import RANDOM_MAP_STARS, Maps, star_odds
 from .play import GameRun
 from .storage import Storage
 from .talk import Talk
@@ -413,7 +413,8 @@ class Service(Talk, Maps):
                  "private": r["status"] != "public", "builtin": bool(r.get("builtin"))}
                 for r in self._builtin_maps() + [x for x in self.store.list_maps()
                                                  if x["status"] == "public" or x.get("owner") == (u or {}).get("name")]]
-        return 200, {"maps": maps, "random_map": {"min": mapgen.MIN_STARS, "max": 500}, "max_players": setup.MAX_PLAYERS,
+        return 200, {"maps": maps, "random_map": {"min": RANDOM_MAP_STARS[0], "max": RANDOM_MAP_STARS[1]},
+                     "star_odds": star_odds(), "max_players": setup.MAX_PLAYERS,
                      "ai_levels": list(AI_LEVELS) + ["random"],
                      "sides": rules.sides(), "optional_rules": rules.optional_rules()["rules"],
                      "kicked_policies": list(KICKED_POLICIES), "scenarios": ["standard", "space_gamer_2"],
@@ -430,15 +431,15 @@ class Service(Talk, Maps):
         visibility = "invite" if body.get("visibility") == "invite" else "public"
         gid = secrets.token_hex(4)
         rnd_map = st.get("random_map") or None
-        if rnd_map:                                          # a one-off random map for this game (R42-7)
-            try:
-                n_stars = int(rnd_map.get("stars") if isinstance(rnd_map, dict) else rnd_map)
-                if not mapgen.MIN_STARS <= n_stars <= 500:
-                    raise ValueError(f"random map: {mapgen.MIN_STARS} to 500 stars")
-                map_dict = mapgen.generate(n_stars, max(2, len(seats_in)), seed=gid, prefix="SFC")
-                map_dict |= {"id": f"random-{gid}", "name": f"Random map ({n_stars} stars)", "author": "Starfall"}
-            except (TypeError, ValueError) as e:
-                return 200, {"ok": False, "errors": [str(e)]}
+        if rnd_map:                                          # a one-off random map for this game, made by the browser (R42-7)
+            res = mapcheck.check(rnd_map)
+            if not res["ok"]:
+                return 200, {"ok": False, "errors": [f"random map: {e}" for e in res["errors"]]}
+            map_dict = res["map"]
+            n_stars = len(map_dict["stars"])
+            if not RANDOM_MAP_STARS[0] <= n_stars <= RANDOM_MAP_STARS[1]:
+                return 200, {"ok": False, "errors": [f"random map: {RANDOM_MAP_STARS[0]} to {RANDOM_MAP_STARS[1]} stars"]}
+            map_dict |= {"id": f"random-{gid}", "name": f"Random map ({n_stars} stars)", "author": self.display_of(u["name"])}
             map_err = None
         else:
             map_err, map_dict = self.map_for_game(u, str(st.get("map_id") or "original"), visibility)

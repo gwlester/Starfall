@@ -8,6 +8,7 @@
 	import { ART_SETS } from '#lib/art/sets.js';
 	import IdentPicker from '#lib/components/IdentPicker.svelte';
 	import type { Ident } from '#lib/lobby.ts';
+	import * as mapgen from '#lib/maps/mapgen.ts';
 
 	let O = $state<Json | null>(null);
 	let err = $state(''), busy = $state(false);
@@ -40,12 +41,20 @@
 	const toggleWin = (id: string, on: boolean) => (wins = on ? [...wins, id] : wins.filter((x) => x !== id));
 
 	async function create() {
+		let randomMap: mapgen.StarMap | null = null;
+		if (map === RANDOM)
+			try {
+				randomMap = mapgen.generate(+rndStars, Math.max(2, n), undefined, { odds: O?.star_odds }); // made here, checked by the server
+			} catch (e) {
+				err = `random map: ${(e as Error).message}`;
+				return;
+			}
 		busy = true;
 		const body = {
 			name, creator_plays: play, side_choice: side, visibility: vis, art_set: artSet,
 			seats: seats.slice(0, n).map((s) => ({ kind: s.kind, invite: s.invite, ai_level: s.ai_level, entry: s.entry ? +s.entry : null, race: s.race || null })),
 			me: play && race === 'pick' ? me : null,
-			settings: { map_id: map === RANDOM ? 'original' : map, random_map: map === RANDOM ? { stars: rndStars } : null, shared_races: shared, deadline_days: dl ? +dl : null, turns: noLimit ? null : turns, win_conditions: wins, scenario, opening_purchase: opening,
+			settings: { map_id: map === RANDOM ? 'original' : map, random_map: randomMap, shared_races: shared, deadline_days: dl ? +dl : null, turns: noLimit ? null : turns, win_conditions: wins, scenario, opening_purchase: opening,
 				expanded_tech: expanded, disasters, capture_the_flag: ctf, star_source: stars, kicked_policy: kick, race_choice: race, takeover_level: takeover,
 				rejoin_limit: rejoin, optional_rules: rules }
 		};

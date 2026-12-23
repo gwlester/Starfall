@@ -10,14 +10,19 @@ Mixed into Service: needs self.store, self.log, self._notify, self.display_of.
 """
 from __future__ import annotations
 
-import random
 import secrets
 import time
 
-from engine import gamemap, mapcheck, mapgen
+from engine import gamemap, mapcheck, rules
 
 STATUSES = ("private", "pending", "public", "rejected")
 MAX_MAPS = 50                     # per creator
+RANDOM_MAP_STARS = (10, 500)      # a one-off random map for a game
+
+
+def star_odds() -> list:
+    """[highest roll of 1-100, star type] from the random star system table: the browser's map generator uses them."""
+    return [[r["range"][1], gamemap.COLOR_TYPE[r["color"]]] for r in rules.random_tables()["star_color"]]
 
 
 def _has(u, role):
@@ -71,7 +76,7 @@ class Maps:
             r["author_display"] = self.display_of(r["owner"]) if r.get("owner") else r.get("author", "")
         return 200, {"mine": sorted(mine, key=lambda r: r["name"].lower()),
                      "public": sorted(public, key=lambda r: (not r.get("builtin"), r["name"].lower())),
-                     "can_make": _has(u, "creator")}
+                     "can_make": _has(u, "creator"), "star_odds": star_odds()}
 
     def map_get(self, u, mid: str):
         rec = self._map_record(mid)
@@ -84,44 +89,6 @@ class Maps:
         if not _has(u, "creator"):
             return 403, {"error": "you need the creator role to make maps"}
         return 200, mapcheck.check(body.get("map"))
-
-    def map_generate(self, u, body: dict):
-        if not _has(u, "creator"):
-            return 403, {"error": "you need the creator role to make maps"}
-        try:
-            n, players = int(body.get("stars", 54)), int(body.get("max_players", 4))
-            m = mapgen.generate(n, players, seed=body.get("seed") or secrets.token_hex(4), auto=bool(body.get("auto", True)),
-                                name=str(body.get("name") or "").strip()[:40])
-        except (TypeError, ValueError) as e:
-            return 200, {"ok": False, "errors": [str(e)]}
-        m["author"] = self.display_of(u["name"])
-        return 200, {"ok": True, "map": m, "check": mapcheck.check(m)}
-
-    def map_autopick(self, u, body: dict):
-        """Let the generator pick some of: entries (evenly along the perimeter), home stars, the guarded star,
-        clouds; for any map being edited."""
-        if not _has(u, "creator"):
-            return 403, {"error": "you need the creator role to make maps"}
-        m, errs = mapcheck.clean(body.get("map"))
-        if errs:
-            return 200, {"ok": False, "errors": errs}
-        what = set(body.get("what") or ["entries", "homes", "guarded"])
-        rnd = random.Random(str(body.get("seed") or secrets.token_hex(4)))
-        pts = [(s["x"], s["y"]) for s in m["stars"]]
-        if len(pts) < 3:
-            return 200, {"ok": False, "errors": ["the map needs stars first"]}
-        if "entries" in what:
-            if not 2 <= m["max_players"] <= mapcheck.MAX_PLAYERS:
-                return 200, {"ok": False, "errors": [f"max_players: 2 to {mapcheck.MAX_PLAYERS}"]}
-            m["entries"] = [{"x": x, "y": y} for x, y in mapgen.pick_entries(pts, m["max_players"], rnd)]
-        ents = [(e["x"], e["y"]) for e in m["entries"]]
-        if "homes" in what and ents:
-            m["home_stars"] = mapgen.pick_homes(m["stars"], ents)
-        if "guarded" in what:
-            m["guarded"] = mapgen.pick_guarded(m["stars"], m["home_stars"])
-        if "clouds" in what:
-            m["clouds"] = mapgen.make_clouds(rnd, m["stars"], ents, max(1, round(len(pts) / 7)))
-        return 200, {"ok": True, "map": m, "check": mapcheck.check(m)}
 
     def map_save(self, u, body: dict):
         """Create (no id) or change one of your own maps. Every check must pass."""

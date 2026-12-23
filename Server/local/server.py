@@ -237,10 +237,6 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*svc.map_save(u, body))
         if p == "/api/maps/check":
             return self._send(*svc.map_check(u, body))
-        if p == "/api/maps/generate":
-            return self._send(*svc.map_generate(u, body))
-        if p == "/api/maps/autopick":
-            return self._send(*svc.map_autopick(u, body))
         m = MAP_RE.match(p)
         if m and m.group(2) == "delete":
             return self._send(*svc.map_delete(u, m.group(1)))
