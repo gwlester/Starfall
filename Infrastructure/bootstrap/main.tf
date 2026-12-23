@@ -1,4 +1,4 @@
-# Once per AWS account: the S3 bucket that keeps Terraform's state for envs/prod (Docs/aws-setup.md, step 4).
+# Only for an account with no Terraform state bucket yet (Starfall uses KnG's): the S3 bucket that keeps envs/prod's state.
 # Its own state stays on your computer (bootstrap/terraform.tfstate, gitignored): it is only this bucket.
 terraform {
   required_version = ">= 1.10"

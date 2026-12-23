@@ -7,7 +7,7 @@ owner_username = "yourname"                # your Starfall user name
 certificate_ready = false
 site_dns_ready    = false
 
-# Optional: Google and Facebook sign-in (Docs/aws-setup.md, steps 12 and 13). Empty: off.
+# Optional: Google and Facebook sign-in (Docs/aws-social-sign-in.md). Empty: off.
 google_client_id     = ""
 google_client_secret = ""
 facebook_app_id      = ""
