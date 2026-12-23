@@ -4,7 +4,7 @@ import { asDevUser } from './util.ts';
 // Step 1 of the new client (R40-2): sign-in and the lobby.
 
 test('a visitor sees the sign-in page and wrong passwords are refused', async ({ page }) => {
-	await page.goto('/new/');
+	await page.goto('/');
 	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 	await page.getByLabel('user name', { exact: true }).fill('nobody');
 	await page.getByLabel('password', { exact: true }).fill('wrong-password');
@@ -13,7 +13,7 @@ test('a visitor sees the sign-in page and wrong passwords are refused', async ({
 });
 
 test('a new account signs up, lands in the lobby, and signs out', async ({ page }) => {
-	await page.goto('/new/');
+	await page.goto('/');
 	await page.getByLabel('new user name').fill('e2e_newbie');
 	await page.getByLabel('email').fill('newbie@example.org');
 	await page.getByLabel('new password').fill('a-long-password');
@@ -61,7 +61,7 @@ test('a player joins an open game with a race and an entry point, then leaves', 
 
 test('the art set and text size can be changed for this device', async ({ page }) => {
 	await asDevUser(page, 'player1');
-	await page.goto('/new/account');
+	await page.goto('/account');
 	await page.getByLabel('Art set').selectOption('parchment');
 	const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 	expect(bg).toBe('rgb(239, 226, 196)');

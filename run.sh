@@ -51,6 +51,10 @@ build() {
 
 run() {
   pids=()
+  if [ -f "$CLIENT/package.json" ]; then
+    say "Client build (the local server serves it at /)"
+    (cd "$CLIENT" && npm run build --silent)
+  fi
   trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT INT TERM
   if [ -f "$SERVER/local/server.py" ]; then
     say "Local server (port 8080, reachable on the LAN)"
@@ -58,13 +62,6 @@ run() {
     pids+=($!)
   else
     echo "Local server: not written yet (Server/local/server.py)"
-  fi
-  if [ -f "$CLIENT/package.json" ]; then
-    say "Client dev server"
-    (cd "$CLIENT" && npm run dev -- --host) &
-    pids+=($!)
-  else
-    echo "Client: not created yet"
   fi
   if [ ${#pids[@]} -eq 0 ]; then
     echo "Nothing to run yet. Use './run.sh test' to run the engine tests."

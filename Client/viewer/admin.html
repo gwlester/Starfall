@@ -18,7 +18,7 @@
 </style>
 </head>
 <body>
-<header><a href="/" id="homeLink">&larr; Games</a> <b>Starfall admin</b> <span id="who" class="muted"></span></header>
+<header><a href="/old/" id="homeLink">&larr; Games</a> <b>Starfall admin</b> <span id="who" class="muted"></span></header>
 <main>
   <h2>Users</h2>
   <p class="muted" id="pamNote"></p>
@@ -40,7 +40,7 @@
   <label><input type="checkbox" id="showDone"> show done</label>
   <div id="fb"></div>
 </main>
-<script src="/session.js"></script>
+<script src="/old/session.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -121,8 +121,8 @@ $("annAdd").onclick = async () => {
 
 (async () => {
   ME = (await api("/api/me")).user;
-  $("homeLink").href = SF.link("/");
-  if (!ME) { SF.go("/#expired"); return; }
+  $("homeLink").href = SF.link("/old/");
+  if (!ME) { SF.go("/old/#expired"); return; }
   $("who").textContent = ME.name;
   SF.banner(dev);
   await users(); await games(); await announcements(); await feedback();

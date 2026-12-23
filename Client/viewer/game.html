@@ -63,7 +63,7 @@
 <body>
 <canvas id="map"></canvas>
 <div id="bar">
-  <a href="/" id="homeLink" class="muted" title="Back to your games">&larr; Games</a> <b>Starfall</b>
+  <a href="/old/" id="homeLink" class="muted" title="Back to your games">&larr; Games</a> <b>Starfall</b>
   <select id="user" style="display:none" title="Dev mode: act as this test user"></select>
   <span id="turn" class="muted"></span>
   <button id="send" class="primary" disabled>Send orders</button>
@@ -71,12 +71,12 @@
   <button id="force" style="display:none" title="Dev server: resolve the turn now without waiting for the others">Force turn</button>
   <button id="resign" title="Leave this game">Resign</button>
   <button id="fbBtn" title="Tell us about a bug, an idea or a rule question">Feedback</button>
-  <a id="noticeBadge" href="/" style="display:none" title="Announcements waiting in the lobby"></a>
+  <a id="noticeBadge" href="/old/" style="display:none" title="Announcements waiting in the lobby"></a>
   <span id="msg" class="muted"></span>
 </div>
 <div id="panel"></div>
 <div id="sysNotes"></div>
-<script src="/session.js"></script>
+<script src="/old/session.js"></script>
 <script>
 "use strict";
 const COLORS = { blue: "#4aa3ff", green: "#3ddc84", yellow: "#ffe45c", orange: "#ff9a3c", red: "#ff5252" };
@@ -97,7 +97,7 @@ const api = async (path, opts = {}) => {
   const headers = SF.headers(user);
   if (BG) headers["X-Background"] = "1";          // a background check does not keep the session alive
   const r = await fetch(url, { ...opts, headers });
-  if (r.status === 401) { SF.go("/#expired"); return {}; }
+  if (r.status === 401) { SF.go("/old/#expired"); return {}; }
   return r.json();
 };
 
@@ -1026,7 +1026,7 @@ async function noticeBadge() {
     $("sysNotes").style.top = $("bar").getBoundingClientRect().bottom + "px";    // the bar wraps on narrow screens
     const r = await SF.banner(user, $("sysNotes"));
     const n = r && r.notices ? r.notices.length : 0, b = $("noticeBadge");
-    b.style.display = n ? "" : "none"; b.textContent = `📣 ${n}`; b.href = SF.link("/");
+    b.style.display = n ? "" : "none"; b.textContent = `📣 ${n}`; b.href = SF.link("/old/");
   } finally { BG = was; }
 }
 document.addEventListener("input", e => { if (e.target.id === "chatText") $("chatCount").textContent = `${e.target.value.length}/500`; });
@@ -1145,9 +1145,9 @@ cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.clientX, e.clie
 function zoomAt(sx, sy, f) { const w = toWorld(sx, sy); cam.k = Math.max(0.25, Math.min(4, cam.k * f)); cam.x = w.x - sx / cam.k; cam.y = w.y - sy / cam.k; draw(); }
 
 (async function init() {
-  $("homeLink").href = SF.link("/");
-  if (!GID) { SF.go("/"); return; }
-  if (!SF.token() && !user) { SF.go("/#expired"); return; }
+  $("homeLink").href = SF.link("/old/");
+  if (!GID) { SF.go("/old/"); return; }
+  if (!SF.token() && !user) { SF.go("/old/#expired"); return; }
   const users = (await (await fetch("/api/dev/users")).json()).users;
   if (users.length) {
     if (!users.includes(user)) user = "";

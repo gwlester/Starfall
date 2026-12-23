@@ -1,7 +1,7 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 export async function asDevUser(page: Page, user: string) {
-	await page.goto('/new/');
+	await page.goto('/');
 	await page.getByLabel('Dev mode: act as a test user').selectOption(user);
 	await expect(page.getByText(`${user} (dev)`)).toBeVisible();
 }
@@ -26,6 +26,6 @@ export async function newGame(request: APIRequestContext, name: string, settings
 
 export async function openGame(page: Page, id: string, user = 'player1') {
 	await asDevUser(page, user);
-	await page.goto(`/new/play/${id}`);
+	await page.goto(`/play/${id}`);
 	await expect(page.getByTestId('status')).toContainText('Turn');
 }

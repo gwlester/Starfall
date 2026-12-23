@@ -2,10 +2,10 @@ import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 
-// Where the client is served from. "/new" while it is being built next to the old pages (R40-1); "" once it moves to /.
-const base = (process.env.SF_BASE ?? '/new') as '' | `/${string}`;
+// Where the client is served from: the site's root (the old pages are at /old/ until they go, R40-1). SF_BASE=/x serves it under /x.
+const base = (process.env.SF_BASE ?? '') as '' | `/${string}`;
 // The local Python server, for `npm run dev` (it answers /api/...).
-const api = process.env.SF_API ?? 'http://localhost:8097';
+const api = process.env.SF_API ?? 'http://localhost:8080';
 
 export default defineConfig({
 	plugins: [

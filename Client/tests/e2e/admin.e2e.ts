@@ -23,7 +23,7 @@ test('a creator makes a game with a chosen look, starts it, and plays in that lo
 
 test('the create form explains what is wrong', async ({ page }) => {
 	await asDevUser(page, 'player1');
-	await page.goto('/new/create');
+	await page.goto('/create');
 	await page.getByLabel('Players', { exact: true }).selectOption('2');
 	await page.getByLabel('Seat 1 kind').selectOption('ai');
 	await page.getByLabel('Seat 2 kind').selectOption('ai');
@@ -34,7 +34,7 @@ test('the create form explains what is wrong', async ({ page }) => {
 test('the admin page is for admins only', async ({ page }) => {
 	await asDevUser(page, 'player1');
 	await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
-	await page.goto('/new/admin');
+	await page.goto('/admin');
 	await expect(page.getByText('This page is for admins.')).toBeVisible();
 });
 
@@ -52,7 +52,7 @@ test('an admin changes roles, posts an announcement and sees feedback', async ({
 	await page.getByLabel('Announcement text').fill('Maintenance tonight');
 	await page.getByRole('button', { name: 'Add announcement' }).click();
 	await expect(page.getByText('showing')).toBeVisible();
-	await page.goto('/new/');
+	await page.goto('/');
 	await expect(page.getByRole('region', { name: 'Announcement' })).toContainText('Maintenance tonight');
 	await page.getByRole('region', { name: 'Announcement' }).getByRole('button', { name: 'Dismiss' }).click();
 

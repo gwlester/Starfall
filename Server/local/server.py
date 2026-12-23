@@ -32,8 +32,8 @@ ROOT = Path(__file__).resolve().parents[2]
 LOG_PATH = Path(os.environ.get("STARFALL_LOG", ROOT / "Server" / "local" / "logs" / "server.log"))
 DB_PATH = Path(os.environ.get("STARFALL_DB", ROOT / "Server" / "local" / "data" / "starfall.db"))
 VIEWER_DIR = ROOT / "Client" / "viewer"
-APP_DIR = ROOT / "Client" / "build"          # the Svelte client (npm run build in Client/), served at /new/ (R40-1)
-APP_BASE = "/new"
+APP_DIR = ROOT / "Client" / "build"          # the Svelte client (npm run build in Client/), served at /
+OLD_BASE = "/old"                             # the first pages (Client/viewer), kept at /old/ until the new client is done (R40-1)
 TLS_DIR = ROOT / "Server" / "local" / "tls"
 DEV_USERS = ("player1", "player2", "player3")
 # Demo game seats in dev mode: dev user names or "ai:<level>".
@@ -96,12 +96,12 @@ class Handler(BaseHTTPRequestHandler):
             raise
 
     # -- helpers ------------------------------------------------------------------------------------------
-    def _send(self, status, body, ctype="application/json"):
+    def _send(self, status, body, ctype="application/json", cache="no-store"):
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
         self.end_headers()
         self.wfile.write(data)
 
@@ -133,19 +133,26 @@ class Handler(BaseHTTPRequestHandler):
             return None
 
     def _app(self, path: str):
-        """The Svelte client: a file of the build, else its single-page fallback (client-side routes)."""
-        rel = path[len(APP_BASE):].lstrip("/")
+        """The Svelte client: a file of the build, else its single-page fallback (client-side routes). A missing file
+        with an extension (an icon, a script) is a 404, not the page."""
+        rel = path.lstrip("/")
         f = (APP_DIR / rel).resolve() if rel else None
-        if f is None or APP_DIR.resolve() not in f.parents or not f.is_file() or f.suffix not in STATIC:
-            f = APP_DIR / "200.html"
-            if not f.is_file():
-                return self._send(404, {"error": "the new client is not built (run npm run build in Client/)"})
-        return self._send(200, f.read_bytes(), STATIC[f.suffix])
+        if f is not None and APP_DIR.resolve() in f.parents and f.is_file() and f.suffix in STATIC:
+            # file names under _app/immutable change with their content, so they may be kept for good
+            cache = "public, max-age=31536000, immutable" if rel.startswith("_app/immutable/") else "no-cache"
+            return self._send(200, f.read_bytes(), STATIC[f.suffix], cache)
+        if "." in rel.rsplit("/", 1)[-1] and not rel.endswith(".html"):
+            return self._send(404, {"error": "not found"})
+        f = APP_DIR / "200.html"
+        if not f.is_file():
+            return self._send(404, {"error": "the client is not built (run npm run build in Client/)"})
+        return self._send(200, f.read_bytes(), STATIC[".html"], "no-cache")
 
     def _static(self, path: str):
-        if path == APP_BASE or path.startswith(APP_BASE + "/"):
+        if not (path == OLD_BASE or path.startswith(OLD_BASE + "/")):
             return self._app(path)
-        name = "lobby.html" if path in ("/", "/index.html") else path.lstrip("/")
+        rel = path[len(OLD_BASE):].lstrip("/")
+        name = "lobby.html" if rel in ("", "index.html") else rel
         f = (VIEWER_DIR / name).resolve()
         if VIEWER_DIR.resolve() not in f.parents or not f.is_file() or f.suffix not in STATIC:
             return self._send(404, {"error": "not found"})

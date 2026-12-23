@@ -2,8 +2,30 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="text-scale" content="scale" />
+		<meta name="theme-color" content="#0d1117" />
+		<meta name="description" content="Starfall: a turn-based game of space colonization and conquest." />
+		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
+		<link rel="icon" href="%sveltekit.assets%/icon.svg" type="image/svg+xml" />
+		<link rel="icon" href="%sveltekit.assets%/favicon.ico" sizes="32x32" />
+		<link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" />
+		<script>
+			// Browsers older than the ones Starfall supports (current desktop browsers, iOS 16+, Android Chrome; R40-8)
+			// get a page asking them to update instead of a blank screen. Plain old JavaScript on purpose.
+			(function () {
+				var ok = typeof Array.prototype.findLast === 'function' && typeof window.structuredClone === 'function' &&
+					window.CSS && CSS.supports && CSS.supports('selector(:has(a))') && 'noModule' in document.createElement('script');
+				if (ok) return;
+				window.__sfOld = true;
+				document.addEventListener('DOMContentLoaded', function () {
+					document.body.innerHTML = '<main style="font:16px/1.5 sans-serif;max-width:34em;margin:3em auto;padding:0 1em;color:#e6edf3">' +
+						'<h1>Please update your browser</h1><p>Starfall needs a newer browser: a current Chrome, Edge, Firefox or Safari, ' +
+						'Safari on iOS 16 or later, or Chrome on Android.</p><p>Update it, or open this page in another browser.</p></main>';
+					document.body.style.background = '#0d1117';
+				});
+			})();
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

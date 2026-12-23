@@ -30,12 +30,12 @@
   <span class="sp"></span>
   <select id="devUser" style="display:none" title="Dev mode: act as a test user"></select>
   <span id="who" class="muted"></span>
-  <a href="/admin.html" id="adminLink" style="display:none">Admin</a>
+  <a href="/old/admin.html" id="adminLink" style="display:none">Admin</a>
   <a href="#" id="acctLink" style="display:none">Account</a>
   <button id="outBtn" style="display:none">Sign out</button>
 </header>
 <main id="main"></main>
-<script src="/session.js"></script>
+<script src="/old/session.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -61,7 +61,7 @@ async function boot() {
   ME = me.user; SESSION_MIN = me.session_minutes || 15;
   $("who").textContent = ME ? `${ME.name}${dev ? " (dev)" : ""}` : "";
   $("adminLink").style.display = can("admin") ? "" : "none";
-  $("adminLink").href = SF.link("/admin.html");
+  $("adminLink").href = SF.link("/old/admin.html");
   $("acctLink").style.display = ME && !dev ? "" : "none";
   $("outBtn").style.display = ME && !dev ? "" : "none";
   if (!ME) { SF.setToken(null); return signInPage(location.hash === "#expired"); }
@@ -139,7 +139,7 @@ function gameCard(g) {
   const state = g.status === "lobby" ? "not started" : g.status === "finished" ? "finished" : `turn ${g.turn}${g.turns ? ` of ${g.turns}` : " (no turn limit)"}${g.phase === "opening" ? " (opening purchase)" : ""}`;
   const mv = (g.status === "running" && g.me ? (g.my_move ? ` · <span class="due">your move</span>` : ` · <span class="muted">waiting for others</span>`) : "")
     + (g.unread ? ` · <span class="due" title="unread chat">💬 ${g.unread} new</span>` : "");
-  const open = g.status !== "lobby" && g.me ? `<a href="${SF.link("/game.html?g=" + g.id)}">Play</a>` : `<a href="#game=${g.id}">Details</a>`;
+  const open = g.status !== "lobby" && g.me ? `<a href="${SF.link("/old/game.html?g=" + g.id)}">Play</a>` : `<a href="#game=${g.id}">Details</a>`;
   return `<div class="card"><b>${esc(g.name)}</b> <span class="muted">by ${esc(g.creator)} · ${state}${g.visibility === "invite" ? " · invitation only" : ""}${g.deadline_days ? ` · ${g.deadline_days}-day turns` : " · no deadline"}</span>${mv}
     <div>${seatsText(g)}</div><div class="row">${open} ${g.status !== "lobby" && g.me ? `<a href="#game=${g.id}">Details</a>` : ""}</div></div>`;
 }
@@ -147,7 +147,7 @@ function noticesBox(N) {
   const list = (N && N.notices) || [];
   if (!list.length) return "";
   return `<h2>Announcements (${list.length})</h2>` + list.map(n => `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1"><span class="muted">${when(n.time)}</span> ${esc(n.text)}</span>
-    ${n.game ? `<a href="${SF.link("/game.html?g=" + n.game)}">Open game</a>` : ""} <button data-dismiss="${n.id}">Dismiss</button></div>`).join("");
+    ${n.game ? `<a href="${SF.link("/old/game.html?g=" + n.game)}">Open game</a>` : ""} <button data-dismiss="${n.id}">Dismiss</button></div>`).join("");
 }
 async function listPage() {
   const [L, N] = await Promise.all([api("/api/games"), api("/api/notices")]);
@@ -184,7 +184,7 @@ async function gamePage(gid) {
     if (g.me) h += `<button id="leave">Leave this game</button>`;
     if (g.can_manage) h += `<select id="empty"><option value="ai">empty seats become AI (balanced)</option><option value="drop">drop empty seats</option></select><button class="primary" id="start">Start the game</button><button id="del">Delete</button>`;
     h += `</div>`;
-  } else if (g.me) h += `<div class="row"><a href="${SF.link("/game.html?g=" + g.id)}">Play &rarr;</a></div>`;
+  } else if (g.me) h += `<div class="row"><a href="${SF.link("/old/game.html?g=" + g.id)}">Play &rarr;</a></div>`;
   if (g.left && g.left.length) h += `<h2>Players who left</h2>` + g.left.map(l => `<div class="card"><b>${esc(l.user)}</b> ${l.how === "resigned" ? "resigned" : "was removed (missed deadline)"} on turn ${l.turn}
     ${l.rejoin ? `<span class="muted">· cannot come back: ${esc(l.rejoin)}</span>` : `<button data-readmit="${l.player}">Let back in</button>`}</div>`).join("");
   else if (g.can_manage) h += `<div class="row"><button id="del">Delete</button></div>`;
