@@ -245,8 +245,8 @@
 	.main { flex: 1; position: relative; display: flex; min-height: 0; }
 	.mapArea { flex: 1; min-width: 0; }
 	.sheet { background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
-	.tabs { display: flex; border-bottom: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; }
-	.tabs button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); padding: 8px 6px; white-space: nowrap; }
+	.tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--border); flex-shrink: 0; }   /* wraps rather than hide a tab */
+	.tabs button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); padding: 8px 4px; font-size: 0.93em; white-space: nowrap; }
 	.tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
 	.content { overflow-y: auto; padding: 8px 10px 16px; flex: 1; min-height: 0; }
 	.content :global(h3) { margin: 12px 0 4px; }

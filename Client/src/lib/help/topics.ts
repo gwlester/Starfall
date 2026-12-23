@@ -142,7 +142,7 @@ or when it is empty and you have ships there (and no enemy is there, if you only
 <p>The game ends at its last turn, when someone reaches a way to win, or when only one person is left playing. Then everyone sees the full standings.</p>` },
 	{ id: 'leave', section: 'Playing', title: 'Resign or send feedback', need: 'join', game: true, body: `
 <p><b>More → Resign…</b> leaves the game; your empire is handled as the creator chose. You can still look around and read the chat. The creator may let you back in.</p>
-<p><b>More → Feedback…</b> sends a bug report, an idea or a rules question to the admins.</p>` },
+<p><b>More → Feedback…</b> sends a bug report, an idea or a rules question to the admins. Outside a game, use <b>Feedback</b> at the top of any page.</p>` },
 
 	// ---- Production and research ----
 	{ id: 'production', section: 'Production and research', title: 'Production', need: 'join', game: true, body: `
@@ -326,7 +326,7 @@ named "Solo game against N AIs". The map is picked to seat them all, and the gam
 <b>Not approved</b> asks for a reason, which the creator gets as an announcement. <b>Take back</b> under <i>Public maps from creators</i> withdraws an approved map; games already using it are not touched.</p>` },
 	{ id: 'admin-notices', section: 'Admin', title: 'Announcements and feedback', need: 'admin', body: `
 <p><b>Announcements</b> show at the top of every page, from a start time until an end time (or until deleted). Players can dismiss them.</p>
-<p><b>Feedback</b> lists what players sent from their games, newest first, with the game and turn; tick <i>done</i> when handled.</p>` },
+<p><b>Feedback</b> lists what players sent, newest first, with the game and turn or the page it was sent from; tick <i>done</i> when handled.</p>` },
 
 	// ---- Test server ----
 	{ id: 'dev', section: 'Test server', title: 'Test users and Force turn', need: 'dev', game: true, body: `

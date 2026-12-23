@@ -5,13 +5,14 @@
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/app.svelte.ts';
 	import Banner from '#lib/components/Banner.svelte';
+	import Feedback from '#lib/game/Feedback.svelte';
 	import NeedSubscription from '#lib/components/NeedSubscription.svelte';
 	import SignIn from '#lib/components/SignIn.svelte';
 	import type { LayoutProps } from './$types';
 	import type { Json } from '#lib/api.ts';
 
 	let { children }: LayoutProps = $props();
-	let error = $state('');
+	let error = $state(''), feedback = $state(false);
 
 	let swNew = $state(false);
 	onMount(() => {
@@ -50,7 +51,7 @@
 {#if !inGame}
 	<header>
 		<a class="brand" href={resolve('/')}>Starfall</a>
-		<nav aria-label="Main">{#if app.me}<a href={resolve('/')} aria-current={page.route.id === '/' ? 'page' : undefined}>{app.guest ? 'Lessons' : 'Games'}</a>{/if}{#if app.me && !app.guest}<a href={resolve('/maps')} aria-current={page.route.id === '/maps' ? 'page' : undefined}>Maps</a>{/if}{#if app.me && !app.guest}<a href={resolve('/themes')} aria-current={page.route.id === '/themes' ? 'page' : undefined}>Themes</a>{/if}<a href={resolve('/help')} aria-current={page.route.id === '/help' ? 'page' : undefined}>Help</a></nav>
+		<nav aria-label="Main">{#if app.me}<a href={resolve('/')} aria-current={page.route.id === '/' ? 'page' : undefined}>{app.guest ? 'Lessons' : 'Games'}</a>{/if}{#if app.me && !app.guest}<a href={resolve('/maps')} aria-current={page.route.id === '/maps' ? 'page' : undefined}>Maps</a>{/if}{#if app.me && !app.guest}<a href={resolve('/themes')} aria-current={page.route.id === '/themes' ? 'page' : undefined}>Themes</a>{/if}<a href={resolve('/help')} aria-current={page.route.id === '/help' ? 'page' : undefined}>Help</a>{#if app.me && !app.guest}<button class="link" onclick={() => (feedback = true)}>Feedback</button>{/if}</nav>
 		<span class="sp"></span>
 		{#if app.devUsers.length}
 			<select aria-label="Dev mode: act as a test user" value={app.dev} onchange={(e) => app.setDev(e.currentTarget.value)}>
@@ -69,6 +70,7 @@
 {/if}
 
 <NeedSubscription />
+{#if feedback && !inGame}<Feedback onclose={() => (feedback = false)} />{/if}
 {#if error}
 	<main><p class="err">{error}</p></main>
 {:else if !app.loaded}
@@ -87,6 +89,7 @@
 	header { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 	nav { display: flex; gap: 10px; }
 	nav a[aria-current='page'] { font-weight: 700; text-decoration: none; }
+	nav .link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
 	.brand { font-weight: 700; font-size: 1.15em; color: var(--text); text-decoration: none; }
 	.sp { flex: 1; }
 </style>
