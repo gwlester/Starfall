@@ -16,6 +16,9 @@
 	import Explored from '#lib/game/panels/Explored.svelte';
 	import EndScreen from '#lib/game/panels/EndScreen.svelte';
 	import FleetOrders from '#lib/game/FleetOrders.svelte';
+	import Production from '#lib/game/Production.svelte';
+	import Opening from '#lib/game/Opening.svelte';
+	import { plansFrom, planSummary } from '#lib/game/production.ts';
 	import type { Json } from '#lib/api.ts';
 	import type { Pt } from '#lib/game/geo.ts';
 
@@ -62,6 +65,16 @@
 		if (err) g.say(err, true);
 		else g.say(`Fleet '${f.name}' is going to ${typeof dest === 'string' ? `'${dest}'` : 'that point'}.`);
 	}
+	// production: a banner while a production phase is due, and the dialog opens by itself once per production turn
+	let producing = $state(false);
+	const P = $derived(v?.production?.colonies?.length && !v.me.left && v.phase !== 'finished' ? v.production : null);
+	const plans = $derived(P?.submitted ? plansFrom(P) : null);
+	$effect(() => {
+		if (P && !P.submitted && pref('prodOpened:' + g.id) !== String(P.production_turn)) {
+			pref('prodOpened:' + g.id, String(P.production_turn));
+			producing = true;
+		}
+	});
 	const SAVE: Record<string, string> = { saved: 'Orders saved', saving: 'Saving…', waiting: 'Saving…', offline: 'Offline: orders wait on this device', error: 'Orders not saved' };
 
 	async function endTurn() {
@@ -91,6 +104,8 @@
 </script>
 
 <svelte:window bind:innerWidth />
+{#if producing && P}<Production {g} onclose={() => (producing = false)} />{/if}
+{#if v?.opening && !v.me.left}<Opening {g} />{/if}
 <svelte:head><title>Starfall · {G.name || 'game'}</title></svelte:head>
 
 <div class={["game", { wide }]}>
@@ -130,6 +145,15 @@
 							You can still look around; the game's creator may let you back in if the game allows it.</div>
 					{/if}
 					{#if v.phase === 'finished'}<EndScreen {g} />{/if}
+					{#if P}
+						<div class="box" data-testid="production">
+							<b>{P.colonies.length} {P.colonies.length > 1 ? 'colonies produce' : 'colony produces'}</b> at the end of this turn:
+							{#if P.submitted}<span class="ok">submitted; you can change it until the turn ends</span>
+								{#each P.colonies as c (c.star + c.planet)}<div class="muted">{planSummary(P, plans!, c)}</div>{/each}
+							{:else}<span class="err">not submitted yet</span>{/if}
+							<div><button onclick={() => (producing = true)}>{P.submitted ? 'Change' : 'Open'} production…</button></div>
+						</div>
+					{/if}
 					{#if tab === 'fleets'}
 						<Fleets {g}>
 							{#snippet selectedExtra(f: Json)}{#if !v.me.left && v.phase !== 'finished'}<FleetOrders {g} {f} />{/if}{/snippet}

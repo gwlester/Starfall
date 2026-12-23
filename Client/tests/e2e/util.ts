@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 export async function asDevUser(page: Page, user: string) {
 	await page.goto('/new/');
@@ -10,5 +10,22 @@ export async function asDevUser(page: Page, user: string) {
 export async function openDemo(page: Page, user = 'player1') {
 	await asDevUser(page, user);
 	await page.getByRole('link', { name: 'Play' }).first().click();
+	await expect(page.getByTestId('status')).toContainText('Turn');
+}
+
+/** A started game for player1 and one AI, with `turns` turns forced through. Returns its id. */
+export async function newGame(request: APIRequestContext, name: string, settings: Record<string, unknown>, turns = 0): Promise<string> {
+	const headers = { 'X-Dev-User': 'player1' };
+	const made = await request.post('/api/games', { headers, data: { name, creator_plays: true, seats: [{ kind: 'open' }, { kind: 'ai', ai_level: 'balanced' }], settings } });
+	const { id } = await made.json();
+	expect(id).toBeTruthy();
+	expect((await (await request.post(`/api/games/${id}/start`, { headers, data: {} })).json()).ok).toBe(true);
+	for (let i = 0; i < turns; i++) await request.post(`/api/g/${id}/force_turn`, { headers, data: {} });
+	return id;
+}
+
+export async function openGame(page: Page, id: string, user = 'player1') {
+	await asDevUser(page, user);
+	await page.goto(`/new/play/${id}`);
 	await expect(page.getByTestId('status')).toContainText('Turn');
 }

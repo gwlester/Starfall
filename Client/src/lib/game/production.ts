@@ -1,0 +1,81 @@
+// Spending a production phase: what each colony's plan costs, and which techs the plan completes (a tech one colony
+// finishes can be used by that colony's own purchases and by the colonies after it, in star-name order).
+import type { Json } from '../api.ts';
+
+export interface Plan { emigrate: number; ships: Record<string, number>; installations: Record<string, number>; research: Record<string, number> }
+
+export const ckey = (c: Json) => c.star + '#' + c.planet;
+export const SHIP_LABEL: Record<string, string> = { scout: 'Scouts', corvette: 'Corvettes', cruiser: 'Cruisers', dreadnought: 'Dreadnoughts',
+	patrol_boat: 'Patrol boats (cannot leave)', gunboat: 'Gunboats (cannot leave)', monitor: 'Monitors (cannot leave)' };
+export const INST_LABEL: Record<string, string> = { factory: 'Factories', missile_base: 'Missile bases', advanced_missile_base: 'Advanced missile bases',
+	planet_shield: 'Planet shield', mega_missile_base: 'Mega missile bases', climate_control: 'Climate control (planet becomes terran)' };
+
+export const factoryLimit = (techs: Set<string>, pop: number): number | null =>
+	techs.has('robotic_industry') ? null : !techs.has('industrial_technology') ? 0 : pop * (techs.has('improved_industrial_technology') ? 2 : 1);
+export const factoryCost = (techs: Set<string>) => (techs.has('robotic_industry') ? 3 : 4);
+
+export function shipCost(P: Json, t: string, n: number): number {
+	const c = P.costs.ships[t];
+	return c.pair ? Math.floor(n / 2) * c.pair + (n % 2) * c.cost : n * c.cost;
+}
+
+/** Techs the plans complete, up to and including colony `upto` (all colonies when omitted). */
+export function techsAfter(P: Json, plans: Record<string, Plan>, upto?: string): Set<string> {
+	const done = new Set<string>(P.techs);
+	for (const c of P.colonies) {
+		const o = plans[ckey(c)];
+		for (const [t, ip] of Object.entries(o?.research || {})) {
+			const r = c.research.find((x: Json) => x.id === t);
+			if (r && !done.has(t) && ip > 0 && r.paid + ip >= r.cost) done.add(t);
+		}
+		if (upto && ckey(c) === upto) break;
+	}
+	return done;
+}
+
+export function spend(P: Json, plans: Record<string, Plan>, c: Json): { total: number; transports: number; bonus: number } {
+	const o = plans[ckey(c)], e = o.emigrate || 0, bonus = e ? Math.min(Math.floor(e / 3), c.bonus_limit) : 0;
+	let t = e + bonus;
+	for (const [k, n] of Object.entries(o.ships)) t += shipCost(P, k, n);
+	const fc = factoryCost(techsAfter(P, plans, ckey(c)));
+	for (const [k, n] of Object.entries(o.installations)) t += n * (k === 'factory' ? fc : P.costs.installations[k]);
+	for (const ip of Object.values(o.research)) t += ip;
+	return { total: t, transports: e + bonus, bonus };
+}
+
+/** The plans as saved on the server (or empty ones). */
+export function plansFrom(P: Json): Record<string, Plan> {
+	const out: Record<string, Plan> = {};
+	for (const c of P.colonies) {
+		const o = (P.order || []).find((x: Json) => x.star === c.star && x.planet === c.planet) || {};
+		out[ckey(c)] = { emigrate: o.emigrate || 0, ships: { ...(o.ships || {}) }, installations: { ...(o.installations || {}) }, research: { ...(o.research || {}) } };
+	}
+	return out;
+}
+
+/** What the server is sent: per colony only the non-zero parts. */
+export function toOrder(P: Json, plans: Record<string, Plan>): Json[] {
+	return P.colonies.map((c: Json) => {
+		const o = plans[ckey(c)], e: Json = { star: c.star, planet: c.planet };
+		const nz = (m: Record<string, number>) => Object.fromEntries(Object.entries(m).filter(([, n]) => n > 0));
+		if (o.emigrate) e.emigrate = o.emigrate;
+		if (Object.keys(nz(o.ships)).length) e.ships = nz(o.ships);
+		if (Object.keys(nz(o.installations)).length) e.installations = nz(o.installations);
+		if (Object.keys(nz(o.research)).length) e.research = nz(o.research);
+		return e;
+	});
+}
+
+/** One line per colony of a submitted plan. */
+export function planSummary(P: Json, plans: Record<string, Plan>, c: Json): string {
+	const o = plans[ckey(c)], bits: string[] = [];
+	if (o.emigrate) bits.push(`${o.emigrate} emigrate`);
+	for (const [k, n] of Object.entries(o.ships)) if (n) bits.push(`${n} ${k.replace(/_/g, ' ')}`);
+	for (const [k, n] of Object.entries(o.installations)) if (n) bits.push(`${n} ${k.replace(/_/g, ' ')}`);
+	for (const [k, n] of Object.entries(o.research)) if (n) bits.push(`${n} IP to ${k.replace(/_/g, ' ')}`);
+	return `${c.star} ${c.planet + 1}: ${bits.join(', ') || 'nothing'} (${spend(P, plans, c).total} of ${c.ip} IP)`;
+}
+
+/** Opening purchase: scouts 3 each or 5 a pair, corvettes 8, plus level 1 research. */
+export const openingCost = (scouts: number, corvettes: number, research: Record<string, number>) =>
+	Math.floor(scouts / 2) * 5 + (scouts % 2) * 3 + corvettes * 8 + Object.values(research).reduce((a, b) => a + (b || 0), 0);
