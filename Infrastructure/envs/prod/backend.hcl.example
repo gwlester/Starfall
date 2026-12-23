@@ -1,4 +1,4 @@
 # Copy to backend.hcl (gitignored), then: terraform init -backend-config=backend.hcl
-bucket  = "starfall-tfstate-xxxxxxxx"   # the bootstrap's output state_bucket
+bucket  = "starfall-tfstate-xxxxxxxx"   # KnG's state bucket, or the bootstrap's output state_bucket
 region  = "us-east-1"
 profile = "default"

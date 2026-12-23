@@ -60,22 +60,19 @@ The allowances are per account, so KnG's own use counts.
 
 Terraform sets up a $10 monthly budget alarm for the account, emailed to you.
 
-## 4. Make the state bucket (once)
+## 4. The state bucket
 
-```sh
-cd Infrastructure/bootstrap
-terraform init
-terraform apply
-```
+Use KnG's: the `bucket` in `~/Projects/KnG/terraform/versions.tf`. Starfall keeps its state under its own key
+(`starfall/prod.tfstate`) with its own lock, so the two never touch.
 
-Note the `state_bucket` output. Keep `Infrastructure/bootstrap/terraform.tfstate` (gitignored): it is the only record
-of that bucket.
+(No bucket yet? `cd Infrastructure/bootstrap && terraform init && terraform apply` makes one; its output
+`state_bucket` is the name. Keep `Infrastructure/bootstrap/terraform.tfstate`.)
 
 ## 5. Fill in your settings
 
 ```sh
 cd Infrastructure/envs/prod
-cp backend.hcl.example backend.hcl                 # bucket = the state_bucket output
+cp backend.hcl.example backend.hcl                 # bucket = KnG's state bucket (step 4)
 cp terraform.tfvars.example terraform.tfvars       # your domain, email and user name
 ```
 

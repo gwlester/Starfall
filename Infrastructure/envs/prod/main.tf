@@ -4,6 +4,7 @@ terraform {
   backend "s3" {
     key          = "starfall/prod.tfstate"
     use_lockfile = true # S3's own locking: no lock table
+    encrypt      = true
     # bucket, region and profile come from backend.hcl (gitignored): terraform init -backend-config=backend.hcl
   }
   required_providers {
