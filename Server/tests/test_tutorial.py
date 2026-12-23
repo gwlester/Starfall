@@ -40,7 +40,7 @@ def test_the_whole_tutorial_with_the_server_checks(svc):
     assert svc.list_games(boss)[1]["others"] == [] and svc.admin_games(boss)[1]["games"] == []    # private
     fl = {f["name"]: f["id"] for f in v["fleets"] if f["mine"]}
 
-    assert next_(svc, joe, gid)["ok"] and next_(svc, joe, gid)["ok"] and next_(svc, joe, gid)["ok"]   # welcome, home, select
+    assert all(next_(svc, joe, gid)["ok"] for _ in range(4))                    # welcome, map, home, select
     assert step_id(svc, joe, gid) == "split"
     assert not next_(svc, joe, gid)["ok"]                                 # not split yet
     assert not play(svc, joe, gid, "end_turn")["ok"]                      # End turn waits for the steps

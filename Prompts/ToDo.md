@@ -64,7 +64,8 @@ Built in `Client/` (SvelteKit 3, static), served at `/`; the old pages are at `/
   - the server checks the orders actually sent against the expected ones (the final word, the same check the real game uses).
 - Each step is written once as data (prompt, what to highlight, the screen check, the expected orders) and used by both.
 - Built: four lessons in `Server/data/tutorial.json` (the basics, battles, research, standing orders), each its own practice game with a fixed seed, optional setup (enemy fleets and colonies) and start turn; `Server/app/tutorial.py` (server checks; End turn refused until the turn's steps hold); `Client/src/lib/game/tutorial.ts` + `Tutorial.svelte` (coach, highlights, wrong-click hints that undo the click). Lobby: Learn to play box with one row per lesson; Help → Getting started → The tutorial.
-- Left: you try the new lessons.
+- The basics lesson now starts with reading the map (star types, clouds, range circles).
+- Left: you try the lessons.
 
 ### 9. Allow Game Creators to submit star maps 
 
@@ -77,6 +78,11 @@ What a map is (Round 42):
 - Making one: upload the JSON (preview shows the checks), or **generate** it: the creator gives the number of stars and the maximum players; stars are placed at real density (0.14 per cubic parsec), flattened onto a plane, and scaled so the average gap between neighbours matches the original map (2.4 units). Then, in the browser, the creator paints clouds and marks entries, home stars and the guarded star, or lets the generator pick them (an option).
 - A game keeps its own copy of its map. A game may also have its own one-off random map: the creator gives the number of stars, the rest is generated; stars get catalogue-style names (e.g. "SFC 2381").
 - More than 4 players: up to the map's `max_players`. The 1–4 limits go (seat count, entry numbers, default entries, quick-start home stars, capital names, create form); entries, home stars and the seat limit come from the map. The creator may give several players the same race; a repeated race keeps its rules but each player gets their own empire name and colour (and capital name in Capture the Flag).
+- Built:
+  - engine: format-2 maps (`engine/gamemap.py`; the original converted by `tools/convert_original_map.py` from `data/maps/source/original-hex.json`, same positions and clouds), disc clouds, checks (`engine/mapcheck.py`), generator (`engine/mapgen.py`: entries evenly along the perimeter, home stars, guarded star, clouds; keeps the fairest of 8 layouts), up to 12 players, the creator option "players may share a race" (without it, seats past the four races play as Humans);
+  - server: `app/maps.py` (save, check, generate, let the generator pick, offer for review, admin approve or not, with an announcement to the creator), private maps only in invitation games, a game's own map copy, one-off random maps;
+  - client: Maps page with the editor (paint and erase clouds, entry points, home stars, guarded star), admin map review, create form (map, up to 12 seats, shared races, random map), lobby entry points from the map, disc clouds on the game map; help section "Star maps".
+- Left: you try it.
 
 ### 10. Real-galaxy map
 

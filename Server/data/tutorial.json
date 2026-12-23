@@ -30,6 +30,12 @@
           "say": "Welcome to Starfall! In this practice game you lead the Humans from your home star. An AI empire is far away and will not move, so take your time. Each step tells you what to do; the highlighted part of the screen is where to do it."
         },
         {
+          "id": "map",
+          "do": "next",
+          "highlight": [".clouds", ".range"],
+          "say": "First, the map. Stars come in five types, shown by color: blue (B), green (F), yellow (G), orange (K) and red (M); yellow stars most often have good planets. The shaded shapes are <b>clouds</b>: a fleet stops at a cloud's edge and crosses it slowly. The dashed circles show your <b>range</b>: ships other than scouts must end each turn inside them. Press <b>Next</b>."
+        },
+        {
           "id": "home",
           "do": "open_star",
           "star": "Scorpii",

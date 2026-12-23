@@ -16,6 +16,10 @@ test('the tutorial, played through by clicking', async ({ page }) => {
 	await at('welcome');
 	await coach.getByRole('button', { name: 'Next' }).click();
 
+	await at('map');
+	await expect(page.locator('.clouds')).toHaveClass(/tut-hi/);
+	await coach.getByRole('button', { name: 'Next' }).click();
+
 	await at('home');
 	await expect(page.locator('[data-star="Scorpii"]')).toHaveClass(/tut-hi/);
 	await page.locator('[data-star="Kruger"]').click();                         // wrong star: explained

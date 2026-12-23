@@ -19,7 +19,7 @@ Everyone gives orders for the same turn; when all have ended their turn (or the 
 or sooner if someone reaches a way to win the game's creator chose.</p>` },
 	{ id: 'tutorial', section: 'Getting started', title: 'The tutorial: learn by playing', need: 'join', game: true, body: `
 <p>The <b>Learn to play</b> box on the Games page has short practice games, one per lesson. Each is your own game against an AI that never moves, with no deadline:</p>
-<ol><li><b>The basics:</b> explore, split a fleet, move, settle a planet, plan production, end turns.</li>
+<ol><li><b>The basics:</b> read the map (star types, clouds, range), explore, split a fleet, move, settle a planet, plan production, end turns.</li>
 <li><b>Battles:</b> put warships together, take an enemy outpost, read the battle report, hold what you took.</li>
 <li><b>Research:</b> see the technologies, pay for one at production, and use it.</li>
 <li><b>Standing orders:</b> decide how your fleets fight when you are not there, for the empire and for one fleet.</li></ol>
