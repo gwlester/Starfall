@@ -42,25 +42,7 @@ Create an online game based on an old board game.
 
 ## Open questions
 
-### R38-1 (again). What the Svelte client buys us, and what a PWA is
-
-You asked. **What it buys over the current pages:** the current pages are three hand-written files (the game page alone is about 1,000 lines of plain JavaScript in one file); every new panel makes them harder to change without breaking something else. Svelte splits the screen into small parts (a fleet card, a star card, the chat) that each manage their own display, TypeScript catches mistakes before the page loads, and the pieces can be tested. Art sets, the tutorial's highlighting and a phone-friendly layout are much easier to build on that. The players see the same game, faster and tidier; the server does not change.
-
-**A PWA** (progressive web app) is an ordinary web site that can also be "installed": on a phone it gets a home-screen icon and opens full screen without the browser's address bar; on a desktop it opens in its own window. Its files are kept on the device, so it starts fast, and it is what allows "your turn" push notifications later (R38-3). No app store, no separate app to maintain.
-
-Recommend: build it (Svelte 5, SvelteKit as a static site, TypeScript, installable). OK?
-
-- **Answer:**
-
-### R39. Plague details (follow-up to R36-3)
-
-R39-1. **Spreading by ships (your R36-3b).** Recommend: any of your ships that leaves a plague star while the plague lasts carries it; when it next arrives at a star with colonies, each colony there (anyone's) catches the same plague level with a 1-in-2 chance, and its length follows that colony owner's medical level. A ship carries it only once. Or should it always spread (no roll)?
-
-- **Answer:**
-
-R39-2. **Coming back (your R36-3c).** Recommend: "same race" means the same player (Humans included). If that player lands colonists on the planet within 8 turns after the plague emptied it, there is a 1-in-2 chance the plague returns (same level) at a random turn within 4 turns of landing. Other players can settle it safely. OK, and is 8 turns the right window?
-
-- **Answer:**
+None right now.
 
 ## Planned: game features (in order)
 
@@ -130,4 +112,4 @@ Maps can be either private to them or public.  Public ones need approval.  Priva
 
 ---
 
-New items go at the end of the matching section unless you say otherwise. The full question-and-answer history (rounds 1–37 and every "Decisions Added" note) is in `Prompts/Done.md`, section "Decision history".
+New items go at the end of the matching section unless you say otherwise. The full question-and-answer history (rounds 1–39 and every "Decisions Added" note) is in `Prompts/Done.md`, section "Decision history".

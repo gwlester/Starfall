@@ -1470,3 +1470,30 @@ R38-3. **Your-turn notices.** Recommend later (with AWS): optional browser push 
 - **R37-3:** when a capital falls, the player's ships finish their current orders and then become neutral; their colonies become neutral at once. Neutral ships and colonies defend themselves but never produce or attack; they score for nobody and can be attacked and conquered like any other.
 - **R38-1:** the user asked what Svelte buys and what a PWA is; explained in R38-1 (again), still open.
 - **R38-2, R38-3:** as recommended (first art set drawn in code; push notifications later with AWS).
+
+## Round 38-1 and 39 - 2026-12-22: Svelte client, plague details
+
+### R38-1 (again). What the Svelte client buys us, and what a PWA is
+
+You asked. **What it buys over the current pages:** the current pages are three hand-written files (the game page alone is about 1,000 lines of plain JavaScript in one file); every new panel makes them harder to change without breaking something else. Svelte splits the screen into small parts (a fleet card, a star card, the chat) that each manage their own display, TypeScript catches mistakes before the page loads, and the pieces can be tested. Art sets, the tutorial's highlighting and a phone-friendly layout are much easier to build on that. The players see the same game, faster and tidier; the server does not change.
+
+**A PWA** (progressive web app) is an ordinary web site that can also be "installed": on a phone it gets a home-screen icon and opens full screen without the browser's address bar; on a desktop it opens in its own window. Its files are kept on the device, so it starts fast, and it is what allows "your turn" push notifications later (R38-3). No app store, no separate app to maintain.
+
+Recommend: build it (Svelte 5, SvelteKit as a static site, TypeScript, installable). OK?
+
+- **Answer:** go with recommendation
+
+### R39. Plague details (follow-up to R36-3)
+
+R39-1. **Spreading by ships (your R36-3b).** Recommend: any of your ships that leaves a plague star while the plague lasts carries it; when it next arrives at a star with colonies, each colony there (anyone's) catches the same plague level with a 1-in-2 chance, and its length follows that colony owner's medical level. A ship carries it only once. Or should it always spread (no roll)?
+
+- **Answer:** 1 in 10 chance to infect another race.  1 in 2 to infect same race.  otherwise as you have it.
+
+R39-2. **Coming back (your R36-3c).** Recommend: "same race" means the same player (Humans included). If that player lands colonists on the planet within 8 turns after the plague emptied it, there is a 1-in-2 chance the plague returns (same level) at a random turn within 4 turns of landing. Other players can settle it safely. OK, and is 8 turns the right window?
+
+- **Answer:** 1 in 20 chance of other races contracting.  otherwise as you have it
+
+### Decisions Added (Rounds 38-1 and 39) - 2026-12-22
+- **R38-1:** build the Svelte client as recommended (Svelte 5, SvelteKit static site, TypeScript, installable PWA).
+- **R39-1:** a ship leaving a plague star carries the plague; at its next star with colonies, each colony of the carrier's own race catches it with a 1-in-2 chance, each colony of another race with 1-in-10; length follows that colony owner's medical level; a ship carries it once.
+- **R39-2:** the same player resettling the emptied planet within 8 turns: 1-in-2 chance the plague returns within 4 turns of landing; another race settling it: 1-in-20.
