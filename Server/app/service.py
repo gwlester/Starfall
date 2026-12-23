@@ -18,6 +18,7 @@ from engine.state import AI_LEVELS, Settings
 
 from . import auth, tutorial
 from .guests import Guests, is_guest
+from .quick import Quick
 from .maps import RANDOM_MAP_STARS, Maps, star_odds
 from .themes import Themes
 from .play import GameRun
@@ -54,7 +55,7 @@ def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service(Talk, Maps, Themes, Guests):
+class Service(Talk, Maps, Themes, Guests, Quick):
     def __init__(self, store: Storage, log=None, dev: bool = False):
         self.store = store
         self.log = log or (lambda *a, **k: None)
@@ -435,7 +436,7 @@ class Service(Talk, Maps, Themes, Guests):
                      "advantages": advantages.NAMES, "disasters": list(disasters.FREQUENCIES), "art_sets": list(ART_SETS),
                      "themes": self.themes_for(u)}
 
-    def create_game(self, u, body: dict):
+    def create_game(self, u, body: dict, extra_meta: dict | None = None):
         if not has(u, "creator"):
             return 403, {"error": "you need the creator role to create games"}
         errors = []
@@ -570,7 +571,7 @@ class Service(Talk, Maps, Themes, Guests):
                 "side_choice": "random" if body.get("side_choice") == "random" else "pick",
                 "art_set": art_set, "art_name": theme["name"] if theme else None,
                 "settings": settings.to_dict(), "seats": seats, "turn": None, "deadline": None, "waiting": [],
-                "ready": [], "phase": None}
+                "ready": [], "phase": None} | (extra_meta or {})
         self.store.put_game({"id": gid, "meta": meta, "body": {"map": map_dict} | ({"theme": theme} if theme else {})})
         self.log("game_created", game=gid, by=u["name"], seats=[s["kind"] for s in seats])
         return 200, {"ok": True, "id": gid}
@@ -620,7 +621,8 @@ class Service(Talk, Maps, Themes, Guests):
             s.update(fields)
             s["user"] = u["name"]
             self.store.put_game(rec, expect_version=rec["version"])
-        self.log("game_joined", game=gid, user=u["name"], seat=seat)
+            self.log("game_joined", game=gid, user=u["name"], seat=seat)
+            self._quick_full(gid)
         return 200, {"ok": True}
 
     def set_identity(self, u, gid, entry: int | None, ident: dict | None):
@@ -996,6 +998,14 @@ class Service(Talk, Maps, Themes, Guests):
                 return 200, {"ok": False, "errors": [err]}
         t["step"] += 1
         return 200, {"ok": True, "step": t["step"]}
+
+    # -- once a day ----------------------------------------------------------------------------------------
+    def daily(self, now: float | None = None) -> dict:
+        """Housekeeping run at startup and at 00:00 UTC (the local server; on AWS a daily schedule)."""
+        now = now or _now()
+        out = {"quick_started": self.quick_fill(now)}
+        self.log("daily", **{k: len(v) for k, v in out.items()})
+        return out
 
     # -- deadlines -----------------------------------------------------------------------------------------
     def check_deadlines(self, now: float | None = None) -> list[str]:

@@ -41,6 +41,7 @@
 - Turn time limits in minutes (real-time games), skip or kick on a missed limit, time left and settings on the games list and in the game.
 - Rounds 43 (passkeys, outside sign-in) and 44 (follow-ups, items 14-19) answered; moved to the end of this file.
 - Guests: "Try the tutorial" on the sign-in and Help pages makes a guest (no password, lessons only, `app/guests.py`); 5 an hour from one address; deleted with their lessons a week after their last action; registering from the same browser keeps the lessons. Closed 2026-12-23 (testing by the user continues; problems come back as new items).
+- Quick games for visitors (admin) closed; details at the end of this file.
 
 ---
 
@@ -1765,3 +1766,8 @@ R44-8. **Ads and the ad-free subscription (item 14).** Questions to settle when 
 
 Decisions Added (2026-12-23): passkeys for the local server too, besides Cognito's on AWS (R44-1, item 19); Google and Facebook sign-in go in item 13, ads stay item 14 (R44-2); guests on AWS keep our own session token (R44-3); quick games, copy link, privacy and licence pages (MIT for the code), deleting accounts as recommended (R44-4 to R44-7); ads and subscription defaults as a starting point, and first look at reusing KnG's existing way to sell (R44-8).
 
+## Quick games (admin) - closed 2026-12-23
+
+- Admin page: make public games so visitors see games to join; random maps (built-in, creator maps and generated ones), 2 to 8 players. Details: R44-4 (in Done.md).
+- Built: server `app/quick.py` (`POST /api/admin/quick`, system user "starfall" who cannot sign in, a quick game starts when full, `daily` starts those waiting 7 days with 2 or more players; `daily` runs at startup and 00:00 UTC); client `lib/quick.ts` (picks players and maps, makes 30% of maps in the browser), Admin → Quick games, help topic "Quick games for visitors"; tests `test_quick.py`, `quick.spec.ts`, `quick.e2e.ts`.
+- Closed 2026-12-23 (testing by the user continues; problems come back as new items).

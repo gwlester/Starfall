@@ -75,6 +75,7 @@ def touch(s: dict, now: float) -> bool:
 
 
 GUEST_PREFIX = "guest-"
+RESERVED = {"starfall", "admin", "system", "former-player"}
 GUEST_DAYS = 7                  # a guest unused this long is deleted, with their lessons
 
 
@@ -83,6 +84,8 @@ def check_name(name: str) -> str | None:
         return "user name: 3 to 24 letters, digits, '.', '_' or '-', starting with a letter"
     if name.lower().startswith(GUEST_PREFIX):
         return "user name: names starting with 'guest-' are kept for guests"
+    if name.lower() in RESERVED:
+        return "user name: that name is kept for the game itself"
     return None
 
 

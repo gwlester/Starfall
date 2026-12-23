@@ -5,6 +5,7 @@
 	import { api, errorText, type Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
 	import { when } from '#lib/lobby.ts';
+	import { planQuickGames, QUICK_MAX } from '#lib/quick.ts';
 
 	const ROLES = ['join', 'view', 'creator', 'admin'];
 	const ROLE_HELP: Record<string, string> = { join: 'join games that have not started', view: 'see games in play and finished games', creator: 'create games', admin: 'this screen' };
@@ -14,6 +15,22 @@
 	let msg = $state(''), bad = $state(false), showDone = $state(false);
 	let annText = $state(''), annStart = $state(''), annEnd = $state(''), annMsg = $state('');
 	const say = (t: string, b = false) => ((msg = t), (bad = b));
+	let quickN = $state(3), quickBusy = $state(false), quickMsg = $state(''), quickMade = $state<Json[]>([]);
+
+	async function quickGames() {
+		quickBusy = true;
+		quickMsg = '';
+		try {
+			const o = await api('/api/options');
+			const plan = planQuickGames(quickN, o.maps || [], o.star_odds);
+			const r = await api('/api/admin/quick', { games: plan.map(({ label: _l, ...g }) => g) });
+			quickMade = (r.made || []).map((id: string, k: number) => { const g = plan[r.at[k]]; return { id, label: `${g.players} players, ${g.label}` }; });
+			quickMsg = r.ok ? `Made ${r.made.length} quick game${r.made.length === 1 ? '' : 's'}.` : errorText(r);
+		} catch (e) {
+			quickMsg = (e as Error).message;
+		}
+		quickBusy = false;
+	}
 	const never = (t?: number | null) => when(t) || 'never';
 
 	async function users() {
@@ -118,6 +135,15 @@
 				</tbody>
 			</table></div>
 		{/if}
+
+		<h2>Quick games</h2>
+		<p class="muted">Public games for visitors to join, made by "Starfall": 2 to 8 open seats each, on a random map (built-in, approved, or made here), 3-day turns, a missed turn is skipped. A quick game starts when its last seat is taken, or after a week with at least 2 players (AI takes the empty seats).</p>
+		<div class="row">
+			<label>How many <select aria-label="how many quick games" bind:value={quickN}>{#each Array.from({ length: QUICK_MAX }, (_, i) => i + 1) as n (n)}<option value={n}>{n}</option>{/each}</select></label>
+			<button class="primary" onclick={quickGames} disabled={quickBusy}>Make quick games</button>
+		</div>
+		{#if quickMsg}<p class="muted" role="status" data-testid="quick-msg">{quickMsg}</p>{/if}
+		{#if quickMade.length}<ul>{#each quickMade as q (q.id)}<li><a href={resolve('/games/[id]', { id: q.id })}>Quick game</a>: {q.label}</li>{/each}</ul>{/if}
 
 		<h2>Running games</h2>
 		<p class="muted">End a game that runs too long: it is scored as it stands and every player is told.</p>

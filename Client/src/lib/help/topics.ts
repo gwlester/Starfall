@@ -263,6 +263,11 @@ Scripts, event handlers, style sheets and <code>style</code> attributes, links, 
 Ids are renamed so pictures cannot clash. Limits: 24 kB per picture (6 kB for the star, colony, fleet and entry, which are drawn many times), 400 parts, 6 filters, 400 kB for all.</p>
 <p>A theme file is JSON: <code>{ "name", "description", "base", "font", "light", "ui": {colors}, "starColors": {blue, green, yellow, orange, red}, "players": {beavers, bwbach, alp, badgers, human}, "cloud", "route", "range", "pictures": { "ship_scout": "&lt;svg …&gt;", … } }</code>.
 <b>Download</b> saves one to start from.</p>` },
+	{ id: 'admin-quick', section: 'Admin', title: 'Quick games for visitors', need: 'admin', body: `
+<p><b>Admin → Quick games</b> makes public games so that visitors find games to join. Pick how many (1 to 10) and press <b>Make quick games</b>.
+Each has 2 to 8 open seats at random, on a random map that seats them (a built-in map, an approved creator map, or one made on the spot),
+3-day turns, and a missed turn is skipped. They are made by "Starfall", who does not play. A quick game starts as soon as its last seat is taken;
+one that has waited a week with at least 2 players starts with AI in the empty seats. One that still has fewer goes after 30 days, like any game that has not started.</p>` },
 	{ id: 'admin-themes', section: 'Admin', title: 'Approving themes', need: 'admin', body: `
 <p>Themes that creators offer to everyone wait under <b>Themes</b> on the Admin page. <b>samples</b> shows the theme;
 <b>Approve</b> offers it in every game; <b>Not approved</b> asks for a reason, which the creator gets as an announcement. <b>Take back</b> withdraws an approved theme; games already using it keep their copy.</p>` },

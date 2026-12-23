@@ -260,6 +260,8 @@ class Handler(BaseHTTPRequestHandler):
         m = ADMIN_THEME_RE.match(p)
         if m:
             return self._send(*svc.admin_review_theme(u, m.group(1), bool(body.get("approve")), body.get("note", "")))
+        if p == "/api/admin/quick":
+            return self._send(*svc.admin_quick_games(u, body.get("games")))
         if p == "/api/tutorial":
             return self._send(*svc.start_tutorial(u, bool(body.get("restart")), body.get("lesson")))
         if p == "/api/feedback":
@@ -363,6 +365,17 @@ def tls_context() -> ssl.SSLContext:
     return ctx
 
 
+def daily_loop(svc: Service):
+    """Housekeeping at startup and then at each 00:00 UTC."""
+    while True:
+        try:
+            svc.daily()
+        except Exception:
+            log("exception", "error", where="daily_loop", traceback=traceback.format_exc())
+        now = time.time()
+        time.sleep(86400 - now % 86400 + 1)          # Unix time is UTC: the next multiple of a day is 00:00 UTC
+
+
 def deadline_loop(svc: Service):
     while True:
         time.sleep(5)                     # real-time games have turns of a minute or more
@@ -383,6 +396,7 @@ def main():
     Handler.svc = svc
     demo = make_demo(svc) if dev else None
     threading.Thread(target=deadline_loop, args=(svc,), daemon=True).start()
+    threading.Thread(target=daily_loop, args=(svc,), daemon=True).start()
     log("server_start", port=port, dev=dev, db=str(DB_PATH))
     https = "--https" in sys.argv or os.environ.get("STARFALL_HTTPS") == "1"
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
