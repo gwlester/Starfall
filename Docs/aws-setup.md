@@ -1,6 +1,6 @@
 # Putting Starfall on AWS (ToDo 6)
 
-Steps for the owner. Placeholders: `<kng-domain>` (the KnG domain at GoDaddy), `kng` (your AWS CLI profile).
+Steps for the owner. Placeholders: `<kng-domain>` (the KnG domain at GoDaddy), `kng` (your AWS CLI profile: use `default` if you sign in with plain `aws login`).
 Run commands from the repo root unless a step says otherwise. Nothing here costs money by itself, except as noted
 in step 3.
 
@@ -27,6 +27,11 @@ Use your console IAM user (needs AWS CLI 2.32 or later; no access keys are store
 aws login --profile kng                 # opens the browser; sign in as usual; region us-east-1
 aws sts get-caller-identity --profile kng
 ```
+
+Plain `aws login` (the `default` profile) works too; then put `default` wherever this doc and the `.tfvars`/`backend.hcl` say `kng`.
+
+If Terraform says it finds no credentials, give it the session for this shell:
+`eval "$(aws configure export-credentials --profile kng --format env)"`.
 
 Sessions last up to 12 hours; run `aws login --profile kng` again when commands say the session expired.
 

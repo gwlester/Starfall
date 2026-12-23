@@ -13,7 +13,7 @@ variable "region" {
   default = "us-east-1"
 }
 variable "profile" {
-  description = "The AWS CLI profile to use (aws configure sso --profile <name>)."
+  description = "The AWS CLI profile to use (aws login --profile <name>; default for plain aws login)."
   type        = string
 }
 
