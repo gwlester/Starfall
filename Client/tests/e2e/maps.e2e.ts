@@ -59,6 +59,14 @@ test('a game on a new random map for six players', async ({ page }) => {
 	await page.getByRole('button', { name: 'Create' }).click();
 	await expect(page.getByRole('heading', { name: 'Random six' })).toBeVisible();
 	await expect(page.getByTestId('game-settings').getByText(/Random map \(70 stars\)/)).toBeVisible();
+	await page.getByRole('button', { name: 'Show the map' }).click();
+	const shown = page.getByRole('dialog', { name: /Random map/ });
+	await expect(shown.locator('[data-star]')).toHaveCount(70);
+	await expect(shown.locator('[data-entry]')).toHaveCount(6);
+	await expect(shown).not.toContainText('home');
+	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/map-random.png` });
+	await shown.getByRole('button', { name: 'Close' }).click();
+	await expect(shown).toHaveCount(0);
 	page.on('dialog', (d) => d.accept());
 	await page.getByRole('button', { name: /Start/ }).click();
 	await page.getByRole('link', { name: /Play/ }).first().click();
@@ -77,4 +85,18 @@ test('the original map can be viewed and copied, but not changed in place', asyn
 	await expect(page.getByRole('toolbar', { name: 'Map tools' })).toBeVisible();
 	await expect(page.getByLabel('Name', { exact: true }).first()).toHaveValue('Original map (copy)');
 	await expect(page.getByTestId('map-check')).toContainText('inside a cloud');      // new maps may not
+});
+
+test('a built-in map shows from the game details even on a server without the game-map call', async ({ page }) => {
+	await page.route(/\/api\/games\/[0-9a-f]+\/map$/, (r) => r.fulfill({ status: 404, json: { error: 'not found' } }));
+	await asDevUser(page, 'player1');
+	await page.goto('/create');
+	await page.getByLabel('Name').fill('Original look');
+	await page.getByRole('button', { name: 'Create' }).click();
+	await page.setViewportSize({ width: 390, height: 780 });
+	await page.getByRole('button', { name: 'Show the map' }).click();
+	const shown = page.getByRole('dialog', { name: /Original/ });
+	await expect(shown.locator('[data-star="Draconis"]')).toBeVisible();
+	await expect(shown).not.toContainText('guarded');
+	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/map-phone.png` });
 });

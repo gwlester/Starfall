@@ -6,7 +6,8 @@
 	import type { Json } from '#lib/api.ts';
 
 	const TYPE_COLOR: Record<string, string> = { B: '#58a6ff', F: '#3fb950', G: '#e3b341', K: '#f0883e', M: '#f85149' };
-	let { map = $bindable(), readonly = false }: { map: Json; readonly?: boolean } = $props();
+	// plain: only stars, clouds and entry points (a game's map), so the key leaves the rest out
+	let { map = $bindable(), readonly = false, plain = false }: { map: Json; readonly?: boolean; plain?: boolean } = $props();
 
 	type Tool = 'look' | 'cloud' | 'erase' | 'entry' | 'home' | 'guard';
 	let tool = $state<Tool>('look'), brush = $state(1.0), homeFor = $state(1);
@@ -145,7 +146,7 @@
 </div>
 <p class="muted legend">
 	{#each Object.entries(TYPE_COLOR) as [t, c] (t)}<span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill={c} /></svg> {t}</span>{/each}
-	· ◇ entry point · ○ home star · □ guarded star
+	· ◇ entry point{plain ? '' : ' · ○ home star · □ guarded star'}
 </p>
 
 <style>

@@ -135,6 +135,8 @@ def _get(svc, req: Request):
     m = LOBBY_RE.match(p)
     if m and not m.group(2):
         return svc.get_lobby(u, m.group(1))
+    if m and m.group(2) == "map":
+        return svc.lobby_map(u, m.group(1))
     m = GAME_RE.match(p)
     if m and m.group(2) in ("view", "map", "report", "route", "theme"):
         return svc.play(u, m.group(1), m.group(2), {}, q)

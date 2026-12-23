@@ -270,6 +270,9 @@ def test_private_maps_only_in_invitation_games_and_games_keep_a_copy(svc):
     assert lob["entries"] == 6 and lob["name"] == "Six"
     assert svc.join(joe, gid, 5, 6)[1]["ok"]                                   # entry 6 exists on this map
     svc.map_delete(cat, mid)
+    shown = svc.lobby_map(joe, gid)[1]["map"]                                  # the details page's map: the game's copy
+    assert len(shown["stars"]) == 40 and len(shown["entries"]) == 6 and "home_stars" not in shown and "guarded" not in shown
+    assert svc.lobby_map(None, gid)[0] == 401 and svc.lobby_map(joe, "ffff")[0] == 404
     assert svc.start(cat, gid)[1]["ok"]
     v = svc.play(joe, gid, "view", {})[1]
     assert len(v["players"]) == 6 and v["me"]["entry"] == [round(m["entries"][5]["x"], 3), round(m["entries"][5]["y"], 3)]

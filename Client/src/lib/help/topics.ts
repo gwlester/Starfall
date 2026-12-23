@@ -79,7 +79,7 @@ by when they started, when their last turn was played, or the time left in the t
 <p>Finished games stay in the list for 90 days after they end, then are deleted with their chat (the game's <b>Details</b> page shows the date).</p>
 <p><b>Announcements</b> at the top tell you when a game starts, when it is your turn and when a game ends. <b>Dismiss</b> clears one.</p>` },
 	{ id: 'join', section: 'Games', title: 'Join a game', need: 'join', body: `
-<ol><li>Open the game's <b>Details</b>.</li>
+<ol><li>Open the game's <b>Details</b>. <b>Show the map</b> there shows its stars, clouds and numbered entry points.</li>
 <li>At a free seat, pick your race (or play as Humans with your own name and color) and entry point, if the game lets you choose.</li>
 <li>Press <b>Take this seat</b>. You can change your choice (<b>Save my choice</b>) or <b>Leave this game</b> until it starts.</li></ol>
 <p>In a game where <i>players may share a race</i>, a race someone has already picked is still open to you; you then play by its rules under your own title and color.

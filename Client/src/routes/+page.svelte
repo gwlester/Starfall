@@ -164,7 +164,7 @@
 					{#if g.status !== 'lobby' && g.me}<a href={resolve('/play/[id]', { id: g.id })}>Play</a>{/if}
 					<a href={resolve('/games/[id]', { id: g.id })}>Details</a>
 				</div>
-				{#if g.settings}<details class="gs"><summary>Settings</summary><GameSettings settings={g.settings} map={g.map} /></details>{/if}
+				{#if g.settings}<details class="gs"><summary>Settings</summary><GameSettings settings={g.settings} map={g.map} gid={app.guest ? undefined : g.id} /></details>{/if}
 			</div>
 		{:else}
 			<div class="muted">{s.all.length ? 'No games match these filters.' : s.empty}</div>

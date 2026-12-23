@@ -695,6 +695,17 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans):
                 out["left"] = []
         return 200, out
 
+    def lobby_map(self, u, gid):
+        """The game's own copy of its map, to look at from its details: stars, clouds and entry points. The home
+        stars and the guarded star stay out: they would tell players in the game where to look."""
+        if not u:
+            return 401, {"error": "sign in first"}
+        rec = self.store.get_game(gid)
+        if not rec:
+            return 404, {"error": "no such game"}
+        d = rec["body"].get("map") or gamemap.load_dict(rec["meta"]["settings"].get("map_id", "original"))
+        return 200, {"map": {k: d[k] for k in ("id", "name", "max_players", "stars", "clouds", "entries")}}
+
     def join(self, u, gid, seat: int, entry: int | None, ident: dict | None = None, code: str | None = None):
         """Take a seat. In an invitation-only game: an invited player's own seat, or with the game's link code
         (from a copied invitation link) any open seat."""
