@@ -29,12 +29,14 @@ class Storage:
     def put_user(self, user: dict) -> None: raise NotImplementedError
     def list_users(self) -> list[dict]: raise NotImplementedError
     def count_users(self) -> int: raise NotImplementedError
+    def delete_user(self, name: str) -> None: raise NotImplementedError
     # sessions
     def get_session(self, token: str) -> dict | None: raise NotImplementedError
     def put_session(self, s: dict) -> None: raise NotImplementedError
     def delete_session(self, token: str) -> None: raise NotImplementedError
     def delete_sessions_of(self, user: str) -> None: raise NotImplementedError
     def delete_expired_sessions(self, now: float) -> int: raise NotImplementedError
+    def session_users(self, now: float) -> set[str]: raise NotImplementedError       # users with a live session
     # games
     def get_game(self, gid: str) -> dict | None: raise NotImplementedError
     def put_game(self, g: dict, expect_version: int | None = None) -> None: raise NotImplementedError
@@ -123,6 +125,9 @@ class SqliteStorage(Storage):
     def count_users(self):
         return self._one("SELECT COUNT(*) FROM users", ())[0]
 
+    def delete_user(self, name):
+        self._exec("DELETE FROM users WHERE name = ?", (name.lower(),))
+
     # sessions
     def get_session(self, token):
         r = self._one("SELECT data FROM sessions WHERE token = ?", (token,))
@@ -144,6 +149,14 @@ class SqliteStorage(Storage):
         for t in gone:
             self.delete_session(t)
         return len(gone)
+
+    def session_users(self, now):
+        out = set()
+        for user, data in self._all("SELECT user, data FROM sessions"):
+            d = json.loads(data)
+            if min(d["expires"], d.get("max", 1e18)) >= now:
+                out.add(user)
+        return out
 
     # games
     def get_game(self, gid):

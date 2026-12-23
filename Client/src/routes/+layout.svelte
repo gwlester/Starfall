@@ -35,6 +35,7 @@
 		document.documentElement.style.colorScheme = ((app.art as Json).light ?? app.art.id === 'parchment') ? 'light' : 'dark';
 	});
 	const inGame = $derived(page.route.id?.startsWith('/play') ?? false);
+	const guestOk = $derived(['/', '/help', '/art', '/play/[id]'].includes(page.route.id ?? ''));      // pages a guest may use
 	const open = $derived(page.route.id === '/art' || page.route.id === '/help');      // pages anyone may see without signing in
 </script>
 
@@ -48,7 +49,7 @@
 {#if !inGame}
 	<header>
 		<a class="brand" href={resolve('/')}>Starfall</a>
-		<nav aria-label="Main">{#if app.me}<a href={resolve('/')} aria-current={page.route.id === '/' ? 'page' : undefined}>Games</a>{/if}{#if app.me}<a href={resolve('/maps')} aria-current={page.route.id === '/maps' ? 'page' : undefined}>Maps</a>{/if}{#if app.me}<a href={resolve('/themes')} aria-current={page.route.id === '/themes' ? 'page' : undefined}>Themes</a>{/if}<a href={resolve('/help')} aria-current={page.route.id === '/help' ? 'page' : undefined}>Help</a></nav>
+		<nav aria-label="Main">{#if app.me}<a href={resolve('/')} aria-current={page.route.id === '/' ? 'page' : undefined}>{app.guest ? 'Lessons' : 'Games'}</a>{/if}{#if app.me && !app.guest}<a href={resolve('/maps')} aria-current={page.route.id === '/maps' ? 'page' : undefined}>Maps</a>{/if}{#if app.me && !app.guest}<a href={resolve('/themes')} aria-current={page.route.id === '/themes' ? 'page' : undefined}>Themes</a>{/if}<a href={resolve('/help')} aria-current={page.route.id === '/help' ? 'page' : undefined}>Help</a></nav>
 		<span class="sp"></span>
 		{#if app.devUsers.length}
 			<select aria-label="Dev mode: act as a test user" value={app.dev} onchange={(e) => app.setDev(e.currentTarget.value)}>
@@ -59,7 +60,8 @@
 		{#if app.me}
 			<span class="muted" title="signs in as {app.me.name}">{app.me.display || app.me.name}{app.dev ? ' (dev)' : ''}</span>
 			{#if app.can('admin')}<a href={resolve('/admin')}>Admin</a>{/if}
-			{#if !app.dev}<a href={resolve('/account')}>Account</a>
+			{#if app.guest}<button onclick={() => confirm('Leave? As a guest you cannot come back to your lessons.') && app.signOut()}>Leave</button>
+			{:else if !app.dev}<a href={resolve('/account')}>Account</a>
 				<button onclick={() => app.signOut()}>Sign out</button>{/if}
 		{/if}
 	</header>
@@ -71,6 +73,8 @@
 	<main><p class="muted">Loading…</p></main>
 {:else if !app.me && !open}
 	<main><SignIn /></main>
+{:else if app.guest && !guestOk}
+	<main class="narrow"><p class="due">As a guest you can do the lessons only. <a href={resolve('/')}>Back to the lessons</a>.</p><SignIn /></main>
 {:else}
 	{#if !inGame}<Banner />{/if}
 	{@render children()}

@@ -36,6 +36,23 @@ class AppState {
 	can(role: string): boolean {
 		return !!this.me && (this.me.roles || []).includes(role);
 	}
+	/** Someone trying the tutorial without an account: they may do the lessons and nothing else. */
+	get guest(): boolean {
+		return !!this.me?.guest;
+	}
+	/** The roles help is shown for: a guest reads help on playing, like a new player. */
+	get helpRoles(): string[] | null {
+		return this.me ? (this.guest ? ['join'] : this.me.roles || []) : null;
+	}
+	/** Become a guest (no account) and go to the lessons. Returns an error text, or ''. */
+	async startGuest(): Promise<string> {
+		const r = await api('/api/guest', {});
+		if (!r.ok) return (r.errors || [r.error || 'could not start']).join('; ');
+		setToken(r.token);
+		this.expired = false;
+		await this.load();
+		return '';
+	}
 
 	async load(): Promise<void> {
 		takeFromHash();

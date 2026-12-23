@@ -42,7 +42,25 @@ Create an online game based on an old board game.
 
 ## Open questions
 
-None right now.
+## Round 43 - 2026-12-23: passkeys and sign-in with Google, Apple or Facebook
+
+Today: a user name and password (salted PBKDF2), a session token in the browser, and guests for the tutorial. Passkeys and outside sign-in both add a library (`webauthn`, which brings `cryptography` and `cbor2`); both work only on a real web address with HTTPS (a passkey belongs to one address; Google, Apple and Facebook send the player back to a fixed address).
+
+R43-1. **Passkeys.** Recommend: build now. The Account page gets "Add a passkey" (several allowed, each named, each removable); the sign-in page gets "Sign in with a passkey"; the password stays, so a lost phone does not lock anyone out. Locally it works at `https://localhost` and at the server's own host name with the local TLS certificate, not at a bare LAN address. OK?
+
+- **Answer:**
+
+R43-2. **Which outside sign-ins, and when.** Each needs an app registered with the company, a privacy page and a data-deletion page on the real web address, so it belongs with item 13 (AWS). Cost: Google free; Facebook free, but its app review asks for the privacy and deletion pages and a business check; Apple needs the Apple Developer Program, US$99 a year. Recommend: Google at item 13; Apple only if many players are on iPhones; Facebook not for now. OK, or another choice?
+
+- **Answer:**
+
+R43-3. **Our own code or Amazon Cognito.** Cognito could do passwords, passkeys, Google, Apple and Facebook in one place (free up to about 10,000 players a month, then charged per player), but every account would move into it and the local server would not have it. Recommend: keep our own sign-in and add Google with the standard OpenID Connect steps (the code from Google is exchanged directly with Google over HTTPS, so no extra crypto is needed). OK?
+
+- **Answer:**
+
+R43-4. **Linking accounts.** Recommend: an outside sign-in whose email matches an existing account is not joined to it automatically (someone could control an email the player no longer uses); the player signs in the usual way and links it on the Account page. A first-time outside sign-in makes a new account with the join role, as registering does. OK?
+
+- **Answer:**
 
 ## Planned: game features (in order)
 

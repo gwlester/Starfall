@@ -27,6 +27,7 @@
 	import { clock, tick } from '#lib/clock.svelte.ts';
 	import { timeLeft } from '#lib/lobby.ts';
 	import Tutorial from '#lib/game/Tutorial.svelte';
+	import { app } from '#lib/app.svelte.ts';
 	import { api } from '#lib/api.ts';
 	import Banner from '#lib/components/Banner.svelte';
 	import { errorText } from '#lib/api.ts';
@@ -43,8 +44,9 @@
 	});
 	onDestroy(() => g.stop());
 
-	const TABS = [['fleets', 'Fleets'], ['colonies', 'Colonies'], ['stars', 'Stars'], ['research', 'Research'], ['chat', 'Chat'], ['history', 'History'], ['more', 'More']] as const;
-	type Tab = (typeof TABS)[number][0];
+	const ALL_TABS = [['fleets', 'Fleets'], ['colonies', 'Colonies'], ['stars', 'Stars'], ['research', 'Research'], ['chat', 'Chat'], ['history', 'History'], ['more', 'More']] as const;
+	const TABS = $derived(app.guest ? ALL_TABS.filter(([id]) => id !== 'chat') : ALL_TABS);      // a guest has no one to talk to
+	type Tab = (typeof ALL_TABS)[number][0];
 	let tab = $state<Tab>((pref('gameTab') as Tab) || 'fleets');
 	const pick = (t: Tab) => {
 		tab = t;
@@ -214,7 +216,7 @@
 						<h3>Players</h3><Players {g} />
 						<h3>This game</h3>
 						<div class="row">
-							<button onclick={() => (feedback = true)}>Feedback…</button>
+							{#if !app.guest}<button onclick={() => (feedback = true)}>Feedback…</button>{/if}
 							{#if G.tutorial}<button onclick={restartTutorial}>Restart the tutorial</button>{/if}
 							{#if !v.me.left && v.phase !== 'finished'}<button onclick={resign}>Resign…</button>{/if}
 						</div>

@@ -2,6 +2,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { setToken } from '#lib/session.ts';
+	import TryTutorial from './TryTutorial.svelte';
 
 	let name = $state(''), password = $state(''), siMsg = $state('');
 	let suName = $state(''), suDisplay = $state(''), suMail = $state(''), suPw = $state(''), suMsg = $state('');
@@ -20,17 +21,23 @@
 </script>
 
 <div class="narrow">
+	{#if app.guest}
+		<h2>Create an account to keep your lessons</h2>
+		<p class="muted">As a guest you can do the lessons only, and they are deleted a week after you last play. An account keeps them, and lets you join games.</p>
+	{:else}
+		<TryTutorial />
+	{/if}
 	{#if expired}
 		<p class="due">Your session ended (after {app.sessionMinutes} minutes without activity). Please sign in again.</p>
 	{/if}
-	<h2>Sign in</h2>
+	<h2>Sign in{#if app.guest} <span class="muted">(if you already have an account: your guest lessons are not moved to it)</span>{/if}</h2>
 	<form onsubmit={signIn}>
 		<div class="row"><input bind:value={name} placeholder="user name" autocomplete="username" aria-label="user name" /></div>
 		<div class="row"><input bind:value={password} type="password" placeholder="password" autocomplete="current-password" aria-label="password" /></div>
 		<div class="row"><button class="primary" type="submit">Sign in</button></div>
 		{#if siMsg}<div class="err" role="alert">{siMsg}</div>{/if}
 	</form>
-	<h2>New here? Create an account</h2>
+	<h2>{app.guest ? 'Create an account' : 'New here? Create an account'}</h2>
 	<form onsubmit={signUp}>
 		<div class="row"><input bind:value={suName} placeholder="user name (3-24 letters, digits . _ -)" autocomplete="username" aria-label="new user name" /></div>
 		<div class="row"><input bind:value={suDisplay} placeholder="display name: what other players see (optional)" maxlength="32" autocomplete="nickname" aria-label="display name" /></div>

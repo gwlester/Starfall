@@ -48,14 +48,25 @@ def new_token() -> str:
     return secrets.token_urlsafe(32)
 
 
-def new_session(user: str) -> dict:
+def new_session(user: str, guest: bool = False) -> dict:
+    """A guest has no password to sign in again with, so a guest's session lasts while the guest does: it ends
+    GUEST_DAYS after the last action."""
     now = time.time()
-    return {"token": new_token(), "user": user.lower(), "created": now,
-            "expires": now + SESSION_IDLE_MINUTES * 60, "max": now + SESSION_MAX_HOURS * 3600}
+    idle, most = (GUEST_DAYS * 86400, 10 * 365 * 86400) if guest else (SESSION_IDLE_MINUTES * 60, SESSION_MAX_HOURS * 3600)
+    s = {"token": new_token(), "user": user.lower(), "created": now, "expires": now + idle, "max": now + most}
+    if guest:
+        s["guest"] = True
+    return s
 
 
 def touch(s: dict, now: float) -> bool:
     """Push the idle end back after an action. Returns True if the record changed enough to be worth saving."""
+    if s.get("guest"):
+        new = now + GUEST_DAYS * 86400
+        if new - s["expires"] < 3600:
+            return False
+        s["expires"] = new
+        return True
     new = min(now + SESSION_IDLE_MINUTES * 60, s.get("max", now))
     if new - s["expires"] < 30:                     # do not rewrite the record on every click
         return False
@@ -63,9 +74,15 @@ def touch(s: dict, now: float) -> bool:
     return True
 
 
+GUEST_PREFIX = "guest-"
+GUEST_DAYS = 7                  # a guest unused this long is deleted, with their lessons
+
+
 def check_name(name: str) -> str | None:
     if not NAME_RE.match(name or ""):
         return "user name: 3 to 24 letters, digits, '.', '_' or '-', starting with a letter"
+    if name.lower().startswith(GUEST_PREFIX):
+        return "user name: names starting with 'guest-' are kept for guests"
     return None
 
 

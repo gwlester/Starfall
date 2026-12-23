@@ -8,6 +8,7 @@
 	import { gameState, seatLabel, timeLeft, timeLimit, when } from '#lib/lobby.ts';
 	import { clock, tick } from '#lib/clock.svelte.ts';
 	import GameSettings from '#lib/components/GameSettings.svelte';
+	import SignIn from '#lib/components/SignIn.svelte';
 
 	let L = $state<Json | null>(null), lessons = $state<Json[]>([]), notices = $state<Json[]>([]), error = $state('');
 
@@ -63,7 +64,7 @@
 		{/each}
 	{/if}
 	{#if lessons.length}
-		<details class="card learn" open={!lessons.every((x) => x.done)}>
+		<details class="card learn" open={app.guest || !lessons.every((x) => x.done)}>
 			<summary><b>Learn to play</b> <span class="muted">short practice games that show you how, step by step</span></summary>
 			{#each lessons as x, i (x.id)}
 				<div class="lesson" data-lesson={x.id}>
@@ -78,6 +79,9 @@
 			{/each}
 		</details>
 	{/if}
+	{#if app.guest}
+		<SignIn />
+	{:else}
 	<div class="row">
 		{#if app.can('creator')}
 			<a class="button primary" href={resolve('/create')}>Create a game</a>
@@ -112,6 +116,7 @@
 			<div class="muted">{s.empty}</div>
 		{/each}
 	{/each}
+	{/if}
 </main>
 
 <style>

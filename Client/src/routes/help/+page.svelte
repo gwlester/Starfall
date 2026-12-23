@@ -5,15 +5,19 @@
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/app.svelte.ts';
 	import HelpTopics from '#lib/help/HelpTopics.svelte';
+	import TryTutorial from '#lib/components/TryTutorial.svelte';
 	import { TOPICS, allowed } from '#lib/help/topics.ts';
 
-	const topics = $derived(TOPICS.filter((t) => allowed(t, app.me ? app.me.roles || [] : null, app.devUsers.length > 0)));
+	const topics = $derived(TOPICS.filter((t) => allowed(t, app.helpRoles, app.devUsers.length > 0)));
 	const open = $derived(page.url.hash.startsWith('#help-') ? page.url.hash.slice(6) : null);
 </script>
 
 <main class="narrow">
 	<h2>Help</h2>
-	{#if !app.me}<p class="muted"><a href={resolve('/')}>Sign in</a> to see help on playing.</p>{/if}
+	{#if !app.me}
+		<TryTutorial />
+		<p class="muted"><a href={resolve('/')}>Sign in</a> to see help on playing.</p>
+	{/if}
 	<HelpTopics {topics} {open} />
 	<p><a href={resolve('/')}>← Games</a></p>
 	<p class="muted ver" data-testid="version">Starfall version {version}</p>

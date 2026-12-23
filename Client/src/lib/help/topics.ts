@@ -25,7 +25,9 @@ or sooner if someone reaches a way to win the game's creator chose.</p>` },
 <li><b>Standing orders:</b> decide how your fleets fight when you are not there, for the empire and for one fleet.</li></ol>
 <p>A box on the map says what to do next and the place to do it glows. A wrong tap is explained (and a wrong move undone), and End turn waits until the turn's steps are done.
 Hide the box with <b>Hide</b> to see the map. <b>Continue</b> picks up where you left off; <b>Start again</b> (or <b>More → Restart the tutorial</b> in the game) begins the lesson anew.
-When a lesson is done you can keep playing that game as long as you like.</p>` },
+When a lesson is done you can keep playing that game as long as you like.</p>
+<p><b>No account yet?</b> Press <b>Try the tutorial</b> on the sign-in or Help page. You play as a guest: the lessons only, kept in this browser
+until a week after you last play. <b>Create an account</b> from the Lessons page while still a guest and your lessons move to it.</p>` },
 	{ id: 'account', section: 'Getting started', title: 'Your account', need: 'anyone', body: `
 <ul>
 <li><b>Create an account</b> on the sign-in page: a <b>user name</b> (what you sign in with), an optional <b>display name</b> (what other players see), your email and a password of 8 or more characters.</li>

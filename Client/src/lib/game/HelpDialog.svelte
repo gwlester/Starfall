@@ -7,7 +7,7 @@
 	import type { Game } from './game.svelte.ts';
 
 	let { g, onclose }: { g: Game; onclose: () => void } = $props();
-	const topics = $derived(TOPICS.filter((t) => allowed(t, app.me?.roles || [], app.devUsers.length > 0) && inGame(t, g.view?.game?.options)));
+	const topics = $derived(TOPICS.filter((t) => allowed(t, app.helpRoles || [], app.devUsers.length > 0) && inGame(t, g.view?.game?.options)));
 </script>
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && onclose()} />

@@ -17,6 +17,7 @@ from engine import advantages, disasters, gamemap, identity, mapcheck, rules, sc
 from engine.state import AI_LEVELS, Settings
 
 from . import auth, tutorial
+from .guests import Guests, is_guest
 from .maps import RANDOM_MAP_STARS, Maps, star_odds
 from .themes import Themes
 from .play import GameRun
@@ -46,14 +47,14 @@ def check_display(d: str) -> str | None:
 def public_user(u: dict) -> dict:
     return {"name": u["name"], "display": u.get("display") or u["name"], "email": u.get("email", ""), "roles": list(u.get("roles", [])),
             "disabled": bool(u.get("disabled")), "system_auth": bool(u.get("system_auth")),
-            "has_password": bool(u.get("pw_hash")), "created": u.get("created"), "last_seen": u.get("last_seen")}
+            "has_password": bool(u.get("pw_hash")), "guest": bool(u.get("guest")), "created": u.get("created"), "last_seen": u.get("last_seen")}
 
 
 def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service(Talk, Maps, Themes):
+class Service(Talk, Maps, Themes, Guests):
     def __init__(self, store: Storage, log=None, dev: bool = False):
         self.store = store
         self.log = log or (lambda *a, **k: None)
@@ -92,7 +93,8 @@ class Service(Talk, Maps, Themes):
         u = self.store.get_user(name)
         return (u.get("display") or u["name"]) if u else name
 
-    def signup(self, name: str, email: str, password: str, display: str = ""):
+    def signup(self, name: str, email: str, password: str, display: str = "", guest: dict | None = None):
+        """A new account. `guest`: the guest registering from the same browser; their lessons pass to the account."""
         name = (name or "").strip()
         display = " ".join((display or "").split()) or name
         err = auth.check_name(name) or check_display(display) or auth.check_new_password(password)
@@ -106,6 +108,8 @@ class Service(Talk, Maps, Themes):
             self.store.put_user({"name": name.lower(), "display": display, "email": email.strip(), "roles": ["join"],
                                  "pw_hash": auth.hash_password(password), "system_auth": False, "disabled": False,
                                  "created": _now(), "last_seen": None})
+            if is_guest(guest):
+                self._claim_guest(guest, name)
         self.log("signup", user=name.lower())
         return self.signin(name, password, local=False)
 
@@ -184,7 +188,9 @@ class Service(Talk, Maps, Themes):
     def admin_users(self, u):
         if not has(u, "admin"):
             return 403, {"error": "admin only"}
-        return 200, {"users": [public_user(x) for x in self.store.list_users()], "server_account": getpass.getuser(),
+        users = self.store.list_users()
+        return 200, {"users": [public_user(x) for x in users if not x.get("guest")],
+                     "guests": sum(1 for x in users if x.get("guest")), "server_account": getpass.getuser(),
                      "pam_note": "PAM can check only the password of the account the server runs as, unless it runs as root."}
 
     def admin_update_user(self, u, name: str, roles=None, disabled=None, system_auth=None):
@@ -998,6 +1004,9 @@ class Service(Talk, Maps, Themes):
         now = now or _now()
         done = []
         self.store.delete_expired_sessions(now)
+        if now - getattr(self, "_guests_cleaned", 0) > 3600:
+            self._guests_cleaned = now
+            self.clean_guests(now)
         for rec in self.store.list_games():
             m = rec["meta"]
             if m["status"] == "lobby" and m["created"] < now - LOBBY_DAYS * 86400:

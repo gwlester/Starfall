@@ -161,6 +161,8 @@ class Handler(BaseHTTPRequestHandler):
         if not p.startswith("/api/"):
             return self._app(p)
         svc, u = self.svc, self._me()
+        if u and u.get("guest") and not svc.guest_may("GET", p):
+            return self._send(403, {"error": "guests may only play the tutorial; register to do more"})
         if p == "/api/me":
             return self._send(*svc.me(u))
         if p == "/api/dev/users":
@@ -214,9 +216,11 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/signin":
             st, out = svc.signin(body.get("name", ""), body.get("password", ""), local=self._local())
             return self._send(st, out)                 # the page keeps out["token"] and sends it in a header
+        if p == "/api/guest":
+            return self._send(*svc.start_guest(self.client_address[0]))
         if p == "/api/signup":
             st, out = svc.signup(body.get("name", ""), body.get("email", ""), body.get("password", ""),
-                                 body.get("display", ""))
+                                 body.get("display", ""), guest=svc.session_user(self._token()))
             return self._send(st, out)
         if p == "/api/signout":
             st, out = svc.signout(self._token())
@@ -224,6 +228,8 @@ class Handler(BaseHTTPRequestHandler):
         u = self._me()
         if u is None:
             return self._send(401, {"error": "sign in first"})
+        if u.get("guest") and not svc.guest_may("POST", p):
+            return self._send(403, {"error": "guests may only play the tutorial; register to do more"})
         if p == "/api/me/display":
             return self._send(*svc.set_display(u, body.get("display", "")))
         if p == "/api/me/password":
