@@ -28,8 +28,14 @@
 	}
 </script>
 
+{#if map && gid}
+	<button class="show" onclick={() => (showMap = true)}>
+		<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 16 L9 6 L14 12 L18 4" fill="none" stroke="currentColor" stroke-dasharray="2 2" />
+			<circle cx="4" cy="16" r="2.4" fill="currentColor" /><circle cx="9" cy="6" r="2" fill="currentColor" /><circle cx="14" cy="12" r="2.6" fill="currentColor" /><circle cx="18" cy="4" r="1.8" fill="currentColor" /></svg>
+		Show the map</button>
+{/if}
 <dl class="settings" data-testid="game-settings">
-	{#each rows as [k, v] (k)}<dt>{k}</dt><dd>{v}{#if k === 'Map' && gid} <button class="show" onclick={() => (showMap = true)}>Show the map</button>{/if}</dd>{/each}
+	{#each rows as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}
 </dl>
 {#if showMap && gid}<MapDialog {gid} {map} onclose={() => (showMap = false)} />{/if}
 
@@ -37,6 +43,6 @@
 	.settings { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; margin: 6px 0; }
 	dt { color: var(--muted); }
 	dd { margin: 0; }
-	.show { padding: 1px 8px; font-size: 0.9em; }
+	.show { display: flex; gap: 8px; align-items: center; margin: 10px 0; padding: 8px 16px; font-weight: 600; color: var(--accent); border: 2px solid var(--accent); }
 	@media (max-width: 520px) { .settings { grid-template-columns: 1fr; } dd { margin-bottom: 4px; } }
 </style>

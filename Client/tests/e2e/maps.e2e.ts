@@ -93,6 +93,8 @@ test('a built-in map shows from the game details even on a server without the ga
 	await page.goto('/create');
 	await page.getByLabel('Name').fill('Original look');
 	await page.getByRole('button', { name: 'Create' }).click();
+	await expect(page.getByRole('button', { name: 'Show the map' })).toBeVisible();
+	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/details.png` });
 	await page.setViewportSize({ width: 390, height: 780 });
 	await page.getByRole('button', { name: 'Show the map' }).click();
 	const shown = page.getByRole('dialog', { name: /Original/ });
