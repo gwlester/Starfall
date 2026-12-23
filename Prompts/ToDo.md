@@ -56,9 +56,9 @@ Measured 2026-12-23 on a local 4-player game at turn 12: 135 KB, of which the hi
 
 4. No more star cards (decided 2026-12-23, for consistency): every map, the original included, gets its planets from the random generator (`Server/data/random_star_systems.json`) the first time a star is explored, as every other map already does. This reverses R42-4 for the original map (cards there, the generator elsewhere).
    - Goes: `Server/data/star_cards.json`, the decks in the game state, the card draw in exploration and at setup, the "star systems: cards / random" choice on the create form (`star_source`), card fields in reports (`card_id`, `card_drawn`), and the card mentions in `mapcheck`, `gamemap`, the map editor and help.
-   - The quick start's home stars (setup draws yellow cards today until one has a large enough terran planet): the generator makes the home star's planets instead, always with such a planet.
-   - The tutorial lessons use the original map with fixed seeds, and their steps and tests name what is found at certain stars: check each lesson again (and fix its setup or text) once the planets come from the generator.
-   - Saved games that still have decks: on loading, the decks are dropped and their unexplored stars use the generator from then on.
+   - The quick start's home stars (setup draws yellow cards today until one has a large enough terran planet): one fixed home star system, written in the code, the same for every home star (decided 2026-12-23).
+   - The tutorial needs no rework: it never stands for a real game. Its lessons may fix the planets they need in their own setup (as they already set up fleets and colonies); only their tests change if what is found changes.
+   - Old saved games: none to keep. The two on this computer (made with decks) were deleted 2026-12-23; loading needs no conversion code. (A copy of the database from before is in the session scratchpad.)
 - Old saved games keep working: reading ignores a stored log and accepts unrounded numbers.
 - Measure again after, and record the sizes here.
 
