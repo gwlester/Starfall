@@ -144,8 +144,8 @@
 			<label for="cRejoin">Times a player may be let back in</label>
 			<span><select id="cRejoin" bind:value={rejoin}>{#each [0, 1, 2, 3, 4, 5] as k (k)}<option value={k}>{k}</option>{/each}</select>
 				<span class="muted">(missed the time limit or resigned; not after "empire removed")</span></span>
-			<span class="lab">Optional rules</span>
-			<span>
+			<fieldset class="group">
+				<legend>Optional rules</legend>
 				{#each O.optional_rules.filter((r: Json) => r.id !== 'H_victory' && (!r.parent || r.parent === 'H_victory')) as r (r.id)}
 					<label class="blk" title={r.summary}><input type="checkbox" checked={rules.includes(r.id)} onchange={(e) => toggleRule(r.id, e.currentTarget.checked)} /> {r.name || r.id}</label>
 					{#each subRules(r.id) as sr (sr.id)}
@@ -155,7 +155,7 @@
 						<div class="muted sub">{#each Object.entries(O.advantages) as [k, t] (k)}<div><b>{(O.sides.find((s: Json) => s.id === k) || {}).name || k}:</b> {t}</div>{/each}<div>Humans have no advantage.</div></div>
 					{/if}
 				{/each}
-			</span>
+			</fieldset>
 			<label for="cArt">Look (art set)</label>
 			<span><select id="cArt" bind:value={artSet}>{#each ART_SETS.filter((a) => (O.art_sets || ['minimal']).includes(a.id)) as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
 				{#if O.themes?.length}<optgroup label="creators' themes">{#each O.themes as t (t.id)}<option value={t.id}>{t.name}{t.private ? ' (yours, private)' : ` (by ${t.author})`}</option>{/each}</optgroup>{/if}</select>
@@ -177,6 +177,8 @@
 	.inl { display: inline-flex; gap: 6px; align-items: center; color: var(--text); }
 	.blk { display: block; color: var(--text); }
 	.sub { margin-left: 22px; }
+	.group { grid-column: 1 / -1; margin: 4px 0; padding: 6px 12px 10px; border: 1px solid var(--border); border-radius: 8px; }
+	.group legend { padding: 0 6px; color: var(--muted); }
 	select, input:not([type='checkbox']) { max-width: 100%; min-width: 0; }
 	@media (max-width: 600px) { .form { grid-template-columns: minmax(0, 1fr); } .inl { display: flex; } }
 </style>
