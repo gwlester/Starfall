@@ -184,12 +184,13 @@ def seen_by(game: Game, viewer: str) -> list[dict]:
         if p.id == viewer:
             r = real(p)
             out.append(base | {"side_name": r["name"], "color": r["color"], "race": r["race"], "human": r["human"],
-                               "met": True, "me": True, "ai": p.is_ai, "real_name": r["name"], "real_color": r["color"]})
+                               "met": True, "me": True, "ai": p.is_ai, "advantage": p.advantage, "real_name": r["name"], "real_color": r["color"]})
         elif p.id in me.met:
             r = real(p)
             lab = me.labels.get(p.id, {})
             out.append(base | {"side_name": lab.get("name") or r["name"], "color": lab.get("color") or r["color"],
                                "race": r["race"], "human": r["human"], "met": True, "me": False, "ai": p.is_ai,
+                               "advantage": p.advantage,
                                "real_name": r["name"], "real_color": r["color"], "labelled": bool(lab)})
         else:
             unknown += 1

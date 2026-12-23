@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import copy
 
-from . import colony as colonymod, fleets as fleetnames, rules, scoring
+from . import advantages, colony as colonymod, fleets as fleetnames, rules, scoring
 from .gamemap import GameMap
 from .orders import ProductionOrder
 from .state import Colony, Fleet, Game, Planet, StarSystem
@@ -54,10 +54,10 @@ def colony_rows(game: Game, pid: str, due_only: bool = False) -> list[tuple[Star
     return out
 
 
-def growth_of(pl: Planet, c: Colony) -> int:
+def growth_of(pl: Planet, c: Colony, game: Game | None = None) -> int:
     if c.conqueror is not None:
         return 0
-    per = rules.standard()["population"]["growth_per"].get(pl.type)
+    per = advantages.growth_per(game, c.owner, pl.type)            # rule G: Alp grow differently
     return c.population // per if per else 0
 
 
@@ -75,9 +75,10 @@ def factory_limit(techs: set[str], population: int) -> int | None:
     return population * (2 if "improved_industrial_technology" in techs else 1)
 
 
-def factory_cost(techs: set[str]) -> int:
+def factory_cost(techs: set[str], game: Game | None = None, pid: str | None = None) -> int:
     f = rules.standard()["installations"]["factory"]
-    return f["cost_with"]["robotic_industry"] if "robotic_industry" in techs else f["cost"]
+    normal = f["cost_with"]["robotic_industry"] if "robotic_industry" in techs else f["cost"]
+    return advantages.factory_cost(game, pid, normal)               # rule G: Beavers pay 3
 
 
 def ship_cost(ship_type: str, n: int) -> int:
@@ -188,14 +189,15 @@ def status(game: Game, gmap: GameMap, pid: str) -> dict:
     turn = game.turn
     rows = []
     for system, idx, pl, c in colony_rows(game, pid, due_only=True):
-        growth = growth_of(pl, c)
+        growth = growth_of(pl, c, game)
         pop = c.population + growth
         conquered = c.conqueror is not None
         besieged = colonymod.is_besieged(game, system, pl)
         pays = pays_ip(c, turn)
         ctechs = colony_techs(game, pid, c)
         rows.append({
-            "star": system.name, "planet": idx, "type": pl.type, "capacity": pl.capacity, "mineral_rich": pl.mineral_rich,
+            "star": system.name, "planet": idx, "type": pl.type, "capacity": advantages.capacity(game, system, pl, pid),
+            "mineral_rich": pl.mineral_rich,
             "population": c.population, "growth": growth, "population_after_growth": pop,
             "factories": c.factories, "missile_bases": c.missile_bases, "adv_missile_bases": c.adv_missile_bases,
             "shield": c.shield, "conquered": conquered, "besieged": besieged,
@@ -209,11 +211,11 @@ def status(game: Game, gmap: GameMap, pid: str) -> dict:
             "installation_options": [] if conquered else list(INSTALLATIONS),
             "techs": sorted(ctechs),
             "research": research_available(game, pid, c),
-            "factory_limit": factory_limit(techs, pop), "factory_cost": factory_cost(techs),
+            "factory_limit": factory_limit(techs, pop), "factory_cost": factory_cost(techs, game, pid),
         })
     std = rules.standard()
     costs = {"ships": {t: {"cost": std["ship_types"][t]["cost"], "pair": std["ship_types"][t].get("cost_pair")} for t in SHIP_TYPES},
-             "installations": {t: (factory_cost(techs) if t == "factory" else std["installations"][t]["cost"]) for t in INSTALLATIONS}}
+             "installations": {t: (factory_cost(techs, game, pid) if t == "factory" else std["installations"][t]["cost"]) for t in INSTALLATIONS}}
     costs["requires"] = {"ships": {t: std["ship_types"][t]["requires"] for t in SHIP_TYPES},
                          "installations": {t: std["installations"][t]["requires"] for t in INSTALLATIONS}}
     return {"production_turn": turn, "colonies": rows, "techs": sorted(techs), "costs": costs}
@@ -256,7 +258,7 @@ def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder, only: se
         label = f"{s.name} planet {key[1] + 1}"
         errs_before = len(errors)
         # 1. growth, 2. industrial points
-        growth = growth_of(pl, c)
+        growth = growth_of(pl, c, game)
         c.population += growth
         ip = ip_of(pl, c, c.population) if pays_ip(c, game.turn) else 0
         spent = 0
@@ -356,7 +358,7 @@ def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder, only: se
                     if lim is not None and c.factories + n > lim:
                         errors.append(f"{label}: at most {lim} factories at {c.population} million people")
                         continue
-                spent += (factory_cost(techs) if t == "factory" else rules.standard()["installations"][t]["cost"]) * n
+                spent += (factory_cost(techs, game, pid) if t == "factory" else rules.standard()["installations"][t]["cost"]) * n
                 installed[t] = n
         if spent > ip:
             errors.append(f"{label}: spends {spent} IP but makes only {ip}")
@@ -381,7 +383,7 @@ def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder, only: se
                 c.adv_missile_bases += n
             elif t == "planet_shield":
                 c.shield = True
-        died = max(0, c.population - pl.capacity) if c.conqueror is None else 0
+        died = max(0, c.population - advantages.capacity(game, s, pl, c.owner)) if c.conqueror is None else 0
         if died:
             c.population -= died
         events.append({"type": "production", "player": pid, "star": s.name, "planet": key[1], "growth": growth,
@@ -408,7 +410,7 @@ def default_entry(game: Game, pid: str, system: StarSystem, idx: int, pl: Planet
     tech = c.last_research.get(pid)
     if tech and tech in items and tech not in p.techs and _has_prereq(items, set(p.techs), items[tech]):
         remaining = research_cost_for(game, pid, items, tech) - paid_at(game, pid, c, tech)
-        ip = ip_of(pl, c, c.population + growth_of(pl, c)) if pays_ip(c, game.turn) else 0
+        ip = ip_of(pl, c, c.population + growth_of(pl, c, game)) if pays_ip(c, game.turn) else 0
         give = min(ip, remaining)
         if give > 0:
             entry["research"] = {tech: give}

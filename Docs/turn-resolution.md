@@ -213,6 +213,15 @@ Nothing else leaves the server. AI players get the same view.
 - **Last turn:** when the last turn is resolved the game ends with a `game_over` event (reason `turns`).
 - These events, and the start of the game, also go to the game chat and to the players' announcements (`Server/app/talk.py`).
 
+## 10c. Optional rule G: racial advantages (`engine/advantages.py`)
+
+Off by default. Each race carries one advantage; Humans have none.
+- **Beavers:** own Industrial Technology from the start; factories always cost 3 IP.
+- **Bwbach:** their own colonies hold more: red and orange stars +10 million, yellow +5. Another player's colony on the same planet holds the normal amount.
+- **Alp:** terran planets grow by population/4. Every other type counts one type worse for growth and settling: sub-terran does not grow, minimal-terran needs CET transports, barren can never be settled. Capacity, industry and points use the real type.
+- **Badgers:** fire first in every barrage round (ship battles and colony attacks, attacking or defending); what they destroy does not fire that round.
+- Your own advantage shows in Players; another player's once you have met them. AIs are tuned lightly per race.
+
 ## 10b. Scoring and the end of the game (`engine/scoring.py`)
 
 - **Points:** 3 per controlled terran planet, 1 per sub-terran, 0 otherwise. A player controls a planet when: (a) their colony is on it, even with enemy ships there; (b) they hold it conquered and have a warship at the star; (c) it is empty and they have any ship at the star; (d) it is empty, they have a colony on another planet of the star, and no enemy ships are there.

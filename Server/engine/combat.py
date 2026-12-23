@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 import math
 
-from . import movement, space
+from . import advantages, movement, space
 from .gamemap import GameMap
 from .movement import are_enemies
 from .space import dist
@@ -200,9 +200,14 @@ def _fire_round(game: Game, b: Battle) -> dict[str, list[Unit]]:
     plan = _plan_targets(game, b)
     killed_by_side: dict[str, set[str]] = {pid: set() for pid in b.sides}
     destroyed: dict[str, Unit] = {}
-    for pid in sorted(b.sides):
+    # simultaneous fire, except that Badgers (rule G) fire first: what they destroy does not shoot back
+    first = [pid for pid in sorted(b.sides) if advantages.fires_first(game, pid)]
+    early: set[str] = set()                                    # units the Badgers destroyed before anyone else fired
+    for pid in first + [p for p in sorted(b.sides) if p not in first]:
+        if first and pid == next((p for p in sorted(b.sides) if p not in first), None):
+            early = set(destroyed)
         isw = "improved_ship_weaponry" in game.player(pid).techs
-        shooters = [w for w in _warships(b, pid) if w.id in plan]
+        shooters = [w for w in _warships(b, pid) if w.id in plan and w.id not in early]
         shooters.sort(key=lambda w: (plan[w.id].id, w.id))     # grouped by target
         for w in shooters:
             t = plan[w.id]

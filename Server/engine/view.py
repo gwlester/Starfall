@@ -6,7 +6,7 @@ where they have a fleet or a colony; enemy colonies only as "owner + shield" in 
 """
 from __future__ import annotations
 
-from . import identity, movement, production, rules, scoring
+from . import advantages, identity, movement, production, rules, scoring
 from .gamemap import GameMap
 from .state import Game
 
@@ -42,7 +42,8 @@ def colonies_of(game: Game, pid: str) -> list[dict]:
             if not c:
                 continue
             if c.owner == pid or c.conqueror == pid:
-                out.append({"star": system.name, "planet": i, "type": pl.type, "capacity": pl.capacity,
+                out.append({"star": system.name, "planet": i, "type": pl.type,
+                            "capacity": advantages.capacity(game, system, pl, c.owner),
                             "mineral_rich": pl.mineral_rich, "population": c.population, "factories": c.factories,
                             "missile_bases": c.missile_bases, "adv_missile_bases": c.adv_missile_bases, "shield": c.shield,
                             "founded_turn": c.founded_turn, "due_now": production.is_due(game, c),
@@ -76,7 +77,9 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
         planets = []
         for i, pl in enumerate(s.planets or []):
             c = pl.colony
-            entry = {"index": i, "type": pl.type, "capacity": pl.capacity, "mineral_rich": pl.mineral_rich, "colony": None}
+            entry = {"index": i, "type": pl.type, "capacity": pl.capacity, "mineral_rich": pl.mineral_rich, "colony": None,
+                     "bonus": advantages.bonus_for(game, s, pid),                  # rule G: Bwbach's extra capacity
+                     "settle_as": advantages.settle_type(game, pid, pl.type)}       # rule G: Alp count types worse
             if c and c.owner == pid:
                 entry["colony"] = {"owner": pid, "population": c.population, "factories": c.factories,
                                    "missile_bases": c.missile_bases, "adv_missile_bases": c.adv_missile_bases,
@@ -91,6 +94,7 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
         "turn": game.turn,
         "phase": game.phase,
         "me": {"id": pid, "name": me.name, "entry": me.entry, "techs": list(me.techs), "left": me.left,
+               "advantage": me.advantage, "advantage_text": advantages.NAMES.get(me.advantage),
                "status": me.status, "ai_level": me.ai_level if me.left else None,
                "speed": movement.speed_of(game, pid), "range": movement.range_limit(game, pid),
                "entry": _pt(gmap.entries[me.entry])},

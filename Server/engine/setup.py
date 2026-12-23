@@ -5,7 +5,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Optional
 
-from . import identity, fleets as fleetnames
+from . import advantages, identity, fleets as fleetnames
 from . import gamemap, rules, space
 from .rng import GameRng, new_seed
 from .state import AI_LEVELS, Colony, Fleet, Game, Planet, Player, Settings, StarSystem
@@ -90,6 +90,7 @@ def create_game(settings: Settings, seats: list[Seat], seed: Optional[str] = Non
         identity.assign(game, [{"race": s.race, "name": s.human_name, "color": s.human_color} for s in seats])
     except ValueError as e:
         raise SetupError(str(e)) from e
+    advantages.start(game)                                  # rule G: Beavers start with Industrial Technology
 
     scen = rules.scenarios()[settings.scenario]
     for p in players:

@@ -3,27 +3,33 @@
  "rules": [
   {
    "id": "A_simple_growth",
-   "summary": "No emigration bonus. Terran growth = population/5 and sub-terran = population/10, rounded to nearest. Option: transports move in groups of 5 unless a colony is fully evacuated."
+   "summary": "No emigration bonus. Terran growth = population/5 and sub-terran = population/10, rounded to nearest. Option: transports move in groups of 5 unless a colony is fully evacuated.",
+   "name": "A. Simple growth (no emigration bonus)"
   },
   {
    "id": "B_stronger_class2",
-   "summary": "Class-2 attackers (cruiser, advanced missile base) hit class-1 targets on 1-3 instead of 1-2."
+   "summary": "Class-2 attackers (cruiser, advanced missile base) hit class-1 targets on 1-3 instead of 1-2.",
+   "name": "B. Stronger cruisers and advanced missile bases"
   },
   {
    "id": "C_robotic_cap",
-   "summary": "Robotic industry allows up to 4 factories per million population instead of unlimited."
+   "summary": "Robotic industry allows up to 4 factories per million population instead of unlimited.",
+   "name": "C. Robotic Industry: at most 4 factories per million"
   },
   {
    "id": "D_weaker_shields",
-   "summary": "A planet shield shifts attacks against the colony one column weaker instead of blocking them; defending fire is not reduced; the shield falls once all bases are destroyed."
+   "summary": "A planet shield shifts attacks against the colony one column weaker instead of blocking them; defending fire is not reduced; the shield falls once all bases are destroyed.",
+   "name": "D. Weaker planet shields"
   },
   {
    "id": "E_range_12",
-   "summary": "Unlimited Ship Range becomes Ship Range 12 hexes."
+   "summary": "Unlimited Ship Range becomes Ship Range 12 hexes.",
+   "name": "E. Ship range 12 instead of unlimited"
   },
   {
    "id": "F_research_cap",
-   "summary": "A colony may put at most 1 IP per million population into research each production turn."
+   "summary": "A colony may put at most 1 IP per million population into research each production turn.",
+   "name": "F. Research: at most 1 IP per million people"
   },
   {
    "id": "G_racial_advantages",
@@ -49,11 +55,13 @@
      "entry": 4,
      "summary": "In the first barrage round of each battle, fires first: the opponent shoots only with the survivors."
     }
-   ]
+   ],
+   "name": "G. Racial advantages"
   },
   {
    "id": "H_victory",
-   "summary": "Alternative victory: (1) first to control 10 terran planets; (2) conquer a central system guarded by 5 neutral dreadnoughts that regenerate; (3) first to 500 million own population; (4) secret target colour drawn at start, requires rule D."
+   "summary": "Alternative victory: (1) first to control 10 terran planets; (2) conquer a central system guarded by 5 neutral dreadnoughts that regenerate; (3) first to 500 million own population; (4) secret target colour drawn at start, requires rule D.",
+   "name": "H. Other ways to win"
   }
  ]
 }

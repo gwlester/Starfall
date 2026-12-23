@@ -13,7 +13,7 @@ import secrets
 import threading
 import time
 
-from engine import gamemap, identity, rules, scoring, seats as seatsmod, setup
+from engine import advantages, gamemap, identity, rules, scoring, seats as seatsmod, setup
 from engine.state import AI_LEVELS, Settings
 
 from . import auth
@@ -363,7 +363,8 @@ class Service(Talk):
         return 200, {"maps": [{"id": "original", "name": "Original map"}], "ai_levels": list(AI_LEVELS) + ["random"],
                      "sides": rules.sides(), "optional_rules": rules.optional_rules()["rules"],
                      "kicked_policies": list(KICKED_POLICIES), "scenarios": ["standard", "space_gamer_2"],
-                     "win_conditions": [{"id": k, "name": v["name"]} for k, v in scoring.WIN_CONDITIONS.items()]}
+                     "win_conditions": [{"id": k, "name": v["name"]} for k, v in scoring.WIN_CONDITIONS.items()],
+                     "advantages": advantages.NAMES}
 
     def create_game(self, u, body: dict):
         if not has(u, "creator"):

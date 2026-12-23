@@ -10,9 +10,9 @@ validation a human's orders get, and anything rejected is dropped, so an AI can 
 from __future__ import annotations
 
 import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from . import movement, production
+from . import advantages, movement, production
 from .colony import ravage_limit
 from .gamemap import GameMap
 from .orders import (DebarkOrder, MergeOrder, MoveOrder, OrderSet, ProductionOrder, RavageOrder, SplitOrder,
@@ -65,7 +65,14 @@ PROFILES = {
 
 
 def profile(game: Game, pid: str) -> Profile:
-    return PROFILES[game.player(pid).ai_level or "balanced"]
+    """The AI level's profile, lightly tuned for the race's rule G advantage (R32-8)."""
+    base = PROFILES[game.player(pid).ai_level or "balanced"]
+    adv = advantages.of(game, pid)
+    if adv == "beavers":                                   # cheap factories: build more of them
+        base = replace(base, factory_share=base.factory_share + 0.10, research_share=max(0.1, base.research_share - 0.05))
+    elif adv == "badgers" and base.attack_at is not None:  # first fire: attack at slightly worse odds
+        base = replace(base, attack_at=base.attack_at * 0.8)
+    return base
 
 
 def opening_purchase(game: Game, pid: str) -> dict:
@@ -112,14 +119,17 @@ class Knowledge:
         out = []
         if star not in self.explored or star in self.enemy_colonies or star in self.enemy_ships:
             return out
-        for i, pl in enumerate(self.game.systems[star].planets or []):
-            if pl.type == "barren" and not barren_ok:
+        system = self.game.systems[star]
+        for i, pl in enumerate(system.planets or []):
+            kind = advantages.settle_type(self.game, self.pid, pl.type)      # rule G: Alp count types worse
+            if kind is None or (kind == "barren" and not barren_ok):
                 continue
+            cap = advantages.capacity(self.game, system, pl, self.pid)      # rule G: Bwbach hold more
             c = pl.colony
             if c is None:
-                room = pl.capacity
-            elif c.owner == self.pid and c.conqueror is None and c.population * 2 < pl.capacity:
-                room = pl.capacity - c.population           # topping up a young colony; full ones are where emigrants come from
+                room = cap
+            elif c.owner == self.pid and c.conqueror is None and c.population * 2 < cap:
+                room = cap - c.population           # topping up a young colony; full ones are where emigrants come from
             else:
                 continue
             if room > 0:
@@ -129,9 +139,11 @@ class Knowledge:
     def star_score(self, star: str, barren_ok: bool) -> float:
         """How good a target this star is for colonists (bigger is better)."""
         rank = {"terran": 3.0, "sub_terran": 2.0, "minimal_terran": 0.7, "barren": 0.4}
-        planets = self.game.systems[star].planets or []
-        return sum(rank[planets[i].type] * room * (1.3 if planets[i].mineral_rich else 1)
-                   for i, room in self.colonizable(star, barren_ok))
+        system = self.game.systems[star]
+        planets = system.planets or []
+        warm = 1.15 if advantages.bonus_for(self.game, system, self.pid) >= 10 else 1.0   # Bwbach like red and orange
+        return warm * sum(rank[advantages.settle_type(self.game, self.pid, planets[i].type)] * room
+                          * (1.3 if planets[i].mineral_rich else 1) for i, room in self.colonizable(star, barren_ok))
 
 
 def value(ships: dict) -> float:

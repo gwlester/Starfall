@@ -1,7 +1,7 @@
 """Colony attacks, debarking and end-of-turn colony upkeep (turn-resolution sections 6-8)."""
 from __future__ import annotations
 
-from . import combat
+from . import advantages, combat
 from .combat import Unit, WARSHIP_CLASS
 from .gamemap import GameMap
 from .orders import DebarkOrder, OrderSet
@@ -61,7 +61,10 @@ def _pick_planet(game: Game, pid: str, system: StarSystem, o: DebarkOrder, cet_c
         c = pl.colony
         if c is not None and (c.owner != pid or c.conqueror is not None):
             continue                                    # enemy colony, or one of ours held by an enemy
-        if pl.type == "barren" and cet_count < 1:
+        kind = advantages.settle_type(game, pid, pl.type)      # rule G: Alp count types one worse
+        if kind is None:
+            continue                                    # Alp never settle barren planets
+        if kind == "barren" and cet_count < 1:
             continue                                    # only transports built after Controlled Environment
         if o.want is not None and pl.type not in WANTS[o.want]:
             continue
@@ -95,7 +98,8 @@ def debark(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> list[d
                 events.append({"type": "debark_failed", "player": pid, "fleet": f.id, "name": f.name, "reason": reason})
                 continue
             idx, planet = pick
-            if planet.type == "barren":
+            needs_cet = advantages.settle_type(game, pid, planet.type) == "barren"
+            if needs_cet:
                 available = cet
             else:
                 available = cet + plain
@@ -104,7 +108,7 @@ def debark(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> list[d
                 events.append({"type": "debark_failed", "player": pid, "fleet": f.id, "name": f.name, "reason": "no transports available"})
                 continue
             # use plain transports first on ordinary planets, keep CET ones for barren ones
-            use_plain = 0 if planet.type == "barren" else min(n, plain)
+            use_plain = 0 if needs_cet else min(n, plain)
             use_cet = n - use_plain
             if use_plain:
                 f.ships["transport"] -= use_plain
@@ -264,29 +268,47 @@ def _colony_round(game, system, pid, owner, warships, attackers, bases, rnd):
     isw = "improved_ship_weaponry" in game.player(pid).techs
     killed_bases, killed_ships = {}, {}
     purpose = f"colony {system.name} r{rnd}"
-    done = set()
-    for w in sorted(warships, key=lambda u: (plan[u.id].id if u.id in plan else "", u.id)):
-        if w.id not in plan:
-            continue
-        t = plan[w.id]
-        if t.id in done:
-            continue
-        hit = combat._roll_hit(game, w.cls, t.cls, f"{purpose} {w.id}->{t.id}")
-        if not hit and isw:
-            hit = combat._roll_hit(game, w.cls, t.cls, f"{purpose} {w.id}->{t.id} (second shot)")
-        if hit:
-            killed_bases[t.id] = t
-            done.add(t.id)
-    done = set()
-    for b in sorted(bases, key=lambda u: (base_plan[u.id].id if u.id in base_plan else "", u.id)):
-        if b.id not in base_plan:
-            continue
-        t = base_plan[b.id]
-        if t.id in done:
-            continue
-        if combat._roll_hit(game, b.cls, t.cls, f"{purpose} {b.id}->{t.id}"):
-            killed_ships[t.id] = t
-            done.add(t.id)
+
+    def ships_fire():
+        done = set()
+        for w in sorted(warships, key=lambda u: (plan[u.id].id if u.id in plan else "", u.id)):
+            if w.id not in plan or w.id in killed_ships:
+                continue                                # (a ship the Badgers' bases destroyed first does not fire)
+            t = plan[w.id]
+            if t.id in done:
+                continue
+            hit = combat._roll_hit(game, w.cls, t.cls, f"{purpose} {w.id}->{t.id}")
+            if not hit and isw:
+                hit = combat._roll_hit(game, w.cls, t.cls, f"{purpose} {w.id}->{t.id} (second shot)")
+            if hit:
+                killed_bases[t.id] = t
+                done.add(t.id)
+
+    def bases_fire():
+        done = set()
+        for b in sorted(bases, key=lambda u: (base_plan[u.id].id if u.id in base_plan else "", u.id)):
+            if b.id not in base_plan or b.id in killed_bases:
+                continue                                # (a base the Badgers destroyed first does not fire)
+            t = base_plan[b.id]
+            if t.id in done:
+                continue
+            if combat._roll_hit(game, b.cls, t.cls, f"{purpose} {b.id}->{t.id}"):
+                killed_ships[t.id] = t
+                done.add(t.id)
+
+    # simultaneous unless one side are Badgers (rule G), who fire first
+    if advantages.fires_first(game, owner) and not advantages.fires_first(game, pid):
+        bases_fire()
+        ships_fire()
+    elif advantages.fires_first(game, pid):
+        ships_fire()
+        bases_fire()
+    else:
+        ships_fire()
+        killed = dict(killed_bases)
+        killed_bases.clear()                            # simultaneous: every base still fires this round
+        bases_fire()
+        killed_bases.update(killed)
     return list(killed_ships.values()), list(killed_bases.values())
 
 
@@ -373,9 +395,10 @@ def end_of_turn(game: Game, gmap: GameMap) -> list[dict]:
                     c.conqueror, c.conquered_turn = None, None
                     events.append({"type": "colony_reverted", "participants": [c.owner], "star": system.name, "planet": idx})
             # capacity
-            if c.population > pl.capacity:
-                lost = c.population - pl.capacity
-                c.population = pl.capacity
+            cap = advantages.capacity(game, system, pl, c.owner)      # rule G: Bwbach hold more
+            if c.population > cap:
+                lost = c.population - cap
+                c.population = cap
                 events.append({"type": "overpopulation", "participants": [c.owner], "star": system.name,
                                "planet": idx, "lost": lost})
             # abandoned

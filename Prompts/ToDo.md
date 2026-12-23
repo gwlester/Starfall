@@ -46,10 +46,6 @@ None right now.
 
 ## Planned: game features (in order)
 
-### 1. Rule G advantage effects
-
-Decided (R32): optional, off by default; Humans have no advantage; Beavers own Industrial Technology from the start and pay 3 IP per factory; Bwbach capacity bonus (red/orange +10, yellow +5) belongs to the colony owner and shows on star cards; Alp terran growth 1/4, other types one worse (sub-terran no growth, minimal needs CET, barren never), real type for capacity, industry and points; Badgers fire first in every barrage round, ship battles and colony attacks; own advantage shown, others' once met; AIs tuned lightly per race.
-
 ### 2. Optional rules
 
 Including the Draconis guards (rule H2), and the expanded tech variant in the engine. The two remaining rule H ways to win come with them: the guarded central system (with H2) and the secret target color (with rule D).
@@ -81,7 +77,7 @@ Suggest names for levels.  Each level reduces likehood of plauge and reduces dea
 
 ### 7. Real client
 
-Svelte PWA client with selectable art sets.
+Svelte PWA with game creator  selectable art sets.
 
 ### 8. Tutorial mode
 

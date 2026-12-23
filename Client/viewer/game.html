@@ -260,7 +260,8 @@ const fleetOf = id => VIEW.fleets.find(f => f.id === id);
 const nameOf = id => { const f = fleetOf(id); return f ? f.name : id; };
 const shipsText = ships => Object.entries(ships).map(([t, n]) => `${n} ${t.replace("_cet", "").replace("transport", "transport")}`).join(", ");
 const PLANET = { terran: "terran", sub_terran: "sub-terran", minimal_terran: "minimal-terran", barren: "barren" };
-const planetText = p => `${PLANET[p.type]}, up to ${p.capacity} million${p.mineral_rich ? ", mineral-rich" : ""}`;
+const planetText = p => `${PLANET[p.type]}, up to ${p.capacity} million${p.bonus ? ` (+${p.bonus} for you)` : ""}${p.mineral_rich ? ", mineral-rich" : ""}`
+  + (p.settle_as === null ? " · you cannot settle it" : p.settle_as && p.settle_as !== p.type ? ` · counts as ${PLANET[p.settle_as]} for you` : "");
 
 function fleetStatus(f) {
   const nm = `Fleet '${esc(f.name)}'`;
@@ -434,14 +435,16 @@ function researchSection() {
 const prodTag = c => c.next_production == null ? `<span class="muted">no more production</span>`
   : c.due_now ? `<span class="due">produces at the end of this turn</span>`
   : `<span class="muted">settled turn ${c.founded_turn} · produces after turn ${c.next_production} (in ${c.next_production - VIEW.turn + 1} turns)</span>`;
+const ADV = { beavers: "cheap factories", bwbach: "bigger colonies at red, orange and yellow stars", alp: "fast terran growth, poor on other planets", badgers: "fire first in combat" };
 // ---- Players: you, the ones you have met (with your private name and color for them), and how many you have not ----
 function playersSection() {
   const P = VIEW.players, met = P.filter(p => p.met && !p.me), unmet = P.filter(p => !p.met);
   const me = P.find(p => p.me);
-  let h = `<div><span class="dot" style="background:${me.color}"></span> <b>${esc(me.side_name)}</b> <span class="muted">(you${me.human ? ", Human" : ""})</span></div>`;
+  let h = `<div><span class="dot" style="background:${me.color}"></span> <b>${esc(me.side_name)}</b> <span class="muted">(you${me.human ? ", Human" : ""})</span></div>`
+    + (VIEW.me.advantage_text ? `<div class="muted">Your advantage: ${esc(VIEW.me.advantage_text)}</div>` : "");
   for (const p of met) {
     h += `<div class="colrow" data-pl="${p.id}"><span class="dot" style="background:${p.color}"></span> <b>${esc(p.side_name)}</b>
-      <span class="muted">${p.labelled ? `your name for ${esc(p.real_name)}` : p.human ? "Humans" : "race"}${p.ai ? " · AI" : ""}${p.status !== "active" ? " · " + esc(p.status) : ""}</span>
+      <span class="muted">${p.labelled ? `your name for ${esc(p.real_name)}` : p.human ? "Humans" : "race"}${p.ai ? " · AI" : ""}${p.status !== "active" ? " · " + esc(p.status) : ""}${p.advantage ? ` · advantage: ${esc(ADV[p.advantage] || p.advantage)}` : ""}</span>
       <div class="prow"><input class="labName" value="${esc(p.side_name)}" maxlength="24" style="width:9em" title="Your private name for them">
       <input type="color" class="labColor" value="${p.color}" title="Your private color for them">
       <button class="labSave">Save</button>${p.labelled ? ` <button class="labReset" title="Back to their own name and color">Reset</button>` : ""}</div></div>`;
