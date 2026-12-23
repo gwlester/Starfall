@@ -1574,3 +1574,47 @@ R41-2. **When.** Recommend: Minimalistic first, built along with steps 1-6 (simp
 - **R41-1:** an art set is the whole look (map, stars, clouds, ships, emblems, planet and colony markers, panel colors, fonts); words are the same in every set; each set has its own colors (Nautical/parchment is light).
 - **R41-2:** Minimalistic first and the default for new games; Hi-tech, Retro-SF and Nautical/parchment before item 7 closes. First: samples of all four sets for review.
 
+## Round 42 - 2026-12-22: what a star map is (for items 9 and 10)
+
+Today there is one map, `Server/data/maps/original.json`: 54 stars (name, hex label, one of 5 colors), 8 clouds (lists of hex cells), 4 entry hexes. Other things tied to it live elsewhere: the quick-start home stars (`scenarios.json`, by hex), the guarded star (`Draconis`, in code), the star card decks (blue 11, green 12, yellow 20, orange 13, red 22: one card per star, drawn the first time a star is explored) and the tutorial lessons (star names). The engine already works in real distances; hexes survive only in that file.
+
+R42-1. **Format.** Recommend: a new map format in real coordinates (1 unit = today's hex spacing; ships move 2-8 units a turn, command range 8): `id, name, author, description`, `stars: [{name, x, y, color}]`, `clouds: [{x, y, r}]` (overlapping discs, simple to draw and check), `entries: [{x, y}]`, `home_stars` (one per entry, for the quick start) and an optional `guarded` star. The original map is converted once to this format; its hex file stays only as the source. OK?
+
+- **Answer:** Ok, but color should be type (B, F, G, K, M) -- see '/home/gerald/Projects/StellarConquest/Original Game Specs/Stellar_Conquest_Random_Star_System_Generation.PDF'
+
+R42-2. **Size and players.** Recommend: 20 to 150 stars, within 80 × 60 units; exactly 4 entry points for now (the engine seats 2 to 4), more when the engine allows more players. OK, or other limits?
+
+- **Answer:** Add max number of players to the file as an attribute.  star count is what it is.
+
+R42-3. **Star colors.** The 5 colors drive the star cards, the random generator and the Bwbach advantage. Recommend: keep exactly these 5. For real stars: O, B, A → blue; F → green (the game's own category, not a real green star); G → yellow; K → orange; M → red; white dwarfs and others left out. OK?
+
+- **Answer:** Use the types (B, F, G, K, M) in '/home/gerald/Projects/StellarConquest/Original Game Specs/Stellar_Conquest_Random_Star_System_Generation.PDF'
+
+R42-4. **Planets on big maps.** A map with more stars of a color than there are cards would run out. Recommend: such a map uses the random generator for that color (the creator sees this when saving). A map may also fix a star's planets itself (for a scenario, or a real star with known planets). OK?
+
+- **Answer:** genarate using '/home/gerald/Projects/StellarConquest/Original Game Specs/Stellar_Conquest_Random_Star_System_Generation.PDF'
+
+R42-5. **Checks when a map is saved.** Must pass: unique names (3-20 letters), stars at least 1 unit apart, no star inside a cloud, entries at the map's edge, every star reachable from every entry within command range by hopping between stars. Warnings only (the creator may still save): uneven start, comparing what each entry has within 8 and 16 units. OK, more, fewer?
+
+- **Answer:** Ok
+
+R42-6. **Making a map.** Recommend: first upload a JSON file (with a preview that shows the checks); then an editor in the browser (place, drag and color stars; paint clouds; set entries), which writes the same JSON. OK, or editor first, or editor only?
+
+- **Answer:** yes, but only to paint clouds.   Also allow editor to generate "random" map.  Input should be number of stars and mak number of players.  Assume  stellar density is about 0.14 stars per cubic parsec, or roughly one star per 7 cubic parsecs (about 0.004 stars per cubic light-year). The average spacing here is around 5 light-years.  after star map is generated, then they paint in the clouds and mark the entry points and guard star (or allow us to randomly pick -- that maybe should be an option)
+
+R42-7. **Running games.** Recommend: a game keeps its own copy of the map from the moment it is created, so editing or deleting a map never changes a game in progress. OK?
+
+- **Answer:** ok.  Maybe allow a game to have a unique random map where the creator specs number of stars and we generate the rest -- use catelog numbers for star names.
+
+R42-8. **Real-galaxy maps (item 9).** Recommend: build them from a public catalog of nearby stars that allows reuse with attribution (the HYG database, CC BY-SA), flattened to 2D (looking down on the galaxy's plane), scaled to fit R42-2; names from the catalog (proper name, else Bayer or Gliese name, shortened to fit). Clouds placed by hand where real nebulae are. Which regions first: the 50 or so nearest stars, then a stretch of a spiral arm, then a globular cluster?
+
+- **Answer:** ok
+
+### Decisions Added (Round 42) - 2026-12-22
+- **R42-1, R42-3:** the map format is as recommended, but a star has a **type** (B, F, G, K, M, from the random star system generation tables) instead of a color; the game shows them as blue, green, yellow, orange, red. Real stars: O, B, A → B; white dwarfs and others left out.
+- **R42-2:** a map says its `max_players` (one entry per player); no limit on the number of stars.
+- **R42-4:** planets on maps other than the original always come from the random generator (those tables); the card decks stay with the original map.
+- **R42-5:** checks as recommended.
+- **R42-6:** upload a JSON file, or generate a map from the number of stars and the maximum players: real density (0.14 stars per cubic parsec, about 5 light-years apart), flattened to 2D, scaled so the average gap between neighbours is the original map's (2.4 units) so speeds and ranges feel the same. The browser editor is only for painting clouds and marking entries, home stars and the guarded star, with an option to let the generator pick those.
+- **R42-7:** a game keeps its own copy of its map; a game may instead have its own one-off random map (number of stars from the creator), with catalogue-style names ("SFC 2381").
+- **R42-8:** as recommended.
