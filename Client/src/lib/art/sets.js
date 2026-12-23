@@ -1,3 +1,4 @@
+// @ts-nocheck -- the art sets (R40-6, R41), drawn in code; moved here from Client/art/sets.js (the samples are the /art page).
 // Starfall art sets, drawn in code (R38-2, R40-6, R41). Each set is the whole look: map background, stars, clouds,
 // ships, race emblems, planet and colony markers, panel colors and fonts. Words are the same in every set.
 // Every picture is an SVG string, so nothing needs licensing. This file is the sample; the Svelte client will use the
@@ -8,9 +9,9 @@
 //          emblem(race, color, size), planet(type, size), colony(color), fleet(color, label), route(points), range(cx, cy, r),
 //          entry(x, y) }
 
-const SHIP_TYPES = ["scout", "corvette", "cruiser", "dreadnought", "transport", "patrol_boat", "gunboat", "monitor"];
-const RACES = ["beavers", "bwbach", "alp", "badgers", "human"];
-const PLANETS = ["terran", "sub_terran", "minimal_terran", "barren"];
+export const SHIP_TYPES = ["scout", "corvette", "cruiser", "dreadnought", "transport", "patrol_boat", "gunboat", "monitor"];
+export const RACES = ["beavers", "bwbach", "alp", "badgers", "human"];
+export const PLANETS = ["terran", "sub_terran", "minimal_terran", "barren"];
 const CLASS = { scout: 0, corvette: 1, cruiser: 2, dreadnought: 3, transport: 0, patrol_boat: 1, gunboat: 2, monitor: 3 };
 
 const svg = (w, h, body, vb) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${vb || `0 0 ${w} ${h}`}">${body}</svg>`;
@@ -242,5 +243,4 @@ const parchment = {
   label: (x, y, t) => `<text x="${x}" y="${y}" font-size="11" font-style="italic" font-family="Georgia, serif" fill="#3b2a14">${t}</text>`,
 };
 
-const ART_SETS = [minimal, hitech, retro, parchment];
-if (typeof module !== "undefined") module.exports = { ART_SETS, SHIP_TYPES, RACES, PLANETS };
+export const ART_SETS = [minimal, hitech, retro, parchment];

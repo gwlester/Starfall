@@ -32,12 +32,15 @@ ROOT = Path(__file__).resolve().parents[2]
 LOG_PATH = Path(os.environ.get("STARFALL_LOG", ROOT / "Server" / "local" / "logs" / "server.log"))
 DB_PATH = Path(os.environ.get("STARFALL_DB", ROOT / "Server" / "local" / "data" / "starfall.db"))
 VIEWER_DIR = ROOT / "Client" / "viewer"
+APP_DIR = ROOT / "Client" / "build"          # the Svelte client (npm run build in Client/), served at /new/ (R40-1)
+APP_BASE = "/new"
 TLS_DIR = ROOT / "Server" / "local" / "tls"
 DEV_USERS = ("player1", "player2", "player3")
 # Demo game seats in dev mode: dev user names or "ai:<level>".
 SEATS = [x.strip() for x in os.environ.get("STARFALL_SEATS", "player1,player2,player3,ai:balanced").split(",") if x.strip()]
 STATIC = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
-          ".png": "image/png", ".json": "application/json"}
+          ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json",
+          ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8", ".woff2": "font/woff2", ".map": "application/json"}
 
 
 class JsonLog:
@@ -129,7 +132,19 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             return None
 
+    def _app(self, path: str):
+        """The Svelte client: a file of the build, else its single-page fallback (client-side routes)."""
+        rel = path[len(APP_BASE):].lstrip("/")
+        f = (APP_DIR / rel).resolve() if rel else None
+        if f is None or APP_DIR.resolve() not in f.parents or not f.is_file() or f.suffix not in STATIC:
+            f = APP_DIR / "200.html"
+            if not f.is_file():
+                return self._send(404, {"error": "the new client is not built (run npm run build in Client/)"})
+        return self._send(200, f.read_bytes(), STATIC[f.suffix])
+
     def _static(self, path: str):
+        if path == APP_BASE or path.startswith(APP_BASE + "/"):
+            return self._app(path)
         name = "lobby.html" if path in ("/", "/index.html") else path.lstrip("/")
         f = (VIEWER_DIR / name).resolve()
         if VIEWER_DIR.resolve() not in f.parents or not f.is_file() or f.suffix not in STATIC:

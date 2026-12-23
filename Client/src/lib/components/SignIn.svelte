@@ -1,0 +1,43 @@
+<script lang="ts">
+	import { app } from '#lib/app.svelte.ts';
+	import { api, errorText } from '#lib/api.ts';
+	import { setToken } from '#lib/session.ts';
+
+	let name = $state(''), password = $state(''), siMsg = $state('');
+	let suName = $state(''), suMail = $state(''), suPw = $state(''), suMsg = $state('');
+	const expired = app.expired || (typeof location !== 'undefined' && location.hash === '#expired');
+
+	async function signIn(e: Event) {
+		e.preventDefault();
+		const r = await api('/api/signin', { name, password });
+		if (r.ok) { setToken(r.token); app.expired = false; await app.load(); } else siMsg = errorText(r);
+	}
+	async function signUp(e: Event) {
+		e.preventDefault();
+		const r = await api('/api/signup', { name: suName, email: suMail, password: suPw });
+		if (r.ok) { setToken(r.token); await app.load(); } else suMsg = errorText(r);
+	}
+</script>
+
+<div class="narrow">
+	{#if expired}
+		<p class="due">Your session ended (after {app.sessionMinutes} minutes without activity). Please sign in again.</p>
+	{/if}
+	<h2>Sign in</h2>
+	<form onsubmit={signIn}>
+		<div class="row"><input bind:value={name} placeholder="user name" autocomplete="username" aria-label="user name" /></div>
+		<div class="row"><input bind:value={password} type="password" placeholder="password" autocomplete="current-password" aria-label="password" /></div>
+		<div class="row"><button class="primary" type="submit">Sign in</button></div>
+		{#if siMsg}<div class="err" role="alert">{siMsg}</div>{/if}
+	</form>
+	<h2>New here? Create an account</h2>
+	<form onsubmit={signUp}>
+		<div class="row"><input bind:value={suName} placeholder="user name (3-24 letters, digits . _ -)" autocomplete="username" aria-label="new user name" /></div>
+		<div class="row"><input bind:value={suMail} type="email" placeholder="email" autocomplete="email" aria-label="email" /></div>
+		<div class="row"><input bind:value={suPw} type="password" placeholder="password (8 or more characters)" autocomplete="new-password" aria-label="new password" /></div>
+		<div class="row"><button type="submit">Create account</button></div>
+		{#if suMsg}<div class="err" role="alert">{suMsg}</div>{/if}
+	</form>
+	<p class="muted">A new account can join games that have not started. An admin can give you more (see games in play, create games).</p>
+	{#if app.devUsers.length}<p class="muted">Dev server: or pick a test user at the top right.</p>{/if}
+</div>

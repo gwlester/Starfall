@@ -50,6 +50,8 @@ None right now.
 
 Svelte PWA with game creator  selectable art sets.
 
+Building now in `Client/` (SvelteKit 3, static, served at `/new/`). Steps (R40-2): 1 sign-in and lobby (done), 2 game screen read-only, 3 fleet orders, 4 production and research, 5 chat, standing orders, announcements, 6 create form and admin; then the other three art sets, then move to `/` with the old pages at `/old/`.
+
 ### 8. Tutorial mode
 
 - A scripted practice game: fixed map seed, one learner against a passive AI, no deadline, can restart. Available to every account, including join-only.
@@ -70,15 +72,22 @@ Target: more than 90% line, branch and function coverage, for the server (`engin
 
 ### 10. Real-galaxy map
 
-A second map built from real nearby stars.
+Add maps built from real:
+1. nearby stars.
+2. other area of the milkyway.
+3. from other galaxies or globular clusters.
 
 ### 11. Allow Game Creators to submit star maps 
 
 Maps can be either private to them or public.  Public ones need approval.  Private ones can be used in private games they create (i.e. players are either AI or invited).
 
+### 12. Creator-uploaded themes
+
+A game creator can upload their own theme (an art set) instead of the four built in: usable at once in their private games (players are AI or invited); submitted for admin review to be offered in public games, like the creator star maps (item 11). A theme is data, never code: colors, fonts from a safe list, and SVG pictures for the fixed list (stars, clouds, ships, emblems, planets, markers), checked and cleaned on upload (no scripts, links or outside files).
+
 ## Planned: platform
 
-### 12. Real backend on AWS (at the stable gate)
+### 13. Real backend on AWS (at the stable gate)
 
 - Lambda handlers over `Server/app/`, DynamoDB storage adapter (tested with `moto`).
 - Cognito sign-in; roles `join` (default: join unstarted games only), `view`, `creator`, `admin` (round 24).

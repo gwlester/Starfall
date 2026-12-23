@@ -1,0 +1,74 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Step 1 of the new client (R40-2): sign-in and the lobby.
+
+async function asDevUser(page: Page, user: string) {
+	await page.goto('/new/');
+	await page.getByLabel('Dev mode: act as a test user').selectOption(user);
+	await expect(page.getByText(`${user} (dev)`)).toBeVisible();
+}
+
+test('a visitor sees the sign-in page and wrong passwords are refused', async ({ page }) => {
+	await page.goto('/new/');
+	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+	await page.getByLabel('user name', { exact: true }).fill('nobody');
+	await page.getByLabel('password', { exact: true }).fill('wrong-password');
+	await page.getByRole('button', { name: 'Sign in' }).click();
+	await expect(page.getByRole('alert')).toBeVisible();
+});
+
+test('a new account signs up, lands in the lobby, and signs out', async ({ page }) => {
+	await page.goto('/new/');
+	await page.getByLabel('new user name').fill('e2e_newbie');
+	await page.getByLabel('email').fill('newbie@example.org');
+	await page.getByLabel('new password').fill('a-long-password');
+	await page.getByRole('button', { name: 'Create account' }).click();
+	await expect(page.getByText('Ask an admin for the creator role')).toBeVisible();
+	await expect(page.getByRole('heading', { name: /Open games you can join/ })).toBeVisible();
+	await page.getByRole('link', { name: 'Account' }).click();
+	await expect(page.getByText('roles: join')).toBeVisible();
+	await page.getByRole('button', { name: 'Sign out' }).click();
+	await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+});
+
+test('the dev demo game shows in the lobby with its details', async ({ page }) => {
+	await asDevUser(page, 'player1');
+	await expect(page.getByRole('heading', { name: /Your games \(1\)/ })).toBeVisible();
+	await expect(page.getByText('your move')).toBeVisible();
+	await page.getByRole('link', { name: 'Details' }).first().click();
+	await expect(page.getByRole('heading', { name: 'Demo' })).toBeVisible();
+	await expect(page.getByText('Seat 1: player1 (you)')).toBeVisible();
+	await page.getByRole('link', { name: '← Games' }).click();
+	await expect(page.getByRole('heading', { name: /Your games/ })).toBeVisible();
+});
+
+test('a player joins an open game with a race and an entry point, then leaves', async ({ page, request }) => {
+	const made = await request.post('/api/games', {
+		headers: { 'X-Dev-User': 'player1' },
+		data: { name: 'Open table', creator_plays: true, seats: [{ kind: 'open' }, { kind: 'open' }] }
+	});
+	const { id } = await made.json();
+	await asDevUser(page, 'player2');
+	await page.getByRole('heading', { name: /Open games you can join \(1\)/ }).waitFor();
+	await page.getByRole('link', { name: 'Details' }).last().click();
+	await expect(page.getByRole('heading', { name: 'Open table' })).toBeVisible();
+	await page.getByLabel('race').first().selectOption({ label: 'Alp' });
+	await page.getByLabel('entry point').first().selectOption('3');
+	await page.getByRole('button', { name: 'Take this seat' }).first().click();
+	await expect(page.getByText('player2 (you)')).toBeVisible();
+	await expect(page.getByText(/player2 \(you\) · Alp/)).toBeVisible();
+	await expect(page.getByText(/· Alp · entry point 3/)).toBeVisible();
+	await page.getByRole('button', { name: 'Leave this game' }).click();
+	await expect(page.getByRole('button', { name: 'Take this seat' }).first()).toBeVisible();
+	expect(id).toBeTruthy();
+});
+
+test('the art set and text size can be changed for this device', async ({ page }) => {
+	await asDevUser(page, 'player1');
+	await page.goto('/new/account');
+	await page.getByLabel('Art set').selectOption('parchment');
+	const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+	expect(bg).toBe('rgb(239, 226, 196)');
+	await page.getByLabel('Text size').selectOption('1.2');
+	expect(await page.evaluate(() => getComputedStyle(document.body).fontSize)).toBe('16.8px');
+});

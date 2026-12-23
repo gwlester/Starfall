@@ -1,0 +1,121 @@
+<script lang="ts">
+	// One game's lobby details: seats, joining (race and entry point), changing your choice, start, leave, delete,
+	// letting a player back in.
+	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { app } from '#lib/app.svelte.ts';
+	import { api, errorText, type Json } from '#lib/api.ts';
+	import { RACE_MODES, settingsText, when, type Ident } from '#lib/lobby.ts';
+	import IdentPicker from '#lib/components/IdentPicker.svelte';
+
+	const gid = $derived(page.params.id as string);
+	let g = $state<Json | null>(null), opts = $state<Json | null>(null), msg = $state(''), error = $state('');
+	let joins = $state<Record<number, { ident: Ident; entry: string }>>({});
+	let mine = $state<{ ident: Ident; entry: string }>({ ident: { race: null }, entry: '' });
+	let empty = $state('ai');
+
+	async function load() {
+		const r = await api(`/api/games/${gid}`);
+		if (r.error) { error = r.error; return; }
+		g = r;
+		opts = opts || (await api('/api/options'));
+		joins = {};
+		for (const s of r.seats) joins[s.seat] = { ident: { race: null, color: '#e8b4a0' }, entry: '' };
+		const me = r.seats.find((s: Json) => s.user === app.me.name);
+		if (me) mine = { ident: { race: me.race || null, name: me.human_name || '', color: me.color || '#e8b4a0' }, entry: me.entry ? String(me.entry) : '' };
+	}
+	$effect(() => { void gid; void app.dev; load(); });
+
+	const pickRace = $derived(g?.race_choice === 'pick');
+	const pickEntry = $derived(g?.side_choice === 'pick');
+	const identOut = (i: Ident) => (i.race === 'human' ? { race: 'human', name: i.name, color: i.color } : { race: i.race || null });
+	async function act(path: string, body: unknown, confirmText?: string) {
+		if (confirmText && !confirm(confirmText)) return;
+		const r = await api(`/api/games/${gid}/${path}`, body);
+		if (!r.ok) { msg = errorText(r); return; }
+		msg = '';
+		if (path === 'delete') await goto(resolve('/'));
+		else await load();
+	}
+	const canJoin = (s: Json) => g.status === 'lobby' && !g.me && !s.user && (s.kind === 'open' || (s.kind === 'invite' && s.invite === app.me.name));
+	const isMine = (s: Json) => s.user === app.me.name;
+	const seatWho = (s: Json) => (s.kind === 'ai' ? `AI (${s.ai_level})` : s.user ? s.user : s.kind === 'invite' ? `waiting for ${s.invite}` : 'open');
+</script>
+
+<main>
+	<p><a href={resolve('/')}>← Games</a></p>
+	{#if error}
+		<p class="err">{error}</p>
+	{:else if g && opts}
+		<h2>{g.name}</h2>
+		<div class="card">
+			<span class="muted">Created by {g.creator} on {when(g.created)} · {g.visibility === 'invite' ? 'invitation only' : 'public'} · races: {RACE_MODES[g.race_choice]} · entry points: {g.side_choice === 'random' ? 'assigned at random at the start' : 'chosen by each player'}</span><br />
+			{settingsText(g.settings)}
+		</div>
+
+		<h2>Seats</h2>
+		{#each g.seats as s (s.seat)}
+			<div class="card">
+				Seat {s.seat + 1}: {#if s.user}<b>{seatWho(s)}</b>{isMine(s) ? ' (you)' : ''}{:else}{seatWho(s)}{/if}
+				{#if isMine(s)}
+					· <span style:color={s.color || null}>{s.side || (pickRace ? 'race: any free one' : 'race given at the start')}</span>{s.entry ? ` · entry point ${s.entry}` : ''}
+				{:else if s.user && s.chosen}<span class="muted"> · side chosen</span>{/if}
+
+				{#if canJoin(s)}
+					<div class="row">
+						{#if pickRace}<IdentPicker sides={opts.sides} taken={g.taken.races} bind:value={joins[s.seat].ident} />{/if}
+						{#if pickEntry}
+							<select aria-label="entry point" bind:value={joins[s.seat].entry}>
+								<option value="">entry point: any</option>
+								{#each [1, 2, 3, 4] as e (e)}<option value={String(e)} disabled={g.taken.entries.includes(e)}>entry point {e}{g.taken.entries.includes(e) ? ' (taken)' : ''}</option>{/each}
+							</select>
+						{/if}
+						<button class="primary" onclick={() => act('join', { seat: s.seat, entry: joins[s.seat].entry ? +joins[s.seat].entry : null, identity: pickRace ? identOut(joins[s.seat].ident) : null })}>Take this seat</button>
+					</div>
+				{/if}
+				{#if isMine(s) && g.status === 'lobby' && (pickRace || pickEntry)}
+					<div class="row">
+						{#if pickRace}<IdentPicker sides={opts.sides} taken={g.taken.races} bind:value={mine.ident} />{/if}
+						{#if pickEntry}
+							<select aria-label="entry point" bind:value={mine.entry}>
+								<option value="">entry point: any</option>
+								{#each [1, 2, 3, 4] as e (e)}<option value={String(e)} disabled={g.taken.entries.includes(e) && String(e) !== mine.entry}>entry point {e}</option>{/each}
+							</select>
+						{/if}
+						<button onclick={() => act('identity', { entry: mine.entry ? +mine.entry : null, identity: pickRace ? identOut(mine.ident) : null })}>Save my choice</button>
+					</div>
+				{/if}
+			</div>
+		{/each}
+
+		{#if g.status === 'lobby'}
+			<div class="row">
+				{#if g.me}<button onclick={() => act('leave', {})}>Leave this game</button>{/if}
+				{#if g.can_manage}
+					<select aria-label="empty seats" bind:value={empty}>
+						<option value="ai">empty seats become AI (balanced)</option>
+						<option value="drop">drop empty seats</option>
+					</select>
+					<button class="primary" onclick={() => act('start', { empty }, 'Start the game now? Nobody can join after this.')}>Start the game</button>
+					<button onclick={() => act('delete', {}, 'Delete this game for everyone?')}>Delete</button>
+				{/if}
+			</div>
+		{:else}
+			{#if g.me}<div class="row"><a href={resolve('/play/[id]', { id: g.id })}>Play →</a></div>{/if}
+			{#if g.left?.length}
+				<h2>Players who left</h2>
+				{#each g.left as l (l.player)}
+					<div class="card"><b>{l.user}</b> {l.how === 'resigned' ? 'resigned' : 'was removed (missed deadline)'} on turn {l.turn}
+						{#if l.rejoin}<span class="muted"> · cannot come back: {l.rejoin}</span>
+						{:else}<button onclick={() => act('readmit', { player: l.player }, 'Let this player back in? They take over their empire again.')}>Let back in</button>{/if}
+					</div>
+				{/each}
+			{/if}
+			{#if g.can_manage}<div class="row"><button onclick={() => act('delete', {}, 'Delete this game for everyone?')}>Delete</button></div>{/if}
+		{/if}
+		{#if msg}<div class="err" role="alert">{msg}</div>{/if}
+	{:else}
+		<p class="muted">Loading…</p>
+	{/if}
+</main>
