@@ -97,3 +97,29 @@ def test_an_admin_makes_real_time_quick_games(svc):
     assert svc.store.get_game(svc.admin_quick_games(boss, [{"players": 2, "map_id": "original"}], time_limit="d7")[1]["made"][0])["meta"]["settings"]["deadline_days"] == 7
     for bad in ("m16", "d0", "x3", "m"):
         assert not svc.admin_quick_games(boss, [{"players": 2, "map_id": "original"}], time_limit=bad)[1]["ok"]
+
+
+def test_solo_quick_games_against_n_ais_start_when_their_one_player_joins(svc):
+    boss = svc.store.get_user("boss")
+    out = svc.admin_quick_games(boss, [{"ais": 3, "ai_level": "aggressive", "map_id": "original"},
+                                       {"ais": 1, "ai_level": "random", "map_id": "original"}], "m5")[1]
+    assert out["ok"] and len(out["made"]) == 2
+    rec = svc.store.get_game(out["made"][0])
+    m = rec["meta"]
+    assert m["name"] == "Solo real-time game against 3 AIs" and m["quick"] and m["solo"]
+    assert [s["kind"] for s in m["seats"]] == ["open", "ai", "ai", "ai"]
+    assert {s.get("ai_level") for s in m["seats"][1:]} == {"aggressive"}
+    assert svc.store.get_game(out["made"][1])["meta"]["name"] == "Solo real-time game against 1 AI"
+    ann = player(svc, "ann")
+    row = next(g for g in svc.list_games(ann)[1]["open"] if g["id"] == out["made"][0])
+    assert row["solo"] and row["quick"]
+    assert svc.join(ann, out["made"][0], 0, None)[1]["ok"]
+    assert svc.store.get_game(out["made"][0])["meta"]["status"] == "running"        # full: started at once
+
+
+def test_solo_quick_games_check_the_number_and_level_of_ais(svc):
+    boss = svc.store.get_user("boss")
+    errs = svc.admin_quick_games(boss, [{"ais": 0}, {"ais": 12}, {"ais": 2, "ai_level": "genius"},
+                                        {"ais": 5, "map_id": "original"}])[1]["errors"]
+    assert errs[0].startswith("game 1: 1 to 11 AIs") and errs[1].startswith("game 2:") and "genius" in errs[2]
+    assert errs[3].startswith("game 4:")                                             # 6 players on a 4-entry map

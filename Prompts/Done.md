@@ -53,6 +53,7 @@
 - Show / Hide button on password fields (closed).
 - Games page (asked 2026-12-23): Learn to play starts folded (open for guests); Your games, Open games and Other games fold (remembered on the device); filters (name, turn time, creator, seats, open seats, state, waiting for my move, map) and sorting (created newest or oldest, name, creator, started, last turn played) (`Client/src/lib/gamefilter.ts`, `GameFilters.svelte`); the list summary gained `started` and `last_turn_at`. Game cards sit in columns on wide screens.
 - Wide screens (asked 2026-12-23): the Account page lays its sections out as panels side by side (one column on phones); Help, Privacy and License are widened from 380 px to a reading width (46rem).
+- Solo quick games against N AIs (closed); Filter… buttons and more filters on the Games page.
 
 ---
 
@@ -1855,4 +1856,14 @@ Measured 2026-12-23 on a local 4-player game at turn 12: 135 KB, of which the hi
 - The password goes back to hidden when the form is sent or the page changes.
 - Local server and AWS alike.
 - Built: `Client/src/lib/components/PasswordInput.svelte` (Show / Hide button, `aria-pressed`, labelled "Show <field>"; hides again when its form is sent, and when the page changes; keeps `autocomplete`), used for the 5 password fields: sign in, register, Account change password (current, new) and delete my account (there is no separate "set a password" field). E2E: `lobby.e2e.ts` show/hide test; label lookups in 3 e2e files made exact. svelte-check, 65 unit and 50 browser tests pass.
+- Closed 2026-12-23 (testing by the user continues; problems come back as new items).
+
+## Solo quick games against AIs - closed 2026-12-23
+
+- Asked 2026-12-23: Admin → Quick games can also make solo games: one open seat for a player and N AI seats, N chosen by the admin (1 up to the map's entry points minus 1).
+- The AI level: chosen by the admin (or random per seat), as on the create form.
+- Like other quick games: made by the system user "Starfall", listed as open games, time limit from the admin's choice (days or minutes). The one player joining fills it, so it starts at once (quick games start when full).
+- Name: "Solo game against N AIs" ("Solo real-time game against N AIs" with minutes).
+- On AWS (item 6), the automatic quick-game top-up could make some solo ones too: a share set on the Admin page.
+- Built: `Server/app/quick.py`: a quick game asked for with `ais` (1-11) and `ai_level` (a level or random) gets one open seat and that many AI seats, meta `solo`, named "Solo [real-time ]game against N AI(s)"; the map's entry points are checked by `create_game`; the summary gained `quick` and `solo`. Admin → Quick games: Kind (open to all / solo against AIs), AIs, AI level; `planQuickGames` picks maps that seat N+1. Also, on the Games page: a Filter… button per list (shows how many filters are set) with more filters (made by: quick / solo / a player; AI players; scenario; length; kind of map; who may join; Capture the Flag; disasters) and a time-left sort; a filter shows only when there is something to choose. Tests: 2 server, 4 unit, 1 browser; 405 server, 75 unit and 53 browser tests pass. The AWS top-up share is left to item 6.
 - Closed 2026-12-23 (testing by the user continues; problems come back as new items).

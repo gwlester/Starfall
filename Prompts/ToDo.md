@@ -46,14 +46,6 @@ None right now.
 
 ## Planned: housekeeping and sharing
 
-### 11. Solo quick games against AIs
-
-- Asked 2026-12-23: Admin → Quick games can also make solo games: one open seat for a player and N AI seats, N chosen by the admin (1 up to the map's entry points minus 1).
-- The AI level: chosen by the admin (or random per seat), as on the create form.
-- Like other quick games: made by the system user "Starfall", listed as open games, time limit from the admin's choice (days or minutes). The one player joining fills it, so it starts at once (quick games start when full).
-- Name: "Solo game against N AIs" ("Solo real-time game against N AIs" with minutes).
-- On AWS (item 6), the automatic quick-game top-up could make some solo ones too: a share set on the Admin page.
-
 ## Planned: platform
 
 ### 6. Real backend on AWS (at the stable gate)

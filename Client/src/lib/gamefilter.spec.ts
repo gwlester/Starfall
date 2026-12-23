@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_FILTER, applyFilter, choices, filtering, openSeatsOf, paceOf } from './gamefilter';
+import { NO_FILTER, activeCount, applyFilter, choices, filtering, lengthOf, makerOf, mapKindOf, openSeatsOf, paceOf } from './gamefilter';
 
 const seat = (kind: string, user?: string) => ({ kind, user });
 const games = [
@@ -52,5 +52,36 @@ describe('game filters', () => {
 		expect(filtering(NO_FILTER)).toBe(false);
 		expect(filtering({ ...NO_FILTER, sort: 'oldest' })).toBe(false);
 		expect(filtering({ ...NO_FILTER, seats: 4 })).toBe(true);
+	});
+	it('reads the kind of map, length and who made the game', () => {
+		const m = (id: string) => mapKindOf({ map: { id } });
+		expect([m('original'), m('real-lmc'), m('random-ab12'), m('my-map-1')]).toEqual(['original', 'real', 'generated', 'creator']);
+		expect([10, 20, 21, 35, 36, null].map((turns) => lengthOf({ settings: { turns } }))).toEqual(['short', 'short', 'medium', 'medium', 'long', 'unlimited']);
+		expect([{}, { quick: true }, { quick: true, solo: true }].map(makerOf)).toEqual(['player', 'quick', 'solo']);
+	});
+	it('filters by scenario, AIs, maker, visibility, length, Capture the Flag and disasters', () => {
+		const more = [
+			{ id: 'd', name: 'D', created: 1, quick: true, solo: true, visibility: 'public', seats: [seat('open'), seat('ai')],
+				settings: { scenario: 'space_gamer_2', turns: 20, capture_the_flag: true, disasters: 'rare' } },
+			{ id: 'e', name: 'E', created: 2, visibility: 'invite', seats: [seat('open'), seat('open')],
+				settings: { scenario: 'standard', turns: 44, disasters: 'off' } }
+		];
+		const f = (x: object) => ids(applyFilter(more, { ...NO_FILTER, ...x }));
+		expect(f({ scenario: 'space_gamer_2' })).toEqual(['d']);
+		expect(f({ ai: 'with' })).toEqual(['d']);
+		expect(f({ ai: 'without' })).toEqual(['e']);
+		expect(f({ maker: 'quick' })).toEqual(['d']);                    // quick includes solo
+		expect(f({ maker: 'solo' })).toEqual(['d']);
+		expect(f({ maker: 'player' })).toEqual(['e']);
+		expect(f({ visibility: 'invite' })).toEqual(['e']);
+		expect(f({ length: 'long' })).toEqual(['e']);
+		expect(f({ ctf: 'on' })).toEqual(['d']);
+		expect(f({ ctf: 'off' })).toEqual(['e']);
+		expect(f({ disasters: 'on' })).toEqual(['d']);
+		expect(activeCount({ ...NO_FILTER, ctf: 'on', ai: 'with', text: ' ' })).toBe(2);
+	});
+	it('sorts by time left, games without a time limit last', () => {
+		const g = [{ id: 'x', created: 1 }, { id: 'y', created: 2, deadline: 500 }, { id: 'z', created: 3, deadline: 100 }];
+		expect(ids(applyFilter(g, { ...NO_FILTER, sort: 'time_left' }))).toEqual(['z', 'y', 'x']);
 	});
 });

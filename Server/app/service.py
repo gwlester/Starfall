@@ -353,6 +353,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
                 "map": self._map_summary(m),
                 "shared_races": bool(m["settings"].get("shared_races")),
                 "auto_start": bool(m.get("auto_start") or m.get("quick")),
+                "quick": bool(m.get("quick")), "solo": bool(m.get("solo")),
                 "delete_at": self._delete_at(m),
                 "invite_code": m.get("invite_code") if (me or m["creator"] == u["name"] or has(u, "admin")) else None}
 

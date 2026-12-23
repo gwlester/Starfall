@@ -5,7 +5,7 @@
 	import { api, errorText, type Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
 	import { when } from '#lib/lobby.ts';
-	import { planQuickGames, QUICK_MAX } from '#lib/quick.ts';
+	import { planQuickGames, QUICK_MAX, SOLO_AIS } from '#lib/quick.ts';
 
 	const ROLES = ['join', 'view', 'creator', 'admin'];
 	const ROLE_HELP: Record<string, string> = { join: 'join games that have not started', view: 'see games in play and finished games', creator: 'create games', admin: 'this screen' };
@@ -15,16 +15,16 @@
 	let msg = $state(''), bad = $state(false), showDone = $state(false);
 	let annText = $state(''), annStart = $state(''), annEnd = $state(''), annMsg = $state('');
 	const say = (t: string, b = false) => ((msg = t), (bad = b));
-	let quickLimit = $state('d3'), quickN = $state(3), quickBusy = $state(false), quickMsg = $state(''), quickMade = $state<Json[]>([]);
+	let quickLimit = $state('d3'), quickN = $state(3), quickKind = $state<'open' | 'solo'>('open'), soloAis = $state(3), soloLevel = $state('balanced'), quickBusy = $state(false), quickMsg = $state(''), quickMade = $state<Json[]>([]);
 
 	async function quickGames() {
 		quickBusy = true;
 		quickMsg = '';
 		try {
 			const o = await api('/api/options');
-			const plan = planQuickGames(quickN, o.maps || [], o.star_odds);
+			const plan = planQuickGames(quickN, o.maps || [], o.star_odds, Math.random, quickKind === 'solo' ? { ais: soloAis, level: soloLevel } : undefined);
 			const r = await api('/api/admin/quick', { time_limit: quickLimit, games: plan.map(({ label: _l, ...g }) => g) });
-			quickMade = (r.made || []).map((id: string, k: number) => { const g = plan[r.at[k]]; return { id, label: `${g.players} players, ${g.label}` }; });
+			quickMade = (r.made || []).map((id: string, k: number) => { const g = plan[r.at[k]]; return { id, label: g.ais ? `solo against ${g.ais} AI${g.ais > 1 ? 's' : ''} (${g.ai_level}), ${g.label}` : `${g.players} players, ${g.label}` }; });
 			quickMsg = r.ok ? `Made ${r.made.length} quick game${r.made.length === 1 ? '' : 's'}.` : errorText(r);
 		} catch (e) {
 			quickMsg = (e as Error).message;
@@ -137,8 +137,16 @@
 		{/if}
 
 		<h2>Quick games</h2>
-		<p class="muted">Public games for visitors to join, made by "Starfall": 2 to 8 open seats each, on a random map (built-in, approved, or made here), the turn time limit you pick (3 days unless you change it; minutes make real-time games), a missed turn is skipped. A quick game starts when its last seat is taken (only then); one that never fills goes after 30 days.</p>
+		<p class="muted">Public games for visitors to join, made by "Starfall": 2 to 8 open seats each, on a random map (built-in, approved, or made here), the turn time limit you pick (3 days unless you change it; minutes make real-time games), a missed turn is skipped. A quick game starts when its last seat is taken (only then); one that never fills goes after 30 days.
+			A <i>solo</i> game has one open seat and the AIs you choose, so it starts as soon as someone joins.</p>
 		<div class="row">
+			<label>Kind <select aria-label="quick game kind" bind:value={quickKind}>
+				<option value="open">open to all (2 to 8 players)</option><option value="solo">solo against AIs</option>
+			</select></label>
+			{#if quickKind === 'solo'}
+				<label>AIs <select aria-label="AIs in each solo game" bind:value={soloAis}>{#each Array.from({ length: SOLO_AIS[1] - SOLO_AIS[0] + 1 }, (_, i) => i + SOLO_AIS[0]) as n (n)}<option value={n}>{n}</option>{/each}</select></label>
+				<label>AI level <select aria-label="AI level in solo games" bind:value={soloLevel}>{#each ['cowardly', 'cautious', 'balanced', 'aggressive', 'random'] as l (l)}<option value={l}>{l}</option>{/each}</select></label>
+			{/if}
 			<label>How many <select aria-label="how many quick games" bind:value={quickN}>{#each Array.from({ length: QUICK_MAX }, (_, i) => i + 1) as n (n)}<option value={n}>{n}</option>{/each}</select></label>
 			<label>Turn time limit <select aria-label="quick game time limit" bind:value={quickLimit}>
 				<optgroup label="days">{#each [1, 2, 3, 5, 7] as d (d)}<option value={'d' + d}>{d} day{d > 1 ? 's' : ''}</option>{/each}</optgroup>

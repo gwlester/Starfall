@@ -49,9 +49,12 @@ until a week after you last play. <b>Create an account</b> from the Lessons page
 <p>The <b>Games</b> page lists <b>your games</b> (with <span class="due">your move</span> when the turn waits for you) and <b>open games you can join</b>.
 <b>Play</b> opens a game; <b>Details</b> shows its seats and settings, and <b>Settings</b> opens them right in the list. Each game shows its turn time limit and, once running, ⏱ the time left in the turn.</p>
 <p>Press a list's heading to fold it away or open it again; the page remembers this on this device. <b>Learn to play</b> starts folded once you have an account.
-Each list with more than one game has filters: name, turn time (real time, multi-day or none), creator, number of seats, map, and
-<i>open seats</i> (open games), <i>state</i> (your and other games) or <i>waiting for my move</i> (your games). <b>Sort</b> orders by creation date,
-name or creator, and for games under way by when they started or when their last turn was played. <b>Clear filters</b> keeps the order.</p>
+Each list with more than one game has a <b>Filter…</b> button (it shows how many filters are set) and a <b>Sort</b> choice.
+The filters: name, turn time (real time, multi-day or none), creator, made by (quick games by Starfall, solo games against AIs, or a player),
+seats, <i>open seats</i> (open games), <i>state</i> (your and other games), <i>waiting for my move</i> (your games), AI players or people only,
+scenario, length, kind of map (original, real stars, generated, a player's), map, public or invitation only, Capture the Flag and disasters.
+A filter shows only when the list has something to choose between. <b>Sort</b> orders by creation date, name or creator, and for games under way
+by when they started, when their last turn was played, or the time left in the turn. <b>Clear filters</b> keeps the order.</p>
 <p>Finished games stay in the list for 90 days after they end, then are deleted with their chat (the game's <b>Details</b> page shows the date).</p>
 <p><b>Announcements</b> at the top tell you when a game starts, when it is your turn and when a game ends. <b>Dismiss</b> clears one.</p>` },
 	{ id: 'join', section: 'Games', title: 'Join a game', need: 'join', body: `
@@ -281,7 +284,9 @@ Ids are renamed so pictures cannot clash. Limits: 24 kB per picture (6 kB for th
 <p><b>Admin → Quick games</b> makes public games so that visitors find games to join. Pick how many (1 to 10) and press <b>Make quick games</b>.
 Each has 2 to 8 open seats at random, on a random map that seats them (a built-in map, an approved creator map, or one made on the spot),
 the turn time limit you pick (3 days unless you change it; 1 to 15 minutes makes them real-time games), and a missed turn is skipped. They are made by "Starfall", who does not play. A quick game starts as soon as its last seat is taken, and only then;
-one that never fills goes after 30 days, like any game that has not started.</p>` },
+one that never fills goes after 30 days, like any game that has not started.</p>
+<p>Set <b>Kind</b> to <i>solo against AIs</i> for games with one open seat and the number of AIs you choose (1 to 11, at the level you choose, or random),
+named "Solo game against N AIs". The map is picked to seat them all, and the game starts as soon as one player joins.</p>` },
 	{ id: 'admin-themes', section: 'Admin', title: 'Approving themes', need: 'admin', body: `
 <p>Themes that creators offer to everyone wait under <b>Themes</b> on the Admin page. <b>samples</b> shows the theme;
 <b>Approve</b> offers it in every game; <b>Not approved</b> asks for a reason, which the creator gets as an announcement. <b>Take back</b> withdraws an approved theme; games already using it keep their copy.</p>` },

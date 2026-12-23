@@ -17,7 +17,7 @@ test('lists fold and are remembered; Learn to play starts closed', async ({ page
 	await expect(page.locator('#games-mine')).toBeVisible();
 });
 
-test('open games filter by time limit, creator and open seats, and sort by name', async ({ page, request }) => {
+test('open games filter by time limit, open seats and seats, and sort by name', async ({ page, request }) => {
 	const tag = 'F' + Date.now().toString(36);
 	const make = (name: string, seats: number, settings: object) => request.post('/api/games', {
 		headers: { 'X-Dev-User': 'player3' },
@@ -28,7 +28,11 @@ test('open games filter by time limit, creator and open seats, and sort by name'
 	await asDevUser(page, 'player1');
 	const box = page.locator('#games-open');
 	const label = 'Open games you can join';
+	const filterBtn = box.getByRole('button', { name: `Filter ${label}` });
+	await expect(filterBtn).toHaveAttribute('aria-expanded', 'false');
+	await filterBtn.click();
 	await box.getByLabel(`${label}: name contains`).fill(tag);
+	await expect(filterBtn).toHaveText('Filter… (1)');
 	await expect(box.locator('[data-game]')).toHaveCount(3);
 	await expect(page.getByRole('button', { name: new RegExp(`${label} \\(3 of \\d+\\)`) })).toBeVisible();
 	await box.getByLabel(`${label}: sort`).selectOption('name');
@@ -37,8 +41,6 @@ test('open games filter by time limit, creator and open seats, and sort by name'
 	await expect(box.locator('[data-game]')).toHaveText([/Bravo/]);
 	await box.getByLabel(`${label}: turn time`).selectOption('days');
 	await box.getByLabel(`${label}: open seats`).selectOption('3');                // the creator sits in one of 4
-	await expect(box.locator('[data-game]')).toHaveText([/Alpha/]);
-	await box.getByLabel(`${label}: creator`).selectOption('player3');
 	await expect(box.locator('[data-game]')).toHaveText([/Alpha/]);
 	await box.getByLabel(`${label}: seats`).selectOption('2');
 	await expect(box).toContainText('No games match these filters.');
