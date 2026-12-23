@@ -140,3 +140,12 @@ export class Words {
 		return lines;
 	}
 }
+
+// ---- standing orders ----
+export const TARGET_TEXT: Record<string, string> = { spread: 'spread fire over the enemy', strongest: 'aim at their strongest ships', weakest: 'aim at their weakest ships' };
+export const withdrawText = (w: Json) => (w.mode === 'never' ? 'never withdraw' : w.mode === 'rounds' ? `withdraw after ${w.n} round${w.n > 1 ? 's' : ''}` : `withdraw when outgunned ${w.ratio} to 1`);
+export const attackText = (c: Json) => (!c.attack ? 'do not attack colonies' : c.stop_after ? `attack colonies, call it off after ${c.stop_after} round${c.stop_after > 1 ? 's' : ''}` : 'attack colonies until they fall');
+export function standingSummary(x: Json): string {
+	return Object.entries(x).filter(([k]) => k !== 'destroy_factories')
+		.map(([k, v]) => (k === 'targeting' ? TARGET_TEXT[v as string] : k === 'withdraw' ? withdrawText(v) : attackText(v))).join('; ');
+}

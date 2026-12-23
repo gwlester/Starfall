@@ -1,0 +1,87 @@
+<script lang="ts">
+	// Standing orders: what fleets do when they meet enemies. For the empire, or (with `fleet`) overrides for one fleet,
+	// where each choice can also be "as the empire". Saved with the turn's orders.
+	import type { Json } from '#lib/api.ts';
+	import type { Game } from './game.svelte.ts';
+	import { TARGET_TEXT, standingSummary } from './text.ts';
+
+	let { g, fleet }: { g: Game; fleet?: Json } = $props();
+	const o = $derived(g.orders);
+	const empire = $derived({ ...g.view.me.standing, ...(o.standing || {}) });
+	/** A fleet's overrides: the server's, changed by this turn's orders ("default" clears one). */
+	const over = $derived.by(() => {
+		if (!fleet) return {};
+		const x: Json = { ...(fleet.standing || {}) };
+		for (const [k, v] of Object.entries(o.fstand[fleet.id] || {})) if (v === 'default') delete x[k]; else x[k] = v;
+		return x;
+	});
+	const cur = $derived(fleet ? over : empire);
+
+	// the form, filled from the current orders
+	let T = $state(''), W = $state(''), WN = $state(3), C = $state(''), CN = $state(2), F = $state(false);
+	$effect(() => {
+		const st = cur, w = st.withdraw, c = st.colony_attack;
+		T = st.targeting || 'default';
+		W = w ? w.mode : 'default';
+		WN = w ? (w.mode === 'rounds' ? w.n : w.ratio || 3) : 3;
+		C = c ? (!c.attack ? 'no' : c.stop_after ? 'stop' : 'yes') : 'default';
+		CN = c?.stop_after || 2;
+		F = !!empire.destroy_factories;
+	});
+
+	function read(): Json {
+		const x: Json = {};
+		x.targeting = T;
+		x.withdraw = W === 'default' ? 'default' : W === 'never' ? { mode: 'never' } : W === 'rounds' ? { mode: 'rounds', n: Math.max(1, Math.round(WN)) } : { mode: 'ratio', ratio: WN > 0 ? WN : 3 };
+		x.colony_attack = C === 'default' ? 'default' : C === 'no' ? { attack: false, stop_after: null } : { attack: true, stop_after: C === 'stop' ? Math.max(1, Math.round(CN)) : null };
+		return x;
+	}
+	function save() {
+		const x = read();
+		if (fleet) {
+			const had = fleet.standing || {};
+			for (const k of Object.keys(x)) if (x[k] === 'default' && !(k in had)) delete x[k]; // nothing to clear
+			o.setStanding(x, fleet.id);
+			g.say(`Standing orders for '${fleet.name}' changed.`);
+		} else {
+			o.setStanding({ ...x, destroy_factories: F });
+			g.say('Standing orders changed.');
+		}
+	}
+	const summary = $derived(fleet && !Object.keys(over).length ? `as the empire (${standingSummary(empire)})` : standingSummary(cur));
+</script>
+
+{#snippet fields()}
+	<div class="row"><label>In battle <select bind:value={T}>
+		{#if fleet}<option value="default">as the empire</option>{/if}
+		{#each Object.entries(TARGET_TEXT) as [k, t] (k)}<option value={k}>{t}</option>{/each}
+	</select></label></div>
+	<div class="row"><label>Withdraw <select bind:value={W}>
+		{#if fleet}<option value="default">as the empire</option>{/if}
+		<option value="never">never</option><option value="rounds">after N rounds</option><option value="ratio">when outgunned N to 1</option>
+	</select></label>
+		{#if W === 'rounds' || W === 'ratio'}<label>N <input type="number" min="1" step="0.5" bind:value={WN} style="width:4em" /></label>{/if}</div>
+	<div class="row"><label>Colonies <select bind:value={C}>
+		{#if fleet}<option value="default">as the empire</option>{/if}
+		<option value="yes">attack until they fall</option><option value="stop">attack, call off after N rounds</option><option value="no">do not attack</option>
+	</select></label>
+		{#if C === 'stop'}<label>N <input type="number" min="1" bind:value={CN} style="width:4em" /></label>{/if}</div>
+{/snippet}
+
+{#if fleet}
+	<details class="box">
+		<summary>This fleet's standing orders: <span class="muted">{summary}</span></summary>
+		{@render fields()}
+		<button onclick={save}>Use for this fleet</button>
+	</details>
+{:else}
+	<p class="muted">What all your fleets do when they meet enemies, unless a fleet has its own (select the fleet). Now: {summary}.</p>
+	{@render fields()}
+	<div class="row"><label><input type="checkbox" bind:checked={F} /> Destroy my own factories when an attacked colony has lost half its missile bases</label></div>
+	<button onclick={save}>Use these orders</button>
+{/if}
+
+<style>
+	.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 5px 0; }
+	select { max-width: 100%; }
+</style>

@@ -16,7 +16,7 @@
 </script>
 
 {#each system as n (n.id)}
-	<div class="banner" role="status">
+	<div class="banner" role="region" aria-label="Announcement">
 		<span>📣 {n.text}</span>
 		<button onclick={() => dismiss(n.id)}>Dismiss</button>
 	</div>

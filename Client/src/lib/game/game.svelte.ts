@@ -17,6 +17,10 @@ export class Game {
 	selected = $state<string | null>(null);
 	starSel = $state<string | null>(null);
 	msg = $state('');
+	/** The game's chat (R28): messages, unread count, who I may write to privately. */
+	chat = $state.raw<Json | null>(null);
+	/** True while the chat is on screen, so reading it marks it read. */
+	chatOpen = false;
 	msgBad = $state(false);
 	geo = $derived(this.map ? new Geo(this.map.bounds) : null);
 	words = $derived(this.view ? new Words(this.view) : null);
@@ -43,8 +47,12 @@ export class Game {
 		}
 		this.map = m;
 		await this.load();
-		// keep an eye on the game while waiting for the others
-		this.timer = setInterval(() => this.poll(), 15000);
+		await this.loadChat(true);
+		// keep an eye on the game while waiting for the others, and on the chat
+		this.timer = setInterval(() => {
+			this.poll();
+			if (document.visibilityState === 'visible') this.loadChat(true);
+		}, 15000);
 	}
 	stop(): void {
 		if (this.timer) clearInterval(this.timer);
@@ -78,6 +86,17 @@ export class Game {
 		const t = this.view.turn;
 		await this.load(true);
 		if (this.view && this.view.turn !== t) this.say(`Turn resolved. It is now turn ${this.view.turn}.`);
+	}
+	async loadChat(background = false): Promise<void> {
+		try {
+			const r = await this.call(`chat?mark=${this.chatOpen ? 1 : ''}`, undefined, background);
+			if (!r.messages) return;
+			const before = this.chat ? this.chat.unread : -1;
+			this.chat = r;
+			if (background && before >= 0 && r.unread > before && !this.chatOpen) this.say(`New chat message${r.unread > 1 ? 's' : ''} (${r.unread}).`);
+		} catch {
+			/* offline: try again next time */
+		}
 	}
 	say(t: string, bad = false): void {
 		this.msg = t;

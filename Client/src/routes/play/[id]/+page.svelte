@@ -19,6 +19,11 @@
 	import Production from '#lib/game/Production.svelte';
 	import Opening from '#lib/game/Opening.svelte';
 	import { plansFrom, planSummary } from '#lib/game/production.ts';
+	import Chat from '#lib/game/panels/Chat.svelte';
+	import Standing from '#lib/game/Standing.svelte';
+	import Feedback from '#lib/game/Feedback.svelte';
+	import Banner from '#lib/components/Banner.svelte';
+	import { errorText } from '#lib/api.ts';
 	import type { Json } from '#lib/api.ts';
 	import type { Pt } from '#lib/game/geo.ts';
 
@@ -31,7 +36,7 @@
 	});
 	onDestroy(() => g.stop());
 
-	const TABS = [['fleets', 'Fleets'], ['colonies', 'Colonies'], ['research', 'Research'], ['history', 'History'], ['more', 'More']] as const;
+	const TABS = [['fleets', 'Fleets'], ['colonies', 'Colonies'], ['research', 'Research'], ['chat', 'Chat'], ['history', 'History'], ['more', 'More']] as const;
 	type Tab = (typeof TABS)[number][0];
 	let tab = $state<Tab>((pref('gameTab') as Tab) || 'fleets');
 	const pick = (t: Tab) => {
@@ -75,6 +80,14 @@
 			producing = true;
 		}
 	});
+	let feedback = $state(false);
+	async function resign() {
+		const pol = ({ ai: 'an AI takes over your empire', freeze: 'your empire is frozen where it is', remove: 'your empire is removed from the game' } as Record<string, string>)[G.kicked_policy] || "the game's rule for leaving players applies";
+		if (!confirm(`Resign from this game? You stop playing, and ${pol}.`)) return;
+		const r = await g.call('resign', { confirm: true });
+		await g.load();
+		g.say(r.ok ? 'You have resigned.' : errorText(r), !r.ok);
+	}
 	const SAVE: Record<string, string> = { saved: 'Orders saved', saving: 'Saving…', waiting: 'Saving…', offline: 'Offline: orders wait on this device', error: 'Orders not saved' };
 
 	async function endTurn() {
@@ -106,6 +119,7 @@
 <svelte:window bind:innerWidth />
 {#if producing && P}<Production {g} onclose={() => (producing = false)} />{/if}
 {#if v?.opening && !v.me.left}<Opening {g} />{/if}
+{#if feedback}<Feedback {g} onclose={() => (feedback = false)} />{/if}
 <svelte:head><title>Starfall · {G.name || 'game'}</title></svelte:head>
 
 <div class={["game", { wide }]}>
@@ -114,10 +128,12 @@
 		<b class="name">{G.name || ''}</b>
 		<span class="muted status" data-testid="status">{status}</span>
 		<span class="sp"></span>
+		{#if G.notices}<a href={resolve('/')} title="Announcements waiting in the lobby">📣 {G.notices}</a>{/if}
 		{#if v && canEnd}<span class={['save', g.orders.status]} data-testid="save" title={g.orders.errors.join('; ')}>{SAVE[g.orders.status]}</span>{/if}
 		{#if G.can_force && v?.phase !== 'finished'}<button onclick={forceTurn} title="Dev server: resolve the turn now without waiting for the others">Force turn</button>{/if}
 		<button class="primary" disabled={!canEnd} onclick={endTurn}>{G.ready ? 'Turn ended' : 'End turn'}</button>
 	</div>
+	<Banner />
 	{#if g.orders.status === 'error'}<div class="msg err" role="alert">Your last change was not saved: {g.orders.errors.join('; ')}</div>{/if}
 	{#if g.msg}<div class={["msg", { err: g.msgBad }]} role="status">{g.msg} <button class="x" aria-label="Dismiss" onclick={() => g.say('')}>✕</button></div>{/if}
 	{#if g.error}
@@ -135,7 +151,7 @@
 				{#if !wide}<div class="handle" role="separator" aria-label="Drag to resize" onpointerdown={handleDown} onpointerup={handleUp}><span></span></div>{/if}
 				<div class="tabs" role="tablist">
 					{#each TABS as [id, label] (id)}
-						<button role="tab" aria-selected={tab === id} class={{ on: tab === id }} onclick={() => pick(id)}>{label}</button>
+						<button role="tab" aria-selected={tab === id} class={{ on: tab === id }} onclick={() => pick(id)}>{label}{#if id === 'chat' && g.chat?.unread && tab !== 'chat'} <span class="badge" aria-label="{g.chat.unread} unread">{g.chat.unread}</span>{/if}</button>
 					{/each}
 				</div>
 				<div class="content" role="tabpanel">
@@ -156,15 +172,22 @@
 					{/if}
 					{#if tab === 'fleets'}
 						<Fleets {g}>
-							{#snippet selectedExtra(f: Json)}{#if !v.me.left && v.phase !== 'finished'}<FleetOrders {g} {f} />{/if}{/snippet}
+							{#snippet selectedExtra(f: Json)}{#if !v.me.left && v.phase !== 'finished'}<FleetOrders {g} {f}>{#snippet extra(f: Json)}<Standing {g} fleet={f} />{/snippet}</FleetOrders>{/if}{/snippet}
 						</Fleets>
 					{:else if tab === 'colonies'}<Colonies {g} />
 					{:else if tab === 'research'}<Research {g} />
+					{:else if tab === 'chat'}<Chat {g} />
 					{:else if tab === 'history'}<History {g} />
 					{:else}
 						<h3>Score</h3><Score {g} />
+						{#if canEnd}<h3>Standing orders</h3><Standing {g} />{/if}
 						<h3>Players</h3><Players {g} />
 						<h3>Explored stars</h3><Explored {g} />
+						<h3>This game</h3>
+						<div class="row">
+							<button onclick={() => (feedback = true)}>Feedback…</button>
+							{#if !v.me.left && v.phase !== 'finished'}<button onclick={resign}>Resign…</button>{/if}
+						</div>
 					{/if}
 				</div>
 			</aside>
@@ -177,6 +200,8 @@
 	.bar { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; background: var(--panel); }
 	.bar .status { font-size: 0.9em; }
 	.sp { flex: 1; }
+	.badge { background: var(--accent); color: var(--bg); border-radius: 9px; padding: 0 6px; font-size: 0.8em; }
+	.row { display: flex; gap: 6px; flex-wrap: wrap; }
 	.save { font-size: 0.85em; color: var(--muted); }
 	.save.saved::before { content: '✓ '; color: var(--ok); }
 	.save.offline, .save.error { color: var(--err); }
