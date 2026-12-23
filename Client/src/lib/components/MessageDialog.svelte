@@ -3,7 +3,7 @@
 	import { api, errorText, type Json } from '#lib/api.ts';
 
 	let { to, feedback, onclose, onsent }: { to: string; feedback?: Json; onclose: () => void; onsent: () => void } = $props();
-	let warning = $state(false), done = $state(true), text = $state(''), err = $state(''), busy = $state(false);
+	let warning = $state(false), done = $state(false), text = $state(''), err = $state(''), busy = $state(false);
 	async function send() {
 		busy = true;
 		try {
@@ -23,7 +23,7 @@
 		{#if feedback}<blockquote>{feedback.text}</blockquote>{/if}
 		<textarea rows="6" maxlength="2000" bind:value={text} aria-label="Your message"></textarea>
 		<p class="muted">They see it at the top of every page until they press "Got it", from "the Starfall admins" (not your name).</p>
-		{#if feedback}<label><input type="checkbox" bind:checked={done} /> mark the feedback done</label>
+		{#if feedback}<label><input type="checkbox" bind:checked={done} /> also mark the feedback done</label>
 		{:else}<label><input type="checkbox" bind:checked={warning} /> this is a warning about conduct</label>{/if}
 		{#if err}<p class="err" role="alert">{err}</p>{/if}
 		<p><button class="primary" disabled={busy} onclick={send}>Send</button> <button onclick={onclose}>Cancel</button></p>
