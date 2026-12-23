@@ -31,3 +31,20 @@ export function planQuickGames(count: number, maps: MapChoice[], odds?: StarOdds
 	}
 	return out;
 }
+
+/** The body of a quick solo game for the player who asks (decided 2026-12-23): them and `ais` AIs of random levels,
+ * races at random, on a map generated for it, standard rules, no turn time limit (the AIs move at once). */
+export function soloGameBody(ais: number, odds?: StarOdds, rnd: () => number = Math.random) {
+	const n = ais + 1;
+	const stars = Math.min(mapgen.MAX_STARS, Math.max(mapgen.MIN_STARS, Math.round(n * (12 + rnd() * 8))));
+	return {
+		name: `Solo game against ${ais} AI${ais > 1 ? 's' : ''}`,
+		visibility: 'invite',            // nobody else can join: every seat is taken anyway
+		creator_plays: true,
+		seats: [{ kind: 'open' }, ...Array.from({ length: ais }, () => ({ kind: 'ai', ai_level: 'random' }))],
+		settings: {
+			map_id: 'original', random_map: mapgen.generate(stars, n, rnd(), { odds }), scenario: 'standard',
+			race_choice: 'random', deadline_days: null, deadline_minutes: null
+		}
+	};
+}

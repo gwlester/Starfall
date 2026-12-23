@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rng } from './maps/mapgen.ts';
-import { planQuickGames } from './quick.ts';
+import { planQuickGames, soloGameBody } from './quick.ts';
 
 const MAPS = [
 	{ id: 'original', name: 'Original', max_players: 4 },
@@ -37,5 +37,19 @@ describe('solo quick games', () => {
 			expect(g.players).toBeUndefined();
 			expect(g.map_id ?? 'generated').not.toBe('small');            // 6 players do not fit a 4-entry map
 		}
+	});
+});
+
+describe('a quick solo game for the player', () => {
+	it('seats the player and N random AIs on a map made for them, races at random, no time limit', () => {
+		const b = soloGameBody(3, undefined, () => 0.5);
+		expect(b.name).toBe('Solo game against 3 AIs');
+		expect(b.creator_plays).toBe(true);
+		expect(b.seats.map((s) => s.kind)).toEqual(['open', 'ai', 'ai', 'ai']);
+		expect(b.seats.slice(1).every((s) => (s as { ai_level?: string }).ai_level === 'random')).toBe(true);
+		expect(b.settings.random_map.max_players).toBe(4);
+		expect(b.settings.race_choice).toBe('random');
+		expect(b.settings.deadline_days).toBeNull();
+		expect(soloGameBody(1).name).toBe('Solo game against 1 AI');
 	});
 });

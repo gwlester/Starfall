@@ -86,6 +86,7 @@ None right now.
   3. Making star maps (the map editor: save, upload, offer) is for subscribers. Playing on any public map stays free; a one-off random map in the create form stays free (it is not saved). (The last point is Claude's reading; say if random maps should be for subscribers too.)
   4. Big games: more than 6 players, or a very large map (the 260-star size), need a subscribed creator.
   5. AI seats: without a subscription, at most 3 AI seats in a game; subscribers up to the map's limit.
+  - The Games page's **Quick solo game** (built 2026-12-23: the player against 1 to 7 AIs, made and started in one press) follows these rules: it counts toward the one game a week, and more than 3 AIs needs a subscription (the AI count choice then offers 1 to 3, with a note).
 - Free for everyone, never behind the subscription: joining games, the tutorial and guests, all the rules options, built-in looks, chat, invitation links, invitation-only games, quick games, help and accessibility, passkeys, deleting the account.
 - A subscription that ends (cancelled or a failed payment): the player stays in real-time games already started (not removed mid-game) but cannot join or create new ones. Their maps and themes stay (and stay usable in games); they cannot make or change any until they subscribe again; the weekly game limit applies again.
 - The local server keeps everything free, as now.

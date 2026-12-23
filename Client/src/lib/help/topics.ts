@@ -190,7 +190,9 @@ A private map can only be used in a game for invited users (players are AI or in
 <li><b>Scenario:</b> standard (fleets enter from the edge, optional 25 IP opening purchase) or quick start (home colonies).</li>
 <li>Options: expanded technology, Capture the Flag, random disasters, and the optional rules (hover one for a summary). The guarded-star rule (H2) needs a map with a guarded star.</li>
 <li><b>A player who leaves</b>: taken over by an AI, frozen, or removed; and how many times you may let someone back in.</li>
-<li><b>Look:</b> the art set players see (each may pick their own on the Account page).</li></ul>` },
+<li><b>Look:</b> the art set players see (each may pick their own on the Account page).</li></ul>
+<p><b>Quick solo game</b> (next to <b>Create a game</b> on the Games page) makes and starts a game for you alone against 1 to 7 AIs in one press:
+AIs of random levels, races assigned at random, a map made for the game, standard rules and no turn time limit. It is invitation only, so nobody else can join.</p>` },
 	{ id: 'manage', section: 'Creating games', title: 'Run your game', need: 'creator', body: `
 <ul><li>On your game's <b>Details</b> page, press <b>Start the game</b> when you are ready; empty seats can go to AI players. Nobody can join after that.</li>
 <li><b>Delete</b> removes a game that has not started. Games nobody starts are deleted after 30 days, and finished games 90 days after they end.</li>

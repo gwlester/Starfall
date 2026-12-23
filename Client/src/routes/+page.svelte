@@ -4,12 +4,13 @@
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
 	import { app } from '#lib/app.svelte.ts';
-	import { api, type Json } from '#lib/api.ts';
+	import { api, errorText, type Json } from '#lib/api.ts';
 	import { gameState, seatLabel, timeLeft, timeLimit, when } from '#lib/lobby.ts';
 	import { clock, tick } from '#lib/clock.svelte.ts';
 	import GameSettings from '#lib/components/GameSettings.svelte';
 	import GameFilters from '#lib/components/GameFilters.svelte';
 	import { NO_FILTER, applyFilter, filtering, type GameFilter } from '#lib/gamefilter.ts';
+	import { soloGameBody } from '#lib/quick.ts';
 	import SignIn from '#lib/components/SignIn.svelte';
 
 	let L = $state<Json | null>(null), lessons = $state<Json[]>([]), notices = $state<Json[]>([]), error = $state('');
@@ -41,6 +42,23 @@
 		const r = await api('/api/tutorial', { lesson, restart });
 		if (r.ok) await goto(resolve('/play/[id]', { id: r.id }));
 		else error = (r.errors || [r.error]).join('; ');
+	}
+	// A quick solo game: the player and some AIs, made, started and opened in one go.
+	let soloAis = $state(3), soloBusy = $state(false);
+	async function quickSolo() {
+		soloBusy = true;
+		error = '';
+		try {
+			const o = await api('/api/options');
+			const made = await api('/api/games', soloGameBody(soloAis, o.star_odds));
+			if (!made.ok) throw new Error(errorText(made));
+			const started = await api(`/api/games/${made.id}/start`, {});
+			if (!started.ok) throw new Error(errorText(started));
+			await goto(resolve('/play/[id]', { id: made.id }));
+		} catch (e) {
+			error = `Quick solo game: ${(e as Error).message}`;
+		}
+		soloBusy = false;
 	}
 	async function dismiss(id: number) {
 		await api('/api/notices/dismiss', { id });
@@ -106,6 +124,10 @@
 	<div class="row">
 		{#if app.can('creator')}
 			<a class="button primary" href={resolve('/create')}>Create a game</a>
+			<span class="solo" title="you against AIs of random levels, races at random, on a map made for the game, standard rules, no time limit">
+				<button onclick={quickSolo} disabled={soloBusy}>{soloBusy ? 'Making your game…' : 'Quick solo game'}</button>
+				<label>against <select aria-label="AIs in a quick solo game" bind:value={soloAis}>{#each [1, 2, 3, 4, 5, 6, 7] as k (k)}<option value={k}>{k}</option>{/each}</select> AI{soloAis > 1 ? 's' : ''}</label>
+			</span>
 		{:else}
 			<span class="muted">Ask an admin for the creator role to create games.</span>
 		{/if}
@@ -158,6 +180,7 @@
 	.lesson { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--border); margin-top: 6px; }
 	.notice { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 	.grow { flex: 1; }
+	.solo { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 	.button { display: inline-block; padding: 6px 12px; border-radius: 6px; text-decoration: none; }
 	.button.primary { background: var(--accent); color: var(--bg); font-weight: 600; }
 </style>
