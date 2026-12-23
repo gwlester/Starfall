@@ -54,7 +54,7 @@
 - Games page (asked 2026-12-23): Learn to play starts folded (open for guests); Your games, Open games and Other games fold (remembered on the device); filters (name, turn time, creator, seats, open seats, state, waiting for my move, map) and sorting (created newest or oldest, name, creator, started, last turn played) (`Client/src/lib/gamefilter.ts`, `GameFilters.svelte`); the list summary gained `started` and `last_turn_at`. Game cards sit in columns on wide screens.
 - Wide screens (asked 2026-12-23): the Account page lays its sections out as panels side by side (one column on phones); Help, Privacy and License are widened from 380 px to a reading width (46rem).
 - Solo quick games against N AIs (closed); Filter… buttons and more filters on the Games page.
-- Quick solo game (asked 2026-12-23): a button on the Games page for creators makes and starts a game against 1 to 7 AIs (random levels, races at random, generated map, standard rules, no time limit, invitation only) and opens it (`Client/src/lib/quick.ts` `soloGameBody`).
+- Quick solo game (asked 2026-12-23): a button on the Games page for creators makes and starts a game against 1 to 7 AIs (random levels, races at random, generated map, standard rules, no time limit, invitation only, named with the date and time, e.g. "Solo game against 3 AIs, 2026-12-23 10:25") and opens it (`Client/src/lib/quick.ts` `soloGameBody`).
 
 ---
 

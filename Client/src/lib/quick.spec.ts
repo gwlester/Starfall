@@ -42,14 +42,14 @@ describe('solo quick games', () => {
 
 describe('a quick solo game for the player', () => {
 	it('seats the player and N random AIs on a map made for them, races at random, no time limit', () => {
-		const b = soloGameBody(3, undefined, () => 0.5);
-		expect(b.name).toBe('Solo game against 3 AIs');
+		const b = soloGameBody(3, undefined, () => 0.5, new Date(2026, 11, 23, 9, 5));
+		expect(b.name).toBe('Solo game against 3 AIs, 2026-12-23 09:05');
 		expect(b.creator_plays).toBe(true);
 		expect(b.seats.map((s) => s.kind)).toEqual(['open', 'ai', 'ai', 'ai']);
 		expect(b.seats.slice(1).every((s) => (s as { ai_level?: string }).ai_level === 'random')).toBe(true);
 		expect(b.settings.random_map.max_players).toBe(4);
 		expect(b.settings.race_choice).toBe('random');
 		expect(b.settings.deadline_days).toBeNull();
-		expect(soloGameBody(1).name).toBe('Solo game against 1 AI');
+		expect(soloGameBody(1).name).toMatch(/^Solo game against 1 AI, \d{4}-\d\d-\d\d \d\d:\d\d$/);
 	});
 });
