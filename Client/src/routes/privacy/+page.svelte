@@ -38,7 +38,7 @@
 			(Cognito sends the codes to check your address or reset your password){/if}.</li>
 		{#if app.aws}<li>Everything is stored with AWS in the United States, which runs the service for Starfall and may not use it for anything else.</li>{/if}
 		<li>Nothing is sold or shared with anyone else, and there are no ads or trackers.</li>
-		<li>Admins can see accounts, games, chat and feedback, to look after the server.</li>
+		<li>Admins can see accounts, games, chat and feedback, to look after the server. New feedback may also be emailed to them, with your user name.</li>
 	</ul>
 
 	<h3>How long it is kept</h3>

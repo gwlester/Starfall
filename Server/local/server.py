@@ -24,6 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from app.digest import SmtpMailer
 from app.router import DEV_USERS, MAX_BODY, Request, route
 from app.service import Service
 from app.storage import SqliteStorage
@@ -220,12 +221,14 @@ def main():
         from app.cloud import Cloud, OfflineCognito
         cloud = Cloud(OfflineCognito(), None)
     svc = Service(SqliteStorage(DB_PATH), log=log, dev=dev, cloud=cloud)
+    svc.mailer = SmtpMailer.from_env(os.environ)           # the daily feedback email; None without STARFALL_SMTP_*
+    svc.site_url = os.environ.get("STARFALL_URL", "").rstrip("/")
     first = svc.bootstrap()
     Handler.svc = svc
     demo = make_demo(svc) if dev else None
     threading.Thread(target=deadline_loop, args=(svc,), daemon=True).start()
     threading.Thread(target=daily_loop, args=(svc,), daemon=True).start()
-    log("server_start", port=port, dev=dev, db=str(DB_PATH), mode="aws" if cloud else "local")
+    log("server_start", port=port, dev=dev, db=str(DB_PATH), mode="aws" if cloud else "local", feedback_email=svc.mailer is not None)
     https = "--https" in sys.argv or os.environ.get("STARFALL_HTTPS") == "1"
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     scheme = "http"

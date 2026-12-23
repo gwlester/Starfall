@@ -28,6 +28,20 @@
 - Admin page, Announcements: a message for everyone with an optional start and end time, shown as a banner on every page until dismissed.
 - Game page, Chat panel: one channel for the game plus private messages to players you have met. Senders you have not met show as "Unknown n". Turn-numbered event lines (start, resign, removal, rejoin, elimination, game over). 500 characters, 10 a minute. The creator and admins can remove a comment; anyone can mute a player for themselves. Checked every 15 seconds; unread counts on the panel and in the lobby.
 
+## Daily feedback email
+
+Optional. With these set when the server starts, all admins with an email address get one email a day (at startup or
+00:00 UTC) with the new feedback. Without `STARFALL_SMTP_HOST` and a sender nothing is sent. An error is logged
+(`feedback_digest_failed`), the server carries on, and the feedback goes with the next email.
+
+| Variable | |
+|---|---|
+| `STARFALL_SMTP_HOST` | e.g. `smtp.gmail.com` |
+| `STARFALL_SMTP_PORT` | default 587 (STARTTLS); 465 is TLS from the start |
+| `STARFALL_SMTP_USER`, `STARFALL_SMTP_PASSWORD` | the mail account (Gmail: an app password); leave out for a relay without sign-in |
+| `STARFALL_SMTP_FROM` | the sender; default: the user |
+| `STARFALL_URL` | the server's address, for the link to the Admin page |
+
 ## Files
 
 - Data: `Server/local/data/starfall.db` (SQLite). Delete it to start over.

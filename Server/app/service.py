@@ -23,6 +23,7 @@ from .quick import Quick
 from .plans import Plans
 from .passkeys import Passkeys
 from .accounts import FORMER, FORMER_DISPLAY, Accounts
+from .digest import Digest
 from .maps import RANDOM_MAP_STARS, Maps, star_odds
 from .themes import Themes
 from .play import GameRun
@@ -82,7 +83,7 @@ def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans):
+class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans, Digest):
     def __init__(self, store: Storage, log=None, dev: bool = False, cloud=None):
         self.store = store
         self.cloud = cloud                                    # app.cloud.Cloud on AWS, None on the local server
@@ -1207,11 +1208,12 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans):
 
     # -- once a day ----------------------------------------------------------------------------------------
     def daily(self, now: float | None = None) -> dict:
-        """Housekeeping run at startup and at 00:00 UTC (the local server; on AWS a daily schedule)."""
+        """Housekeeping run at startup and at 00:00 UTC on the local server (on AWS: TTL, and a schedule for the email)."""
         now = now or _now()
         out = {"games_expired": self.expire_lobbies(now),
                "accounts_deleted": self.delete_inactive(now)}
         self.log("daily", **{k: len(v) for k, v in out.items()})
+        self.feedback_digest(now)
         return out
 
     # -- deadlines -----------------------------------------------------------------------------------------

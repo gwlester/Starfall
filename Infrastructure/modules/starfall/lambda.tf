@@ -1,4 +1,4 @@
-# The one Lambda function (Server/aws/handlers.py): the API behind CloudFront, the games' deadline jobs, and the
+# The one Lambda function (Server/aws/handlers.py): the API behind CloudFront, the games' deadline jobs, the daily feedback email, and the
 # follow-up work for TTL deletions from the table's stream.
 
 resource "random_password" "origin" {
@@ -82,6 +82,8 @@ resource "aws_lambda_function" "api" {
       COGNITO_DOMAIN     = local.login_domain
       SUBSCRIPTIONS      = var.subscriptions
       ORIGIN_SECRET      = random_password.origin.result
+      MAIL_FROM          = local.mail_from
+      SITE_URL           = "https://${var.domain}"
     }
   }
 }

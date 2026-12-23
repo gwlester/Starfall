@@ -72,6 +72,25 @@ real password. Admin shows in the header.
 - Server log: `aws logs tail /aws/lambda/starfall --follow`.
 - Google and Facebook sign-in (optional): `Docs/aws-social-sign-in.md`.
 
+## The daily feedback email
+
+Every day at 13:00 UTC all admins get one email with the new feedback (none on a day without). It comes from
+`starfall@kng-consulting.com`, through Amazon SES, where KnG's domain is already verified.
+
+SES is in its test mode, so each admin's address must be verified once. Yours: `terraform apply` makes SES email you a
+link; click it. For another admin (the address exactly as the Admin page shows it), then they click their link:
+
+```sh
+aws sesv2 create-email-identity --region us-east-1 --email-identity admin@example.com
+```
+
+Admins not verified yet are left off and named in the email. To send one now:
+
+```sh
+aws lambda invoke --function-name starfall --cli-binary-format raw-in-base64-out \
+  --payload '{"starfall":"feedback_digest"}' /dev/stdout
+```
+
 ## If something goes wrong
 
 - Terraform finds no credentials: `aws login`, then `eval "$(aws configure export-credentials --format env)"` in

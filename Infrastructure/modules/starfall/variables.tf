@@ -20,6 +20,12 @@ variable "owner_username" {
   type        = string
 }
 
+variable "mail_from" {
+  description = "Sender of the daily feedback email; empty: starfall@ the domain above var.domain. Its domain must be verified in SES."
+  type        = string
+  default     = ""
+}
+
 variable "lambda_zip" {
   description = "The Lambda package from scripts/build_lambda.sh."
   type        = string

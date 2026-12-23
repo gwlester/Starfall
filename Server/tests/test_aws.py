@@ -205,6 +205,7 @@ def test_lambda_handler_api_deadline_and_stream(monkeypatch):
         assert seen == ["2001:db8::1", "2.2.2.2"]                                    # the viewer, not a forged header
         monkeypatch.setattr(handlers, "route", real)
         assert handlers.handler({"starfall": "deadline", "game": "nope"}, ctx) == {"played": False}
+        assert handlers.handler({"starfall": "feedback_digest"}, ctx)["why"] == "no mail settings"      # MAIL_FROM is not set
         svc = handlers._svc
         svc.store.add_chat("g9", {"text": "x"})
         rec = {"eventName": "REMOVE", "userIdentity": {"type": "Service", "principalId": "dynamodb.amazonaws.com"},

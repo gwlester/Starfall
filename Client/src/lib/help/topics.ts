@@ -326,7 +326,7 @@ named "Solo game against N AIs". The map is picked to seat them all, and the gam
 <b>Not approved</b> asks for a reason, which the creator gets as an announcement. <b>Take back</b> under <i>Public maps from creators</i> withdraws an approved map; games already using it are not touched.</p>` },
 	{ id: 'admin-notices', section: 'Admin', title: 'Announcements and feedback', need: 'admin', body: `
 <p><b>Announcements</b> show at the top of every page, from a start time until an end time (or until deleted). Players can dismiss them.</p>
-<p><b>Feedback</b> lists what players sent, newest first, with the game and turn or the page it was sent from; tick <i>done</i> when handled.</p>` },
+<p><b>Feedback</b> lists what players sent, newest first, with the game and turn or the page it was sent from; tick <i>done</i> when handled. New feedback is also emailed to all admins once a day, if the server is set up for it.</p>` },
 
 	// ---- Test server ----
 	{ id: 'dev', section: 'Test server', title: 'Test users and Force turn', need: 'dev', game: true, body: `

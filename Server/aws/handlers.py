@@ -1,8 +1,9 @@
-"""The one Lambda function on AWS (ToDo 6). `handler` takes three kinds of event:
+"""The one Lambda function on AWS (ToDo 6). `handler` takes four kinds of event:
 
 - a web request from CloudFront to the function URL (/api/...): `app/router.py`, as on the local server. CloudFront
   adds a secret header (X-Origin-Verify); requests without it (someone calling the function URL directly) are refused;
 - {"starfall": "deadline", "game": id} from a game's EventBridge Scheduler job: play its overdue turn;
+- {"starfall": "feedback_digest"} from a daily schedule: email the admins the new feedback (app/digest.py);
 - DynamoDB stream records: items TTL deleted (old image), for the follow-up work (`Service.ttl_removed`).
 
 Settings come from environment variables that Terraform sets (see `Infrastructure/modules/starfall/lambda.tf`).
@@ -17,6 +18,7 @@ import time
 from datetime import datetime, timezone
 
 from app.cloud import Cloud, Cognito, TimedStorage, Timers
+from app.digest import SesMailer
 from app.dynamo import DynamoStorage
 from app.router import Request, route
 from app.service import Service
@@ -42,6 +44,8 @@ def service(function_arn: str = "") -> Service:
         cloud = Cloud(cognito, timers, env.get("SUBSCRIPTIONS", "soon"))
         _svc = Service(TimedStorage(store, timers, log), log=log, cloud=cloud)
         _svc.system_user()
+        if env.get("MAIL_FROM"):
+            _svc.mailer, _svc.site_url = SesMailer(env["MAIL_FROM"], region), env.get("SITE_URL", "")
     return _svc
 
 
@@ -94,6 +98,8 @@ def handler(event: dict, context=None):
         played = svc.deadline_job(str(event.get("game", "")))
         log("deadline_job", game=event.get("game"), played=played)
         return {"played": played}
+    if event.get("starfall") == "feedback_digest":
+        return svc.feedback_digest()
     if "Records" in event:
         return _stream(event, svc)
     if "requestContext" in event:
