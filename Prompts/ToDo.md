@@ -69,24 +69,33 @@ Svelte PWA with game creator  selectable art sets.
   - the server checks the orders actually sent against the expected ones (the final word, the same check the real game uses).
 - Each step is written once as data (prompt, what to highlight, the screen check, the expected orders) and used by both.
 
+### 9. Raise test coverage
 
-### 9. Real-galaxy map
+Target: more than 90% line, branch and function coverage, for the server (`engine/`, `app/`, the local server) and the Svelte client.
+
+- Server measured with `pytest-cov` (`--cov-branch` for branches); function coverage from coverage.py's per-function report.
+- Client measured with Vitest's coverage (lines, branches, functions), plus Playwright click-through tests.
+- Known gaps now (2026-12-22, 87% lines overall): `local/server.py` HTTP routes 0%, `app/play.py` 55%, `app/auth.py` 62% (the system password check needs a mock).
+- Once reached, a test run fails if coverage drops below the target.
+
+### 10. Real-galaxy map
 
 A second map built from real nearby stars.
 
-### 10. Allow Game Creators to submit star maps 
+### 11. Allow Game Creators to submit star maps 
 
 Maps can be either private to them or public.  Public ones need approval.  Private ones can be used in private games they create (i.e. players are either AI or invited).
 
 ## Planned: platform
 
-### 11. Real backend on AWS (at the stable gate)
+### 12. Real backend on AWS (at the stable gate)
 
 - Lambda handlers over `Server/app/`, DynamoDB storage adapter (tested with `moto`).
 - Cognito sign-in; roles `join` (default: join unstarted games only), `view`, `creator`, `admin` (round 24).
 - Feedback in DynamoDB with an admin-only page.
 - Terraform; Lambda on Python 3.14.
+- One code base that works out at run time (not build time) where it is running and adapts: on AWS (detected from the Lambda environment, e.g. `AWS_LAMBDA_FUNCTION_NAME`) it uses DynamoDB, Cognito and the Lambda handlers; on a Linux box it uses SQLite, the system (PAM) sign-in and the local HTTP server. No build flags or separate packages; an environment variable can force either mode for testing.
 
 ---
 
-New items go at the end of the matching section unless you say otherwise. The full question-and-answer history (rounds 1–39 and every "Decisions Added" note) is in `Prompts/Done.md`, section "Decision history".
+New items go at the end of the matching section unless you say otherwise. The full question-and-answer history (rounds 1–40 and every "Decisions Added" note) is in `Prompts/Done.md`, section "Decision history".
