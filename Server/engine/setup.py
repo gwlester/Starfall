@@ -181,7 +181,7 @@ def apply_opening_purchase(game: Game, player_id: str, buy: dict) -> None:
     if p.opening_done:
         raise SetupError("opening purchase already made")
     std = rules.standard()
-    items = rules.research_items(game.settings.expanded_tech)
+    items = rules.game_research(game)
 
     scouts = int(buy.get("scouts", 0))
     corvettes = int(buy.get("corvettes", 0))

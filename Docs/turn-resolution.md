@@ -229,6 +229,20 @@ Nothing else leaves the server. AI players get the same view.
 - **Ways to win added:** "guarded system" (turns the guards on): the player holding Draconis with a warship when the guards fall wins; "secret target" (needs rule D): each player is secretly given another player at the start and wins when that player is eliminated.
 - **Expanded tech variant** (creation option): its own research tree. Corvettes need Corvette research (also for the opening purchase). Patrol boats, gunboats and monitors (warship classes 1, 2, 3) can be built but never leave their star (split them off to move the rest) and never withdraw. Mega missile bases (30 IP, class 3) defend colonies. Climate control (25 IP, once) turns a non-terran planet terran. Scout Speed +1 adds 1 to fleets of only scouts. Advanced Ship Range gives range 12. Improved Defense: a ship firing at that player gets no second shot from Improved Ship Weaponry, and a ship without it loses its shot on 1-3.
 
+## 10e. Random disasters (`engine/disasters.py`)
+
+Creation option: off (default), rare (1 in 120 per colony per turn), normal (1 in 60) or often (1 in 30). Runs at the end of the turn, after the Draconis guards. Neutral colonies are not struck.
+
+- **Kind** (when a colony is struck): meteor 45%, plague 30%, solar flare 15%, asteroid 10%.
+- **Meteor:** 2 million and 1 factory. A shield stops it; each missile base (any kind) stops it on a 1-in-3 roll.
+- **Asteroid:** half the people (rounded up), factories and bases (rounded down). Each advanced or mega missile base stops it on 1-in-3; a shield makes it a quarter instead.
+- **Solar flare** (the whole star, once a turn): each unshielded colony loses a quarter of its people (rounded up); each ship there is lost on a 1-in-6 roll.
+- Meteors, asteroids and flares never empty a colony (at least 1 million is left).
+- **Plague:** level 1-5 (weights 5,4,3,2,1). Lasts max(1, 1 + level − Medicine) turns and kills (1 + level) million each of them, starting the turn it breaks out. Each Medicine level (Sanitation 20, Vaccines 45, Antivirals 80, Gene Therapy 130, Nanomedicine 200 IP; a research track only in games with disasters) stops an outbreak or infection on a 1-in-5 roll per level; level 5 stops all.
+- **Spread:** a fleet at a plague star at the end of a turn that is elsewhere at the end of a later turn carries the plague (splits and merges keep it). At its next star with colonies, each colony of the fleet's owner catches it 1 in 2, any other 1 in 10; then it carries no more.
+- **Coming back:** a colony the plague empties is abandoned. A colony founded on that planet within 8 turns: the plague returns (same level) 1 to 4 turns later, 1 in 2 for the same player, 1 in 20 for another.
+- **Who hears:** the owner, and players with ships at that star (History). The owner also gets an announcement.
+
 ## 10c. Optional rule G: racial advantages (`engine/advantages.py`)
 
 Off by default. Each race carries one advantage; Humans have none.

@@ -13,7 +13,7 @@ import secrets
 import threading
 import time
 
-from engine import advantages, gamemap, identity, rules, scoring, seats as seatsmod, setup
+from engine import advantages, disasters, gamemap, identity, rules, scoring, seats as seatsmod, setup
 from engine.state import AI_LEVELS, Settings
 
 from . import auth
@@ -364,7 +364,7 @@ class Service(Talk):
                      "sides": rules.sides(), "optional_rules": rules.optional_rules()["rules"],
                      "kicked_policies": list(KICKED_POLICIES), "scenarios": ["standard", "space_gamer_2"],
                      "win_conditions": [{"id": k, "name": v["name"]} for k, v in scoring.WIN_CONDITIONS.items()],
-                     "advantages": advantages.NAMES}
+                     "advantages": advantages.NAMES, "disasters": list(disasters.FREQUENCIES)}
 
     def create_game(self, u, body: dict):
         if not has(u, "creator"):
@@ -413,6 +413,7 @@ class Service(Talk):
                 scenario=st.get("scenario", "standard"), star_source=st.get("star_source", "cards"),
                 optional_rules=list(st.get("optional_rules", [])), kicked_policy=st.get("kicked_policy", "ai"),
                 opening_purchase=bool(st.get("opening_purchase", True)), expanded_tech=bool(st.get("expanded_tech", False)),
+                disasters=str(st.get("disasters") or "off"),
                 race_choice=st.get("race_choice", "pick"), takeover_level=st.get("takeover_level", "balanced"),
                 rejoin_limit=int(st.get("rejoin_limit", 0) or 0))
         except (TypeError, ValueError) as e:
@@ -425,6 +426,8 @@ class Service(Talk):
             need = scoring.WIN_CONDITIONS.get(c, {}).get("requires")
             if need and need not in settings.optional_rules:
                 errors.append(f"{scoring.WIN_CONDITIONS[c]['name'].split(' (')[0]}: needs optional rule {need[0]}")
+        if settings.disasters not in disasters.FREQUENCIES:
+            errors.append("random disasters: off, rare, normal or often")
         if settings.turns is None and not settings.win_conditions:
             errors.append("a game with no turn limit needs at least one way to win")
         if settings.deadline_days is not None and not 1 <= settings.deadline_days <= 30:

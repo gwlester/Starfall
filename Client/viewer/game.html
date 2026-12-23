@@ -445,7 +445,8 @@ function researchSection() {
   const ICON = { owned: "\u2713", in_progress: "\u25d0", available: "\u25cb", locked: "\u2715" };
   let h = "";
   if (R.conquered_techs.length) h += `<div class="muted">Usable at conquered colonies, research half price: ${R.conquered_techs.map(nice).join(", ")}</div>`;
-  for (const [tr, label] of [["ship_speed", "Ship speed"], ["weapons", "Weapons"], ["technology", "Technology"]]) {
+  for (const [tr, label] of [["ship_speed", "Ship speed"], ["weapons", "Weapons"], ["technology", "Technology"], ["medicine", "Medicine"]]) {
+    if (!R.tracks[tr]) continue;
     h += `<div class="rh">${label}</div>`;
     for (const t of R.tracks[tr]) {
       const state = { owned: "owned", in_progress: `${t.paid}/${t.cost} IP`, available: `${t.cost} IP${t.halved ? " (half price)" : ""}`, locked: "locked" }[t.status];
@@ -488,7 +489,7 @@ function coloniesSection() {
   const C = VIEW.colonies || [];
   const body = !C.length ? `<div class="muted">None</div>` : C.map(c => {
     const tag = c.status === "held" ? ` <span class="ok">conquered from ${esc(sideName(c.other))}</span>` : c.status === "conquered" ? ` <span class="err">held by ${esc(sideName(c.other))}</span>` : "";
-    return `<div class="colrow"><b style="color:${COLORS[(starByName(c.star) || {}).color] || "#fff"}">${esc(c.star)}</b> planet ${c.planet + 1}: ${esc(PLANET[c.type])}${c.mineral_rich ? ", mineral-rich" : ""}${tag}<br><span class="muted">${c.population} of ${c.capacity} million · ${c.factories} factories · ${c.missile_bases + c.adv_missile_bases + (c.mega_missile_bases || 0)} missile bases${c.shield ? " · shielded" : ""}</span><br>${prodTag(c)}</div>`;
+    return `<div class="colrow"><b style="color:${COLORS[(starByName(c.star) || {}).color] || "#fff"}">${esc(c.star)}</b> planet ${c.planet + 1}: ${esc(PLANET[c.type])}${c.mineral_rich ? ", mineral-rich" : ""}${tag}<br><span class="muted">${c.population} of ${c.capacity} million · ${c.factories} factories · ${c.missile_bases + c.adv_missile_bases + (c.mega_missile_bases || 0)} missile bases${c.shield ? " · shielded" : ""}${c.plague ? ` · <span class="err">plague (level ${c.plague.level}, ${c.plague.left} more turn(s))</span>` : ""}</span><br>${prodTag(c)}</div>`;
   }).join("");
   return sec("colonies", `Colonies (${C.length})`, body);
 }
@@ -840,6 +841,17 @@ function render() {
   };
 }
 
+function disasterLine(e) {
+  const where = `'${esc(e.star)}'` + (e.planet != null ? ` planet ${e.planet + 1}` : ""), whose = e.owner && e.owner !== VIEW.me.id ? ` (${esc(sideName(e.owner))})` : "";
+  if (e.kind === "plague") return `A level ${e.level} plague ${{ ships: "came with ships", returned: "came back" }[e.how] || "broke out"} at ${where}${whose}; it lasts ${e.turns} turn(s).`;
+  if (e.kind === "flare") {
+    const cols = e.colonies.filter(c => c.killed).map(c => `planet ${c.planet + 1} lost ${c.killed} million`), ships = Object.entries(e.ships).map(([o, t]) => `${esc(sideName(o))} lost ${shipsText(t)}`);
+    return `A massive solar flare struck ${where}: ${[...cols, ...ships].join("; ") || "no harm done"}.`;
+  }
+  const what = e.kind === "meteor" ? "Meteor" : "Asteroid";
+  if (e.stopped_by) return `${what} impact at ${where}${whose} stopped by the ${esc(e.stopped_by)}.`;
+  return `${what} impact at ${where}${whose}: ${e.killed} million died, ${e.factories} factories${e.bases ? `, ${e.bases} missile bases` : ""} destroyed${e.shield_halved ? " (the shield halved it)" : ""}.`;
+}
 // Turn the raw events into sentences: one line per fleet for movement, names and places instead of grid labels.
 function reportLines(events) {
   const lines = [], moved = new Map(), done = new Set();
@@ -879,7 +891,9 @@ function reportLines(events) {
         lines.push(`Battle at '${esc(e.star)}': ${e.rounds.length} round(s). ${lost || "no losses"}${wd ? ". " + wd : ""}.`); break;
       }
       case "colony_conquered": case "colony_reverted": case "overpopulation": case "colony_abandoned":
-        lines.push(`${esc(e.type.replace("_", " "))} at '${esc(e.star)}'${e.lost ? ": " + e.lost + " million died" : ""}.`); break;
+        lines.push(`${esc(e.type.replace("_", " "))} at '${esc(e.star)}'${e.lost ? ": " + e.lost + " million died" : ""}${e.cause === "plague" ? " (the plague killed everyone)" : ""}.`); break;
+      case "disaster": lines.push(disasterLine(e)); break;
+      case "plague": lines.push(`Plague (level ${e.level}) at '${esc(e.star)}' planet ${e.planet + 1}${e.owner !== VIEW.me.id ? " (" + esc(sideName(e.owner)) + ")" : ""}: ${e.killed} million died, ${e.population} left${e.cured ? "; it is over" : e.population > 0 ? `; ${e.left} more turn(s)` : ""}.`); break;
     }
   }
   for (const [fid, e] of moved) if (!done.has(fid)) lines.splice(0, 0, `Fleet '${esc(e.name)}' moved to ${e.at ? placeStar(e.at) : coord(e.to)}.`);

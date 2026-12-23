@@ -169,7 +169,7 @@ async function gamePage(gid) {
   const pickRace = g.race_choice === "pick";
   let h = `<p><a href="#">&larr; Games</a></p><h2>${esc(g.name)}</h2>
     <div class="card"><span class="muted">Created by ${esc(g.creator)} on ${when(g.created)} · ${g.visibility === "invite" ? "invitation only" : "public"} · races: ${RACE_MODES[g.race_choice]} · entry points: ${g.side_choice === "random" ? "assigned at random at the start" : "chosen by each player"}</span><br>
-    ${st.turns} turns · ${st.deadline_days ? st.deadline_days + "-day turn deadline" : "no deadline"} · scenario ${esc(st.scenario)} · stars from ${esc(st.star_source)} · opening purchase ${st.opening_purchase ? "on" : "off"} · leaving player: ${esc({ ai: `an AI (${st.takeover_level || "balanced"}) takes over`, remove: "empire removed", freeze: "empire frozen" }[st.kicked_policy])} · rejoins allowed: ${st.rejoin_limit || 0}${st.optional_rules.length ? " · optional rules: " + esc(st.optional_rules.join(", ")) : ""}</div>`;
+    ${st.turns} turns · ${st.deadline_days ? st.deadline_days + "-day turn deadline" : "no deadline"} · scenario ${esc(st.scenario)} · stars from ${esc(st.star_source)} · opening purchase ${st.opening_purchase ? "on" : "off"}${st.expanded_tech ? " · expanded technology" : ""}${st.disasters && st.disasters !== "off" ? " · disasters " + esc(st.disasters) : ""} · leaving player: ${esc({ ai: `an AI (${st.takeover_level || "balanced"}) takes over`, remove: "empire removed", freeze: "empire frozen" }[st.kicked_policy])} · rejoins allowed: ${st.rejoin_limit || 0}${st.optional_rules.length ? " · optional rules: " + esc(st.optional_rules.join(", ")) : ""}</div>`;
   h += `<h2>Seats</h2>`;
   g.seats.forEach(s => {
     const mine = s.user === ME.name;
@@ -232,6 +232,9 @@ async function createPage() {
       <span class="muted" id="cWinNote">Optional with a turn limit (the game can end early); a game with no turn limit needs at least one. Points decide otherwise: 3 per terran planet you control, 1 per sub-terran.</span></span></div>
     <div class="row"><label>Scenario</label><select id="cScen"><option value="standard">standard (enter from the edge)</option><option value="space_gamer_2">quick start (home colonies)</option></select>
       <label style="min-width:0"><input type="checkbox" id="cOpen" checked> opening purchase (25 IP)</label></div>
+    <div class="row"><label>Technology</label><label style="min-width:0"><input type="checkbox" id="cExp"> expanded technology variant (patrol boats, gunboats, monitors, mega missile bases, climate control, Improved Defense; corvettes need research)</label></div>
+    <div class="row"><label>Random disasters</label><select id="cDis">${(OPTS.disasters || ["off"]).map(d => `<option ${d === "off" ? "selected" : ""}>${d}</option>`).join("")}</select>
+      <span class="muted">meteors, asteroids, solar flares and plague (normal: about 1 in 60 per colony each turn); adds Medicine research</span></div>
     <div class="row"><label>Star systems</label><select id="cStars"><option value="cards">from the star cards</option><option value="random">rolled at random</option></select></div>
     <div class="row"><label>A player who leaves</label><select id="cKick"><option value="ai">an AI takes over</option><option value="freeze">empire frozen</option><option value="remove">empire removed</option></select>
       <select id="cTake" title="AI level that takes over">${OPTS.ai_levels.map(l => `<option ${l === "balanced" ? "selected" : ""}>${l}</option>`).join("")}</select></div>
@@ -239,7 +242,7 @@ async function createPage() {
       <span class="muted">(missed deadline or resigned; not after "empire removed")</span></div>
     <div class="row"><label>Optional rules</label><span>${OPTS.optional_rules.filter(r => r.id !== "H_victory").map(r => `<label style="min-width:0;display:block" title="${esc(r.summary)}"><input type="checkbox" class="orule" value="${r.id}"> ${esc(r.name || r.id)}</label>`
       + (r.id === "G_racial_advantages" ? `<div class="muted" style="margin:0 0 4px 22px">${Object.entries(OPTS.advantages).map(([k, t]) => `<div><b>${esc((OPTS.sides.find(s => s.id === k) || {}).name || k)}:</b> ${esc(t)}</div>`).join("")}<div>Humans have no advantage.</div></div>` : "")).join("")}</span></div>
-    <p class="muted">Optional rules are recorded, but most of their effects are not built yet.</p>
+
     <div class="row"><button class="primary" id="cGo">Create</button></div><div id="cMsg" class="err"></div>`;
   const seats = () => { const n = +$("cN").value; $("cSeats").innerHTML = Array.from({ length: n }, (_, i) => seatRow(i)).join("");
     document.querySelectorAll("[data-seat]").forEach(r => { const k = r.querySelector(".sk"); k.onchange = () => { r.querySelector(".si").style.display = k.value === "invite" ? "" : "none"; r.querySelector(".sl").style.display = r.querySelector(".sr").style.display = k.value === "ai" ? "" : "none"; }; }); };
@@ -253,7 +256,7 @@ async function createPage() {
     const body = { name: $("cName").value, creator_plays: $("cPlay").checked, side_choice: $("cSide").value, visibility: $("cVis").value,
       seats: [...document.querySelectorAll("[data-seat]")].map(r => ({ kind: r.querySelector(".sk").value, invite: r.querySelector(".si").value, ai_level: r.querySelector(".sl").value, entry: r.querySelector(".se").value ? +r.querySelector(".se").value : null, race: r.querySelector(".sr").value || null })),
       me: $("cPlay").checked && $("cRace").value === "pick" ? readIdent($("cMeRow")) : null,
-      settings: { map_id: $("cMap").value, deadline_days: $("cDl").value ? +$("cDl").value : null, turns: $("cNoLimit").checked ? null : +$("cTurns").value, win_conditions: [...document.querySelectorAll(".cwin:checked")].map(c => c.value), scenario: $("cScen").value, opening_purchase: $("cOpen").checked,
+      settings: { map_id: $("cMap").value, deadline_days: $("cDl").value ? +$("cDl").value : null, turns: $("cNoLimit").checked ? null : +$("cTurns").value, win_conditions: [...document.querySelectorAll(".cwin:checked")].map(c => c.value), scenario: $("cScen").value, opening_purchase: $("cOpen").checked, expanded_tech: $("cExp").checked, disasters: $("cDis").value,
         star_source: $("cStars").value, kicked_policy: $("cKick").value, race_choice: $("cRace").value, takeover_level: $("cTake").value, rejoin_limit: +$("cRejoin").value, optional_rules: [...document.querySelectorAll(".orule:checked")].map(c => c.value) } };
     const r = await api("/api/games", body);
     if (r.ok) location.hash = "game=" + r.id; else $("cMsg").textContent = (r.errors || [r.error]).join("; ");

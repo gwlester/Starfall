@@ -36,6 +36,22 @@ def _has(u, role):
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
+def disaster_text(e: dict) -> str:
+    """One line for the owner's announcement."""
+    where = f"{e['star']}" + (f" planet {e['planet'] + 1}" if "planet" in e else "")
+    k = e.get("kind")
+    if k == "plague":
+        how = {"ships": "brought by ships", "returned": "came back"}.get(e.get("how"), "broke out")
+        return f"a level {e['level']} plague {how} at {where}; it lasts {e['turns']} turn(s)."
+    if k == "flare":
+        return f"a massive solar flare struck {where}."
+    what = "meteor" if k == "meteor" else "asteroid"
+    if e.get("stopped_by"):
+        return f"an {what} impact at {where} was stopped by the {e['stopped_by']}." if k == "asteroid" else \
+            f"a {what} impact at {where} was stopped by the {e['stopped_by']}."
+    return f"{'a' if k == 'meteor' else 'an'} {what} impact at {where} killed {e.get('killed', 0)} million."
+
+
 def game_over_text(reason: str | None, turn: int | None, winners: list[str] | None = None) -> str:
     """Why the game ended, and who won (`winners`: names)."""
     why = {"turns": f"the last turn ({turn}) has been played", "victory": "a way to win was reached",
@@ -145,6 +161,10 @@ class Talk:
             t = e.get("type")
             if t == "turn_end":
                 turned = True
+            if t == "disaster" and e.get("owner") or t == "disaster" and e.get("kind") == "flare":
+                for pid in ([e["owner"]] if e.get("owner") else sorted({x["owner"] for x in e.get("colonies", [])})):
+                    if pid != "neutral":
+                        self._notify(user(pid), "disaster", gid, f"{name}: {disaster_text(e)}")
             if t not in CHAT_EVENTS:
                 continue
             winners = [identity.real(g.player(w))["name"] for w in e.get("winners") or []]   # all revealed at the end

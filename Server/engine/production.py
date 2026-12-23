@@ -140,7 +140,7 @@ def _has_prereq(items: dict, owned: set[str], it: dict) -> bool:
 def research_available(game: Game, pid: str, c: Colony | None = None) -> list[dict]:
     """Techs the player may fund now, with the cost and the progress (at colony `c`, or the best of all colonies)."""
     p = game.player(pid)
-    items = rules.research_items(game.settings.expanded_tech)
+    items = rules.game_research(game)
     owned = set(p.techs)
     cols = [x[3] for x in colony_rows(game, pid)]
     out = []
@@ -157,7 +157,7 @@ def research_available(game: Game, pid: str, c: Colony | None = None) -> list[di
 def research_overview(game: Game, pid: str) -> dict:
     """Everything about a player's research, for the tracking panel."""
     p = game.player(pid)
-    items = rules.research_items(game.settings.expanded_tech)
+    items = rules.game_research(game)
     owned = [{"id": t, "track": items[t]["track"], "level": items[t]["level"], "effect": items[t].get("effect")}
              for t in p.techs if t in items]
     owned.sort(key=lambda r: (r["track"], r["level"], r["id"]))
@@ -165,6 +165,8 @@ def research_overview(game: Game, pid: str) -> dict:
     by_id = {a["id"]: a for a in avail}
     rows = colony_rows(game, pid)
     tracks: dict[str, list[dict]] = {"ship_speed": [], "weapons": [], "technology": []}
+    if any(it["track"] == "medicine" for it in items.values()):
+        tracks["medicine"] = []
     for tid, it in sorted(items.items(), key=lambda kv: (kv[1]["level"], kv[0])):
         row = {"id": tid, "level": it["level"], "effect": it.get("effect"), "base_cost": it["cost"], "paid": 0,
                "halved": False, "by_colony": []}
@@ -253,7 +255,7 @@ def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder, only: se
     errors: list[str] = []
     events: list[dict] = []
     p = game.player(pid)
-    items = rules.research_items(game.settings.expanded_tech)
+    items = rules.game_research(game)
     rows = {(s.name, i): (s, pl, c) for s, i, pl, c in colony_rows(game, pid, due_only=True)
             if only is None or (s.name, i) in only}
     orders_by: dict[tuple, dict] = {}
@@ -436,7 +438,7 @@ def validate(game: Game, gmap: GameMap, pid: str, order: ProductionOrder) -> lis
 def default_entry(game: Game, pid: str, system: StarSystem, idx: int, pl: Planet, c: Colony) -> dict:
     """A missed submission for one colony: its IP goes to the research it funded most recently, or is lost."""
     p = game.player(pid)
-    items = rules.research_items(game.settings.expanded_tech)
+    items = rules.game_research(game)
     entry = {"star": system.name, "planet": idx}
     tech = c.last_research.get(pid)
     if tech and tech in items and tech not in p.techs and _has_prereq(items, set(p.techs), items[tech]):

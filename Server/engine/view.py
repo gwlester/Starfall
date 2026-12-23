@@ -46,7 +46,7 @@ def colonies_of(game: Game, pid: str) -> list[dict]:
                             "capacity": advantages.capacity(game, system, pl, c.owner),
                             "mineral_rich": pl.mineral_rich, "population": c.population, "factories": c.factories,
                             "missile_bases": c.missile_bases, "adv_missile_bases": c.adv_missile_bases,
-                            "mega_missile_bases": c.mega_missile_bases, "shield": c.shield,
+                            "mega_missile_bases": c.mega_missile_bases, "shield": c.shield, "plague": c.plague,
                             "founded_turn": c.founded_turn, "due_now": production.is_due(game, c),
                             "next_production": production.next_production(game, c),
                             "research": {t: n for t, n in c.research_paid.get(pid, {}).items()},
@@ -128,7 +128,7 @@ def report_for(events: list[dict], pid: str) -> list[dict]:
         elif t in ("explored", "exploration_failed", "sighting") and e.get("player") == pid:
             out.append(e)
         elif t in ("battle", "colony_attack", "colony_conquered", "colony_reverted", "overpopulation",
-                   "colony_abandoned") and pid in e.get("participants", []):
+                   "colony_abandoned", "disaster", "plague") and pid in e.get("participants", []):
             out.append(e)
         elif t in ("production", "research") and e.get("player") == pid:
             out.append(e)

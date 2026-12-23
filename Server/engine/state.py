@@ -21,6 +21,7 @@ class Settings:
     star_source: str = "cards"            # "cards" or "random"
     scenario: str = "standard"            # "standard" or "space_gamer_2"
     expanded_tech: bool = False
+    disasters: str = "off"                # off | rare | normal | often (engine/disasters.py)
     optional_rules: list[str] = field(default_factory=list)  # ids from optional_rules.json
     turns: Optional[int] = 44             # None = no turn limit (then win_conditions must name one way to win)
     win_conditions: list[str] = field(default_factory=list)   # rule H ways to win: "terran10", "pop500"
@@ -111,6 +112,7 @@ class Fleet:
     arrived_turn: Optional[int] = None     # turn the fleet last arrived somewhere
     name: str = ""                         # player-chosen name, unique per player
     standing: dict = field(default_factory=dict)  # per-fleet overrides of targeting / withdraw / colony_attack
+    plague: int = 0                        # level of a plague these ships carry (disasters); 0 = none
 
     def __post_init__(self):
         self.pos = tuple(self.pos) if self.pos is not None else None
@@ -136,6 +138,8 @@ class Colony:
     conquered_turn: Optional[int] = None
     founded_turn: int = 0                  # turn the colonists landed (0 = before the game); production every 4 turns after it
     research_paid: dict = field(default_factory=dict)   # player id -> {tech id: IP paid into it at this colony}
+    plague: Optional[dict] = None          # {"level": 1-5, "left": turns} while a plague lasts (disasters)
+    plague_due: Optional[dict] = None      # {"level", "turn"}: the plague comes back then (resettled planet)
     last_research: dict = field(default_factory=dict)   # player id -> tech this colony funded most (default sink for unspent IP)
 
 

@@ -74,6 +74,8 @@ def profile(game: Game, pid: str) -> Profile:
         base = replace(base, attack_at=base.attack_at * 0.8)
     if game.settings.expanded_tech and base.attack_at is not None:   # expanded: corvettes need research first
         base = replace(base, research=("corvette_tech",) + base.research)
+    if getattr(game.settings, "disasters", "off") != "off":        # plague: some medicine, once the basics are in
+        base = replace(base, research=base.research + ("sanitation", "vaccines"))
     return base
 
 
@@ -82,7 +84,7 @@ def opening_purchase(game: Game, pid: str) -> dict:
     buy = copy.deepcopy(profile(game, pid).opening)
     if game.settings.expanded_tech and buy.get("corvettes"):      # corvettes need research there: scouts instead
         buy["scouts"] = buy.get("scouts", 0) + buy.pop("corvettes")
-    items = rules.research_items(game.settings.expanded_tech)
+    items = rules.game_research(game)
     buy["research"] = {t: n for t, n in buy.get("research", {}).items() if t in items and items[t]["level"] == 1}
     return buy
 

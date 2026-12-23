@@ -83,14 +83,31 @@ def optional_rules() -> dict:
     return _load("optional_rules")
 
 
-def research_items(expanded_tech: bool = False) -> dict[str, dict]:
+MEDICINE_TRACK = [   # with random disasters on (R36-2): each level makes plague a fifth less likely
+    {"id": "sanitation", "level": 1, "cost": 20, "effect": "plague a fifth less likely, and shorter"},
+    {"id": "vaccines", "level": 2, "cost": 45, "effect": "plague two fifths less likely, and shorter"},
+    {"id": "antivirals", "level": 3, "cost": 80, "effect": "plague three fifths less likely, and shorter"},
+    {"id": "gene_therapy", "level": 4, "cost": 130, "effect": "plague four fifths less likely, and shorter"},
+    {"id": "nanomedicine", "level": 5, "cost": 200, "effect": "no plague"},
+]
+
+
+def research_items(expanded_tech: bool = False, medicine: bool = False) -> dict[str, dict]:
     """All research items by id, with their track name added."""
     src = expanded()["research"] if expanded_tech else standard()["research"]
     out = {}
     for track in ("ship_speed", "weapons", "technology"):
         for item in src[track]:
             out[item["id"]] = {**item, "track": track}
+    if medicine:
+        for item in MEDICINE_TRACK:
+            out[item["id"]] = {**item, "track": "medicine"}
     return out
+
+
+def game_research(game) -> dict[str, dict]:
+    """The research items of this game: its variant, plus Medicine when random disasters are on."""
+    return research_items(game.settings.expanded_tech, getattr(game.settings, "disasters", "off") != "off")
 
 
 def research_cost(items: dict[str, dict], owned: set[str] | frozenset[str], tech_id: str) -> int:

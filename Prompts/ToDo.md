@@ -46,16 +46,6 @@ None right now.
 
 ## Planned: game features (in order)
 
-### 5. Random disasters
-
-Optional game setting, off by default: plague, meteor impact, asteroid impact, massive solar flare. Effects and odds to be decided.
-
-Defense tech can be used to allivate or elminate impact events.
-
-Also Add Medical Research.
-
-Suggest names for levels.  Each level reduces likehood of plauge and reduces deaths from plauge until that plauge is "cured".  Cure time is 1 + (plauge_level - medical_level).  Plauge kills (1 + plauge_level) * 1,000,000 people per turn.
-
 ### 6. Capture the Flag Game
 
 1. Iniital staring position has a star added with one planet -- desginated the capital.
