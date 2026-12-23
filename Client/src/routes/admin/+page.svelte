@@ -1,5 +1,156 @@
 <script lang="ts">
-	import OldPage from '#lib/components/OldPage.svelte';
+	// Admin: users and their roles, running games, announcements, feedback.
+	import { onMount } from 'svelte';
+	import { api, errorText, type Json } from '#lib/api.ts';
+	import { app } from '#lib/app.svelte.ts';
+	import { when } from '#lib/lobby.ts';
+
+	const ROLES = ['join', 'view', 'creator', 'admin'];
+	const ROLE_HELP: Record<string, string> = { join: 'join games that have not started', view: 'see games in play and finished games', creator: 'create games', admin: 'this screen' };
+	let U = $state<Json | null>(null), G = $state<Json[]>([]), A = $state<Json[]>([]), F = $state<Json[]>([]);
+	let msg = $state(''), bad = $state(false), showDone = $state(false);
+	let annText = $state(''), annStart = $state(''), annEnd = $state(''), annMsg = $state('');
+	const say = (t: string, b = false) => ((msg = t), (bad = b));
+	const never = (t?: number | null) => when(t) || 'never';
+
+	async function users() {
+		U = await api('/api/admin/users');
+	}
+	async function games() {
+		G = (await api('/api/admin/games')).games || [];
+	}
+	async function announcements() {
+		A = (await api('/api/admin/announcements')).announcements || [];
+	}
+	async function feedback() {
+		F = (await api('/api/admin/feedback')).feedback || [];
+	}
+	onMount(() => {
+		if (app.can('admin')) Promise.all([users(), games(), announcements(), feedback()]);
+	});
+
+	async function setUser(name: string, body: Json) {
+		const r = await api(`/api/admin/users/${encodeURIComponent(name)}`, body);
+		if (r.ok) say(`Saved ${name}.`);
+		else say(errorText(r), true);
+		await users();
+	}
+	async function reset(name: string) {
+		if (!confirm(`Give ${name} a new password? Their current password (or system password) stops working and they are signed out.`)) return;
+		const r = await api(`/api/admin/users/${encodeURIComponent(name)}/reset`, {});
+		if (r.ok) say(`New password for ${name}: ${r.password}  (shown once; give it to them, they can change it on their account page)`);
+		else say(errorText(r), true);
+		await users();
+	}
+	async function endGame(g: Json) {
+		if (!confirm(`End '${g.name}' now? It is scored as it stands and cannot be resumed.`)) return;
+		const r = await api(`/api/admin/games/${g.id}/end`, {});
+		say(r.ok ? `Ended '${g.name}'.` : errorText(r), !r.ok);
+		await games();
+	}
+	const epoch = (v: string) => (v ? new Date(v).getTime() / 1000 : null);
+	async function addAnn() {
+		const r = await api('/api/admin/announcements', { text: annText, start: epoch(annStart), end: epoch(annEnd) });
+		annMsg = r.ok ? 'Added.' : errorText(r);
+		if (r.ok) {
+			annText = '';
+			await announcements();
+		}
+	}
+	async function delAnn(id: number) {
+		await api(`/api/admin/announcements/${id}/delete`, {});
+		await announcements();
+	}
+	async function fbDone(id: number, done: boolean) {
+		await api(`/api/admin/feedback/${id}`, { done });
+		await feedback();
+	}
 </script>
 
-<OldPage url="/admin.html" what="admin page" />
+<main>
+	<h1>Admin</h1>
+	{#if !app.can('admin')}
+		<p class="err">This page is for admins.</p>
+	{:else}
+		{#if msg}<p class={bad ? 'err' : 'ok'} role="status">{msg}</p>{/if}
+		<h2>Users</h2>
+		{#if U?.error}<p class="err">{U.error}</p>{:else if U}
+			<p class="muted">"System password" users sign in with this computer's account password through PAM, from anywhere. The server runs as '{U.server_account}': {U.pam_note}</p>
+			<div class="wrap"><table>
+				<thead><tr><th>User</th><th>Email</th>{#each ROLES as x (x)}<th title={ROLE_HELP[x]}>{x}</th>{/each}<th title="sign in with this computer's account password (PAM)">system password</th><th>Disabled</th><th>Created</th><th>Last sign-in</th><th></th></tr></thead>
+				<tbody>
+					{#each U.users as u (u.name)}
+						<tr class={{ off: u.disabled }} data-user={u.name}>
+							<td><b>{u.name}</b>{u.name === app.me?.name ? ' (you)' : ''}</td><td>{u.email}</td>
+							{#each ROLES as x (x)}
+								<td><input type="checkbox" aria-label="{u.name}: {x}" checked={u.roles.includes(x)}
+									onchange={(e) => setUser(u.name, { roles: e.currentTarget.checked ? [...u.roles, x] : u.roles.filter((r: string) => r !== x) })} /></td>
+							{/each}
+							<td><input type="checkbox" aria-label="{u.name}: system password" checked={u.system_auth} onchange={(e) => setUser(u.name, { system_auth: e.currentTarget.checked })} /></td>
+							<td><input type="checkbox" aria-label="{u.name}: disabled" checked={u.disabled} onchange={(e) => setUser(u.name, { disabled: e.currentTarget.checked })} /></td>
+							<td>{never(u.created)}</td><td>{never(u.last_seen)}</td>
+							<td><button onclick={() => reset(u.name)}>Reset password</button></td>
+						</tr>
+					{/each}
+				</tbody>
+			</table></div>
+		{/if}
+
+		<h2>Running games</h2>
+		<p class="muted">End a game that runs too long: it is scored as it stands and every player is told.</p>
+		{#if G.length}
+			<div class="wrap"><table>
+				<thead><tr><th>Game</th><th>Creator</th><th>Turn</th><th>Players</th><th>Started</th><th>Last turn played</th><th></th></tr></thead>
+				<tbody>
+					{#each G as g (g.id)}
+						<tr><td><b>{g.name}</b></td><td>{g.creator}</td><td>{g.turn}{g.turns ? ' of ' + g.turns : ' (no limit)'}</td><td>{g.players.join(', ')}</td>
+							<td>{never(g.started)}</td><td>{never(g.last_turn_at)}</td><td><button onclick={() => endGame(g)}>End now</button></td></tr>
+					{/each}
+				</tbody>
+			</table></div>
+		{:else}<p class="muted">No running games.</p>{/if}
+
+		<h2>Announcements</h2>
+		<p class="muted">Shown to every signed-in user as a banner on every page, between the start and end (leave either empty for "now" / "until deleted"), until they dismiss it.</p>
+		<textarea rows="2" maxlength="1000" aria-label="Announcement text" placeholder="e.g. Down for maintenance 22:00–23:00" bind:value={annText}></textarea>
+		<div class="row">
+			<label>Start <input type="datetime-local" bind:value={annStart} /></label>
+			<label>End <input type="datetime-local" bind:value={annEnd} /></label>
+			<button onclick={addAnn}>Add announcement</button> <span class="muted">{annMsg}</span>
+		</div>
+		{#each A as n (n.id)}
+			<div class={['note', { done: !n.active }]}>
+				<b>{n.active ? 'showing' : n.end && n.end * 1000 < Date.now() ? 'ended' : 'waiting'}</b> · {n.start ? 'from ' + when(n.start) : 'from the start'} · {n.end ? 'until ' + when(n.end) : 'until deleted'} · by {n.by}
+				<button class="right" onclick={() => delAnn(n.id)}>Delete</button>
+				<div class="text">{n.text}</div>
+			</div>
+		{:else}<p class="muted">No announcements.</p>{/each}
+
+		<h2>Feedback</h2>
+		<label><input type="checkbox" bind:checked={showDone} /> show done</label>
+		{#each F.filter((f) => showDone || !f.done) as f (f.id)}
+			<div class={['note', { done: f.done }]}>
+				<b>{f.kind}</b> from {f.user} · {never(f.time)}{f.game ? ` · game ${f.game}${f.turn ? ' turn ' + f.turn : ''}` : ''}{f.context ? ' · ' + f.context : ''}
+				<label class="right"><input type="checkbox" checked={f.done} onchange={(e) => fbDone(f.id, e.currentTarget.checked)} /> done</label>
+				<div class="text">{f.text}</div>
+			</div>
+		{:else}<p class="muted">Nothing here.</p>{/each}
+	{/if}
+</main>
+
+<style>
+	main { max-width: 1100px; margin: 0 auto; padding: 10px 14px 40px; }
+	h1 { font-size: 1.3em; }
+	h2 { font-size: 0.9em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin: 20px 0 6px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+	.wrap { overflow-x: auto; }
+	table { border-collapse: collapse; width: 100%; }
+	td, th { border-bottom: 1px solid var(--border); padding: 5px 6px; text-align: left; vertical-align: top; }
+	th { color: var(--muted); font-weight: normal; font-size: 0.86em; }
+	tr.off td { opacity: 0.5; }
+	textarea { width: 100%; box-sizing: border-box; font: inherit; }
+	.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+	.note { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
+	.note.done { opacity: 0.5; }
+	.note .text { white-space: pre-wrap; margin-top: 4px; }
+	.right { float: right; }
+</style>

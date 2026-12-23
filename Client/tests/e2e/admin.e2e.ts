@@ -1,0 +1,63 @@
+import { expect, test } from '@playwright/test';
+import { asDevUser } from './util.ts';
+
+// Step 6 of the new client (R40-2): the create form and the admin page.
+
+test('a creator makes a game with a chosen look, starts it, and plays in that look', async ({ page }) => {
+	await asDevUser(page, 'player1');
+	await page.getByRole('link', { name: 'Create a game' }).click();
+	await page.getByLabel('Name').fill('Parchment table');
+	await page.getByLabel('Players', { exact: true }).selectOption('2');
+	await page.getByLabel('Seat 2 kind').selectOption('ai');
+	await page.getByLabel('Scenario').selectOption('space_gamer_2');
+	await page.getByLabel('Look (art set)').selectOption('parchment');
+	await page.getByLabel('Turn deadline').selectOption('');
+	await page.getByRole('button', { name: 'Create' }).click();
+	await expect(page.getByRole('heading', { name: 'Parchment table' })).toBeVisible();
+	page.on('dialog', (d) => d.accept());
+	await page.getByRole('button', { name: /Start/ }).click();
+	await page.getByRole('link', { name: /Play/ }).first().click();
+	await expect(page.getByTestId('status')).toContainText('Turn 1');
+	await expect(page.locator('.map')).toHaveCSS('background-color', 'rgb(239, 226, 196)');
+});
+
+test('the create form explains what is wrong', async ({ page }) => {
+	await asDevUser(page, 'player1');
+	await page.goto('/new/create');
+	await page.getByLabel('Players', { exact: true }).selectOption('2');
+	await page.getByLabel('Seat 1 kind').selectOption('ai');
+	await page.getByLabel('Seat 2 kind').selectOption('ai');
+	await page.getByRole('button', { name: 'Create' }).click();
+	await expect(page.getByRole('alert')).toContainText('open seat for yourself');
+});
+
+test('the admin page is for admins only', async ({ page }) => {
+	await asDevUser(page, 'player1');
+	await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+	await page.goto('/new/admin');
+	await expect(page.getByText('This page is for admins.')).toBeVisible();
+});
+
+test('an admin changes roles, posts an announcement and sees feedback', async ({ page, request }) => {
+	await request.post('/api/feedback', { headers: { 'X-Dev-User': 'player2' }, data: { kind: 'idea', text: 'More stars please' } });
+	await asDevUser(page, 'player3'); // the tests' seed makes player3 an admin
+	await page.getByRole('link', { name: 'Admin' }).click();
+	await expect(page.locator('[data-user="player2"]')).toBeVisible();
+	await page.getByLabel('player2: view').check();
+	await expect(page.getByRole('status')).toContainText('Saved player2.');
+	await expect(page.getByLabel('player2: view')).toBeChecked();
+	await page.getByLabel('player2: view').uncheck();
+	await expect(page.getByLabel('player2: view')).not.toBeChecked();
+
+	await page.getByLabel('Announcement text').fill('Maintenance tonight');
+	await page.getByRole('button', { name: 'Add announcement' }).click();
+	await expect(page.getByText('showing')).toBeVisible();
+	await page.goto('/new/');
+	await expect(page.getByRole('region', { name: 'Announcement' })).toContainText('Maintenance tonight');
+	await page.getByRole('region', { name: 'Announcement' }).getByRole('button', { name: 'Dismiss' }).click();
+
+	await page.getByRole('link', { name: 'Admin' }).click();
+	await expect(page.getByText('More stars please')).toBeVisible();
+	await page.getByRole('button', { name: 'Delete' }).click();
+	await expect(page.getByText('No announcements.')).toBeVisible();
+});

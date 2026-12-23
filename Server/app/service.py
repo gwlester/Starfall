@@ -22,6 +22,7 @@ from .storage import Storage
 from .talk import Talk
 
 KICKED_POLICIES = ("ai", "remove", "freeze")
+ART_SETS = ("minimal", "hitech", "retro", "parchment")   # the client's built-in looks; uploaded themes come later (ToDo 12)
 LOBBY_DAYS = 30                       # unstarted games are deleted after this (R25-3)
 SEAT_KINDS = ("open", "invite", "ai")
 
@@ -282,7 +283,7 @@ class Service(Talk):
                 "race_choice": m["settings"].get("race_choice", "pick"), "taken": self._taken(m, None if not me else int(me[1:]) - 1),
                 "my_move": bool(me and me in m.get("waiting", [])), "deadline": m.get("deadline"),
                 "deadline_days": m["settings"].get("deadline_days"), "side_choice": m.get("side_choice", "pick"),
-                "phase": m.get("phase"), "can_manage": m["creator"] == u["name"] or has(u, "admin"),
+                "phase": m.get("phase"), "art_set": m.get("art_set", "minimal"), "can_manage": m["creator"] == u["name"] or has(u, "admin"),
                 "unread": self.chat_unread(u, rec["id"], me) if me and m["status"] != "lobby" else 0}
 
     @staticmethod
@@ -360,11 +361,12 @@ class Service(Talk):
         return 200, {"mine": mine, "open": open_, "others": others}
 
     def creation_options(self, u):
+        """What the create form offers. `art_sets` are the client's built-in looks (R40-6); a game keeps the creator's choice."""
         return 200, {"maps": [{"id": "original", "name": "Original map"}], "ai_levels": list(AI_LEVELS) + ["random"],
                      "sides": rules.sides(), "optional_rules": rules.optional_rules()["rules"],
                      "kicked_policies": list(KICKED_POLICIES), "scenarios": ["standard", "space_gamer_2"],
                      "win_conditions": [{"id": k, "name": v["name"]} for k, v in scoring.WIN_CONDITIONS.items()],
-                     "advantages": advantages.NAMES, "disasters": list(disasters.FREQUENCIES)}
+                     "advantages": advantages.NAMES, "disasters": list(disasters.FREQUENCIES), "art_sets": list(ART_SETS)}
 
     def create_game(self, u, body: dict):
         if not has(u, "creator"):
@@ -464,6 +466,7 @@ class Service(Talk):
         meta = {"name": name, "creator": u["name"], "created": _now(), "status": "lobby",
                 "visibility": "invite" if body.get("visibility") == "invite" else "public",
                 "side_choice": "random" if body.get("side_choice") == "random" else "pick",
+                "art_set": body.get("art_set") if body.get("art_set") in ART_SETS else "minimal",
                 "settings": settings.to_dict(), "seats": seats, "turn": None, "deadline": None, "waiting": [],
                 "ready": [], "phase": None}
         self.store.put_game({"id": gid, "meta": meta, "body": {}})
@@ -732,7 +735,7 @@ class Service(Talk):
                 st, v = run.get_view(pid)
                 v["game"] = {"id": gid, "name": m["name"], "deadline": m.get("deadline"), "waiting": m.get("waiting", []),
                              "ready": pid in m.get("ready", []), "can_force": self.dev and (m["creator"] == u["name"] or has(u, "admin")),
-                             "status": m["status"], "kicked_policy": run.game.settings.kicked_policy,
+                             "status": m["status"], "kicked_policy": run.game.settings.kicked_policy, "art_set": m.get("art_set", "minimal"),
                              "notices": self.notice_count(u), "chat_unread": self.chat_unread(u, gid, pid)}
                 return st, v
             if action == "report":

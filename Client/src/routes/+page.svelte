@@ -54,7 +54,7 @@
 	{#each sections as s (s.title)}
 		<h2>{s.title} ({s.list.length})</h2>
 		{#each s.list as g (g.id)}
-			<div class="card">
+			<div class="card" data-game={g.name}>
 				<b>{g.name}</b>
 				<span class="muted">by {g.creator} · {gameState(g)}{g.visibility === 'invite' ? ' · invitation only' : ''}{g.deadline_days ? ` · ${g.deadline_days}-day turns` : ' · no deadline'}</span>
 				{#if g.status === 'running' && g.me}

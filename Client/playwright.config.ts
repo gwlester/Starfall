@@ -14,7 +14,7 @@ export default defineConfig({
 	workers: 1,
 	use: { baseURL: `http://localhost:${port}`, channel: 'chrome', headless: true },
 	webServer: {
-		command: `rm -f ${db} && cd ../Server && PORT=${port} STARFALL_DB=${db} STARFALL_LOG=${db}.log PYTHONPATH=. .venv/bin/python -m local.server --dev`,
+		command: `rm -f ${db} && cd ../Server && PYTHONPATH=. .venv/bin/python ../Client/tests/e2e/seed.py ${db} && PORT=${port} STARFALL_DB=${db} STARFALL_LOG=${db}.log PYTHONPATH=. .venv/bin/python -m local.server --dev`,
 		url: `http://localhost:${port}/api/dev/users`,
 		reuseExistingServer: false,
 		timeout: 30_000

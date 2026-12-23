@@ -7,6 +7,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import { api, errorText, type Json } from '#lib/api.ts';
 	import { RACE_MODES, settingsText, when, type Ident } from '#lib/lobby.ts';
+	import { ART_SETS } from '#lib/art/sets.js';
 	import IdentPicker from '#lib/components/IdentPicker.svelte';
 
 	const gid = $derived(page.params.id as string);
@@ -52,6 +53,7 @@
 		<div class="card">
 			<span class="muted">Created by {g.creator} on {when(g.created)} · {g.visibility === 'invite' ? 'invitation only' : 'public'} · races: {RACE_MODES[g.race_choice]} · entry points: {g.side_choice === 'random' ? 'assigned at random at the start' : 'chosen by each player'}</span><br />
 			{settingsText(g.settings)}
+			{#if g.art_set}<br /><span class="muted">Look: {ART_SETS.find((a) => a.id === g.art_set)?.name ?? g.art_set} <a href={resolve('/art') + '?set=' + g.art_set}>samples</a></span>{/if}
 		</div>
 
 		<h2>Seats</h2>

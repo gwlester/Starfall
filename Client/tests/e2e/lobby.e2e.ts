@@ -28,9 +28,10 @@ test('a new account signs up, lands in the lobby, and signs out', async ({ page 
 
 test('the dev demo game shows in the lobby with its details', async ({ page }) => {
 	await asDevUser(page, 'player1');
-	await expect(page.getByRole('heading', { name: /Your games \(1\)/ })).toBeVisible();
-	await expect(page.getByText('your move')).toBeVisible();
-	await page.getByRole('link', { name: 'Details' }).first().click();
+	await expect(page.getByRole('heading', { name: /Your games \(\d+\)/ })).toBeVisible();
+	const demo = page.locator('[data-game="Demo"]').first();
+	await expect(demo.getByText('your move')).toBeVisible();
+	await demo.getByRole('link', { name: 'Details' }).click();
 	await expect(page.getByRole('heading', { name: 'Demo' })).toBeVisible();
 	await expect(page.getByText('Seat 1: player1 (you)')).toBeVisible();
 	await page.getByRole('link', { name: '← Games' }).click();

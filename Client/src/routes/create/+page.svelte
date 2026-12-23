@@ -1,5 +1,145 @@
 <script lang="ts">
-	import OldPage from '#lib/components/OldPage.svelte';
+	// Create a game: seats, who plays what, how it ends, optional rules, and the look (art set) players see.
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { api, errorText, type Json } from '#lib/api.ts';
+	import { app } from '#lib/app.svelte.ts';
+	import { ART_SETS } from '#lib/art/sets.js';
+	import IdentPicker from '#lib/components/IdentPicker.svelte';
+	import type { Ident } from '#lib/lobby.ts';
+
+	let O = $state<Json | null>(null);
+	let err = $state(''), busy = $state(false);
+	onMount(async () => {
+		O = await api('/api/options');
+	});
+
+	type Seat = { kind: 'open' | 'invite' | 'ai'; invite: string; ai_level: string; entry: string; race: string };
+	const seat = (i: number): Seat => ({ kind: i >= 2 ? 'ai' : 'open', invite: '', ai_level: 'balanced', entry: '', race: '' });
+	let name = $state(`${app.me?.name ?? 'My'}'s game`), map = $state('original'), n = $state(3), play = $state(true);
+	let seats = $state<Seat[]>([0, 1, 2, 3].map(seat));
+	let race = $state('pick'), side = $state('pick'), vis = $state('public'), dl = $state('3');
+	let turns = $state(44), noLimit = $state(false), wins = $state<string[]>([]);
+	let scenario = $state('standard'), opening = $state(true), expanded = $state(false), ctf = $state(false), disasters = $state('off');
+	let stars = $state('cards'), kick = $state('ai'), takeover = $state('balanced'), rejoin = $state(0), rules = $state<string[]>([]);
+	let artSet = $state('minimal');
+	let me = $state<Ident>({ race: null });
+
+	const subRules = (parent: string) => (O?.optional_rules || []).filter((r: Json) => r.parent === parent);
+	function toggleRule(id: string, on: boolean) {
+		rules = on ? [...rules, id] : rules.filter((x) => x !== id && !subRules(id).some((s: Json) => s.id === x));
+	}
+	const toggleWin = (id: string, on: boolean) => (wins = on ? [...wins, id] : wins.filter((x) => x !== id));
+
+	async function create() {
+		busy = true;
+		const body = {
+			name, creator_plays: play, side_choice: side, visibility: vis, art_set: artSet,
+			seats: seats.slice(0, n).map((s) => ({ kind: s.kind, invite: s.invite, ai_level: s.ai_level, entry: s.entry ? +s.entry : null, race: s.race || null })),
+			me: play && race === 'pick' ? me : null,
+			settings: { map_id: map, deadline_days: dl ? +dl : null, turns: noLimit ? null : turns, win_conditions: wins, scenario, opening_purchase: opening,
+				expanded_tech: expanded, disasters, capture_the_flag: ctf, star_source: stars, kicked_policy: kick, race_choice: race, takeover_level: takeover,
+				rejoin_limit: rejoin, optional_rules: rules }
+		};
+		const r = await api('/api/games', body);
+		busy = false;
+		if (r.ok) goto(resolve('/games/[id]', { id: r.id }));
+		else err = errorText(r);
+	}
 </script>
 
-<OldPage url="/#create" what="create form" />
+<main>
+	<p><a href={resolve('/')}>← Games</a></p>
+	<h2>Create a game</h2>
+	{#if !app.can('creator')}
+		<p class="muted">Ask an admin for the creator role to create games.</p>
+	{:else if !O}
+		<p class="muted">Loading…</p>
+	{:else}
+		<div class="form">
+			<label for="cName">Name</label><input id="cName" maxlength="60" bind:value={name} />
+			<label for="cMap">Map</label><select id="cMap" bind:value={map}>{#each O.maps as m (m.id)}<option value={m.id}>{m.name}</option>{/each}</select>
+			<label for="cN">Players</label>
+			<span><select id="cN" bind:value={n}><option value={2}>2</option><option value={3}>3</option><option value={4}>4</option></select>
+				<label class="inl"><input type="checkbox" bind:checked={play} /> I play in this game (first open seat)</label></span>
+			{#each seats.slice(0, n) as s, i (i)}
+				<span class="lab">Seat {i + 1}</span>
+				<span class="seat" data-seat={i}>
+					<select aria-label="Seat {i + 1} kind" bind:value={s.kind}><option value="open">open</option><option value="invite">invite a user</option><option value="ai">AI</option></select>
+					{#if s.kind === 'invite'}<input aria-label="Seat {i + 1} user name" placeholder="user name" bind:value={s.invite} />{/if}
+					{#if s.kind === 'ai'}
+						<select aria-label="Seat {i + 1} AI level" bind:value={s.ai_level}>{#each O.ai_levels as l (l)}<option>{l}</option>{/each}</select>
+						<select aria-label="Seat {i + 1} AI race" bind:value={s.race}><option value="">race: any free one</option>{#each O.sides as sd (sd.id)}<option value={sd.id}>{sd.name}</option>{/each}</select>
+					{/if}
+					<select aria-label="Seat {i + 1} entry point" bind:value={s.entry}><option value="">entry point: any</option>{#each [1, 2, 3, 4] as e (e)}<option value={String(e)}>entry point {e}</option>{/each}</select>
+				</span>
+			{/each}
+			<label for="cRace">Races</label>
+			<select id="cRace" bind:value={race}><option value="pick">each player picks a race or Human</option><option value="by_seat">set by entry point</option><option value="random">assigned at random</option></select>
+			{#if play && race === 'pick'}<span class="lab">Your side</span><IdentPicker sides={O.sides} bind:value={me} />{/if}
+			<label for="cSide">Entry points</label>
+			<select id="cSide" bind:value={side}><option value="pick">each player picks</option><option value="random">assigned at random at the start</option></select>
+			<label for="cVis">Who can join</label>
+			<select id="cVis" bind:value={vis}><option value="public">anyone (open seats)</option><option value="invite">invited users only</option></select>
+			<label for="cDl">Turn deadline</label>
+			<select id="cDl" bind:value={dl}><option value="">none (test game)</option>{#each [1, 2, 3, 5, 7, 10, 14, 21, 30] as d (d)}<option value={String(d)}>{d} day{d > 1 ? 's' : ''}</option>{/each}</select>
+			<label for="cTurns">Game length</label>
+			<span><input id="cTurns" type="number" min="10" max="44" bind:value={turns} disabled={noLimit} style="width:5em" /> turns
+				<label class="inl"><input type="checkbox" bind:checked={noLimit} /> no turn limit</label></span>
+			<span class="lab">Ways to win</span>
+			<span>
+				{#each O.win_conditions as w (w.id)}<label class="blk"><input type="checkbox" checked={wins.includes(w.id)} onchange={(e) => toggleWin(w.id, e.currentTarget.checked)} /> {w.name} (first to reach it wins)</label>{/each}
+				<span class="muted">Optional with a turn limit (the game can end early); a game with no turn limit needs at least one. Points decide otherwise: 3 per terran planet you control, 1 per sub-terran.</span>
+			</span>
+			<label for="cScen">Scenario</label>
+			<span><select id="cScen" bind:value={scenario}><option value="standard">standard (enter from the edge)</option><option value="space_gamer_2">quick start (home colonies)</option></select>
+				<label class="inl"><input type="checkbox" bind:checked={opening} disabled={scenario !== 'standard'} /> opening purchase (25 IP)</label></span>
+			<span class="lab">Technology</span>
+			<label class="inl"><input type="checkbox" bind:checked={expanded} /> expanded technology variant (patrol boats, gunboats, monitors, mega missile bases, climate control, Improved Defense; corvettes need research)</label>
+			<span class="lab">Capture the Flag</span>
+			<label class="inl"><input type="checkbox" bind:checked={ctf} /> each player gets a capital (a new star by their entry point, 20 million colony); lose it and your empire falls; the last capital standing wins</label>
+			<label for="cDis">Random disasters</label>
+			<span><select id="cDis" bind:value={disasters}>{#each O.disasters || ['off'] as d (d)}<option>{d}</option>{/each}</select>
+				<span class="muted">meteors, asteroids, solar flares and plague (normal: about 1 in 60 per colony each turn); adds Medicine research</span></span>
+			<label for="cStars">Star systems</label>
+			<select id="cStars" bind:value={stars}><option value="cards">from the star cards</option><option value="random">rolled at random</option></select>
+			<label for="cKick">A player who leaves</label>
+			<span><select id="cKick" bind:value={kick}><option value="ai">an AI takes over</option><option value="freeze">empire frozen</option><option value="remove">empire removed</option></select>
+				{#if kick === 'ai'}<select aria-label="AI level that takes over" bind:value={takeover}>{#each O.ai_levels as l (l)}<option>{l}</option>{/each}</select>{/if}</span>
+			<label for="cRejoin">Times a player may be let back in</label>
+			<span><select id="cRejoin" bind:value={rejoin}>{#each [0, 1, 2, 3, 4, 5] as k (k)}<option value={k}>{k}</option>{/each}</select>
+				<span class="muted">(missed deadline or resigned; not after "empire removed")</span></span>
+			<span class="lab">Optional rules</span>
+			<span>
+				{#each O.optional_rules.filter((r: Json) => r.id !== 'H_victory' && (!r.parent || r.parent === 'H_victory')) as r (r.id)}
+					<label class="blk" title={r.summary}><input type="checkbox" checked={rules.includes(r.id)} onchange={(e) => toggleRule(r.id, e.currentTarget.checked)} /> {r.name || r.id}</label>
+					{#each subRules(r.id) as sr (sr.id)}
+						<label class="blk sub" title={sr.summary}><input type="checkbox" checked={rules.includes(sr.id)} disabled={!rules.includes(r.id)} onchange={(e) => toggleRule(sr.id, e.currentTarget.checked)} /> ↳ {sr.name || sr.id}</label>
+					{/each}
+					{#if r.id === 'G_racial_advantages'}
+						<div class="muted sub">{#each Object.entries(O.advantages) as [k, t] (k)}<div><b>{(O.sides.find((s: Json) => s.id === k) || {}).name || k}:</b> {t}</div>{/each}<div>Humans have no advantage.</div></div>
+					{/if}
+				{/each}
+			</span>
+			<label for="cArt">Look (art set)</label>
+			<span><select id="cArt" bind:value={artSet}>{#each ART_SETS.filter((a) => (O.art_sets || ['minimal']).includes(a.id)) as a (a.id)}<option value={a.id}>{a.name}</option>{/each}</select>
+				<a href={resolve('/art') + '?set=' + artSet} target="_blank">see samples</a>
+				<span class="muted">what players see in this game; each player may pick another for their own screen</span></span>
+		</div>
+		{#if err}<p class="err" role="alert">{err}</p>{/if}
+		<p><button class="primary" disabled={busy} onclick={create}>Create</button></p>
+	{/if}
+</main>
+
+<style>
+	main { max-width: 980px; margin: 0 auto; padding: 10px 14px 40px; }
+	.form { display: grid; grid-template-columns: minmax(120px, 210px) 1fr; gap: 8px 12px; align-items: center; }
+	.form > label, .lab { color: var(--muted); }
+	.seat { display: flex; gap: 6px; flex-wrap: wrap; }
+	.inl { display: inline-flex; gap: 6px; align-items: center; color: var(--text); }
+	.blk { display: block; color: var(--text); }
+	.sub { margin-left: 22px; }
+	select, input:not([type='checkbox']) { max-width: 100%; }
+	@media (max-width: 600px) { .form { grid-template-columns: 1fr; } }
+</style>

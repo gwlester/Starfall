@@ -46,10 +46,3 @@ export function pref(k: string, v?: string | null): string | null | void {
 	if (v === null) store.removeItem(k);
 	else store.setItem(k, v);
 }
-
-/** A link to one of the old pages that keeps the session when storage is blocked. */
-export function oldLink(url: string): string {
-	const t = token();
-	if (storageOk() || !t) return url;
-	return url + (url.includes('#') ? '&' : '#') + 'auth=' + t;
-}

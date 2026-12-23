@@ -254,3 +254,14 @@ def test_resign_readmit_and_game_end(svc):
     svc.play(kim, gid, "resign", {"confirm": True})                                     # only boss is left
     assert svc.store.get_game(gid)["meta"]["status"] == "finished"
     assert any(e["type"] == "game_over" for t in svc.play(boss, gid, "report", {})[1]["turns"] for e in t["events"])
+
+
+def test_creator_chooses_the_art_set_players_see(svc):
+    boss = svc.store.get_user("boss")
+    assert "parchment" in svc.creation_options(boss)[1]["art_sets"]
+    gid = make_game(svc, boss, art_set="parchment")
+    assert svc.list_games(boss)[1]["mine"][0]["art_set"] == "parchment"
+    assert svc.start(boss, gid)[1]["ok"]
+    assert svc.play(boss, gid, "view", {})[1]["game"]["art_set"] == "parchment"
+    other = make_game(svc, boss, art_set="<script>")                              # unknown: the default
+    assert next(g for g in svc.list_games(boss)[1]["mine"] if g["id"] == other)["art_set"] == "minimal"
