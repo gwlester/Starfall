@@ -162,6 +162,8 @@ def colony_attacks(game: Game, gmap: GameMap) -> list[dict]:
 
 def _base_units(colony: Colony) -> list[Unit]:
     units = []
+    for i in range(colony.mega_missile_bases):          # expanded variant
+        units.append(Unit(f"mega:{i}", colony.owner, "colony", "mega_missile_base", 3))
     for i in range(colony.adv_missile_bases):
         units.append(Unit(f"adv:{i}", colony.owner, "colony", "adv_missile_base", 2))
     for i in range(colony.missile_bases):
@@ -215,6 +217,7 @@ def _attack(game: Game, system: StarSystem, idx: int, planet: Planet, pid: str, 
         gone = {u.id for u in dead_bases}
         bases = [u for u in bases if u.id not in gone]
         c.adv_missile_bases = sum(1 for u in bases if u.type == "adv_missile_base")
+        c.mega_missile_bases = sum(1 for u in bases if u.type == "mega_missile_base")
         c.missile_bases = sum(1 for u in bases if u.type == "missile_base")
         ev["rounds"].append({"round": rounds, "attackers_lost": _tally(dead_attackers), "bases_lost": _tally(dead_bases)})
         if game.player(owner).standing.get("destroy_factories") and bases and len(bases) * 2 <= initial:
@@ -286,9 +289,7 @@ def _colony_round(game, system, pid, owner, warships, attackers, bases, rnd):
             t = plan[w.id]
             if t.id in done:
                 continue
-            hit = combat._roll_hit(game, w.cls, t.cls, f"{purpose} {w.id}->{t.id}")
-            if not hit and isw:
-                hit = combat._roll_hit(game, w.cls, t.cls, f"{purpose} {w.id}->{t.id} (second shot)")
+            hit = combat.shoot(game, w.cls, t.cls, owner, isw, f"{purpose} {w.id}->{t.id}")
             if hit:
                 killed_bases[t.id] = t
                 done.add(t.id)
@@ -301,7 +302,7 @@ def _colony_round(game, system, pid, owner, warships, attackers, bases, rnd):
             t = base_plan[b.id]
             if t.id in done:
                 continue
-            if combat._roll_hit(game, b.cls, t.cls, f"{purpose} {b.id}->{t.id}"):
+            if combat.shoot(game, b.cls, t.cls, pid, False, f"{purpose} {b.id}->{t.id}"):
                 killed_ships[t.id] = t
                 done.add(t.id)
 
@@ -323,7 +324,7 @@ def _colony_round(game, system, pid, owner, warships, attackers, bases, rnd):
 
 # -- ravaging (rule 4.4.10) -----------------------------------------------------------------------
 
-RAVAGE_RATE = {"corvette": 1, "cruiser": 3, "dreadnought": 5}
+RAVAGE_RATE = {"corvette": 1, "cruiser": 3, "dreadnought": 5, "patrol_boat": 1, "gunboat": 3, "monitor": 5}
 
 
 def ravage_limit(game: Game, star: str, pid: str) -> int:

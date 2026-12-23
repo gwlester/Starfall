@@ -188,6 +188,8 @@ def apply_opening_purchase(game: Game, player_id: str, buy: dict) -> None:
     research = {k: int(v) for k, v in (buy.get("research") or {}).items()}
     if scouts < 0 or corvettes < 0 or any(v < 0 for v in research.values()):
         raise SetupError("negative amounts")
+    if corvettes and rules.ship_types(game)["corvette"]["requires"] not in (None, *p.techs):
+        raise SetupError("corvettes need Corvette research first in the expanded variant")
     for tech in research:
         if tech not in items:
             raise SetupError(f"unknown research {tech!r}")

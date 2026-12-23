@@ -129,6 +129,7 @@ class Colony:
     factories: int = 0
     missile_bases: int = 0
     adv_missile_bases: int = 0
+    mega_missile_bases: int = 0            # expanded variant (class 3)
     shield: bool = False
     conqueror: Optional[str] = None        # player id holding it as a conquered colony
     conquered_turn: Optional[int] = None

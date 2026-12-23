@@ -45,7 +45,8 @@ def colonies_of(game: Game, pid: str) -> list[dict]:
                 out.append({"star": system.name, "planet": i, "type": pl.type,
                             "capacity": advantages.capacity(game, system, pl, c.owner),
                             "mineral_rich": pl.mineral_rich, "population": c.population, "factories": c.factories,
-                            "missile_bases": c.missile_bases, "adv_missile_bases": c.adv_missile_bases, "shield": c.shield,
+                            "missile_bases": c.missile_bases, "adv_missile_bases": c.adv_missile_bases,
+                            "mega_missile_bases": c.mega_missile_bases, "shield": c.shield,
                             "founded_turn": c.founded_turn, "due_now": production.is_due(game, c),
                             "next_production": production.next_production(game, c),
                             "research": {t: n for t, n in c.research_paid.get(pid, {}).items()},
@@ -83,6 +84,7 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
             if c and c.owner == pid:
                 entry["colony"] = {"owner": pid, "population": c.population, "factories": c.factories,
                                    "missile_bases": c.missile_bases, "adv_missile_bases": c.adv_missile_bases,
+                                   "mega_missile_bases": c.mega_missile_bases,
                                    "shield": c.shield, "conquered_by": c.conqueror}
             elif c:
                 entry["colony"] = {"owner": c.owner, "shield": c.shield}

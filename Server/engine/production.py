@@ -17,8 +17,16 @@ from .orders import ProductionOrder
 from .state import Colony, Fleet, Game, Planet, StarSystem
 
 PRODUCTION_EVERY = 4
-SHIP_TYPES = ("scout", "corvette", "cruiser", "dreadnought")
+SHIP_TYPES = ("scout", "corvette", "cruiser", "dreadnought")      # standard; ship_list(game) gives the game's
 INSTALLATIONS = ("factory", "missile_base", "advanced_missile_base", "planet_shield")
+
+
+def ship_list(game: Game | None) -> tuple[str, ...]:
+    return tuple(t for t in rules.ship_types(game) if not t.startswith("transport"))
+
+
+def installation_list(game: Game | None) -> tuple[str, ...]:
+    return tuple(rules.installations(game))
 
 
 def is_due(game: Game, c: Colony, turn: int | None = None) -> bool:
@@ -80,13 +88,13 @@ def factory_limit(techs: set[str], population: int, game: Game | None = None) ->
 
 
 def factory_cost(techs: set[str], game: Game | None = None, pid: str | None = None) -> int:
-    f = rules.standard()["installations"]["factory"]
+    f = rules.standard()["installations"]["factory"]       # (the same in both variants)
     normal = f["cost_with"]["robotic_industry"] if "robotic_industry" in techs else f["cost"]
     return advantages.factory_cost(game, pid, normal)               # rule G: Beavers pay 3
 
 
-def ship_cost(ship_type: str, n: int) -> int:
-    st = rules.standard()["ship_types"][ship_type]
+def ship_cost(ship_type: str, n: int, game: Game | None = None) -> int:
+    st = rules.ship_types(game)[ship_type]
     if "cost_pair" in st:
         return (n // 2) * st["cost_pair"] + (n % 2) * st["cost"]
     return n * st["cost"]
@@ -177,13 +185,13 @@ def research_overview(game: Game, pid: str) -> dict:
 
 # -- what a player is told before choosing -----------------------------------------------------------
 
-def _ship_ok(t: str, techs: set[str]) -> bool:
-    req = rules.standard()["ship_types"][t]["requires"]
+def _ship_ok(t: str, techs: set[str], game: Game | None = None) -> bool:
+    req = rules.ship_types(game)[t]["requires"]
     return req is None or req in techs
 
 
-def _inst_ok(t: str, techs: set[str]) -> bool:
-    return rules.standard()["installations"][t]["requires"] in techs
+def _inst_ok(t: str, techs: set[str], game: Game | None = None) -> bool:
+    return rules.installations(game)[t]["requires"] in techs
 
 
 def status(game: Game, gmap: GameMap, pid: str) -> dict:
@@ -210,20 +218,23 @@ def status(game: Game, gmap: GameMap, pid: str) -> dict:
             "research_cap": pop if rules.opt(game, "F_research_cap") else None,
             "emigrate_step": 5 if rules.opt(game, "A_groups_of_5") else 1,
             "can_emigrate": not conquered,
-            "ships": [t for t in SHIP_TYPES if not besieged and _ship_ok(t, ctechs)],
-            "installations": [] if conquered else [t for t in INSTALLATIONS if _inst_ok(t, techs)],
+            "ships": [t for t in ship_list(game) if not besieged and _ship_ok(t, ctechs, game)],
+            "installations": [] if conquered else [t for t in installation_list(game) if _inst_ok(t, techs, game)
+                                                   and not (t == "climate_control" and pl.type == "terran")],
             # everything the colony could ever build, so the screen can offer items whose tech this very plan completes
-            "ship_options": [] if besieged else list(SHIP_TYPES),
-            "installation_options": [] if conquered else list(INSTALLATIONS),
+            "ship_options": [] if besieged else list(ship_list(game)),
+            "installation_options": [] if conquered else list(installation_list(game)),
             "techs": sorted(ctechs),
             "research": research_available(game, pid, c),
             "factory_limit": factory_limit(techs, pop, game), "factory_cost": factory_cost(techs, game, pid),
         })
-    std = rules.standard()
-    costs = {"ships": {t: {"cost": std["ship_types"][t]["cost"], "pair": std["ship_types"][t].get("cost_pair")} for t in SHIP_TYPES},
-             "installations": {t: (factory_cost(techs, game, pid) if t == "factory" else std["installations"][t]["cost"]) for t in INSTALLATIONS}}
-    costs["requires"] = {"ships": {t: std["ship_types"][t]["requires"] for t in SHIP_TYPES},
-                         "installations": {t: std["installations"][t]["requires"] for t in INSTALLATIONS}}
+    sh, ins = rules.ship_types(game), rules.installations(game)
+    costs = {"ships": {t: {"cost": sh[t]["cost"], "pair": sh[t].get("cost_pair"), "mobile": sh[t].get("mobile", True)}
+                       for t in ship_list(game)},
+             "installations": {t: (factory_cost(techs, game, pid) if t == "factory" else ins[t]["cost"])
+                               for t in installation_list(game)}}
+    costs["requires"] = {"ships": {t: sh[t]["requires"] for t in ship_list(game)},
+                         "installations": {t: ins[t]["requires"] for t in installation_list(game)}}
     return {"production_turn": turn, "colonies": rows, "techs": sorted(techs), "costs": costs}
 
 
@@ -341,19 +352,19 @@ def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder, only: se
         built: dict[str, int] = {}
         installed: dict[str, int] = {}
         for t, n in sorted((entry.get("ships") or {}).items()):
-            if t not in SHIP_TYPES:
+            if t not in ship_list(game):
                 errors.append(f"{label}: cannot build {t!r}")
             elif not isinstance(n, int) or n < 0:
                 errors.append(f"{label}: ship counts must be whole numbers")
             elif n and colonymod.is_besieged(game, s, pl):
                 errors.append(f"{label}: a besieged colony cannot build ships")
-            elif n and not _ship_ok(t, ctechs):
+            elif n and not _ship_ok(t, ctechs, game):
                 errors.append(f"{label}: you do not have the technology for {t}")
             elif n:
-                spent += ship_cost(t, n)
+                spent += ship_cost(t, n, game)
                 built[t] = n
         for t, n in sorted((entry.get("installations") or {}).items()):
-            if t not in INSTALLATIONS:
+            if t not in installation_list(game):
                 errors.append(f"{label}: cannot build {t!r}")
             elif not isinstance(n, int) or n < 0:
                 errors.append(f"{label}: installation counts must be whole numbers")
@@ -361,17 +372,19 @@ def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder, only: se
                 continue
             elif c.conqueror is not None:
                 errors.append(f"{label}: a conquered colony cannot build installations")
-            elif not _inst_ok(t, techs):
+            elif not _inst_ok(t, techs, game):
                 errors.append(f"{label}: you do not have the technology for {t}")
             elif t == "planet_shield" and (n + (1 if c.shield else 0) > 1):
                 errors.append(f"{label}: one planet shield per planet")
+            elif t == "climate_control" and (n > 1 or pl.type == "terran"):
+                errors.append(f"{label}: climate control improves a planet one class per production (not terran)")
             else:
                 if t == "factory":
                     lim = factory_limit(techs, c.population, game)
                     if lim is not None and c.factories + n > lim:
                         errors.append(f"{label}: at most {lim} factories at {c.population} million people")
                         continue
-                spent += (factory_cost(techs, game, pid) if t == "factory" else rules.standard()["installations"][t]["cost"]) * n
+                spent += (factory_cost(techs, game, pid) if t == "factory" else rules.installations(game)[t]["cost"]) * n
                 installed[t] = n
         if spent > ip:
             errors.append(f"{label}: spends {spent} IP but makes only {ip}")
@@ -396,6 +409,11 @@ def _apply(game: Game, gmap: GameMap, pid: str, order: ProductionOrder, only: se
                 c.adv_missile_bases += n
             elif t == "planet_shield":
                 c.shield = True
+            elif t == "mega_missile_base":
+                c.mega_missile_bases += n
+            elif t == "climate_control":                # expanded: the planet becomes the next better class
+                better = {"barren": "minimal_terran", "minimal_terran": "sub_terran", "sub_terran": "terran"}
+                pl.type = better.get(pl.type, pl.type)
         died = max(0, c.population - advantages.capacity(game, s, pl, c.owner)) if c.conqueror is None else 0
         if died:
             c.population -= died

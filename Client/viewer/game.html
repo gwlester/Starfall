@@ -465,15 +465,17 @@ function coloniesSection() {
   const C = VIEW.colonies || [];
   const body = !C.length ? `<div class="muted">None</div>` : C.map(c => {
     const tag = c.status === "held" ? ` <span class="ok">conquered from ${esc(sideName(c.other))}</span>` : c.status === "conquered" ? ` <span class="err">held by ${esc(sideName(c.other))}</span>` : "";
-    return `<div class="colrow"><b style="color:${COLORS[(starByName(c.star) || {}).color] || "#fff"}">${esc(c.star)}</b> planet ${c.planet + 1}: ${esc(PLANET[c.type])}${c.mineral_rich ? ", mineral-rich" : ""}${tag}<br><span class="muted">${c.population} of ${c.capacity} million · ${c.factories} factories · ${c.missile_bases + c.adv_missile_bases} missile bases${c.shield ? " · shielded" : ""}</span><br>${prodTag(c)}</div>`;
+    return `<div class="colrow"><b style="color:${COLORS[(starByName(c.star) || {}).color] || "#fff"}">${esc(c.star)}</b> planet ${c.planet + 1}: ${esc(PLANET[c.type])}${c.mineral_rich ? ", mineral-rich" : ""}${tag}<br><span class="muted">${c.population} of ${c.capacity} million · ${c.factories} factories · ${c.missile_bases + c.adv_missile_bases + (c.mega_missile_bases || 0)} missile bases${c.shield ? " · shielded" : ""}</span><br>${prodTag(c)}</div>`;
   }).join("");
   return sec("colonies", `Colonies (${C.length})`, body);
 }
 
 // ---- Production phase ----
 let PROD = null, prodAutoOpened = -1;
-const SHIP_LABEL = { scout: "Scouts", corvette: "Corvettes", cruiser: "Cruisers", dreadnought: "Dreadnoughts" };
-const INST_LABEL = { factory: "Factories", missile_base: "Missile bases", advanced_missile_base: "Advanced missile bases", planet_shield: "Planet shield" };
+const SHIP_LABEL = { scout: "Scouts", corvette: "Corvettes", cruiser: "Cruisers", dreadnought: "Dreadnoughts",
+  patrol_boat: "Patrol boats (cannot leave)", gunboat: "Gunboats (cannot leave)", monitor: "Monitors (cannot leave)" };
+const INST_LABEL = { factory: "Factories", missile_base: "Missile bases", advanced_missile_base: "Advanced missile bases", planet_shield: "Planet shield",
+  mega_missile_base: "Mega missile bases", climate_control: "Climate control (planet becomes terran)" };
 const ckey = c => c.star + "#" + c.planet;
 function shipCost(t, n) { const c = VIEW.production.costs.ships[t]; return c.pair ? Math.floor(n / 2) * c.pair + (n % 2) * c.cost : n * c.cost; }
 function colonySpend(c, o) {

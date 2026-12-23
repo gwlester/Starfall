@@ -223,6 +223,7 @@ Nothing else leaves the server. AI players get the same view.
 - **F:** a colony may put at most 1 IP per million people into research each production.
 - **H2, Draconis guards** (`engine/neutral.py`): 5 neutral dreadnoughts at Draconis that never move, never withdraw and fight anyone who arrives. At the end of each turn they come back to 5, unless all were destroyed and some player has a warship there: then they are gone for good. Neutrals use the owner id `neutral` (not a player: no production, no contact, no score).
 - **Ways to win added:** "guarded system" (turns the guards on): the player holding Draconis with a warship when the guards fall wins; "secret target" (needs rule D): each player is secretly given another player at the start and wins when that player is eliminated.
+- **Expanded tech variant** (creation option): its own research tree. Corvettes need Corvette research (also for the opening purchase). Patrol boats, gunboats and monitors (warship classes 1, 2, 3) can be built but never leave their star (split them off to move the rest) and never withdraw. Mega missile bases (30 IP, class 3) defend colonies. Climate control (25 IP, once) turns a non-terran planet terran. Scout Speed +1 adds 1 to fleets of only scouts. Advanced Ship Range gives range 12. Improved Defense: a ship firing at that player gets no second shot from Improved Ship Weaponry, and a ship without it loses its shot on 1-3.
 
 ## 10c. Optional rule G: racial advantages (`engine/advantages.py`)
 

@@ -13,7 +13,8 @@ from .orders import OrderSet, StandingOrder
 from .rules import standard
 from .state import Fleet, Game
 
-WARSHIP_CLASS = {"corvette": 1, "cruiser": 2, "dreadnought": 3}
+WARSHIP_CLASS = {"corvette": 1, "cruiser": 2, "dreadnought": 3,
+                 "patrol_boat": 1, "gunboat": 2, "monitor": 3}          # (the last three: expanded variant, immobile)
 UNARMED = ("scout", "transport", "transport_cet")
 SHIP_CLASS = {"scout": 0, "transport": 0, "transport_cet": 0, **WARSHIP_CLASS}
 MAX_ROUNDS = 200
@@ -87,6 +88,19 @@ def hit_probability(attacker_class: int, target_class: int, game: Game | None = 
     if spec == "2d6_10":
         return 3 / 36
     return int(spec.split(":")[1]) / 6
+
+
+def shoot(game: Game, attacker_class: int, target_class: int, target_owner: str, isw: bool, purpose: str) -> bool:
+    """One unit's barrage at one target: a second shot with Improved Ship Weaponry; against a target whose owner has
+    Improved Defense (expanded variant) only one shot, and a shooter without Improved Ship Weaponry has its barrage
+    prevented on 1-3 (50%)."""
+    defended = "improved_defense" in game.player(target_owner).techs
+    if defended and not isw and game.rng.roll(6, purpose + " (improved defense)") <= 3:
+        return False
+    hit = _roll_hit(game, attacker_class, target_class, purpose)
+    if not hit and isw and not defended:
+        hit = _roll_hit(game, attacker_class, target_class, purpose + " (second shot)")
+    return hit
 
 
 def _roll_hit(game: Game, attacker_class: int, target_class: int, purpose: str) -> bool:
@@ -218,9 +232,7 @@ def _fire_round(game: Game, b: Battle) -> dict[str, list[Unit]]:
             if t.id in killed_by_side[pid]:
                 continue                                       # target already dead: shot lost
             purpose = f"combat {b.star} r{b.rounds + 1} {w.id}->{t.id}"
-            hit = _roll_hit(game, w.cls, t.cls, purpose)
-            if not hit and isw:
-                hit = _roll_hit(game, w.cls, t.cls, purpose + " (second shot)")
+            hit = shoot(game, w.cls, t.cls, t.owner, isw, purpose)
             if hit:
                 killed_by_side[pid].add(t.id)
                 destroyed[t.id] = t
@@ -251,6 +263,8 @@ def _should_withdraw(game: Game, b: Battle, pid: str, has_colony: bool) -> bool:
         return True                                            # unarmed side leaves at the first chance
     if has_colony and pid not in b.arrived:
         return False                                           # defending our own colony: never
+    if any(u.type in rules.IMMOBILE for u in _alive(b, pid)):
+        return False                                           # ships without stardrive cannot leave: the side holds
     w = game.player(pid).standing.get("withdraw", {"mode": "ratio", "ratio": 3.0})
     if w["mode"] == "never":
         return False

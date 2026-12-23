@@ -72,12 +72,19 @@ def profile(game: Game, pid: str) -> Profile:
         base = replace(base, factory_share=base.factory_share + 0.10, research_share=max(0.1, base.research_share - 0.05))
     elif adv == "badgers" and base.attack_at is not None:  # first fire: attack at slightly worse odds
         base = replace(base, attack_at=base.attack_at * 0.8)
+    if game.settings.expanded_tech and base.attack_at is not None:   # expanded: corvettes need research first
+        base = replace(base, research=("corvette_tech",) + base.research)
     return base
 
 
 def opening_purchase(game: Game, pid: str) -> dict:
     """What an AI buys with the 25 bonus IP before turn 1."""
-    return copy.deepcopy(profile(game, pid).opening)
+    buy = copy.deepcopy(profile(game, pid).opening)
+    if game.settings.expanded_tech and buy.get("corvettes"):      # corvettes need research there: scouts instead
+        buy["scouts"] = buy.get("scouts", 0) + buy.pop("corvettes")
+    items = rules.research_items(game.settings.expanded_tech)
+    buy["research"] = {t: n for t, n in buy.get("research", {}).items() if t in items and items[t]["level"] == 1}
+    return buy
 
 
 def fill_orders(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> None:

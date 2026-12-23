@@ -46,10 +46,6 @@ None right now.
 
 ## Planned: game features (in order)
 
-### 2. Optional rules
-
-Including the Draconis guards (rule H2), and the expanded tech variant in the engine. The two remaining rule H ways to win come with them: the guarded central system (with H2) and the secret target color (with rule D).
-
 ### 3. Conqueror destroys factories
 
 The other half of rule 4.4.10: the holder of a conquered colony may destroy its factories.

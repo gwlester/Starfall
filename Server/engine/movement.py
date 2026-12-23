@@ -23,6 +23,19 @@ def _techs(game: Game, pid: str) -> set[str]:
     return set(game.player(pid).techs)
 
 
+def fleet_speed(game: Game, f: Fleet) -> int:
+    """A fleet's speed: the owner's, plus 1 for a scouts-only fleet with Scout + 1 Speed (expanded variant)."""
+    s = speed_of(game, f.owner)
+    if f.ships and set(f.ships) == {"scout"} and "scout_speed_plus_1" in _techs(game, f.owner):
+        s += 1
+    return s
+
+
+def immobile(f: Fleet) -> bool:
+    """Does the fleet hold a ship without stardrive (expanded variant)? Such a fleet cannot move."""
+    return any(f.ships.get(t) for t in rules.IMMOBILE)
+
+
 def speed_of(game: Game, pid: str) -> int:
     return rules.ship_speed(_techs(game, pid))
 
@@ -78,7 +91,7 @@ def start_of(game: Game, gmap: GameMap, f: Fleet) -> Point:
 
 def turn_stops(game: Game, gmap: GameMap, f: Fleet, route: list[Point] | None = None, max_turns: int = 80) -> list[Point]:
     """Where the fleet will be at the end of each coming turn if nothing interferes (for planning and display)."""
-    speed = float(speed_of(game, f.owner))
+    speed = float(fleet_speed(game, f))
     pos = start_of(game, gmap, f)
     route = list(f.route if route is None else route)
     off_map = f.pos is None
@@ -224,6 +237,8 @@ def _plan_move(game: Game, gmap: GameMap, pid: str, order: MoveOrder):
     free = has_free_orders(game, pid)
     off_map = fleet.pos is None
     start = start_of(game, gmap, fleet)
+    if order.destination is not None and immobile(fleet):
+        return "patrol boats, gunboats and monitors cannot leave their star (split them off first)", None, None
 
     if not off_map and not free and fleet.destination is not None and fleet.at is None:
         return "fleet is in transit and cannot be redirected until it reaches a star", None, None
@@ -326,7 +341,7 @@ def resolve_movement(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet])
     for fid, f in sorted(game.fleets.items()):
         if game.player(f.owner).status in ("removed",) or not f.route:
             continue
-        speed = float(speed_of(game, f.owner))
+        speed = float(fleet_speed(game, f))
         start, route = start_of(game, gmap, f), list(f.route)
         budget = speed
         if f.pos is None:                                   # getting onto the map costs part of the move

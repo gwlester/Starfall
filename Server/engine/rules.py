@@ -25,6 +25,39 @@ def expanded() -> dict:
     return _load("research_expanded")
 
 
+IMMOBILE = ("patrol_boat", "gunboat", "monitor")     # expanded variant: built without stardrive, never leave their star
+
+
+@lru_cache(maxsize=None)
+def _ship_table(expanded_tech: bool) -> dict:
+    out = {k: dict(v) for k, v in standard()["ship_types"].items()}
+    if expanded_tech:                                   # corvettes need research; three immobile defence ships
+        out["corvette"]["requires"] = "corvette_tech"
+        for t, v in expanded()["ship_types"].items():
+            out[t] = {"warship": True, "cost": v["cost"], "class": v["class"], "requires": f"{t}_tech",
+                      "range_limited": False, "mobile": False}
+    return out
+
+
+@lru_cache(maxsize=None)
+def _installation_table(expanded_tech: bool) -> dict:
+    out = {k: dict(v) for k, v in standard()["installations"].items()}
+    if expanded_tech:
+        out["mega_missile_base"] = {"cost": expanded()["installations"]["mega_missile_base"]["cost"],
+                                    "requires": "mega_missile_base_tech", "class": 3}
+        out["climate_control"] = {"cost": 25, "requires": "planet_climate_control", "max_per_planet": 1}
+    return out
+
+
+def ship_types(game=None) -> dict:
+    """Ship types of the game (the expanded variant adds immobile ones and makes corvettes need research)."""
+    return _ship_table(bool(game is not None and game.settings.expanded_tech))
+
+
+def installations(game=None) -> dict:
+    return _installation_table(bool(game is not None and game.settings.expanded_tech))
+
+
 def scenarios() -> dict:
     return _load("scenarios")
 
