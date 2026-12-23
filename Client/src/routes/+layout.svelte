@@ -7,6 +7,7 @@
 	import Banner from '#lib/components/Banner.svelte';
 	import SignIn from '#lib/components/SignIn.svelte';
 	import type { LayoutProps } from './$types';
+	import type { Json } from '#lib/api.ts';
 
 	let { children }: LayoutProps = $props();
 	let error = $state('');
@@ -31,7 +32,7 @@
 		const v: Record<string, string> = { bg: u.bg, panel: u.panel, border: u.border, text: u.text, muted: u.muted, accent: u.accent,
 			ok: u.ok, err: u.err, button: u.button, 'button-text': u.buttonText, font: app.art.font, scale: app.scale };
 		for (const [k, x] of Object.entries(v)) s.setProperty('--' + k, x);
-		document.documentElement.style.colorScheme = app.art.id === 'parchment' ? 'light' : 'dark';
+		document.documentElement.style.colorScheme = ((app.art as Json).light ?? app.art.id === 'parchment') ? 'light' : 'dark';
 	});
 	const inGame = $derived(page.route.id?.startsWith('/play') ?? false);
 	const open = $derived(page.route.id === '/art' || page.route.id === '/help');      // pages anyone may see without signing in
@@ -47,7 +48,7 @@
 {#if !inGame}
 	<header>
 		<a class="brand" href={resolve('/')}>Starfall</a>
-		<nav aria-label="Main">{#if app.me}<a href={resolve('/')} aria-current={page.route.id === '/' ? 'page' : undefined}>Games</a>{/if}{#if app.me}<a href={resolve('/maps')} aria-current={page.route.id === '/maps' ? 'page' : undefined}>Maps</a>{/if}<a href={resolve('/help')} aria-current={page.route.id === '/help' ? 'page' : undefined}>Help</a></nav>
+		<nav aria-label="Main">{#if app.me}<a href={resolve('/')} aria-current={page.route.id === '/' ? 'page' : undefined}>Games</a>{/if}{#if app.me}<a href={resolve('/maps')} aria-current={page.route.id === '/maps' ? 'page' : undefined}>Maps</a>{/if}{#if app.me}<a href={resolve('/themes')} aria-current={page.route.id === '/themes' ? 'page' : undefined}>Themes</a>{/if}<a href={resolve('/help')} aria-current={page.route.id === '/help' ? 'page' : undefined}>Help</a></nav>
 		<span class="sp"></span>
 		{#if app.devUsers.length}
 			<select aria-label="Dev mode: act as a test user" value={app.dev} onchange={(e) => app.setDev(e.currentTarget.value)}>

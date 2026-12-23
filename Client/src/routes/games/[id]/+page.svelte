@@ -56,7 +56,7 @@
 		<div class="card">
 			<span class="muted">Created by {g.creator} on {when(g.created)} · {g.visibility === 'invite' ? 'invitation only' : 'public'} · races: {RACE_MODES[g.race_choice]} · entry points: {g.side_choice === 'random' ? 'assigned at random at the start' : 'chosen by each player'}</span><br />
 			<GameSettings settings={g.settings} map={g.map} />
-			{#if g.art_set}<br /><span class="muted">Look: {ART_SETS.find((a) => a.id === g.art_set)?.name ?? g.art_set} <a href={resolve('/art') + '?set=' + g.art_set}>samples</a></span>{/if}
+			{#if g.art_set}<br /><span class="muted">Look: {g.art_name ?? ART_SETS.find((a) => a.id === g.art_set)?.name ?? g.art_set} <a href={resolve('/art') + '?set=' + g.art_set}>samples</a></span>{/if}
 		</div>
 
 		<h2>Seats</h2>

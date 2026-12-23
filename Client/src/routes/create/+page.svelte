@@ -26,7 +26,9 @@
 	const maxN = $derived(map === RANDOM ? O?.max_players || 12 : M?.max_players || 4);
 	const entryNums = $derived(Array.from({ length: map === RANDOM ? n : M?.max_players || 4 }, (_, i) => i + 1));
 	$effect(() => { if (n > maxN) n = maxN; });
-	$effect(() => { if (M?.private) vis = 'invite'; });
+	const T = $derived((O?.themes || []).find((t: Json) => t.id === artSet));
+	const privateLook = $derived(!!T?.private);
+	$effect(() => { if (M?.private || privateLook) vis = 'invite'; });
 	let race = $state('pick'), side = $state('pick'), vis = $state('public'), dl = $state('3'), missed = $state('kick'); // dl: '' none, '3' days, 'm5' minutes (real time)
 	let turns = $state(44), noLimit = $state(false), wins = $state<string[]>([]);
 	let scenario = $state('standard'), opening = $state(true), expanded = $state(false), ctf = $state(false), disasters = $state('off');
@@ -106,7 +108,7 @@
 			<label for="cSide">Entry points</label>
 			<select id="cSide" bind:value={side}><option value="pick">each player picks</option><option value="random">assigned at random at the start</option></select>
 			<label for="cVis">Who can join</label>
-			<select id="cVis" bind:value={vis}><option value="public" disabled={!!M?.private}>anyone (open seats)</option><option value="invite">invited users only</option></select>
+			<select id="cVis" bind:value={vis}><option value="public" disabled={!!M?.private || privateLook}>anyone (open seats)</option><option value="invite">invited users only</option></select>
 			<label for="cDl">Turn time limit</label>
 			<select id="cDl" bind:value={dl}><option value="">none (test game)</option>
 				<optgroup label="days">{#each [1, 2, 3, 5, 7, 10, 14, 21, 30] as d (d)}<option value={String(d)}>{d} day{d > 1 ? 's' : ''}</option>{/each}</optgroup>
@@ -153,9 +155,11 @@
 				{/each}
 			</span>
 			<label for="cArt">Look (art set)</label>
-			<span><select id="cArt" bind:value={artSet}>{#each ART_SETS.filter((a) => (O.art_sets || ['minimal']).includes(a.id)) as a (a.id)}<option value={a.id}>{a.name}</option>{/each}</select>
+			<span><select id="cArt" bind:value={artSet}>{#each ART_SETS.filter((a) => (O.art_sets || ['minimal']).includes(a.id)) as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
+				{#if O.themes?.length}<optgroup label="creators' themes">{#each O.themes as t (t.id)}<option value={t.id}>{t.name}{t.private ? ' (yours, private)' : ` (by ${t.author})`}</option>{/each}</optgroup>{/if}</select>
 				<a href={resolve('/art') + '?set=' + artSet} target="_blank">see samples</a>
-				<span class="muted">what players see in this game; each player may pick another for their own screen</span></span>
+				<a href={resolve('/themes')}>make a theme</a>
+				<span class="muted">what players see in this game; each player may pick another for their own screen{privateLook ? '; a private theme: only for a game by invitation' : ''}</span></span>
 		</div>
 		{#if err}<p class="err" role="alert">{err}</p>{/if}
 		<p><button class="primary" disabled={busy} onclick={create}>Create</button></p>

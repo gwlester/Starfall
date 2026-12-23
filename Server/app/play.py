@@ -25,9 +25,10 @@ def order_to_dict(o) -> dict:
 
 class GameRun:
     def __init__(self, game: Game, gmap: GameMap, pending=None, prod_pending=None, history=None, log=None,
-                 map_dict: dict | None = None):
+                 map_dict: dict | None = None, theme: dict | None = None):
         self.game, self.gmap = game, gamemap.for_game(game, gmap)     # plus any stars this game added (capitals)
         self.map_dict = map_dict                    # the game's own copy of its map (R42-7); None: a built-in map
+        self.theme = theme                          # the game's own copy of a creator's theme (item 11); None: built-in
         self.pending: dict[str, orders.OrderSet] = pending or {}
         self.prod_pending: dict[str, orders.ProductionOrder] = prod_pending or {}
         self.history: dict[str, list[dict]] = history or {}
@@ -39,14 +40,14 @@ class GameRun:
         return {"state": self.game.to_dict(),
                 "pending": {p: [order_to_dict(o) for o in s.orders] for p, s in self.pending.items()},
                 "prod_pending": {p: o.colonies for p, o in self.prod_pending.items()},
-                "history": self.history} | ({"map": self.map_dict} if self.map_dict else {})
+                "history": self.history} | ({"map": self.map_dict} if self.map_dict else {}) | ({"theme": self.theme} if self.theme else {})
 
     @classmethod
     def from_body(cls, body: dict, gmap: GameMap, log=None) -> "GameRun":
         return cls(Game.from_dict(body["state"]), gmap,
                    {p: orders.parse(items) for p, items in body.get("pending", {}).items()},
                    {p: orders.ProductionOrder(list(c)) for p, c in body.get("prod_pending", {}).items()},
-                   body.get("history", {}), log, body.get("map"))
+                   body.get("history", {}), log, body.get("map"), body.get("theme"))
 
     # -- opening purchase -------------------------------------------------------------------------------
     def finish_opening_if_done(self) -> None:

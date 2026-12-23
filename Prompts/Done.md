@@ -37,7 +37,7 @@
 ## 2026-12-23
 
 - Items 7 (real client), 8 (tutorial mode) and 9 (creators' star maps, more than 4 players, shared races) closed; details at the end of this file.
-- Item 10 (twelve real-star maps) closed; details at the end of this file.
+- Items 10 (twelve real-star maps) and 11 (creators' themes) closed; details at the end of this file.
 - Turn time limits in minutes (real-time games), skip or kick on a missed limit, time left and settings on the games list and in the game.
 
 ---
@@ -1686,3 +1686,15 @@ From a public catalogue that allows reuse with attribution (HYG, CC BY-SA), flat
   - very large (10, 260): the Orion Arm (most luminous stars within 500 pc, HYG, with the Sun), 47 Tucanae (Gaia), the Large Magellanic Cloud (Gaia).
   - Clouds where real nebulae are (Orion, Rho Ophiuchi, Pleiades, Tarantula and others), made-up clouds where a region has none (the description says so). Home stars are real G stars where one is close. Credits and licence (CC BY-SA 4.0) in `Server/data/maps/README.md` and each map's description.
 - Closed 2026-12-23 (testing by the user continues; problems come back as new items).
+
+## Item 11 - closed 2026-12-23
+
+### Item 11. Creator-uploaded themes
+
+A game creator can upload their own theme (an art set) instead of the four built in: usable at once in their private games (players are AI or invited); submitted for admin review to be offered in public games, like the creator star maps (item 9). A theme is data, never code: colors, fonts from a safe list, and SVG pictures for the fixed list (stars, clouds, ships, emblems, planets, markers), checked and cleaned on upload (no scripts, links or outside files).
+- Built:
+  - server: `app/themecheck.py` (a theme is data: a built-in set to start from, a font from a safe list of six, colors, cloud/route/range styles, and SVG pictures for 21 fixed slots: background, star, colony, fleet, entry, 8 ships, 5 emblems, 4 planets; every picture rebuilt from an allow-list of SVG elements and attributes, no scripts, event handlers, styles, links, images, `<use>` or `<foreignObject>`, no DOCTYPE or entities, ids renamed, size and complexity limits); `app/themes.py` (save, check, offer, admin approve or not with an announcement, private themes only in invitation games, a game keeps its own copy); a `themes` table;
+  - client: Themes page (start from a set, colors, font, styles, upload a picture per slot, live preview of the cleaned theme, download and upload theme files), `lib/art/theme.ts` (a theme as an art set: anything not changed comes from the base set), the create form offers themes, the game loads its theme, the samples page shows a theme (`/art?set=theme:<id>`), admin review, help section "Themes".
+- Players still pick only the four built-in looks for their own screen (Account).
+- Closed 2026-12-23 (testing by the user continues; problems come back as new items).
+

@@ -2,6 +2,7 @@
 import { api, setDevUser, whenSignedOut, type Json } from './api';
 import { pref, setToken, takeFromHash } from './session';
 import { ART_SETS } from './art/sets.js';
+import { themeArt } from './art/theme.ts';
 
 export type ArtSet = (typeof ART_SETS)[number];
 
@@ -15,6 +16,11 @@ class AppState {
 	/** The look: the game creator's choice for that game, unless the player picked one for their own screen (R40-6). */
 	artId = $state<string>(pref('art') || '');
 	gameArtId = $state<string | null>(null);
+	/** Creators' themes in use, as art sets, by id ("theme:<id>"). */
+	themes = $state<Record<string, Json>>({});
+	addTheme(t: Json): void {
+		this.themes[`theme:${t.id}`] = themeArt(t);
+	}
 	/** Text size (R40-7): "1" normal, "1.2" large. This device only. */
 	scale = $state(pref('textScale') || '1');
 	setScale(v: string): void {
@@ -24,6 +30,7 @@ class AppState {
 
 	get art(): ArtSet {
 		const want = this.artId || this.gameArtId || 'minimal';
+		if (want.startsWith('theme:')) return (this.themes[want] as ArtSet) || ART_SETS[0];
 		return ART_SETS.find((a) => a.id === want) || ART_SETS[0];
 	}
 	can(role: string): boolean {

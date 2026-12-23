@@ -313,8 +313,8 @@ def test_creator_chooses_the_art_set_players_see(svc):
     assert svc.play(boss, gid, "view", {})[1]["game"]["art_set"] == "parchment"
     opts = svc.play(boss, gid, "view", {})[1]["game"]["options"]          # for the in-game help
     assert opts == {"expanded_tech": False, "disasters": "off", "capture_the_flag": False, "optional_rules": []}
-    other = make_game(svc, boss, art_set="<script>")                              # unknown: the default
-    assert next(g for g in svc.list_games(boss)[1]["mine"] if g["id"] == other)["art_set"] == "minimal"
+    out = svc.create_game(boss, {"seats": [{"kind": "open"}, {"kind": "ai"}], "art_set": "<script>"})[1]    # unknown: refused
+    assert "look: unknown look" in out["errors"]
 
 
 def test_users_sign_in_by_name_and_others_see_their_display_name(svc):

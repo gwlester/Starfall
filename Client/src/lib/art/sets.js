@@ -16,7 +16,7 @@ const CLASS = { scout: 0, corvette: 1, cruiser: 2, dreadnought: 3, transport: 0,
 
 const svg = (w, h, body, vb) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${vb || `0 0 ${w} ${h}`}">${body}</svg>`;
 const pts = p => p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-const smooth = p => {                       // closed Catmull-Rom curve through the points
+export const smooth = p => {                // closed Catmull-Rom curve through the points
   let d = `M${p[0][0]},${p[0][1]}`;
   for (let i = 0; i < p.length; i++) {
     const p0 = p[(i - 1 + p.length) % p.length], p1 = p[i], p2 = p[(i + 1) % p.length], p3 = p[(i + 2) % p.length];

@@ -72,6 +72,8 @@ ADMIN_END_RE = re.compile(r"^/api/admin/games/([0-9a-f]+)/end$")
 ADMIN_ANN_RE = re.compile(r"^/api/admin/announcements/(\d+)/delete$")
 MAP_RE = re.compile(r"^/api/maps/([A-Za-z0-9_-]+)(?:/(delete|share))?$")
 ADMIN_MAP_RE = re.compile(r"^/api/admin/maps/([A-Za-z0-9_-]+)/review$")
+THEME_RE = re.compile(r"^/api/themes/([A-Za-z0-9_-]+)(?:/(delete|share))?$")
+ADMIN_THEME_RE = re.compile(r"^/api/admin/themes/([A-Za-z0-9_-]+)/review$")
 MAX_BODY = 4 * 1024 * 1024
 
 
@@ -176,6 +178,13 @@ class Handler(BaseHTTPRequestHandler):
         m = MAP_RE.match(p)
         if m and not m.group(2):
             return self._send(*svc.map_get(u, m.group(1)))
+        if p == "/api/themes":
+            return self._send(*svc.themes_list(u))
+        if p == "/api/admin/themes":
+            return self._send(*svc.admin_themes(u))
+        m = THEME_RE.match(p)
+        if m and not m.group(2):
+            return self._send(*svc.theme_get(u, m.group(1)))
         if p == "/api/admin/users":
             return self._send(*svc.admin_users(u))
         if p == "/api/admin/feedback":
@@ -190,7 +199,7 @@ class Handler(BaseHTTPRequestHandler):
         if m and not m.group(2):
             return self._send(*svc.get_lobby(u, m.group(1)))
         m = GAME_RE.match(p)
-        if m and m.group(2) in ("view", "map", "report", "route"):
+        if m and m.group(2) in ("view", "map", "report", "route", "theme"):
             return self._send(*svc.play(u, m.group(1), m.group(2), {}, q))
         if m and m.group(2) == "chat":
             return self._send(*svc.chat(u, m.group(1), "chat", {}, q))
@@ -233,6 +242,18 @@ class Handler(BaseHTTPRequestHandler):
         m = ADMIN_MAP_RE.match(p)
         if m:
             return self._send(*svc.admin_review_map(u, m.group(1), bool(body.get("approve")), body.get("note", "")))
+        if p == "/api/themes":
+            return self._send(*svc.theme_save(u, body))
+        if p == "/api/themes/check":
+            return self._send(*svc.theme_check(u, body))
+        m = THEME_RE.match(p)
+        if m and m.group(2) == "delete":
+            return self._send(*svc.theme_delete(u, m.group(1)))
+        if m and m.group(2) == "share":
+            return self._send(*svc.theme_share(u, m.group(1), bool(body.get("public"))))
+        m = ADMIN_THEME_RE.match(p)
+        if m:
+            return self._send(*svc.admin_review_theme(u, m.group(1), bool(body.get("approve")), body.get("note", "")))
         if p == "/api/tutorial":
             return self._send(*svc.start_tutorial(u, bool(body.get("restart")), body.get("lesson")))
         if p == "/api/feedback":

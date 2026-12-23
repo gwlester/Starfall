@@ -9,6 +9,7 @@
 	const ROLES = ['join', 'view', 'creator', 'admin'];
 	const ROLE_HELP: Record<string, string> = { join: 'join games that have not started', view: 'see games in play and finished games', creator: 'create games', admin: 'this screen' };
 	let MP = $state<Json>({ pending: [], public: [] });
+	let TH = $state<Json>({ pending: [], public: [] });
 	let U = $state<Json | null>(null), G = $state<Json[]>([]), A = $state<Json[]>([]), F = $state<Json[]>([]);
 	let msg = $state(''), bad = $state(false), showDone = $state(false);
 	let annText = $state(''), annStart = $state(''), annEnd = $state(''), annMsg = $state('');
@@ -34,11 +35,21 @@
 		say(r.ok ? `'${m.name}' is ${r.status === 'public' ? 'public' : 'not approved'}.` : errorText(r), !r.ok);
 		await maps();
 	}
+	async function themes() {
+		TH = await api('/api/admin/themes');
+	}
+	async function reviewTheme(t: Json, approve: boolean) {
+		const note = approve ? '' : prompt(`Why is '${t.name}' not approved? (sent to ${t.author_display || t.owner})`, '') ?? null;
+		if (note === null) return;
+		const r = await api(`/api/admin/themes/${t.id}/review`, { approve, note });
+		say(r.ok ? `'${t.name}' is ${r.status === 'public' ? 'public' : 'not approved'}.` : errorText(r), !r.ok);
+		await themes();
+	}
 	async function feedback() {
 		F = (await api('/api/admin/feedback')).feedback || [];
 	}
 	onMount(() => {
-		if (app.can('admin')) Promise.all([users(), games(), maps(), announcements(), feedback()]);
+		if (app.can('admin')) Promise.all([users(), games(), maps(), themes(), announcements(), feedback()]);
 	});
 
 	async function setUser(name: string, body: Json) {
@@ -135,6 +146,23 @@
 			<details><summary>Public maps from creators ({MP.public.length})</summary>
 				{#each MP.public as m (m.id)}
 					<div class="note">{m.name} by {m.author_display || m.owner} · <a href={resolve('/maps') + '?view=' + m.id}>open</a> <button class="right" onclick={() => review(m, false)}>Take back</button></div>
+				{/each}
+			</details>
+		{/if}
+
+		<h2>Themes</h2>
+		<p class="muted">Creators offer their themes (their own look: colors, a font, SVG pictures cleaned by the server) to everyone; approve them to offer them in every game. Open the samples to look before you decide.</p>
+		{#each TH.pending || [] as t (t.id)}
+			<div class="note" data-review-theme={t.id}>
+				<b>{t.name}</b> by {t.author_display || t.owner} · {t.pictures} pictures · <a href={resolve('/art') + '?set=theme:' + t.id} target="_blank">samples</a>
+				<span class="right"><button onclick={() => reviewTheme(t, true)}>Approve</button> <button onclick={() => reviewTheme(t, false)}>Not approved</button></span>
+				{#if t.description}<div class="text">{t.description}</div>{/if}
+			</div>
+		{:else}<p class="muted">No themes waiting.</p>{/each}
+		{#if TH.public?.length}
+			<details><summary>Public themes ({TH.public.length})</summary>
+				{#each TH.public as t (t.id)}
+					<div class="note">{t.name} by {t.author_display || t.owner} · <a href={resolve('/art') + '?set=theme:' + t.id} target="_blank">samples</a> <button class="right" onclick={() => reviewTheme(t, false)}>Take back</button></div>
 				{/each}
 			</details>
 		{/if}

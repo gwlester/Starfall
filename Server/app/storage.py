@@ -57,6 +57,11 @@ class Storage:
     def put_map(self, rec: dict) -> None: raise NotImplementedError
     def list_maps(self) -> list[dict]: raise NotImplementedError        # without the map itself
     def delete_map(self, mid: str) -> None: raise NotImplementedError
+    # themes (a creator's own looks; the built-in ones are in the client)
+    def get_theme(self, tid: str) -> dict | None: raise NotImplementedError
+    def put_theme(self, rec: dict) -> None: raise NotImplementedError
+    def list_themes(self) -> list[dict]: raise NotImplementedError    # without the theme itself
+    def delete_theme(self, tid: str) -> None: raise NotImplementedError
     # chat
     def add_chat(self, gid: str, msg: dict) -> int: raise NotImplementedError
     def list_chat(self, gid: str) -> list[dict]: raise NotImplementedError
@@ -75,6 +80,7 @@ CREATE TABLE IF NOT EXISTS system_notices (id INTEGER PRIMARY KEY AUTOINCREMENT,
 CREATE TABLE IF NOT EXISTS chat     (id INTEGER PRIMARY KEY AUTOINCREMENT, game TEXT NOT NULL, data TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS chat_game ON chat (game, id);
 CREATE TABLE IF NOT EXISTS maps     (id TEXT PRIMARY KEY, meta TEXT NOT NULL, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS themes   (id TEXT PRIMARY KEY, meta TEXT NOT NULL, body TEXT NOT NULL);
 """
 
 
@@ -222,6 +228,22 @@ class SqliteStorage(Storage):
 
     def delete_map(self, mid):
         self._exec("DELETE FROM maps WHERE id = ?", (mid,))
+
+    # themes: `meta` is the summary (owner, status, name ...), `body` the cleaned theme
+    def get_theme(self, tid):
+        r = self._one("SELECT meta, body FROM themes WHERE id = ?", (tid,))
+        return dict(json.loads(r[0]), id=tid, theme=json.loads(r[1])) if r else None
+
+    def put_theme(self, rec):
+        meta = {k: v for k, v in rec.items() if k not in ("id", "theme")}
+        self._exec("INSERT OR REPLACE INTO themes (id, meta, body) VALUES (?, ?, ?)",
+                   (rec["id"], json.dumps(meta), json.dumps(rec["theme"])))
+
+    def list_themes(self):
+        return [dict(json.loads(r[1]), id=r[0]) for r in self._all("SELECT id, meta FROM themes ORDER BY id")]
+
+    def delete_theme(self, tid):
+        self._exec("DELETE FROM themes WHERE id = ?", (tid,))
 
     # chat
     def add_chat(self, gid, msg):

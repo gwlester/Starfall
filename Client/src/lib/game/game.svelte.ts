@@ -78,6 +78,9 @@ export class Game {
 		this.error = '';
 		this.view = v;
 		app.gameArtId = v.game?.art_set || null;
+		const art = v.game?.art_set;
+		if (art?.startsWith('theme:') && !app.themes[art])                   // a creator's theme: the game's own copy
+			this.call('theme', undefined, true).then((r: Json) => r.theme && app.addTheme({ ...r.theme, id: art.slice(6) }));
 		this.orders.sync(v);
 		if (this.selected && !this.mine.some((f: Json) => f.id === this.selected)) this.selected = null;
 	}

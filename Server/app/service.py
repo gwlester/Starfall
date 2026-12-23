@@ -18,13 +18,14 @@ from engine.state import AI_LEVELS, Settings
 
 from . import auth, tutorial
 from .maps import RANDOM_MAP_STARS, Maps, star_odds
+from .themes import Themes
 from .play import GameRun
 from .storage import Storage
 from .talk import Talk
 
 KICKED_POLICIES = ("ai", "remove", "freeze")
 MISSED_TURN = ("kick", "skip")            # what a missed time limit does to the player
-ART_SETS = ("minimal", "hitech", "retro", "parchment")   # the client's built-in looks; uploaded themes come later (ToDo 12)
+ART_SETS = ("minimal", "hitech", "retro", "parchment")   # the client's built-in looks; creators' themes are "theme:<id>" (app/themes.py)
 LOBBY_DAYS = 30                       # unstarted games are deleted after this (R25-3)
 SEAT_KINDS = ("open", "invite", "ai")
 
@@ -52,7 +53,7 @@ def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service(Talk, Maps):
+class Service(Talk, Maps, Themes):
     def __init__(self, store: Storage, log=None, dev: bool = False):
         self.store = store
         self.log = log or (lambda *a, **k: None)
@@ -333,7 +334,7 @@ class Service(Talk, Maps):
                 "my_move": bool(me and me in m.get("waiting", [])), "deadline": m.get("deadline"),
                 "deadline_days": m["settings"].get("deadline_days"), "deadline_minutes": m["settings"].get("deadline_minutes"),
                 "settings": m["settings"], "side_choice": m.get("side_choice", "pick"),
-                "phase": m.get("phase"), "art_set": m.get("art_set", "minimal"), "can_manage": m["creator"] == u["name"] or has(u, "admin"),
+                "phase": m.get("phase"), "art_set": m.get("art_set", "minimal"), "art_name": m.get("art_name"), "can_manage": m["creator"] == u["name"] or has(u, "admin"),
                 "unread": self.chat_unread(u, rec["id"], me) if me and m["status"] != "lobby" else 0,
                 "tutorial": bool(m.get("tutorial")),
                 "map": self._map_summary(m),
@@ -425,7 +426,8 @@ class Service(Talk, Maps):
                      "sides": rules.sides(), "optional_rules": rules.optional_rules()["rules"],
                      "kicked_policies": list(KICKED_POLICIES), "missed_turn": list(MISSED_TURN), "scenarios": ["standard", "space_gamer_2"],
                      "win_conditions": [{"id": k, "name": v["name"]} for k, v in scoring.WIN_CONDITIONS.items()],
-                     "advantages": advantages.NAMES, "disasters": list(disasters.FREQUENCIES), "art_sets": list(ART_SETS)}
+                     "advantages": advantages.NAMES, "disasters": list(disasters.FREQUENCIES), "art_sets": list(ART_SETS),
+                     "themes": self.themes_for(u)}
 
     def create_game(self, u, body: dict):
         if not has(u, "creator"):
@@ -537,6 +539,9 @@ class Service(Talk, Maps):
         n_ent = len(map_dict["entries"])
         if len(entries) != len(set(entries)) or not set(entries) <= set(range(1, n_ent + 1)):
             errors.append(f"each side (entry point 1-{n_ent}) can be taken once")
+        theme_err, art_set, theme = self.theme_for_game(u, str(body.get("art_set") or "minimal"), visibility)
+        if theme_err:
+            errors.append(f"look: {theme_err}")
         guarded = "H2_draconis_guards" in settings.optional_rules or "guarded_system" in settings.win_conditions
         if guarded and not map_dict.get("guarded"):
             errors.append("this map has no guarded star (optional rule H2)")
@@ -557,10 +562,10 @@ class Service(Talk, Maps):
                 "map": {"id": map_dict["id"], "name": map_dict["name"], "entries": n_ent,
                         "max_players": map_dict["max_players"], "stars": len(map_dict["stars"])},
                 "side_choice": "random" if body.get("side_choice") == "random" else "pick",
-                "art_set": body.get("art_set") if body.get("art_set") in ART_SETS else "minimal",
+                "art_set": art_set, "art_name": theme["name"] if theme else None,
                 "settings": settings.to_dict(), "seats": seats, "turn": None, "deadline": None, "waiting": [],
                 "ready": [], "phase": None}
-        self.store.put_game({"id": gid, "meta": meta, "body": {"map": map_dict}})
+        self.store.put_game({"id": gid, "meta": meta, "body": {"map": map_dict} | ({"theme": theme} if theme else {})})
         self.log("game_created", game=gid, by=u["name"], seats=[s["kind"] for s in seats])
         return 200, {"ok": True, "id": gid}
 
@@ -734,7 +739,7 @@ class Service(Talk, Maps):
             for i, p in enumerate(game.players):        # AI seats get a readable name with their level
                 if p.is_ai:
                     p.name = f"AI {i + 1} ({p.ai_level})"
-            run = GameRun(game, gmap, log=self.log, map_dict=map_dict)
+            run = GameRun(game, gmap, log=self.log, map_dict=map_dict, theme=rec["body"].get("theme"))
             self.game_maps[gid] = gmap
             if game.phase == "opening" and not settings.opening_purchase:
                 run.opening_defaults(pids=[p.id for p in game.players])
@@ -847,6 +852,8 @@ class Service(Talk, Maps):
                     v["game"]["tutorial"] = {"step": m["tutorial"]["step"], "steps": tutorial.steps(lid),
                                              "lesson": lid or tutorial.DEFAULT, "name": tutorial.lesson(lid)["name"]}
                 return st, v
+            if action == "theme":                      # the game's own copy of a creator's theme (item 11)
+                return 200, {"theme": run.theme}
             if action == "report":
                 return run.get_report(pid)
             if action == "route":

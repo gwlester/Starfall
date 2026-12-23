@@ -8,7 +8,7 @@ export type Option = 'capture_the_flag' | 'disasters' | 'expanded_tech' | 'G_rac
 
 export type Topic = { id: string; section: string; title: string; need: Need; game?: boolean; option?: Option; body: string };
 
-export const SECTIONS = ['Getting started', 'Games', 'Playing', 'Production and research', 'Fighting', 'Other players', 'Creating games', 'Star maps', 'Admin', 'Test server'] as const;
+export const SECTIONS = ['Getting started', 'Games', 'Playing', 'Production and research', 'Fighting', 'Other players', 'Creating games', 'Star maps', 'Themes', 'Admin', 'Test server'] as const;
 
 export const TOPICS: Topic[] = [
 	// ---- Getting started ----
@@ -240,6 +240,30 @@ once one approves it, everyone can use it. If it is not approved you get an anno
 	{ id: 'admin-games', section: 'Admin', title: 'Running games', need: 'admin', body: `
 <p>The Admin page lists running games with their last turn. <b>End now</b> finishes a game; it is scored as it stands.
 Admins can also remove messages in any game's chat.</p>` },
+	{ id: 'themes', section: 'Themes', title: 'Looks and themes', need: 'join', body: `
+<p>A game's look (its colors, font and pictures) is chosen by its creator: one of the four built-in sets (<a href="/art" target="_blank">samples</a>) or a <b>theme</b> a creator made.
+You may pick another built-in look for your own screen under <i>Account</i>. The <b>Themes</b> page (top) lists the themes everyone can use; <b>View</b> shows one with a preview.</p>
+<p>A game keeps its own copy of its theme, so a theme that changes later never changes a game.</p>` },
+	{ id: 'themes-make', section: 'Themes', title: 'Make a theme', need: 'creator', body: `
+<ol><li>On the <b>Themes</b> page press <b>New theme</b> (or upload a theme file, or <b>Copy to my themes</b>).</li>
+<li>Pick the built-in set to start from, a font from the list, and change any colors: panels and text, the five star types, the players.
+Clouds, routes and range circles have their own colors. Anything you leave alone comes from the set (× puts a color back).</li>
+<li>Upload SVG pictures for any of the fixed list: map background, star, colony, fleet and entry markers, eight ships, five race emblems, four planets.
+The preview shows the result as the game will draw it. Then <b>Save</b>.</li></ol>
+<p>A saved theme is <b>private</b>: you can use it at once in your own games by invitation (players are AI or invited).
+<b>Offer to everyone</b> sends it to the admins; once approved it can be picked for any game. Changing an offered or public theme makes it private again.</p>` },
+	{ id: 'theme-pictures', section: 'Themes', title: 'Theme pictures', need: 'creator', body: `
+<p>Each picture is an SVG file with a <code>viewBox</code>. Use <code>currentColor</code> for the parts that should take the color of the thing drawn:
+the star type for stars, the player for ships, emblems, colonies and fleets. The game scales pictures to fit: stars about 17 pixels across, ships 28, emblems 32, planets 28;
+the background fills the whole map (cut to fit, not stretched).</p>
+<p>Only drawing is kept: shapes, paths, text, gradients, patterns, masks, clip paths and simple filters.
+Scripts, event handlers, style sheets and <code>style</code> attributes, links, images, outside files and fonts, <code>&lt;use&gt;</code> and <code>&lt;foreignObject&gt;</code> are removed, and the check lists what was removed.
+Ids are renamed so pictures cannot clash. Limits: 24 kB per picture (6 kB for the star, colony, fleet and entry, which are drawn many times), 400 parts, 6 filters, 400 kB for all.</p>
+<p>A theme file is JSON: <code>{ "name", "description", "base", "font", "light", "ui": {colors}, "starColors": {blue, green, yellow, orange, red}, "players": {beavers, bwbach, alp, badgers, human}, "cloud", "route", "range", "pictures": { "ship_scout": "&lt;svg …&gt;", … } }</code>.
+<b>Download</b> saves one to start from.</p>` },
+	{ id: 'admin-themes', section: 'Admin', title: 'Approving themes', need: 'admin', body: `
+<p>Themes that creators offer to everyone wait under <b>Themes</b> on the Admin page. <b>samples</b> shows the theme;
+<b>Approve</b> offers it in every game; <b>Not approved</b> asks for a reason, which the creator gets as an announcement. <b>Take back</b> withdraws an approved theme; games already using it keep their copy.</p>` },
 	{ id: 'admin-maps', section: 'Admin', title: 'Approving star maps', need: 'admin', body: `
 <p>Maps that creators offer to everyone wait under <b>Star maps</b> on the Admin page. <b>open</b> shows the map; <b>Approve</b> makes it public;
 <b>Not approved</b> asks for a reason, which the creator gets as an announcement. <b>Take back</b> under <i>Public maps from creators</i> withdraws an approved map; games already using it are not touched.</p>` },
