@@ -46,6 +46,13 @@ None right now.
 
 ## Planned: housekeeping and sharing
 
+### 10. A "show" button on password fields
+
+- Every password field (sign in, register, Account: change password, set a password, delete my account) gets a button beside it that shows the password as plain text, and hides it again on a second press.
+- The button names what it does for screen readers ("Show password" / "Hide password", `aria-pressed`), works by keyboard, and stays out of the way of the browser's password manager (the field keeps `autocomplete`).
+- The password goes back to hidden when the form is sent or the page changes.
+- Local server and AWS alike.
+
 ## Planned: platform
 
 ### 6. Real backend on AWS (at the stable gate)
@@ -72,6 +79,7 @@ None right now.
   - quick games: no timer; they start only when full (decided 2026-12-23), else go as unstarted games.
 - The local server keeps its daily run (startup and 00:00 UTC): SQLite has no TTL.
 - Real-time games (1-15 minute turns) are off on AWS until item 7 (subscription): the create form offers only days there. The local server keeps them.
+- "Subscriptions coming soon" (asked 2026-12-23): from the first AWS deploy until item 7 is live, a short page (and a line linking to it on the games list, Account and Help) says a subscription is coming and what it will give: real-time games, the creators' extras of item 7 (more than one new game a week, making themes and maps, big games, more AI seats), and, once item 8 is done, no ads. It says what stays free for everyone (item 7's list), gives no price or date, and has no Subscribe button. AWS only, like item 7 (the local server stays all free, so it never shows). Item 7 replaces it with the real Subscribe page.
 
 ### 7. Subscription: real-time games and creators' extras (AWS only)
 
