@@ -42,7 +42,11 @@ Create an online game based on an old board game.
 
 ## Open questions
 
-None right now.
+## Round 45 - 2026-12-23: real-time games for subscribers (item 7)
+
+R45-1. **Who must subscribe for a real-time game on AWS.** Recommend: only the creator needs a subscription to create one; anyone may join it (more players for subscribers' games, and a reason to subscribe). Or must every player in it subscribe?
+
+- **Answer:**
 
 ## Planned: housekeeping and sharing
 
@@ -55,12 +59,14 @@ None right now.
 - Feedback in DynamoDB with an admin-only page.
 - Terraform; Lambda on Python 3.14.
 - One code base that works out at run time (not build time) where it is running and adapts: on AWS (detected from the Lambda environment, e.g. `AWS_LAMBDA_FUNCTION_NAME`) it uses DynamoDB, Cognito and the Lambda handlers; on a Linux box it uses SQLite, the system (PAM) sign-in and the local HTTP server. No build flags or separate packages; an environment variable can force either mode for testing.
-- Time limits: the local server checks every 5 seconds; on AWS a schedule (EventBridge, at most once a minute) plus the check that already runs when a player looks at a game or ends a turn. Real-time games (1-15 minute turns) may need a finer timer (e.g. an EventBridge Scheduler one-off at each game's deadline).
+- Time limits: the local server checks every 5 seconds; on AWS a schedule (EventBridge, at most once a minute) plus the check that already runs when a player looks at a game or ends a turn.
+- Real-time games (1-15 minute turns) are off on AWS until item 7: the create form offers only days there. The local server keeps them.
 
 ### 7. Ads, and a subscription for ad-free play (AWS only)
 
 - Ads only when running on AWS; never on the local server.
 - A paid subscription removes them.
+- Real-time games (1-15 minute turns) on AWS only for subscribers (2026-12-23). Needs a finer timer than item 6's once-a-minute schedule (e.g. an EventBridge Scheduler one-off at each game's deadline). Who must subscribe: R45-1.
 - First: investigate reusing KnG's existing way to sell (payments, subscriptions) before choosing Stripe or another.
 - Details: R44-8 (in Done.md).
 
