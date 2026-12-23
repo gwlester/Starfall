@@ -1,0 +1,212 @@
+// The help: short how-to topics, each tagged with what the reader must be allowed to do to see it.
+// Bodies are our own trusted HTML (rendered with {@html}); `{session}` becomes the idle sign-out time.
+
+/** Who may see a topic: anyone (even signed out), a role, or only on a dev server. */
+export type Need = 'anyone' | 'join' | 'view' | 'creator' | 'admin' | 'dev';
+/** A game option a topic is about; the in-game help leaves it out when the game does not use it. */
+export type Option = 'capture_the_flag' | 'disasters' | 'expanded_tech' | 'G_racial_advantages';
+
+export type Topic = { id: string; section: string; title: string; need: Need; game?: boolean; option?: Option; body: string };
+
+export const SECTIONS = ['Getting started', 'Games', 'Playing', 'Production and research', 'Fighting', 'Other players', 'Creating games', 'Admin', 'Test server'] as const;
+
+export const TOPICS: Topic[] = [
+	// ---- Getting started ----
+	{ id: 'about', section: 'Getting started', title: 'What Starfall is', need: 'anyone', game: true, body: `
+<p>Starfall is a turn-based game of exploring, settling and conquering a star cluster, for 2 to 4 empires (people or AI).
+Everyone gives orders for the same turn; when all have ended their turn (or the deadline passes) the server plays it out and shows what happened.</p>
+<p>You score by holding good planets: <b>3 points</b> for each terran planet you control and <b>1</b> for each sub-terran one. The game ends after its last turn,
+or sooner if someone reaches a way to win the game's creator chose.</p>` },
+	{ id: 'account', section: 'Getting started', title: 'Your account', need: 'anyone', body: `
+<ul>
+<li><b>Create an account</b> on the sign-in page: a <b>user name</b> (what you sign in with), an optional <b>display name</b> (what other players see), your email and a password of 8 or more characters.</li>
+<li>Change your display name, art set, text size or password on the <b>Account</b> page (top right).</li>
+<li>You are signed out after {session} minutes without activity. Orders you have made are kept.</li>
+<li>A new account can join games. An admin can let you see other games in play, or create games.</li>
+</ul>` },
+	{ id: 'install', section: 'Getting started', title: 'Put it on your phone or tablet', need: 'anyone', body: `
+<p>Starfall works in the browser, and can also be installed like an app:</p>
+<ul><li><b>iPhone or iPad (Safari):</b> Share → <i>Add to Home Screen</i>.</li>
+<li><b>Android (Chrome):</b> menu ⋮ → <i>Install app</i> (or <i>Add to Home screen</i>).</li>
+<li><b>Desktop (Chrome or Edge):</b> the install icon in the address bar.</li></ul>
+<p>If the connection drops during a game, your orders wait on the device and are sent when it comes back.</p>` },
+
+	// ---- Games ----
+	{ id: 'lobby', section: 'Games', title: 'The games list', need: 'join', body: `
+<p>The <b>Games</b> page lists <b>your games</b> (with <span class="due">your move</span> when the turn waits for you) and <b>open games you can join</b>.
+<b>Play</b> opens a game; <b>Details</b> shows its seats and settings.</p>
+<p><b>Announcements</b> at the top tell you when a game starts, when it is your turn and when a game ends. <b>Dismiss</b> clears one.</p>` },
+	{ id: 'join', section: 'Games', title: 'Join a game', need: 'join', body: `
+<ol><li>Open the game's <b>Details</b>.</li>
+<li>At a free seat, pick your race (or play as Humans with your own name and color) and entry point, if the game lets you choose.</li>
+<li>Press <b>Take this seat</b>. You can change your choice (<b>Save my choice</b>) or <b>Leave this game</b> until it starts.</li></ol>
+<p>Seats marked <i>invite</i> are kept for one user. Your race and entry point stay hidden from the others until you meet in the game.
+The game's creator starts the game; you get an announcement when it does.</p>` },
+	{ id: 'others', section: 'Games', title: 'Other games in play', need: 'view', body: `
+<p>You may see games you are not in: they are listed under <b>Other games</b> on the Games page. <b>Details</b> shows the seats, settings and turn.</p>` },
+
+	// ---- Playing ----
+	{ id: 'screen', section: 'Playing', title: 'The game screen', need: 'join', game: true, body: `
+<ul><li><b>Top bar:</b> your race, the turn, your ships' speed and range, a 📣 count of announcements, whether your orders are saved, and <b>End turn</b>.</li>
+<li><b>Map:</b> drag to move, pinch or scroll to zoom, the ⤢ button fits the whole map. Tap a star to see what you know about it.</li>
+<li><b>Panels</b> (on a phone, drag the bar at the bottom up): Fleets, Colonies, Stars, Research, Chat, History, and More (score, standing orders, players, feedback, resign).</li></ul>` },
+	{ id: 'turn', section: 'Playing', title: 'Orders and ending your turn', need: 'join', game: true, body: `
+<p>Every order you give is <b>saved by itself</b> (the top bar says <i>Orders saved</i>); there is no send button. Change your mind as often as you like until the turn is played.</p>
+<p>When you are done, press <b>End turn</b>. The turn is played when everyone has ended it, or when the deadline passes.
+<b>If you miss a deadline you leave the game</b> and your empire is handled as the creator chose (an AI, frozen or removed).</p>
+<p>A fleet keeps going toward its destination on later turns without new orders.</p>` },
+	{ id: 'move', section: 'Playing', title: 'Move a fleet', need: 'join', game: true, body: `
+<ol><li>Tap your fleet on the map, or in the <b>Fleets</b> panel.</li>
+<li>Tap the star to go to and press <b>Send '<i>fleet</i>' here</b>. Shortcut: right-click the star (computer) or long-press it (touch screen).</li></ol>
+<p>The planned route is drawn on the map, with the number of turns. <b>Undo</b> takes back a new move; <b>Stop here</b> makes the fleet hold.</p>
+<ul><li><b>Speed</b> (top bar) is how far ships go each turn. Research raises it.</li>
+<li><b>Range:</b> ships other than scouts must end each turn within range (top bar) of one of your colonies or your entry point. The circles on the map show it.</li>
+<li>A fleet can only be given a new destination while it is at a star (until you research Unlimited Ship Communication).</li>
+<li><b>Clouds</b> (the shaded shapes) stop a fleet at their edge, and ships starting in or next to one move only 1 unit that turn.</li>
+<li>A fleet that passes a star where an enemy is stops there.</li></ul>` },
+	{ id: 'explore', section: 'Playing', title: 'Explore stars', need: 'join', game: true, body: `
+<p>A fleet that <b>stops</b> at a star you have not explored finds out its planets. Exploring is risky for scouts and transports:
+each may be lost on a roll of 1 in 6, unless one of your warships is there too.</p>
+<p>The <b>Stars</b> panel lists every star: explored or not, its planets, who has colonies there, and which have room to settle.
+Tap a name to show it on the map.</p>` },
+	{ id: 'colonize', section: 'Playing', title: 'Settle a planet', need: 'join', game: true, body: `
+<ol><li>Bring a fleet with transports to the star (each transport carries 1 million colonists).</li>
+<li>Select the fleet. In its <b>Colonize</b> box pick the planet and how many colonists, then press <b>Colonize</b>.</li></ol>
+<p>Colonists land at the end of the turn, after exploring and fighting. If the fleet arrives this turn, choose <i>Best terran found</i> (or one of the other "best" choices) to land on the best planet it discovers.</p>
+<ul><li>Terran planets grow fastest and score 3 points; sub-terran grow slower and score 1; minimal-terran and barren don't grow.</li>
+<li>Barren planets need the Controlled Environment technology, and transports built after you have it.</li>
+<li>People over a planet's capacity die at the end of the turn.</li></ul>` },
+	{ id: 'fleets', section: 'Playing', title: 'Split, merge and rename fleets', need: 'join', game: true, body: `
+<p>Select a fleet and press <b>Manage fleets here…</b>. Every fleet at that star is a column: drag ships between them, or tap ships and then tap a column.
+Drop them on <b>+ New fleet</b> to split some off. Press <b>Apply now</b>: the change takes effect at once, so the new fleets can be sent straight away. <b>Rename</b> gives a fleet a name of your own.</p>
+<p>You can have at most 15 fleets.</p>` },
+	{ id: 'colonies', section: 'Playing', title: 'Your colonies', need: 'join', game: true, body: `
+<p>The <b>Colonies</b> panel lists each colony: population, factories, defenses, and when it next produces.
+A colony shown <span class="err">held by</span> someone has been conquered; take it back by bringing warships to its star.</p>` },
+	{ id: 'history', section: 'Playing', title: 'What happened last turn', need: 'join', game: true, body: `
+<p>The <b>History</b> panel shows each turn's report: moves, exploring, battles, landings, production and news of other players.</p>` },
+	{ id: 'score', section: 'Playing', title: 'Score and winning', need: 'join', game: true, body: `
+<p><b>More → Score</b> shows your own points. You control a planet when your colony is on it, when you hold it conquered with a warship at its star,
+or when it is empty and you have ships there (and no enemy is there, if you only have a colony on another planet of that star).</p>
+<p>The game ends at its last turn, when someone reaches a way to win, or when only one person is left playing. Then everyone sees the full standings.</p>` },
+	{ id: 'leave', section: 'Playing', title: 'Resign or send feedback', need: 'join', game: true, body: `
+<p><b>More → Resign…</b> leaves the game; your empire is handled as the creator chose. You can still look around and read the chat. The creator may let you back in.</p>
+<p><b>More → Feedback…</b> sends a bug report, an idea or a rules question to the admins.</p>` },
+
+	// ---- Production and research ----
+	{ id: 'production', section: 'Production and research', title: 'Production', need: 'join', game: true, body: `
+<p>Each colony produces <b>every 4 turns</b>, counted from the turn it was settled. When some are due, a banner shows and the <b>Production</b> dialog opens.
+Each colony gets <b>industrial points (IP)</b>: 1 per million people and 1 per factory (doubled on a mineral-rich planet). It spends only its own IP; what is left is lost.</p>
+<ul><li><b>Emigrants</b> leave in new transports (1 IP each) at that star, ready to settle elsewhere. Every 3 emigrants bring 1 extra person, up to the limit shown.</li>
+<li><b>Ships</b> appear at the colony's star.</li>
+<li><b>Installations:</b> factories (more IP), missile bases and planet shields (defense).</li>
+<li><b>Research:</b> IP put into a technology.</li></ul>
+<p>The dialog adds up what each colony spends. Press <b>Submit production</b>; you can change it until the turn is played. A colony with no plan puts its IP into the research it paid for last.</p>` },
+	{ id: 'opening', section: 'Production and research', title: 'The opening purchase', need: 'join', game: true, body: `
+<p>In some games you spend 25 IP on ships before turn 1. A dialog asks for it; the total must not go over 25.</p>` },
+	{ id: 'research', section: 'Production and research', title: 'Research', need: 'join', game: true, body: `
+<p>The <b>Research</b> panel shows every technology: ✓ owned, ◐ being paid for, ○ available, ✕ needs another first. Tap one to see what it does and costs.</p>
+<p>Pay for research in the Production dialog. Progress belongs to the colony that paid it; the first colony to pay a technology in full gives it to your whole empire.
+Speed, range, better warships, defenses and new kinds of planet to settle all come from research.</p>` },
+	{ id: 'expanded', section: 'Production and research', title: 'Expanded technology', need: 'join', game: true, option: 'expanded_tech', body: `
+<p>This game uses the expanded research tree. Corvettes need research first. Patrol boats, gunboats and monitors are cheap guards that never leave their star (split them off to move the rest).
+Mega missile bases defend colonies; climate control turns a planet terran.</p>` },
+
+	// ---- Fighting ----
+	{ id: 'combat', section: 'Fighting', title: 'Battles', need: 'join', game: true, body: `
+<p>Ships fight only at stars. When your warships (corvettes, cruisers, dreadnoughts) meet another player's ships at a star, there is a battle.
+It goes in rounds; after each one a side may withdraw by its standing orders. The History panel shows every round.</p>
+<p>Scouts and transports cannot fight; they withdraw with their side.</p>` },
+	{ id: 'standing', section: 'Fighting', title: 'Standing orders', need: 'join', game: true, body: `
+<p><b>More → Standing orders</b> sets how your whole empire fights: what to aim at, when to withdraw, whether to attack enemy colonies and for how long,
+and whether to wreck your own factories before a colony falls. Press <b>Use these orders</b>.</p>
+<p>A selected fleet has its own <b>standing orders</b> box underneath; set one there to override the empire's orders for that fleet only.</p>` },
+	{ id: 'conquer', section: 'Fighting', title: 'Attack and conquer colonies', need: 'join', game: true, body: `
+<p>When only your ships are left at a star after the battle, your warships attack enemy colonies there (unless your standing orders say not to).
+An undefended colony falls at once; otherwise your ships fight its missile bases. A colony with a planet shield cannot be attacked.</p>
+<p>You hold a conquered colony as long as a warship of yours stays at its star. Tap the star: its card lets you <b>ravage</b> it (kill its people; limited by your warships there)
+or <b>destroy its factories</b>.</p>` },
+	{ id: 'capital', section: 'Fighting', title: 'Capture the Flag: your capital', need: 'join', game: true, option: 'capture_the_flag', body: `
+<p>Each empire has a capital. If it is conquered or lost, your empire falls; the last capital standing wins.</p>
+<p>To move it, bring a fleet with a transport to the capital's star, select it and press <b>Load the capital onto this fleet</b>; then <b>Land the capital</b> at one of your colonies.
+While it travels, only the carrying fleet takes new orders (unless you have Unlimited Ship Communication), and losing that fleet loses the game.</p>` },
+	{ id: 'disasters', section: 'Fighting', title: 'Random disasters', need: 'join', game: true, option: 'disasters', body: `
+<p>Meteors, asteroids, solar flares and plague can strike colonies. Missile bases and shields help against impacts; Medicine research fights plague.
+Fleets can carry plague from star to star.</p>` },
+
+	// ---- Other players ----
+	{ id: 'players', section: 'Other players', title: 'Meeting other empires', need: 'join', game: true, body: `
+<p>Empires you have not met show as gray <i>Unknown</i>. You meet one when your ships or colonies share a star, or you fight or see their ships; then their real name and color show.</p>
+<p><b>More → Players</b> lists the empires you have met, with the turn and star where you first met each (tap the star to show it on the map). The History panel also has a <i>First contact</i> line for that turn.</p>
+<p>There you can also give any empire you have met a private name and color that only you see.</p>` },
+	{ id: 'advantages', section: 'Other players', title: 'Racial advantages', need: 'join', game: true, option: 'G_racial_advantages', body: `
+<p>In this game each race has one advantage (Humans have none). Yours is in <b>More → Players</b>; another race's shows once you have met them.</p>` },
+	{ id: 'chat', section: 'Other players', title: 'Chat', need: 'join', game: true, body: `
+<p>The <b>Chat</b> panel is the game's message board. Pick <i>everyone</i> or one player (private) and type. The tab shows how many messages are new.
+<b>mute</b> next to a message hides that player's messages for you only.</p>` },
+
+	// ---- Creating games ----
+	{ id: 'create', section: 'Creating games', title: 'Create a game', need: 'creator', body: `
+<p>Press <b>Create a game</b> on the Games page. The main choices:</p>
+<ul><li><b>Players and seats:</b> 2 to 4; each seat is open, kept for an invited user, or an AI (with a level and race). Tick <i>I play in this game</i> to take the first open seat.</li>
+<li><b>Races and entry points:</b> chosen by each player, fixed, or random.</li>
+<li><b>Who can join:</b> anyone, or invited users only.</li>
+<li><b>Turn deadline:</b> how long players have for each turn; <i>none</i> for test games.</li>
+<li><b>Game length</b> (10 to 44 turns, or no limit) and <b>ways to win</b>; a game with no turn limit needs at least one.</li>
+<li><b>Scenario:</b> standard (fleets enter from the edge, optional 25 IP opening purchase) or quick start (home colonies).</li>
+<li>Options: expanded technology, Capture the Flag, random disasters, star systems from cards or random, and the optional rules (hover one for a summary).</li>
+<li><b>A player who leaves</b>: taken over by an AI, frozen, or removed; and how many times you may let someone back in.</li>
+<li><b>Look:</b> the art set players see (each may pick their own on the Account page).</li></ul>` },
+	{ id: 'manage', section: 'Creating games', title: 'Run your game', need: 'creator', body: `
+<ul><li>On your game's <b>Details</b> page, press <b>Start the game</b> when you are ready; empty seats can go to AI players. Nobody can join after that.</li>
+<li><b>Delete</b> removes a game that has not started. Games nobody starts are deleted after 30 days.</li>
+<li><b>Players who left</b> lists who resigned or missed a deadline; <b>Let back in</b> returns their empire to them, if the game allows it.</li>
+<li>In your game's chat you can <b>remove</b> a message for everyone.</li></ul>` },
+
+	// ---- Admin ----
+	{ id: 'admin-users', section: 'Admin', title: 'Users and permissions', need: 'admin', body: `
+<p>The <b>Admin</b> page (top right) lists every user. Tick what each may do:</p>
+<ul><li><b>join</b>: join games (every new account has it);</li>
+<li><b>view</b>: see games in play they are not in;</li>
+<li><b>creator</b>: create games;</li>
+<li><b>admin</b>: this page.</li></ul>
+<p><b>system password</b> makes a user sign in with this computer's account password. <b>Disabled</b> blocks sign-in and ends their sessions.
+<b>Reset password</b> shows a new temporary password to pass on. You cannot remove your own admin role or disable yourself.</p>` },
+	{ id: 'admin-games', section: 'Admin', title: 'Running games', need: 'admin', body: `
+<p>The Admin page lists running games with their last turn. <b>End now</b> finishes a game; it is scored as it stands.
+Admins can also remove messages in any game's chat.</p>` },
+	{ id: 'admin-notices', section: 'Admin', title: 'Announcements and feedback', need: 'admin', body: `
+<p><b>Announcements</b> show at the top of every page, from a start time until an end time (or until deleted). Players can dismiss them.</p>
+<p><b>Feedback</b> lists what players sent from their games, newest first, with the game and turn; tick <i>done</i> when handled.</p>` },
+
+	// ---- Test server ----
+	{ id: 'dev', section: 'Test server', title: 'Test users and Force turn', need: 'dev', game: true, body: `
+<p>This is a test server. The menu at the top right acts as test users player1 to player3 without signing in.
+In games you created, <b>Force turn</b> plays the turn at once without waiting for the others.</p>` }
+];
+
+/** Whether someone with these roles may see a topic. */
+export function allowed(t: Topic, roles: string[] | null, dev: boolean): boolean {
+	if (t.need === 'anyone') return true;
+	if (t.need === 'dev') return dev;
+	if (!roles) return false;
+	if (t.need === 'view') return roles.includes('view') || roles.includes('admin');
+	return roles.includes(t.need);
+}
+
+/** The game options a topic depends on are on in this game (`options` from the game view). */
+export function inGame(t: Topic, options: { expanded_tech?: boolean; disasters?: string; capture_the_flag?: boolean; optional_rules?: string[] } | null | undefined): boolean {
+	if (!t.game) return false;
+	if (!t.option || !options) return true;
+	if (t.option === 'disasters') return !!options.disasters && options.disasters !== 'off';
+	if (t.option === 'G_racial_advantages') return (options.optional_rules || []).includes(t.option);
+	return !!options[t.option];
+}
+
+/** Plain text of a topic, for searching. */
+export const plain = (t: Topic) => (t.title + ' ' + t.body.replace(/<[^>]+>/g, ' ')).toLowerCase();
+
+export function search(list: Topic[], q: string): Topic[] {
+	const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+	return words.length ? list.filter((t) => words.every((w) => plain(t).includes(w))) : list;
+}

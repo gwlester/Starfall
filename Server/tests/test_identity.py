@@ -1,7 +1,7 @@
 import pytest
 
 from engine import gamemap, identity, orders, setup, turn, view
-from engine.state import Colony, Fleet, Planet, Settings
+from engine.state import Colony, Fleet, Game, Planet, Settings
 
 M = gamemap.load("original")
 
@@ -60,6 +60,8 @@ def test_meeting_at_a_star_reveals_name_and_color_and_private_labels():
     assert identity.update_contacts(g, []) == []                              # only once
     p2 = view.player_view(g, M, "p1")["players"][1]
     assert p2["met"] and p2["side_name"] == "Terrans" and p2["color"] == "#b48cff" and p2["human"]
+    assert (p2["met_turn"], p2["met_star"]) == (g.turn, "Canis")                 # where and when, for the Players panel
+    assert Game.from_dict(g.to_dict()).player("p1").met_at == {"p2": {"turn": g.turn, "star": "Canis"}}
     assert identity.set_label(g, "p1", "p2", "Pink folk", "#ff00ff") is None
     p2 = view.player_view(g, M, "p1")["players"][1]
     assert p2["side_name"] == "Pink folk" and p2["color"] == "#ff00ff" and p2["real_name"] == "Terrans"

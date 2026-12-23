@@ -52,7 +52,7 @@ Svelte PWA with game creator  selectable art sets.
 
 Built in `Client/` (SvelteKit 3, static), served at `/`; the old pages are at `/old/` until this item closes.
 
-- Done: sign-in and lobby, game screen, fleet orders that save themselves (offline queue), production and the opening purchase, chat, standing orders, announcements, feedback, resign, create form (with the game's art set), admin, all four art sets on the map, installable PWA (manifest, icons, service worker), "please update" page.
+- Done: sign-in and lobby, game screen, fleet orders that save themselves (offline queue), production and the opening purchase, chat, standing orders, announcements, feedback, resign, create form (with the game's art set), admin, display names, Stars tab, help (only what each reader may do; in-game ? for the game's options), all four art sets on the map, installable PWA (manifest, icons, service worker), "please update" page.
 - Left: try it on a phone and an iPad; then delete `Client/viewer/` and the `/old/` route.
 
 ### 8. Tutorial mode

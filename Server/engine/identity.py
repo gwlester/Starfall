@@ -140,6 +140,7 @@ def _meet(game: Game, a: str, b: str, star: str | None, out: list[dict]) -> None
     for x, y in ((pa, pb), (pb, pa)):
         if y.id not in x.met:
             x.met.append(y.id)
+            x.met_at[y.id] = {"turn": game.turn, "star": star}
             out.append({"type": "contact", "player": x.id, "other": y.id, "star": star})
 
 
@@ -190,7 +191,8 @@ def seen_by(game: Game, viewer: str) -> list[dict]:
             lab = me.labels.get(p.id, {})
             out.append(base | {"side_name": lab.get("name") or r["name"], "color": lab.get("color") or r["color"],
                                "race": r["race"], "human": r["human"], "met": True, "me": False, "ai": p.is_ai,
-                               "advantage": p.advantage,
+                               "advantage": p.advantage, "met_turn": me.met_at.get(p.id, {}).get("turn"),
+                               "met_star": me.met_at.get(p.id, {}).get("star"),
                                "real_name": r["name"], "real_color": r["color"], "labelled": bool(lab)})
         else:
             unknown += 1

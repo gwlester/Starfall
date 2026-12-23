@@ -263,6 +263,8 @@ def test_creator_chooses_the_art_set_players_see(svc):
     assert svc.list_games(boss)[1]["mine"][0]["art_set"] == "parchment"
     assert svc.start(boss, gid)[1]["ok"]
     assert svc.play(boss, gid, "view", {})[1]["game"]["art_set"] == "parchment"
+    opts = svc.play(boss, gid, "view", {})[1]["game"]["options"]          # for the in-game help
+    assert opts == {"expanded_tech": False, "disasters": "off", "capture_the_flag": False, "optional_rules": []}
     other = make_game(svc, boss, art_set="<script>")                              # unknown: the default
     assert next(g for g in svc.list_games(boss)[1]["mine"] if g["id"] == other)["art_set"] == "minimal"
 

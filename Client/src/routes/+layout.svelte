@@ -24,7 +24,7 @@
 		document.documentElement.style.colorScheme = app.art.id === 'parchment' ? 'light' : 'dark';
 	});
 	const inGame = $derived(page.route.id?.startsWith('/play') ?? false);
-	const open = $derived(page.route.id === '/art');      // pages anyone may see without signing in
+	const open = $derived(page.route.id === '/art' || page.route.id === '/help');      // pages anyone may see without signing in
 </script>
 
 <svelte:head>
@@ -34,7 +34,7 @@
 {#if !inGame}
 	<header>
 		<a class="brand" href={resolve('/')}>Starfall</a>
-		{#if app.me}<nav aria-label="Main"><a href={resolve('/')} aria-current={page.route.id === '/' ? 'page' : undefined}>Games</a></nav>{/if}
+		<nav aria-label="Main">{#if app.me}<a href={resolve('/')} aria-current={page.route.id === '/' ? 'page' : undefined}>Games</a>{/if}<a href={resolve('/help')} aria-current={page.route.id === '/help' ? 'page' : undefined}>Help</a></nav>
 		<span class="sp"></span>
 		{#if app.devUsers.length}
 			<select aria-label="Dev mode: act as a test user" value={app.dev} onchange={(e) => app.setDev(e.currentTarget.value)}>
@@ -64,6 +64,7 @@
 
 <style>
 	header { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+	nav { display: flex; gap: 10px; }
 	nav a[aria-current='page'] { font-weight: 700; text-decoration: none; }
 	.brand { font-weight: 700; font-size: 1.15em; color: var(--text); text-decoration: none; }
 	.sp { flex: 1; }

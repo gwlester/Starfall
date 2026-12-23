@@ -87,6 +87,7 @@ class Player:
     title: Optional[str] = None            # a Human's chosen name (races are called by their race name)
     color: Optional[str] = None            # a Human's chosen color "#rrggbb" (races use their race color)
     met: list[str] = field(default_factory=list)          # players this one has met (contact)
+    met_at: dict = field(default_factory=dict)            # pid -> {"turn", "star"}: when and where they first met
     left: Optional[str] = None             # "kicked" or "resigned" once a human leaves; None while they play
     left_turn: Optional[int] = None
     labels: dict = field(default_factory=dict)            # private names/colors for others: pid -> {"name", "color"}

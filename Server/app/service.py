@@ -767,7 +767,10 @@ class Service(Talk):
                 v["game"] = {"id": gid, "name": m["name"], "deadline": m.get("deadline"), "waiting": m.get("waiting", []),
                              "ready": pid in m.get("ready", []), "can_force": self.dev and (m["creator"] == u["name"] or has(u, "admin")),
                              "status": m["status"], "kicked_policy": run.game.settings.kicked_policy, "art_set": m.get("art_set", "minimal"),
-                             "notices": self.notice_count(u), "chat_unread": self.chat_unread(u, gid, pid)}
+                             "notices": self.notice_count(u), "chat_unread": self.chat_unread(u, gid, pid),
+                             "options": {"expanded_tech": run.game.settings.expanded_tech, "disasters": run.game.settings.disasters,
+                                         "capture_the_flag": run.game.settings.capture_the_flag,
+                                         "optional_rules": list(run.game.settings.optional_rules)}}
                 return st, v
             if action == "report":
                 return run.get_report(pid)

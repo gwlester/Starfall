@@ -22,6 +22,7 @@
 	import Chat from '#lib/game/panels/Chat.svelte';
 	import Standing from '#lib/game/Standing.svelte';
 	import Feedback from '#lib/game/Feedback.svelte';
+	import HelpDialog from '#lib/game/HelpDialog.svelte';
 	import Banner from '#lib/components/Banner.svelte';
 	import { errorText } from '#lib/api.ts';
 	import type { Json } from '#lib/api.ts';
@@ -80,7 +81,7 @@
 			producing = true;
 		}
 	});
-	let feedback = $state(false);
+	let feedback = $state(false), help = $state(false);
 	async function resign() {
 		const pol = ({ ai: 'an AI takes over your empire', freeze: 'your empire is frozen where it is', remove: 'your empire is removed from the game' } as Record<string, string>)[G.kicked_policy] || "the game's rule for leaving players applies";
 		if (!confirm(`Resign from this game? You stop playing, and ${pol}.`)) return;
@@ -120,6 +121,7 @@
 {#if producing && P}<Production {g} onclose={() => (producing = false)} />{/if}
 {#if v?.opening && !v.me.left}<Opening {g} />{/if}
 {#if feedback}<Feedback {g} onclose={() => (feedback = false)} />{/if}
+{#if help}<HelpDialog {g} onclose={() => (help = false)} />{/if}
 <svelte:head><title>Starfall · {G.name || 'game'}</title></svelte:head>
 
 <div class={["game", { wide }]}>
@@ -128,6 +130,7 @@
 		<b class="name">{G.name || ''}</b>
 		<span class="muted status" data-testid="status">{status}</span>
 		<span class="sp"></span>
+		<button class="help" onclick={() => (help = true)} title="How to play" aria-label="Help">?</button>
 		{#if G.notices}<a href={resolve('/')} title="Announcements waiting in the lobby">📣 {G.notices}</a>{/if}
 		{#if v && canEnd}<span class={['save', g.orders.status]} data-testid="save" title={g.orders.errors.join('; ')}>{SAVE[g.orders.status]}</span>{/if}
 		{#if G.can_force && v?.phase !== 'finished'}<button onclick={forceTurn} title="Dev server: resolve the turn now without waiting for the others">Force turn</button>{/if}
@@ -199,6 +202,7 @@
 	.game { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
 	.bar { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; background: var(--panel); }
 	.bar .status { font-size: 0.9em; }
+	.help { width: 2em; height: 2em; padding: 0; border-radius: 50%; font-weight: 700; }
 	.sp { flex: 1; }
 	.badge { background: var(--accent); color: var(--bg); border-radius: 9px; padding: 0 6px; font-size: 0.8em; }
 	.row { display: flex; gap: 6px; flex-wrap: wrap; }
