@@ -77,11 +77,19 @@ R45-1. **Who must subscribe for a real-time game on AWS.** Recommend: only the c
 
 ### 7. Ads, and a subscription for ad-free play (AWS only)
 
-- Ads only when running on AWS; never on the local server.
-- A paid subscription removes them.
-- Real-time games (1-15 minute turns) on AWS only for subscribers (2026-12-23). Needs a finer timer than item 6's once-a-minute schedule (e.g. an EventBridge Scheduler one-off at each game's deadline). Who must subscribe: R45-1.
-- First: investigate reusing KnG's existing way to sell (payments, subscriptions) before choosing Stripe or another.
-- Details: R44-8 (in Done.md).
+- Ads only when running on AWS; never on the local server. Network: Google AdSense, with a consent banner for EU and UK players (R44-8 in Done.md).
+- A paid subscription (monthly and yearly) removes the ads.
+- Real-time games (1-15 minute turns) on AWS only for subscribers (2026-12-23). Needs a finer timer than item 6's hourly schedule (e.g. an EventBridge Scheduler one-off at each game's deadline, inside its free allowance). Who must subscribe: R45-1.
+- Payments (decided 2026-12-23, after looking at how KnG sells the VCM Server and MIDI Player): FastSpring through KnG's existing store, not Stripe. FastSpring is the seller of record (it collects and pays sales tax and VAT); KnG's flow is tested in the sandbox (`~/Projects/KnG/Prompts/FastSpring_implementation.md`).
+  - In the KnG store: a Starfall subscription product (monthly, yearly) and its own Popup Checkout.
+  - The billing code and its Terraform live in the private KnG repo (e.g. `src/starfall_billing/`, `terraform/starfall_billing.tf`), never in this public repo; it reuses the FastSpring API credentials and webhook secret KnG already keeps in SSM. Written fresh on KnG's pattern, not copied into this repo.
+  - A billing Lambda of its own (function URL):
+    - after the checkout popup closes, the browser sends it the order reference with the player's Cognito token; it checks the token, confirms the order with FastSpring's Orders API, and marks that account subscribed;
+    - FastSpring webhooks (signature checked, as KnG's) for renewal, failed payment and cancellation mark it subscribed or not (check the exact subscription event names in FastSpring's docs). A separate webhook from VCM's; each ignores the other's products.
+  - The billing Lambda updates the player's own record in Starfall's users table directly (fields such as `subscribed_until` and `fastspring_subscription`), so the change shows at once. Its IAM role may update only those fields of that table (a `dynamodb:Attributes` condition). Starfall's Terraform puts the table's name and ARN in SSM for the KnG Terraform to read. Fallback if that is not workable: a Cognito group "ad_free".
+  - Cancelling and card changes: FastSpring's own customer account page (a link from Account), no billing pages of ours.
+  - This public repo has only the "Go ad-free" button with FastSpring's popup script (the store name is public), the billing URL, and code that reads `subscribed_until`.
+- Check before building: FastSpring's fee for subscriptions in KnG's terms; the privacy page rewritten for ads and payments, and checked.
 
 ### 8. Raise test coverage
 
