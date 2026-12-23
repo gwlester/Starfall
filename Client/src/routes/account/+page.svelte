@@ -3,6 +3,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { ART_SETS } from '#lib/art/sets.js';
+	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import { creationOptions, credentialJson, passkeyError, passkeysHere } from '#lib/passkey.ts';
 	import { when } from '#lib/lobby.ts';
 	import { onMount } from 'svelte';
@@ -102,8 +103,8 @@
 	{:else}
 		<h2>Change password</h2>
 		<form onsubmit={change}>
-			<div class="row"><input type="password" bind:value={current} placeholder="current password" autocomplete="current-password" aria-label="current password" /></div>
-			<div class="row"><input type="password" bind:value={next} placeholder="new password (8 or more)" autocomplete="new-password" aria-label="new password" /></div>
+			<div class="row"><PasswordInput bind:value={current} placeholder="current password" label="current password" /></div>
+			<div class="row"><PasswordInput bind:value={next} placeholder="new password (8 or more)" autocomplete="new-password" label="new password" /></div>
 			<div class="row"><button class="primary" type="submit">Change</button></div>
 			{#if msg}<div class={ok ? 'ok' : 'err'} role="status">{msg}</div>{/if}
 		</form>
@@ -128,7 +129,7 @@
 		In games in play your seat is given up (the game's rule for a player who leaves applies); in finished games, chat and public maps you appear as "former player".
 		Accounts with no sign-in for 6 months are deleted the same way. <a href={resolve('/privacy')}>Privacy</a></p>
 	<form onsubmit={deleteAccount}>
-		<div class="row"><input type="password" bind:value={delPw} placeholder={app.me.system_auth ? "this computer's password" : 'your password'} autocomplete="current-password" aria-label="password to delete the account" />
+		<div class="row"><PasswordInput bind:value={delPw} placeholder={app.me.system_auth ? "this computer's password" : 'your password'} label="password to delete the account" />
 			<button class="danger" type="submit">Delete my account</button></div>
 		{#if delMsg}<div class="err" role="alert">{delMsg}</div>{/if}
 	</form>

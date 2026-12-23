@@ -4,6 +4,7 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { setToken } from '#lib/session.ts';
 	import TryTutorial from './TryTutorial.svelte';
+	import PasswordInput from './PasswordInput.svelte';
 	import { credentialJson, passkeyError, passkeysHere, requestOptions } from '#lib/passkey.ts';
 
 	let name = $state(''), password = $state(''), siMsg = $state('');
@@ -48,7 +49,7 @@
 	<h2>Sign in{#if app.guest} <span class="muted">(if you already have an account: your guest lessons are not moved to it)</span>{/if}</h2>
 	<form onsubmit={signIn}>
 		<div class="row"><input bind:value={name} placeholder="user name" autocomplete="username" aria-label="user name" /></div>
-		<div class="row"><input bind:value={password} type="password" placeholder="password" autocomplete="current-password" aria-label="password" /></div>
+		<div class="row"><PasswordInput bind:value={password} placeholder="password" label="password" /></div>
 		<div class="row"><button class="primary" type="submit">Sign in</button>{#if here}<button type="button" onclick={passkey}>Sign in with a passkey</button>{/if}</div>
 		{#if siMsg}<div class="err" role="alert">{siMsg}</div>{/if}
 	</form>
@@ -57,7 +58,7 @@
 		<div class="row"><input bind:value={suName} placeholder="user name (3-24 letters, digits . _ -)" autocomplete="username" aria-label="new user name" /></div>
 		<div class="row"><input bind:value={suDisplay} placeholder="display name: what other players see (optional)" maxlength="32" autocomplete="nickname" aria-label="display name" /></div>
 		<div class="row"><input bind:value={suMail} type="email" placeholder="email" autocomplete="email" aria-label="email" /></div>
-		<div class="row"><input bind:value={suPw} type="password" placeholder="password (8 or more characters)" autocomplete="new-password" aria-label="new password" /></div>
+		<div class="row"><PasswordInput bind:value={suPw} placeholder="password (8 or more characters)" autocomplete="new-password" label="new password" /></div>
 		<div class="row"><button type="submit">Create account</button></div>
 		{#if suMsg}<div class="err" role="alert">{suMsg}</div>{/if}
 	</form>

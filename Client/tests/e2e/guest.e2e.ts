@@ -17,7 +17,7 @@ test('a guest tries the tutorial from Help and keeps it by registering', async (
 	const name = 'g' + Date.now().toString(36);
 	await page.getByLabel('new user name').fill(name);
 	await page.getByLabel('email').fill(`${name}@example.invalid`);
-	await page.getByLabel('new password').fill('password123');
+	await page.getByLabel('new password', { exact: true }).fill('password123');
 	await page.getByRole('button', { name: 'Create account' }).click();
 	await expect(page.getByRole('link', { name: 'Games' })).toBeVisible();
 	await expect(page.locator('[data-lesson="basics"]').getByRole('button', { name: 'Continue' })).toBeVisible();

@@ -12,11 +12,31 @@ test('a visitor sees the sign-in page and wrong passwords are refused', async ({
 	await expect(page.getByRole('alert')).toBeVisible();
 });
 
+test('a password can be shown and hidden, and hides again when the form is sent', async ({ page }) => {
+	await page.goto('/');
+	const field = page.getByLabel('password', { exact: true });
+	const eye = page.getByRole('button', { name: 'Show password', exact: true });
+	await field.fill('secret-words');
+	await expect(field).toHaveAttribute('type', 'password');
+	await expect(field).toHaveAttribute('autocomplete', 'current-password');
+	await eye.click();
+	await expect(field).toHaveAttribute('type', 'text');
+	await expect(eye).toHaveAttribute('aria-pressed', 'true');
+	await expect(eye).toHaveText('Hide');
+	await eye.press('Enter');                                                     // by keyboard too
+	await expect(field).toHaveAttribute('type', 'password');
+	await eye.click();
+	await page.getByLabel('user name', { exact: true }).fill('nobody');
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await expect(field).toHaveAttribute('type', 'password');
+	await expect(page.getByLabel('new password', { exact: true })).toHaveAttribute('autocomplete', 'new-password');
+});
+
 test('a new account signs up, lands in the lobby, and signs out', async ({ page }) => {
 	await page.goto('/');
 	await page.getByLabel('new user name').fill('e2e_newbie');
 	await page.getByLabel('email').fill('newbie@example.org');
-	await page.getByLabel('new password').fill('a-long-password');
+	await page.getByLabel('new password', { exact: true }).fill('a-long-password');
 	await page.getByRole('button', { name: 'Create account' }).click();
 	await expect(page.getByText('Ask an admin for the creator role')).toBeVisible();
 	await expect(page.getByRole('heading', { name: /Open games you can join/ })).toBeVisible();

@@ -46,13 +46,6 @@ None right now.
 
 ## Planned: housekeeping and sharing
 
-### 10. A "show" button on password fields
-
-- Every password field (sign in, register, Account: change password, set a password, delete my account) gets a button beside it that shows the password as plain text, and hides it again on a second press.
-- The button names what it does for screen readers ("Show password" / "Hide password", `aria-pressed`), works by keyboard, and stays out of the way of the browser's password manager (the field keeps `autocomplete`).
-- The password goes back to hidden when the form is sent or the page changes.
-- Local server and AWS alike.
-
 ## Planned: platform
 
 ### 6. Real backend on AWS (at the stable gate)

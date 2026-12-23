@@ -50,6 +50,7 @@
 - Quick games: the admin picks the turn time limit (days, or minutes for real-time quick games).
 - Smaller game records, no more star cards (closed): no random-number log, compact reports, planets always generated, a Sol-like home system for the quick start.
 - Keep finished games for 90 days (closed): deleted with their chat by the daily run; the game's page shows the date.
+- Show / Hide button on password fields (closed).
 
 ---
 
@@ -1843,4 +1844,13 @@ Measured 2026-12-23 on a local 4-player game at turn 12: 135 KB, of which the hi
 - Document it: the privacy page ("How long it is kept"), help (the games list and Your account), and a line on a finished game's page ("deleted on <date>").
 - Can be done before item 6.
 - Built: meta `finished` set when a game ends; the daily run deletes a finished game and its chat `FINISHED_DAYS` = 90 days later (`Server/app/service.py` `_delete_at`, `expire_lobbies`, `daily` now reports `games_expired`); lesson games excluded; lists skip games past their date; a game's Details page shows the deletion date (unstarted and finished); privacy page, help (Your account, the games list, Run your game) and `Docs/dynamodb.md` updated. Tests: 2 server, 1 browser (`keep.e2e.ts`); 402 server, 65 unit and 49 browser tests pass. A finished game from before this change has no `finished` time and is kept (none exist now).
+- Closed 2026-12-23 (testing by the user continues; problems come back as new items).
+
+## A "show" button on password fields - closed 2026-12-23
+
+- Every password field (sign in, register, Account: change password, set a password, delete my account) gets a button beside it that shows the password as plain text, and hides it again on a second press.
+- The button names what it does for screen readers ("Show password" / "Hide password", `aria-pressed`), works by keyboard, and stays out of the way of the browser's password manager (the field keeps `autocomplete`).
+- The password goes back to hidden when the form is sent or the page changes.
+- Local server and AWS alike.
+- Built: `Client/src/lib/components/PasswordInput.svelte` (Show / Hide button, `aria-pressed`, labelled "Show <field>"; hides again when its form is sent, and when the page changes; keeps `autocomplete`), used for the 5 password fields: sign in, register, Account change password (current, new) and delete my account (there is no separate "set a password" field). E2E: `lobby.e2e.ts` show/hide test; label lookups in 3 e2e files made exact. svelte-check, 65 unit and 50 browser tests pass.
 - Closed 2026-12-23 (testing by the user continues; problems come back as new items).
