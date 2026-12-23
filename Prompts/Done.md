@@ -39,6 +39,7 @@
 - Items 7 (real client), 8 (tutorial mode) and 9 (creators' star maps, more than 4 players, shared races) closed; details at the end of this file.
 - Items 10 (twelve real-star maps) and 11 (creators' themes) closed; details at the end of this file.
 - Turn time limits in minutes (real-time games), skip or kick on a missed limit, time left and settings on the games list and in the game.
+- Round 43 (passkeys, outside sign-in) answered; moved to the end of this file.
 - Guests: "Try the tutorial" on the sign-in and Help pages makes a guest (no password, lessons only, `app/guests.py`); 5 an hour from one address; deleted with their lessons a week after their last action; registering from the same browser keeps the lessons. Closed 2026-12-23 (testing by the user continues; problems come back as new items).
 
 ---
@@ -1698,4 +1699,26 @@ A game creator can upload their own theme (an art set) instead of the four built
   - client: Themes page (start from a set, colors, font, styles, upload a picture per slot, live preview of the cleaned theme, download and upload theme files), `lib/art/theme.ts` (a theme as an art set: anything not changed comes from the base set), the create form offers themes, the game loads its theme, the samples page shows a theme (`/art?set=theme:<id>`), admin review, help section "Themes".
 - Players still pick only the four built-in looks for their own screen (Account).
 - Closed 2026-12-23 (testing by the user continues; problems come back as new items).
+
+## Round 43 - 2026-12-23: passkeys and sign-in with Google, Apple or Facebook
+
+Today: a user name and password (salted PBKDF2), a session token in the browser, and guests for the tutorial. Passkeys and outside sign-in both add a library (`webauthn`, which brings `cryptography` and `cbor2`); both work only on a real web address with HTTPS (a passkey belongs to one address; Google, Apple and Facebook send the player back to a fixed address).
+
+R43-1. **Passkeys.** Recommend: build now. The Account page gets "Add a passkey" (several allowed, each named, each removable); the sign-in page gets "Sign in with a passkey"; the password stays, so a lost phone does not lock anyone out. Locally it works at `https://localhost` and at the server's own host name with the local TLS certificate, not at a bare LAN address. OK?
+
+- **Answer:** ok
+
+R43-2. **Which outside sign-ins, and when.** Each needs an app registered with the company, a privacy page and a data-deletion page on the real web address, so it belongs with item 13 (AWS). Cost: Google free; Facebook free, but its app review asks for the privacy and deletion pages and a business check; Apple needs the Apple Developer Program, US$99 a year. Recommend: Google at item 13; Apple only if many players are on iPhones; Facebook not for now. OK, or another choice?
+
+- **Answer:** push to 14 and start with Google and Facebook
+
+R43-3. **Our own code or Amazon Cognito.** Cognito could do passwords, passkeys, Google, Apple and Facebook in one place (free up to about 10,000 players a month, then charged per player), but every account would move into it and the local server would not have it. Recommend: keep our own sign-in and add Google with the standard OpenID Connect steps (the code from Google is exchanged directly with Google over HTTPS, so no extra crypto is needed). OK?
+
+- **Answer:**  an AWS deploy would use it.  Accounts would be different than what we would have on a local server.
+
+R43-4. **Linking accounts.** Recommend: an outside sign-in whose email matches an existing account is not joined to it automatically (someone could control an email the player no longer uses); the player signs in the usual way and links it on the Account page. A first-time outside sign-in makes a new account with the join role, as registering does. OK?
+
+- **Answer:** ok
+
+Decisions Added (2026-12-23): passkeys yes (R43-1; see R44-1 for where); outside sign-in later, Google and Facebook first (R43-2; see R44-2 for which item); on AWS, Cognito does sign-in and AWS accounts are separate from local ones (R43-3); no automatic linking by email (R43-4).
 

@@ -42,23 +42,44 @@ Create an online game based on an old board game.
 
 ## Open questions
 
-## Round 43 - 2026-12-23: passkeys and sign-in with Google, Apple or Facebook
+## Round 44 - 2026-12-23: follow-ups to round 43, and the new items
 
-Today: a user name and password (salted PBKDF2), a session token in the browser, and guests for the tutorial. Passkeys and outside sign-in both add a library (`webauthn`, which brings `cryptography` and `cbor2`); both work only on a real web address with HTTPS (a passkey belongs to one address; Google, Apple and Facebook send the player back to a fixed address).
-
-R43-1. **Passkeys.** Recommend: build now. The Account page gets "Add a passkey" (several allowed, each named, each removable); the sign-in page gets "Sign in with a passkey"; the password stays, so a lost phone does not lock anyone out. Locally it works at `https://localhost` and at the server's own host name with the local TLS certificate, not at a bare LAN address. OK?
+R44-1. **Passkeys, now that AWS uses Cognito.** Cognito offers passkeys itself (its "Essentials" tier, free up to 10,000 active players a month, then about US$0.015 each), so code of our own would serve only the local server. Recommend: no passkey code of our own; passkeys come with Cognito at item 13, and the local server keeps passwords. Or build them for the local server too (about a day, adds the `webauthn` library)?
 
 - **Answer:**
 
-R43-2. **Which outside sign-ins, and when.** Each needs an app registered with the company, a privacy page and a data-deletion page on the real web address, so it belongs with item 13 (AWS). Cost: Google free; Facebook free, but its app review asks for the privacy and deletion pages and a business check; Apple needs the Apple Developer Program, US$99 a year. Recommend: Google at item 13; Apple only if many players are on iPhones; Facebook not for now. OK, or another choice?
+R44-2. **Where outside sign-in goes.** You asked for it at 14, and for ads as item 14. With Cognito, Google and Facebook are mostly Cognito settings plus the two companies' app registrations. Recommend: Google and Facebook sign-in become part of item 13 (they need its web address and privacy pages anyway), and ads stay item 14. Or make sign-in item 14 and ads item 15?
 
 - **Answer:**
 
-R43-3. **Our own code or Amazon Cognito.** Cognito could do passwords, passkeys, Google, Apple and Facebook in one place (free up to about 10,000 players a month, then charged per player), but every account would move into it and the local server would not have it. Recommend: keep our own sign-in and add Google with the standard OpenID Connect steps (the code from Google is exchanged directly with Google over HTTPS, so no extra crypto is needed). OK?
+R44-3. **Guests on AWS.** A guest has no Cognito account. Recommend: on AWS a guest still gets a session token of our own (as now), checked by our code; everything else uses Cognito's tokens, which API Gateway checks for free before our code runs. OK?
 
 - **Answer:**
 
-R43-4. **Linking accounts.** Recommend: an outside sign-in whose email matches an existing account is not joined to it automatically (someone could control an email the player no longer uses); the player signs in the usual way and links it on the Account page. A first-time outside sign-in makes a new account with the join role, as registering does. OK?
+R44-4. **Quick games (item 15).** Recommend: the Admin page gets "Make quick games" with a count (1 to 10). Each game is public, made by a user named "Starfall" (not the admin), with 2 to 8 seats at random, all open, on a random map that fits (a built-in map, an approved creator map, or one made in the admin's browser), standard rules, 3-day time limit, kicked players skipped. Unfilled ones go after 30 days like any lobby. A game starts by itself when every seat is taken; empty seats can be filled by AI when it has waited 7 days with at least 2 players. OK, or other settings (AI seats in some, a time limit in minutes in some)?
+
+- **Answer:**
+
+R44-5. **Copy link (item 16).** Recommend: a seated player sees "Copy invitation link" (on phones "Share…", which opens mail or messages) on the game's page. The link opens the game's page; someone not signed in signs in or registers there and comes back to it. For an invitation-only game the link carries a code that lets its holder take an open seat (the creator can turn the code off or make a new one). OK?
+
+- **Answer:**
+
+R44-6. **Privacy and licence pages (item 17).** The repo is public but has no licence file, which means nobody may reuse the code. Which licence for the code? Recommend: MIT for the code; the real-star maps stay CC BY-SA 4.0 (their sources require it); the art and text stay yours (all rights reserved) unless you say otherwise. The privacy page I would write says what is kept (user name, display name, email, password hash, games, chat, feedback, the server log with addresses), that nothing is sold or shared, the deletion periods (guests 7 days, lobbies 30 days, accounts 6 months), and how to delete your account. You should have it checked before ads go in: ads bring cookies, consent rules (EU, UK, California) and the ad company's data use. OK?
+
+- **Answer:**
+
+R44-7. **Deleting accounts (item 18).** Recommend: "Delete my account" on the Account page, after typing your password (a PAM user types their computer password). The same happens to an account with no sign-in for 6 months (checked at startup and at 00:00 UTC; the first user and admins are not deleted automatically). Deleting: the user, sessions, notices, private maps and themes and lesson games go; in running games the seat is handled like a kicked player (the game's own rule); in finished games and chat the name becomes "former player"; public maps and themes stay, credited to "former player". There is no email to warn people before the 6 months are up (the local server sends no email; on AWS it could, with SES). OK?
+
+- **Answer:**
+
+R44-8. **Ads and the ad-free subscription (item 14).** Questions to settle when we get there; recommend defaults now:
+  - where: the games list, Help and between turns; never on the map while playing;
+  - who: everyone not subscribed, guests included;
+  - network: Google AdSense (needs the site approved, a consent banner from a Google-certified provider for EU and UK players, and the privacy page);
+  - subscription: through Stripe (about 2.9% + US$0.30 a payment), monthly and yearly, price to decide; a Cognito group "ad_free" marks subscribers;
+  - age: the game is for 13 and up, so no children's-ad rules apply (otherwise COPPA rules limit ads a lot).
+
+  OK as a starting point?
 
 - **Answer:**
 
@@ -83,6 +104,35 @@ Target: more than 90% line, branch and function coverage, for the server (`engin
 - Terraform; Lambda on Python 3.14.
 - One code base that works out at run time (not build time) where it is running and adapts: on AWS (detected from the Lambda environment, e.g. `AWS_LAMBDA_FUNCTION_NAME`) it uses DynamoDB, Cognito and the Lambda handlers; on a Linux box it uses SQLite, the system (PAM) sign-in and the local HTTP server. No build flags or separate packages; an environment variable can force either mode for testing.
 - Time limits: the local server checks every 5 seconds; on AWS a schedule (EventBridge, at most once a minute) plus the check that already runs when a player looks at a game or ends a turn. Real-time games (1-15 minute turns) may need a finer timer (e.g. an EventBridge Scheduler one-off at each game's deadline).
+
+### 14. Ads, and a subscription for ad-free play (AWS only)
+
+- Ads only when running on AWS; never on the local server.
+- A paid subscription removes them.
+- Details: R44-8.
+
+## Planned: housekeeping and sharing
+
+Order of work: 15 to 18 before 12 (coverage), so their tests count too.
+
+### 15. Quick games (admin)
+
+- Admin page: make public games so visitors see games to join; random maps (built-in, creator maps and generated ones), 2 to 8 players. Details: R44-4.
+
+### 16. Copy an invitation link
+
+- A player in a game can copy (or share) a link to send a friend to join. Details: R44-5.
+
+### 17. Privacy and licence pages
+
+- Two pages, linked from Help (and the sign-in page). Details: R44-6.
+
+### 18. Deleting accounts and old games
+
+- "Delete my account" on the Account page.
+- Accounts with no sign-in for 6 months are deleted.
+- Unstarted games are deleted after 30 days. This exists (`LOBBY_DAYS`), but is checked every 5 seconds with the time limits; change it to: at startup and at 00:00 UTC (accounts too). On AWS: a DynamoDB TTL on lobby records (TTL may lag up to about 2 days, so the lists also skip expired ones).
+- Details: R44-7.
 
 ---
 
