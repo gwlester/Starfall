@@ -42,7 +42,41 @@ Create an online game based on an old board game.
 
 ## Open questions
 
-None right now.
+## Round 42 - 2026-12-22: what a star map is (for items 9 and 10)
+
+Today there is one map, `Server/data/maps/original.json`: 54 stars (name, hex label, one of 5 colors), 8 clouds (lists of hex cells), 4 entry hexes. Other things tied to it live elsewhere: the quick-start home stars (`scenarios.json`, by hex), the guarded star (`Draconis`, in code), the star card decks (blue 11, green 12, yellow 20, orange 13, red 22: one card per star, drawn the first time a star is explored) and the tutorial lessons (star names). The engine already works in real distances; hexes survive only in that file.
+
+R42-1. **Format.** Recommend: a new map format in real coordinates (1 unit = today's hex spacing; ships move 2-8 units a turn, command range 8): `id, name, author, description`, `stars: [{name, x, y, color}]`, `clouds: [{x, y, r}]` (overlapping discs, simple to draw and check), `entries: [{x, y}]`, `home_stars` (one per entry, for the quick start) and an optional `guarded` star. The original map is converted once to this format; its hex file stays only as the source. OK?
+
+- **Answer:**
+
+R42-2. **Size and players.** Recommend: 20 to 150 stars, within 80 × 60 units; exactly 4 entry points for now (the engine seats 2 to 4), more when the engine allows more players. OK, or other limits?
+
+- **Answer:**
+
+R42-3. **Star colors.** The 5 colors drive the star cards, the random generator and the Bwbach advantage. Recommend: keep exactly these 5. For real stars: O, B, A → blue; F → green (the game's own category, not a real green star); G → yellow; K → orange; M → red; white dwarfs and others left out. OK?
+
+- **Answer:**
+
+R42-4. **Planets on big maps.** A map with more stars of a color than there are cards would run out. Recommend: such a map uses the random generator for that color (the creator sees this when saving). A map may also fix a star's planets itself (for a scenario, or a real star with known planets). OK?
+
+- **Answer:**
+
+R42-5. **Checks when a map is saved.** Must pass: unique names (3-20 letters), stars at least 1 unit apart, no star inside a cloud, entries at the map's edge, every star reachable from every entry within command range by hopping between stars. Warnings only (the creator may still save): uneven start, comparing what each entry has within 8 and 16 units. OK, more, fewer?
+
+- **Answer:**
+
+R42-6. **Making a map.** Recommend: first upload a JSON file (with a preview that shows the checks); then an editor in the browser (place, drag and color stars; paint clouds; set entries), which writes the same JSON. OK, or editor first, or editor only?
+
+- **Answer:**
+
+R42-7. **Running games.** Recommend: a game keeps its own copy of the map from the moment it is created, so editing or deleting a map never changes a game in progress. OK?
+
+- **Answer:**
+
+R42-8. **Real-galaxy maps (item 9).** Recommend: build them from a public catalog of nearby stars that allows reuse with attribution (the HYG database, CC BY-SA), flattened to 2D (looking down on the galaxy's plane), scaled to fit R42-2; names from the catalog (proper name, else Bayer or Gliese name, shortened to fit). Clouds placed by hand where real nebulae are. Which regions first: the 50 or so nearest stars, then a stretch of a spiral arm, then a globular cluster?
+
+- **Answer:**
 
 ## Planned: game features (in order)
 
