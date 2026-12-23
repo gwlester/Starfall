@@ -67,7 +67,7 @@
 			{#if sendable}
 				<div class="send">
 					{#if already}<span class="ok">Fleet '{fleet.name}' is going here.</span>
-					{:else}<button class="primary" onclick={send}>Send '{fleet.name}' here</button>{/if}
+					{:else}<button class="primary" data-send onclick={send}>Send '{fleet.name}' here</button>{/if}
 					{#if sendErr}<div class="err" role="alert">{sendErr}</div>{/if}
 				</div>
 			{/if}

@@ -16,7 +16,7 @@ import time
 from engine import advantages, disasters, gamemap, identity, rules, scoring, seats as seatsmod, setup
 from engine.state import AI_LEVELS, Settings
 
-from . import auth
+from . import auth, tutorial
 from .play import GameRun
 from .storage import Storage
 from .talk import Talk
@@ -241,7 +241,7 @@ class Service(Talk):
         out = []
         for rec in self.store.list_games():
             m = rec["meta"]
-            if m["status"] != "running":
+            if m["status"] != "running" or m.get("tutorial"):
                 continue
             out.append({"id": rec["id"], "name": m["name"], "creator": m["creator"], "turn": m.get("turn"),
                         "turns": m["settings"].get("turns"), "started": m.get("started"),
@@ -313,7 +313,8 @@ class Service(Talk):
                 "my_move": bool(me and me in m.get("waiting", [])), "deadline": m.get("deadline"),
                 "deadline_days": m["settings"].get("deadline_days"), "side_choice": m.get("side_choice", "pick"),
                 "phase": m.get("phase"), "art_set": m.get("art_set", "minimal"), "can_manage": m["creator"] == u["name"] or has(u, "admin"),
-                "unread": self.chat_unread(u, rec["id"], me) if me and m["status"] != "lobby" else 0}
+                "unread": self.chat_unread(u, rec["id"], me) if me and m["status"] != "lobby" else 0,
+                "tutorial": bool(m.get("tutorial"))}
 
     def _seats_out(self, m: dict, viewer: str | None = None) -> list[dict]:
         """Seats for the lobby. Who plays which race, Human or entry point stays hidden from the others (they meet in
@@ -385,7 +386,7 @@ class Service(Talk):
             elif m["status"] == "lobby" and has(u, "join") and (
                     m["visibility"] == "public" or any(s.get("invite") == u["name"] for s in m["seats"])):
                 open_.append(self._summary(rec, u))
-            elif m["status"] != "lobby" and (has(u, "view") or has(u, "admin")):
+            elif m["status"] != "lobby" and not m.get("tutorial") and (has(u, "view") or has(u, "admin")):
                 others.append(self._summary(rec, u))
         return 200, {"mine": mine, "open": open_, "others": others}
 
@@ -771,6 +772,8 @@ class Service(Talk):
                              "options": {"expanded_tech": run.game.settings.expanded_tech, "disasters": run.game.settings.disasters,
                                          "capture_the_flag": run.game.settings.capture_the_flag,
                                          "optional_rules": list(run.game.settings.optional_rules)}}
+                if m.get("tutorial"):
+                    v["game"]["tutorial"] = {"step": m["tutorial"]["step"], "steps": tutorial.steps()}
                 return st, v
             if action == "report":
                 return run.get_report(pid)
@@ -801,7 +804,13 @@ class Service(Talk):
                 st, out = run.opening(pid, body.get("buy") or {})
                 if out.get("ok"):
                     self._advance(gid, run, m)
+            elif action == "tutorial_next":
+                st, out = self._tutorial_next(m, run, pid, str(body.get("step", "")))
             elif action in ("end_turn", "force_turn"):
+                if m.get("tutorial") and action == "end_turn":
+                    errs = tutorial.at_end_turn(m["tutorial"]["step"], run, pid)
+                    if errs:
+                        return 200, {"ok": False, "errors": errs}
                 if run.game.phase == "opening":
                     return 200, {"ok": False, "errors": ["make your opening purchase first"]}
                 if action == "force_turn" and not (self.dev and (m["creator"] == u["name"] or has(u, "admin"))):
@@ -810,6 +819,9 @@ class Service(Talk):
                 if pid not in m["ready"]:
                     m["ready"].append(pid)
                 n = self._advance(gid, run, m, force=action == "force_turn")
+                if m.get("tutorial") and n and m["tutorial"]["step"] < len(tutorial.steps()) \
+                        and tutorial.steps()[m["tutorial"]["step"]]["do"] == "end_turn":
+                    m["tutorial"]["step"] += 1
                 st, out = 200, {"ok": True, "turn": run.game.turn, "phase": run.game.phase, "resolved": n,
                                 "auto_skipped": max(0, n - 1), "waiting": [run.game.player(x).name for x in m["waiting"]]
                                 if run.game.turn == turn_before else []}
@@ -820,6 +832,66 @@ class Service(Talk):
                     self._after_change(m, run)
                 self._save(gid, run, m)
             return st, out
+
+    # -- tutorial (ToDo 8) ----------------------------------------------------------------------------------
+    def start_tutorial(self, u, restart: bool = False):
+        """The user's practice game: their own, against an AI that sits still, with no deadline. Any account may
+        start one; `restart` throws the old one away."""
+        if not u:
+            return 401, {"error": "sign in first"}
+        with self.lock:
+            old = next((r for r in self.store.list_games() if r["meta"].get("tutorial") and r["meta"]["creator"] == u["name"]), None)
+            if old and not restart:
+                return 200, {"ok": True, "id": old["id"]}
+            if old:
+                self.store.delete_game(old["id"])
+                self.runs.pop(old["id"], None)
+            sc = tutorial.script()
+            gid = secrets.token_hex(4)
+            settings = Settings(turns=sc["settings"]["turns"], scenario=sc["settings"]["scenario"],
+                                entries=list(sc["settings"]["entries"]), opening_purchase=False)
+            me, ai_ = sc["me"], sc["ai"]
+            seats = [{"kind": "invite", "user": u["name"], "invite": u["name"], "ai_level": None, "entry": settings.entries[0],
+                      "race": me["race"], "human_name": me["name"], "human_color": me["color"]},
+                     {"kind": "ai", "user": None, "invite": None, "ai_level": ai_["ai_level"], "entry": settings.entries[1],
+                      "race": ai_["race"], "human_name": None, "human_color": None}]
+            game = setup.create_game(settings, [
+                setup.Seat(u["name"], user_id=u["name"], race=me["race"], human_name=me["name"], human_color=me["color"]),
+                setup.Seat("AI 2", ai_level=ai_["ai_level"], race=ai_["race"])], seed=sc["seed"], game_id=gid)
+            game.extras["passive_ai"] = True
+            game.player("p2").name = f"AI 2 ({ai_['ai_level']})"
+            run = GameRun(game, self._map(settings.map_id), log=self.log)
+            run.opening_defaults()
+            m = {"name": sc["name"], "creator": u["name"], "created": _now(), "status": "running", "visibility": "invite",
+                 "side_choice": "pick", "art_set": "minimal", "settings": settings.to_dict(), "seats": seats,
+                 "turn": None, "deadline": None, "waiting": [], "ready": [], "phase": None, "started": _now(),
+                 "tutorial": {"step": 0}}
+            self._after_change(m, run)
+            run.new_events = []
+            rec = {"id": gid, "meta": m, "body": run.to_body()}
+            self.store.put_game(rec)
+            self.runs[gid] = (rec["version"], run)
+        self.log("tutorial_started", game=gid, by=u["name"], restart=bool(old))
+        return 200, {"ok": True, "id": gid}
+
+    def _tutorial_next(self, m: dict, run: GameRun, pid: str, step_id: str):
+        t = m.get("tutorial")
+        if not t:
+            return 200, {"ok": False, "errors": ["this is not a tutorial game"]}
+        st = tutorial.steps()
+        if t["step"] >= len(st):
+            return 200, {"ok": True, "step": t["step"]}
+        step = st[t["step"]]
+        if step["id"] != step_id:
+            return 200, {"ok": False, "errors": ["the tutorial has moved on; reload"], "step": t["step"]}
+        if step["do"] == "end_turn":
+            return 200, {"ok": False, "errors": ["press End turn"]}
+        if step["do"] in tutorial.SERVER_CHECKED:
+            err = tutorial.check(step, run, pid)
+            if err:
+                return 200, {"ok": False, "errors": [err]}
+        t["step"] += 1
+        return 200, {"ok": True, "step": t["step"]}
 
     # -- deadlines -----------------------------------------------------------------------------------------
     def check_deadlines(self, now: float | None = None) -> list[str]:

@@ -63,8 +63,25 @@ Built in `Client/` (SvelteKit 3, static), served at `/`; the old pages are at `/
   - the screen checks each click at once (right fleet selected, right star tapped), highlights the next button, explains a wrong click on the spot, and covers steps that send nothing, such as opening a star card;
   - the server checks the orders actually sent against the expected ones (the final word, the same check the real game uses).
 - Each step is written once as data (prompt, what to highlight, the screen check, the expected orders) and used by both.
+- Built: `Server/data/tutorial.json` (17 steps, seed `starfall-tutorial-8`, quick start at Scorpii), `Server/app/tutorial.py` (server checks; End turn refused until the turn's steps hold), `Client/src/lib/game/tutorial.ts` + `Tutorial.svelte` (coach, highlights, wrong-click hints that undo the click). Lobby: Learn to play / Continue / Start it again; More → Restart the tutorial.
+- Left: you try it; then decide whether to add more lessons (battles, research, standing orders).
 
-### 9. Raise test coverage
+### 9. Real-galaxy map
+
+Add maps built from real:
+1. nearby stars.
+2. other area of the milkyway.
+3. from other galaxies or globular clusters.
+
+### 10. Allow Game Creators to submit star maps 
+
+Maps can be either private to them or public.  Public ones need approval.  Private ones can be used in private games they create (i.e. players are either AI or invited).
+
+### 11. Creator-uploaded themes
+
+A game creator can upload their own theme (an art set) instead of the four built in: usable at once in their private games (players are AI or invited); submitted for admin review to be offered in public games, like the creator star maps (item 10). A theme is data, never code: colors, fonts from a safe list, and SVG pictures for the fixed list (stars, clouds, ships, emblems, planets, markers), checked and cleaned on upload (no scripts, links or outside files).
+
+### 12. Raise test coverage
 
 Target: more than 90% line, branch and function coverage, for the server (`engine/`, `app/`, the local server) and the Svelte client.
 
@@ -72,21 +89,6 @@ Target: more than 90% line, branch and function coverage, for the server (`engin
 - Client measured with Vitest's coverage (lines, branches, functions), plus Playwright click-through tests.
 - Known gaps now (2026-12-22, 87% lines overall): `local/server.py` HTTP routes 0%, `app/play.py` 55%, `app/auth.py` 62% (the system password check needs a mock).
 - Once reached, a test run fails if coverage drops below the target.
-
-### 10. Real-galaxy map
-
-Add maps built from real:
-1. nearby stars.
-2. other area of the milkyway.
-3. from other galaxies or globular clusters.
-
-### 11. Allow Game Creators to submit star maps 
-
-Maps can be either private to them or public.  Public ones need approval.  Private ones can be used in private games they create (i.e. players are either AI or invited).
-
-### 12. Creator-uploaded themes
-
-A game creator can upload their own theme (an art set) instead of the four built in: usable at once in their private games (players are AI or invited); submitted for admin review to be offered in public games, like the creator star maps (item 11). A theme is data, never code: colors, fonts from a safe list, and SVG pictures for the fixed list (stars, clouds, ships, emblems, planets, markers), checked and cleaned on upload (no scripts, links or outside files).
 
 ## Planned: platform
 

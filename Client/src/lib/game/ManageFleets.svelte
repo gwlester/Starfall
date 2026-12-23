@@ -76,7 +76,7 @@
 			<div class="col new" data-col="add" ondragover={(e) => e.preventDefault()} ondrop={(e) => dropOn('new', e)} onclick={(e) => tapCol('new', e)}>+ New fleet<br /><span class="muted">drop or tap here</span></div>
 		</div>
 		{#if err}<p class="err" role="alert">{err}</p>{/if}
-		<button class="primary" disabled={busy} onclick={apply}>Apply now</button> <button onclick={onclose}>Cancel</button>
+		<button class="primary" data-apply disabled={busy} onclick={apply}>Apply now</button> <button onclick={onclose}>Cancel</button>
 	</div>
 </div>
 

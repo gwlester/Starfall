@@ -23,6 +23,8 @@
 	import Standing from '#lib/game/Standing.svelte';
 	import Feedback from '#lib/game/Feedback.svelte';
 	import HelpDialog from '#lib/game/HelpDialog.svelte';
+	import Tutorial from '#lib/game/Tutorial.svelte';
+	import { api } from '#lib/api.ts';
 	import Banner from '#lib/components/Banner.svelte';
 	import { errorText } from '#lib/api.ts';
 	import type { Json } from '#lib/api.ts';
@@ -96,6 +98,11 @@
 		if (P?.colonies.length && !P.submitted && !confirm(`You have not submitted production for ${P.colonies.length} colon${P.colonies.length > 1 ? 'ies' : 'y'} that produce this turn. Unspent IP goes to each colony's most recent research, or is lost. End the turn anyway?`)) return;
 		await g.endTurn();
 	}
+	async function restartTutorial() {
+		if (!confirm('Start the tutorial again from the beginning?')) return;
+		const r = await api('/api/tutorial', { restart: true });
+		if (r.ok) location.replace(resolve('/play/[id]', { id: r.id }));     // a fresh page: a new game
+	}
 	async function forceTurn() {
 		if (!confirm('Resolve this turn now, without waiting for the other players?')) return;
 		await g.forceTurn();
@@ -134,7 +141,7 @@
 		{#if G.notices}<a href={resolve('/')} title="Announcements waiting in the lobby">📣 {G.notices}</a>{/if}
 		{#if v && canEnd}<span class={['save', g.orders.status]} data-testid="save" title={g.orders.errors.join('; ')}>{SAVE[g.orders.status]}</span>{/if}
 		{#if G.can_force && v?.phase !== 'finished'}<button onclick={forceTurn} title="Dev server: resolve the turn now without waiting for the others">Force turn</button>{/if}
-		<button class="primary" disabled={!canEnd} onclick={endTurn}>{G.ready ? 'Turn ended' : 'End turn'}</button>
+		<button class="primary" data-end disabled={!canEnd} onclick={endTurn}>{G.ready ? 'Turn ended' : 'End turn'}</button>
 	</div>
 	<Banner />
 	{#if g.orders.status === 'error'}<div class="msg err" role="alert">Your last change was not saved: {g.orders.errors.join('; ')}</div>{/if}
@@ -149,12 +156,13 @@
 				<MapView bind:this={mapView} {g} inset={wide ? 0 : sheetH} onsend={sendTo}>
 					{#snippet card()}<StarCard {g} name={g.starSel!} />{/snippet}
 				</MapView>
+				{#if G.tutorial}<Tutorial {g} {tab} />{/if}
 			</div>
 			<aside class="sheet {sheet}" bind:clientHeight={sheetH} aria-label="Game panels">
 				{#if !wide}<div class="handle" role="separator" aria-label="Drag to resize" onpointerdown={handleDown} onpointerup={handleUp}><span></span></div>{/if}
 				<div class="tabs" role="tablist">
 					{#each TABS as [id, label] (id)}
-						<button role="tab" aria-selected={tab === id} class={{ on: tab === id }} onclick={() => pick(id)}>{label}{#if id === 'chat' && g.chat?.unread && tab !== 'chat'} <span class="badge" aria-label="{g.chat.unread} unread">{g.chat.unread}</span>{/if}</button>
+						<button role="tab" data-tab={id} aria-selected={tab === id} class={{ on: tab === id }} onclick={() => pick(id)}>{label}{#if id === 'chat' && g.chat?.unread && tab !== 'chat'} <span class="badge" aria-label="{g.chat.unread} unread">{g.chat.unread}</span>{/if}</button>
 					{/each}
 				</div>
 				<div class="content" role="tabpanel">
@@ -189,6 +197,7 @@
 						<h3>This game</h3>
 						<div class="row">
 							<button onclick={() => (feedback = true)}>Feedback…</button>
+							{#if G.tutorial}<button onclick={restartTutorial}>Restart the tutorial</button>{/if}
 							{#if !v.me.left && v.phase !== 'finished'}<button onclick={resign}>Resign…</button>{/if}
 						</div>
 					{/if}

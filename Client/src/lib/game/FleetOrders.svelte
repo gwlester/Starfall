@@ -68,11 +68,11 @@
 	</div>
 	<div class="row">
 		<button onclick={rename}>Rename</button>
-		<button onclick={() => (managing = true)}>Manage fleets here…</button>
+		<button data-manage onclick={() => (managing = true)}>Manage fleets here…</button>
 	</div>
 
 	{#if tr && !capitalOrBlocked}
-		<div class="box">
+		<div class="box" data-colonize>
 			<b>Colonize</b> <span class="muted">({tr} transport{tr > 1 ? 's' : ''}, 1 million colonists each)</span>
 			{#if !f.at}
 				<div class="muted">Colonists land only when the fleet is at a star.</div>

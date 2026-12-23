@@ -93,7 +93,8 @@ def fill_orders(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> N
     """Give every active AI player its orders for this turn (in place)."""
     for p in game.players:
         if p.is_ai and p.status == "active":
-            order_sets[p.id] = decide(game, gmap, p.id)
+            # the tutorial's AI sits still (ToDo 8)
+            order_sets[p.id] = OrderSet() if game.extras.get("passive_ai") else decide(game, gmap, p.id)
 
 
 # -- what the seat knows ------------------------------------------------------------------------------

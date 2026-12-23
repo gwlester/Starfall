@@ -32,3 +32,8 @@ h2 {
 main { max-width: 980px; margin: 0 auto; padding: 10px 12px 40px; }
 .seat { display: inline-block; border: 1px solid var(--border); border-radius: 6px; padding: 1px 8px; margin: 2px 4px 2px 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Tutorial highlight (ToDo 8): HTML gets an outline, map symbols a glow. */
+.tut-hi { outline: 3px solid var(--text); outline-offset: 2px; box-shadow: 0 0 0 5px var(--accent), 0 0 14px 4px var(--accent); animation: tut-pulse 1.2s ease-in-out infinite; }
+g.tut-hi, svg .tut-hi { outline: none; box-shadow: none; filter: drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 3px var(--accent)); }
+@keyframes tut-pulse { 50% { outline-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); } }

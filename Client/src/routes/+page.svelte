@@ -2,6 +2,7 @@
 	// The lobby: announcements, your games, games you can join, and (with the view role) the others.
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { goto } from '$app/navigation';
 	import { app } from '#lib/app.svelte.ts';
 	import { api, type Json } from '#lib/api.ts';
 	import { gameState, seatLabel, when } from '#lib/lobby.ts';
@@ -20,6 +21,12 @@
 	onMount(load);
 	$effect(() => { void app.dev; load(); });      // another test user picked: reload
 
+	async function tutorial(restart: boolean) {
+		if (restart && !confirm('Start the tutorial again from the beginning?')) return;
+		const r = await api('/api/tutorial', { restart });
+		if (r.ok) await goto(resolve('/play/[id]', { id: r.id }));
+		else error = (r.errors || [r.error]).join('; ');
+	}
 	async function dismiss(id: number) {
 		await api('/api/notices/dismiss', { id });
 		notices = notices.filter((n) => n.id !== id);
@@ -43,6 +50,16 @@
 			</div>
 		{/each}
 	{/if}
+	<div class="card learn">
+		{#if L?.mine.some((x: Json) => x.tutorial)}
+			<b>Tutorial</b> <span class="muted">a practice game that shows you how to play</span>
+			<div class="row"><button class="primary" onclick={() => tutorial(false)}>Continue the tutorial</button>
+				<button onclick={() => tutorial(true)}>Start it again</button></div>
+		{:else}
+			<b>New to Starfall?</b> <span class="muted">A short practice game shows you how to play, step by step.</span>
+			<div class="row"><button class="primary" onclick={() => tutorial(false)}>Learn to play</button></div>
+		{/if}
+	</div>
 	<div class="row">
 		{#if app.can('creator')}
 			<a class="button primary" href={resolve('/create')}>Create a game</a>

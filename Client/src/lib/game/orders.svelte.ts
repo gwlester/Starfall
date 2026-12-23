@@ -25,7 +25,7 @@ export class Orders {
 	status = $state<Status>('saved');
 	errors = $state<string[]>([]);
 	turn = -1;
-	private ver = 0;
+	ver = 0;                      // bumped on every change (the tutorial uses it too)
 	private timer: ReturnType<typeof setTimeout> | null = null;
 	private retry: ReturnType<typeof setInterval> | null = null;
 

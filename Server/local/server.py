@@ -219,6 +219,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*svc.change_password(u, body.get("current", ""), body.get("new", ""), self._local()))
         if p == "/api/games":
             return self._send(*svc.create_game(u, body))
+        if p == "/api/tutorial":
+            return self._send(*svc.start_tutorial(u, bool(body.get("restart"))))
         if p == "/api/feedback":
             return self._send(*svc.feedback(u, body.get("game"), body))
         if p == "/api/notices/dismiss":

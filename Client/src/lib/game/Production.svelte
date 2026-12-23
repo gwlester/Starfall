@@ -44,7 +44,7 @@
 		{:else}<p class="muted">You have no colonies, so there is nothing to spend.</p>{/each}
 		<p class="muted">You have: {P.techs.length ? P.techs.map(nice).join(', ') : 'no technology yet'}.{techs.size > P.techs.length ? ` This plan adds: ${[...techs].filter((t) => !P.techs.includes(t)).map(nice).join(', ')}.` : ''}</p>
 		{#if err}<p class="err" role="alert">{err}</p>{/if}
-		<button class="primary" disabled={busy} onclick={submit}>Submit production</button> <button onclick={onclose}>Close</button>
+		<button class="primary" data-submit-production disabled={busy} onclick={submit}>Submit production</button> <button onclick={onclose}>Close</button>
 	</div>
 </div>
 
