@@ -4,7 +4,9 @@
 	import { app } from '#lib/app.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import type { Game } from './game.svelte.ts';
-	import { coord, planetText, shipsText } from './text.ts';
+	import { coord, planetText } from './text.ts';
+	import Pic from './Pic.svelte';
+	import Ships from './Ships.svelte';
 
 	let { g, name, planetExtra }: { g: Game; name: string; planetExtra?: Snippet<[Json, Json]> } = $props();
 	const o = $derived(g.orders);
@@ -81,7 +83,7 @@
 			{:else}
 				{#each sys.planets as p (p.index)}
 					<div class="planet">
-						<b>Planet {p.index + 1}</b>: {planetText(p)}
+						<Pic planet={p.type} /> <b>Planet {p.index + 1}</b>: {planetText(p)}
 						{#if p.colony}<br /><span class="ok">{colonyText(p)}</span>{/if}
 						{#if mineAt(p.index)}
 							<br /><span class={g.words!.prodTag(mineAt(p.index)).due ? 'due' : 'muted'}>{g.words!.prodTag(mineAt(p.index)).text}</span>
@@ -92,7 +94,8 @@
 				{/each}
 			{/if}
 			{#if here.length}
-				<p class="muted">Ships here: {here.map((f: Json) => (f.mine ? `'${f.name}'` : g.words!.sideName(f.owner) + ' ' + shipsText(f.ships))).join('; ')}</p>
+				<div class="muted" data-testid="ships-here">Ships here:
+					{#each here as f (f.id)}<div>{f.mine ? `'${f.name}'` : g.words!.sideName(f.owner)}: <Ships ships={f.ships} color={g.colorOf(f.owner)} /></div>{/each}</div>
 			{/if}
 		</div>
 	</section>

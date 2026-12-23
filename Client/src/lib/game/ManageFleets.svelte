@@ -5,6 +5,7 @@
 	import type { Json } from '#lib/api.ts';
 	import type { Game } from './game.svelte.ts';
 	import { coord, nice, placeStar } from './text.ts';
+	import Pic from './Pic.svelte';
 	import { moveShips, reorgOrders, type Column } from './manage.ts';
 
 	let { g, fleetId, onclose }: { g: Game; fleetId: string; onclose: () => void } = $props();
@@ -72,7 +73,7 @@
 					<b>{#if c.id}{c.name}{:else}<input class="nm" placeholder="New fleet name" bind:value={c.name} />{/if}</b> <span class="muted">{total(c)}</span>
 					{#each Object.entries(c.ships).filter(([, k]) => k > 0) as [t, k] (t)}
 						<button class={['chip', { pk: picked?.i === i && picked?.t === t }]} draggable="true"
-							ondragstart={(e) => e.dataTransfer?.setData('text/plain', i + '|' + t)} onclick={() => (picked = { i, t })}>{k} {nice(t.replace('_cet', ''))}</button>
+							ondragstart={(e) => e.dataTransfer?.setData('text/plain', i + '|' + t)} onclick={() => (picked = { i, t })}><Pic ship={t} color={g.colorOf(v.me.id)} /> {k} {nice(t.replace('_cet', ''))}</button>
 					{/each}
 				</div>
 			{/each}

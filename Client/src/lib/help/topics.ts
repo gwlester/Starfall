@@ -304,7 +304,7 @@ The preview shows the result as the game will draw it. Then <b>Save</b>.</li></o
 <b>Offer to everyone</b> sends it to the admins; once approved it can be picked for any game. Changing an offered or public theme makes it private again.</p>` },
 	{ id: 'theme-pictures', section: 'Themes', title: 'Theme pictures', need: 'creator', body: `
 <p>Each picture is an SVG file with a <code>viewBox</code>. Use <code>currentColor</code> for the parts that should take the color of the thing drawn:
-the star type for stars, the player for ships, emblems, colonies and fleets. The game scales pictures to fit: stars about 17 pixels across, ships 28, emblems 32, planets 28;
+the star type for stars, the player for ships, emblems, colonies and fleets. The game scales pictures to fit: stars about 17 pixels across, ships and planets 28 (in the star card, the fleet lists and the purchase screens), emblems 16;
 the background fills the whole map (cut to fit, not stretched).</p>
 <p>Only drawing is kept: shapes, paths, text, gradients, patterns, masks, clip paths and simple filters.
 Scripts, event handlers, style sheets and <code>style</code> attributes, links, images, outside files and fonts, <code>&lt;use&gt;</code> and <code>&lt;foreignObject&gt;</code> are removed, and the check lists what was removed.

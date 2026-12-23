@@ -3,7 +3,7 @@
 	import type { Json } from '#lib/api.ts';
 	import type { Snippet } from 'svelte';
 	import type { Game } from '../game.svelte.ts';
-	import { shipsText } from '../text.ts';
+	import Ships from '../Ships.svelte';
 	import Emblem from '../Emblem.svelte';
 
 	let { g, selectedExtra, fleetNote }: { g: Game; selectedExtra?: Snippet<[Json]>; fleetNote?: Snippet<[Json]> } = $props();
@@ -18,7 +18,7 @@
 		<div class={["fleet", { sel: g.selected === f.id }]} data-fleet-row={f.id}>
 			<button class="row" onclick={() => g.selectFleet(g.selected === f.id ? null : f.id)} aria-pressed={g.selected === f.id}>
 				<Emblem race={me?.human ? 'human' : me?.race} color={g.colorOf(f.owner)} />
-				<span>{g.words!.fleetStatus(f)}{@render fleetNote?.(f)}<br /><span class="muted">{shipsText(f.ships)}</span></span>
+				<span>{g.words!.fleetStatus(f)}{@render fleetNote?.(f)}<br /><span class="muted"><Ships ships={f.ships} color={g.colorOf(f.owner)} /></span></span>
 			</button>
 			{#if g.selected === f.id}{@render selectedExtra?.(f)}{/if}
 		</div>
@@ -26,7 +26,7 @@
 	<h3>Enemy ships seen ({seen.length})</h3>
 	{#each seen as f (f.id)}
 		<div class="muted"><Emblem race={v.players.find((p: Json) => p.id === f.owner)?.race} color={g.colorOf(f.owner)} size={13} />
-			{g.words!.sideName(f.owner)} at {f.at ? `'${f.at}'` : g.words!.placeOf(f)}: {shipsText(f.ships)}</div>
+			{g.words!.sideName(f.owner)} at {f.at ? `'${f.at}'` : g.words!.placeOf(f)}: <Ships ships={f.ships} color={g.colorOf(f.owner)} /></div>
 	{:else}<p class="muted">None</p>{/each}
 {/if}
 

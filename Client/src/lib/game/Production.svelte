@@ -4,6 +4,7 @@
 	import type { Json } from '#lib/api.ts';
 	import { errorText } from '#lib/api.ts';
 	import type { Game } from './game.svelte.ts';
+	import Pic from './Pic.svelte';
 	import { PLANET, nice } from './text.ts';
 	import { INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, plansFrom, spend, techsAfter, toOrder, type Plan } from './production.ts';
 
@@ -11,6 +12,7 @@
 	const P = untrack(() => g.view.production);
 	let plans = $state<Record<string, Plan>>(plansFrom(P));
 	let err = $state(''), busy = $state(false);
+	const mine = $derived(g.colorOf(g.view.me.id));
 	const num = (x: string) => Math.max(0, Math.round(+x || 0));
 	const techs = $derived(techsAfter(P, plans));
 	const gained = (c: Json, t: string) => !P.techs.includes(t) && !c.techs.includes(t);
@@ -79,7 +81,7 @@
 
 {#snippet buyRow(label: string, m: Record<string, number>, t: string, req: string | null, hv: Set<string>, c: Json, note: string)}
 	<div class={['row', { off: req && !hv.has(req) }]}>
-		{label} <input type="number" min="0" value={m[t] || 0} disabled={!!req && !hv.has(req)} oninput={(e) => (m[t] = num(e.currentTarget.value))} aria-label={label} />
+		<Pic ship={t} color={mine} /> {label} <input type="number" min="0" value={m[t] || 0} disabled={!!req && !hv.has(req)} oninput={(e) => (m[t] = num(e.currentTarget.value))} aria-label={label} />
 		<span class="muted">{note}{req && !hv.has(req) ? ` · needs ${nice(req)}` : req && gained(c, req) ? " · unlocked by this plan's research" : ''}</span>
 	</div>
 {/snippet}
