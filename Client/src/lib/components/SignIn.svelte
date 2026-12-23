@@ -4,7 +4,7 @@
 	import { setToken } from '#lib/session.ts';
 
 	let name = $state(''), password = $state(''), siMsg = $state('');
-	let suName = $state(''), suMail = $state(''), suPw = $state(''), suMsg = $state('');
+	let suName = $state(''), suDisplay = $state(''), suMail = $state(''), suPw = $state(''), suMsg = $state('');
 	const expired = app.expired || (typeof location !== 'undefined' && location.hash === '#expired');
 
 	async function signIn(e: Event) {
@@ -14,7 +14,7 @@
 	}
 	async function signUp(e: Event) {
 		e.preventDefault();
-		const r = await api('/api/signup', { name: suName, email: suMail, password: suPw });
+		const r = await api('/api/signup', { name: suName, display: suDisplay, email: suMail, password: suPw });
 		if (r.ok) { setToken(r.token); await app.load(); } else suMsg = errorText(r);
 	}
 </script>
@@ -33,6 +33,7 @@
 	<h2>New here? Create an account</h2>
 	<form onsubmit={signUp}>
 		<div class="row"><input bind:value={suName} placeholder="user name (3-24 letters, digits . _ -)" autocomplete="username" aria-label="new user name" /></div>
+		<div class="row"><input bind:value={suDisplay} placeholder="display name: what other players see (optional)" maxlength="32" autocomplete="nickname" aria-label="display name" /></div>
 		<div class="row"><input bind:value={suMail} type="email" placeholder="email" autocomplete="email" aria-label="email" /></div>
 		<div class="row"><input bind:value={suPw} type="password" placeholder="password (8 or more characters)" autocomplete="new-password" aria-label="new password" /></div>
 		<div class="row"><button type="submit">Create account</button></div>

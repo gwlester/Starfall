@@ -18,7 +18,7 @@
 			<tbody>
 				{#each R.table as r (r.player)}
 					<tr class={{ win: r.winner }}><td>{r.place}</td><td><span class="dot" style="background:{r.color}"></span> {r.name}{r.player === g.view.me.id ? ' (you)' : ''}</td>
-						<td class="muted">{r.user || ''}{r.ai_level ? `${r.user ? ', then ' : ''}AI (${r.ai_level})` : ''}{r.note ? ` · ${r.note}` : ''}</td><td>{r.points}</td><td>{r.population}</td></tr>
+						<td class="muted">{r.display || r.user || ''}{r.ai_level ? `${r.user ? ', then ' : ''}AI (${r.ai_level})` : ''}{r.note ? ` · ${r.note}` : ''}</td><td>{r.points}</td><td>{r.population}</td></tr>
 				{/each}
 			</tbody>
 		</table>

@@ -4,8 +4,16 @@
 	import { api, errorText } from '#lib/api.ts';
 	import { ART_SETS } from '#lib/art/sets.js';
 
+	let display = $state(app.me?.display || app.me?.name || ''), dMsg = $state(''), dOk = $state(false);
 	let current = $state(''), next = $state(''), msg = $state(''), ok = $state(false);
 
+	async function rename(e: Event) {
+		e.preventDefault();
+		const r = await api('/api/me/display', { display });
+		dOk = !!r.ok;
+		if (r.ok) { app.me = r.user; display = r.user.display; }
+		dMsg = r.ok ? 'Display name changed.' : errorText(r);
+	}
 	async function change(e: Event) {
 		e.preventDefault();
 		const r = await api('/api/me/password', { current, new: next });
@@ -16,8 +24,16 @@
 
 <main class="narrow">
 	<h2>Your account</h2>
-	<div class="card">Name <b>{app.me.name}</b><br />
+	<div class="card">User name (to sign in) <b>{app.me.name}</b><br />
 		<span class="muted">{app.me.email || 'no email'} · roles: {(app.me.roles || []).join(', ') || 'none'}</span></div>
+
+	<h2>Display name</h2>
+	<form onsubmit={rename}>
+		<div class="row"><input bind:value={display} maxlength="32" aria-label="display name" />
+			<button type="submit">Save</button></div>
+		<p class="muted">What other players see. You still sign in with your user name.</p>
+		{#if dMsg}<div class={dOk ? 'ok' : 'err'} role="status">{dMsg}</div>{/if}
+	</form>
 
 	<h2>Look</h2>
 	<div class="row">

@@ -5,7 +5,7 @@
 	import { errorText } from '#lib/api.ts';
 	import type { Snippet } from 'svelte';
 	import type { Game } from './game.svelte.ts';
-	import { placeDest, planetText } from './text.ts';
+	import { PLANET, placeDest, planetText } from './text.ts';
 	import ManageFleets from './ManageFleets.svelte';
 
 	let { g, f, extra }: { g: Game; f: Json; extra?: Snippet<[Json]> } = $props();
@@ -22,6 +22,7 @@
 	const sys = $derived(f.at ? g.systems.get(f.at) : null);
 	const deb = $derived(o.debarks[f.id]);
 	let count = $state(0), target = $state('');
+	const picked = $derived(sys?.planets.find((p: Json) => 'p:' + p.index === (target || (sys?.planets.length ? 'p:' + sys.planets[0].index : ''))));
 	$effect(() => {
 		count = deb ? deb.count : tr;
 		target = deb ? (deb.planet != null ? 'p:' + deb.planet : 'w:' + deb.want) : '';
@@ -78,18 +79,19 @@
 			{:else}
 				<div class="row">
 					<label>Colonists <input type="number" min="1" max={tr} bind:value={count} style="width:4em" /></label>
-					<select bind:value={target} aria-label="Where to land">
+					<select class="where" bind:value={target} aria-label="Where to land">
 						{#each sys?.planets || [] as p (p.index)}
 							<option value={'p:' + p.index} disabled={(p.colony && p.colony.owner !== v.me.id) || (p.type === 'barren' && !f.ships.transport_cet)}>
-								Planet {p.index + 1}: {planetText(p)}{p.colony ? (p.colony.owner === v.me.id ? ' (yours)' : ` (${g.words!.sideName(p.colony.owner)})`) : ''}{p.type === 'barren' && !f.ships.transport_cet ? ' (needs newer transports)' : ''}
+								Planet {p.index + 1}: {PLANET[p.type]}, {p.capacity}M{p.colony ? (p.colony.owner === v.me.id ? ' (yours)' : ' (taken)') : ''}
 							</option>
 						{/each}
-						<option value="w:terran">Best terran planet found</option>
-						<option value="w:sub_terran">Best terran or sub-terran planet found</option>
-						<option value="w:any">Best planet of any kind found</option>
+						<option value="w:terran">Best terran found</option>
+						<option value="w:sub_terran">Best terran or sub-terran</option>
+						<option value="w:any">Best of any kind</option>
 					</select>
 					<button onclick={colonize}>{deb ? 'Change' : 'Colonize'}</button>
 				</div>
+				{#if picked}<div class="muted" data-testid="planet-detail">Planet {picked.index + 1}: {planetText(picked)}{picked.colony && picked.colony.owner !== v.me.id ? ` · held by ${g.words!.sideName(picked.colony.owner)}` : ''}{picked.type === 'barren' && !f.ships.transport_cet ? ' · needs newer transports' : ''}</div>{/if}
 				<div class="muted">Landing happens at the end of the turn, after exploration and combat, and only if the fleet is at the star then.{going ? ' This fleet has a move order, so it must arrive this turn.' : ''}</div>
 			{/if}
 			{#if deb}<div class="ok">Planned: land {deb.count} on {deb.planet != null ? 'planet ' + (deb.planet + 1) : 'the best ' + (deb.want || '').replace('_', '-') + ' planet found'}
@@ -123,4 +125,5 @@
 	.hint { font-size: 0.9em; margin-top: 3px; }
 	.small { padding: 2px 8px; font-size: 0.88em; margin-left: 4px; }
 	select { max-width: 100%; }
+	.where { flex: 1 1 100%; min-width: 0; order: -1; }
 </style>

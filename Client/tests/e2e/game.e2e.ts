@@ -61,3 +61,16 @@ test('the art set changes the map', async ({ page }) => {
 	await expect(page.locator('.map')).toHaveCSS('background-color', 'rgb(239, 226, 196)');
 	await page.evaluate(() => localStorage.removeItem('art'));
 });
+
+test('the Stars tab lists every star, filtered, and opens one on the map', async ({ page }) => {
+	await openDemo(page);
+	await page.getByRole('tab', { name: 'Stars' }).click();
+	await expect(page.locator('[data-star-row]')).toHaveCount(54);
+	await expect(page.getByText('54 of 54 stars')).toBeVisible();
+	await page.getByRole('button', { name: 'Explored', exact: true }).click();
+	await expect(page.getByText('No stars match.')).toBeVisible();
+	await page.getByRole('button', { name: 'Not explored' }).click();
+	await expect(page.locator('[data-star-row]')).toHaveCount(54);
+	await page.locator('[data-star-row="Alcor"]').getByRole('button', { name: 'Alcor' }).click();
+	await expect(page.locator('[data-card="Alcor"]')).toBeVisible();
+});

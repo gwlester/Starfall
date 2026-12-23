@@ -31,8 +31,17 @@ def _now() -> float:
     return time.time()
 
 
+DISPLAY_MAX = 32
+
+
+def check_display(d: str) -> str | None:
+    if not d or len(d) > DISPLAY_MAX or any(ord(c) < 32 for c in d):
+        return f"display name: 1 to {DISPLAY_MAX} characters"
+    return None
+
+
 def public_user(u: dict) -> dict:
-    return {"name": u["name"], "email": u.get("email", ""), "roles": list(u.get("roles", [])),
+    return {"name": u["name"], "display": u.get("display") or u["name"], "email": u.get("email", ""), "roles": list(u.get("roles", [])),
             "disabled": bool(u.get("disabled")), "system_auth": bool(u.get("system_auth")),
             "has_password": bool(u.get("pw_hash")), "created": u.get("created"), "last_seen": u.get("last_seen")}
 
@@ -72,9 +81,17 @@ class Service(Talk):
         return u
 
     # -- accounts -----------------------------------------------------------------------------------------
-    def signup(self, name: str, email: str, password: str):
+    def display_of(self, name: str | None) -> str | None:
+        """The name others see for a user (their sign-in name until they set one)."""
+        if not name:
+            return name
+        u = self.store.get_user(name)
+        return (u.get("display") or u["name"]) if u else name
+
+    def signup(self, name: str, email: str, password: str, display: str = ""):
         name = (name or "").strip()
-        err = auth.check_name(name) or auth.check_new_password(password)
+        display = " ".join((display or "").split()) or name
+        err = auth.check_name(name) or check_display(display) or auth.check_new_password(password)
         if not err and not auth.EMAIL_RE.match(email or ""):
             err = "email: that does not look like an email address"
         if err:
@@ -82,7 +99,7 @@ class Service(Talk):
         with self.lock:
             if self.store.get_user(name):
                 return 200, {"ok": False, "errors": ["that user name is taken"]}
-            self.store.put_user({"name": name.lower(), "email": email.strip(), "roles": ["join"],
+            self.store.put_user({"name": name.lower(), "display": display, "email": email.strip(), "roles": ["join"],
                                  "pw_hash": auth.hash_password(password), "system_auth": False, "disabled": False,
                                  "created": _now(), "last_seen": None})
         self.log("signup", user=name.lower())
@@ -130,6 +147,18 @@ class Service(Talk):
         if not u:
             return 200, {"user": None, "dev": self.dev, "session_minutes": auth.SESSION_IDLE_MINUTES}
         return 200, {"user": public_user(u), "dev": self.dev, "session_minutes": auth.SESSION_IDLE_MINUTES}
+
+    def set_display(self, u, display: str):
+        if not u:
+            return 401, {"error": "sign in first"}
+        display = " ".join((display or "").split())
+        err = check_display(display)
+        if err:
+            return 200, {"ok": False, "errors": [err]}
+        u["display"] = display
+        self.store.put_user(u)
+        self.log("display_changed", user=u["name"])
+        return 200, {"ok": True, "user": public_user(u)}
 
     def change_password(self, u, current: str, new: str, local: bool):
         if not u:
@@ -217,7 +246,7 @@ class Service(Talk):
             out.append({"id": rec["id"], "name": m["name"], "creator": m["creator"], "turn": m.get("turn"),
                         "turns": m["settings"].get("turns"), "started": m.get("started"),
                         "last_turn_at": m.get("last_turn_at") or m.get("started"),
-                        "players": [s.get("user") or f"AI ({s.get('ai_level')})" for s in m["seats"]]})
+                        "players": [self.display_of(s.get("user")) or f"AI ({s.get('ai_level')})" for s in m["seats"]]})
         return 200, {"games": out}
 
     def admin_end_game(self, u, gid: str):
@@ -286,15 +315,15 @@ class Service(Talk):
                 "phase": m.get("phase"), "art_set": m.get("art_set", "minimal"), "can_manage": m["creator"] == u["name"] or has(u, "admin"),
                 "unread": self.chat_unread(u, rec["id"], me) if me and m["status"] != "lobby" else 0}
 
-    @staticmethod
-    def _seats_out(m: dict, viewer: str | None = None) -> list[dict]:
+    def _seats_out(self, m: dict, viewer: str | None = None) -> list[dict]:
         """Seats for the lobby. Who plays which race, Human or entry point stays hidden from the others (they meet in
         the game); only your own seat shows it."""
         races = identity.races()
         out = []
         for i, s in enumerate(m["seats"]):
             mine = viewer is not None and s.get("user") == viewer
-            row = {"seat": i, "kind": s["kind"], "user": s.get("user"), "invite": s.get("invite"),
+            row = {"seat": i, "kind": s["kind"], "user": s.get("user"), "display": self.display_of(s.get("user")),
+                   "invite": s.get("invite"), "invite_display": self.display_of(s.get("invite")),
                    "ai_level": s.get("ai_level"), "mine": mine, "chosen": bool(s.get("race")),
                    "entry": None, "race": None, "side": None, "color": None, "human_name": None}
             if mine:
@@ -483,7 +512,7 @@ class Service(Talk):
         if rec["meta"]["status"] != "lobby" and out["can_manage"]:
             try:
                 run, _m = self._run(gid)
-                out["left"] = [{"player": p.id, "user": p.user_id, "how": p.left, "turn": p.left_turn,
+                out["left"] = [{"player": p.id, "user": p.user_id, "display": self.display_of(p.user_id), "how": p.left, "turn": p.left_turn,
                                 "rejoin": seatsmod.can_rejoin(run.game, p.id)} for p in run.game.players if p.left]
             except KeyError:
                 out["left"] = []
@@ -733,6 +762,8 @@ class Service(Talk):
             if action == "view":
                 self._clear_notices(u["name"], gid, "your_turn")
                 st, v = run.get_view(pid)
+                for r in (v.get("result") or {}).get("table", []):
+                    r["display"] = self.display_of(r.get("user"))
                 v["game"] = {"id": gid, "name": m["name"], "deadline": m.get("deadline"), "waiting": m.get("waiting", []),
                              "ready": pid in m.get("ready", []), "can_force": self.dev and (m["creator"] == u["name"] or has(u, "admin")),
                              "status": m["status"], "kicked_policy": run.game.settings.kicked_policy, "art_set": m.get("art_set", "minimal"),

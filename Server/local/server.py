@@ -204,7 +204,8 @@ class Handler(BaseHTTPRequestHandler):
             st, out = svc.signin(body.get("name", ""), body.get("password", ""), local=self._local())
             return self._send(st, out)                 # the page keeps out["token"] and sends it in a header
         if p == "/api/signup":
-            st, out = svc.signup(body.get("name", ""), body.get("email", ""), body.get("password", ""))
+            st, out = svc.signup(body.get("name", ""), body.get("email", ""), body.get("password", ""),
+                                 body.get("display", ""))
             return self._send(st, out)
         if p == "/api/signout":
             st, out = svc.signout(self._token())
@@ -212,6 +213,8 @@ class Handler(BaseHTTPRequestHandler):
         u = self._me()
         if u is None:
             return self._send(401, {"error": "sign in first"})
+        if p == "/api/me/display":
+            return self._send(*svc.set_display(u, body.get("display", "")))
         if p == "/api/me/password":
             return self._send(*svc.change_password(u, body.get("current", ""), body.get("new", ""), self._local()))
         if p == "/api/games":

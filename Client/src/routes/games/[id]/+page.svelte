@@ -41,7 +41,7 @@
 	}
 	const canJoin = (s: Json) => g.status === 'lobby' && !g.me && !s.user && (s.kind === 'open' || (s.kind === 'invite' && s.invite === app.me.name));
 	const isMine = (s: Json) => s.user === app.me.name;
-	const seatWho = (s: Json) => (s.kind === 'ai' ? `AI (${s.ai_level})` : s.user ? s.user : s.kind === 'invite' ? `waiting for ${s.invite}` : 'open');
+	const seatWho = (s: Json) => (s.kind === 'ai' ? `AI (${s.ai_level})` : s.user ? s.display || s.user : s.kind === 'invite' ? `waiting for ${s.invite_display || s.invite}` : 'open');
 </script>
 
 <main>
@@ -108,7 +108,7 @@
 			{#if g.left?.length}
 				<h2>Players who left</h2>
 				{#each g.left as l (l.player)}
-					<div class="card"><b>{l.user}</b> {l.how === 'resigned' ? 'resigned' : 'was removed (missed deadline)'} on turn {l.turn}
+					<div class="card"><b>{l.display || l.user}</b> {l.how === 'resigned' ? 'resigned' : 'was removed (missed deadline)'} on turn {l.turn}
 						{#if l.rejoin}<span class="muted"> · cannot come back: {l.rejoin}</span>
 						{:else}<button onclick={() => act('readmit', { player: l.player }, 'Let this player back in? They take over their empire again.')}>Let back in</button>{/if}
 					</div>

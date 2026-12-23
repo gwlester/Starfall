@@ -3,7 +3,7 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test';
 export async function asDevUser(page: Page, user: string) {
 	await page.goto('/');
 	await page.getByLabel('Dev mode: act as a test user').selectOption(user);
-	await expect(page.getByText(`${user} (dev)`)).toBeVisible();
+	await expect(page.locator(`header [title="signs in as ${user}"]`)).toContainText('(dev)');
 }
 
 /** The dev server's demo game, opened from the lobby. */

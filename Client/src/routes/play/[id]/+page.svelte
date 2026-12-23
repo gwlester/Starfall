@@ -13,7 +13,7 @@
 	import History from '#lib/game/panels/History.svelte';
 	import Score from '#lib/game/panels/Score.svelte';
 	import Players from '#lib/game/panels/Players.svelte';
-	import Explored from '#lib/game/panels/Explored.svelte';
+	import Stars from '#lib/game/panels/Stars.svelte';
 	import EndScreen from '#lib/game/panels/EndScreen.svelte';
 	import FleetOrders from '#lib/game/FleetOrders.svelte';
 	import Production from '#lib/game/Production.svelte';
@@ -36,7 +36,7 @@
 	});
 	onDestroy(() => g.stop());
 
-	const TABS = [['fleets', 'Fleets'], ['colonies', 'Colonies'], ['research', 'Research'], ['chat', 'Chat'], ['history', 'History'], ['more', 'More']] as const;
+	const TABS = [['fleets', 'Fleets'], ['colonies', 'Colonies'], ['stars', 'Stars'], ['research', 'Research'], ['chat', 'Chat'], ['history', 'History'], ['more', 'More']] as const;
 	type Tab = (typeof TABS)[number][0];
 	let tab = $state<Tab>((pref('gameTab') as Tab) || 'fleets');
 	const pick = (t: Tab) => {
@@ -175,6 +175,7 @@
 							{#snippet selectedExtra(f: Json)}{#if !v.me.left && v.phase !== 'finished'}<FleetOrders {g} {f}>{#snippet extra(f: Json)}<Standing {g} fleet={f} />{/snippet}</FleetOrders>{/if}{/snippet}
 						</Fleets>
 					{:else if tab === 'colonies'}<Colonies {g} />
+					{:else if tab === 'stars'}<Stars {g} />
 					{:else if tab === 'research'}<Research {g} />
 					{:else if tab === 'chat'}<Chat {g} />
 					{:else if tab === 'history'}<History {g} />
@@ -182,7 +183,6 @@
 						<h3>Score</h3><Score {g} />
 						{#if canEnd}<h3>Standing orders</h3><Standing {g} />{/if}
 						<h3>Players</h3><Players {g} />
-						<h3>Explored stars</h3><Explored {g} />
 						<h3>This game</h3>
 						<div class="row">
 							<button onclick={() => (feedback = true)}>Feedback…</button>

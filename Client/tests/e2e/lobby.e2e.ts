@@ -68,3 +68,17 @@ test('the art set and text size can be changed for this device', async ({ page }
 	await page.getByLabel('Text size').selectOption('1.2');
 	expect(await page.evaluate(() => getComputedStyle(document.body).fontSize)).toBe('16.8px');
 });
+
+test('a user signs in by user name but others see the display name', async ({ page, request }) => {
+	await request.post('/api/games', { headers: { 'X-Dev-User': 'player1' },
+		data: { name: 'Invite table', creator_plays: true, seats: [{ kind: 'open' }, { kind: 'invite', invite: 'player2' }] } });
+	await asDevUser(page, 'player2');
+	await page.goto('account');
+	await page.getByLabel('display name').fill('Admiral Two');
+	await page.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Display name changed.')).toBeVisible();
+	await expect(page.locator('header')).toContainText('Admiral Two');
+	await asDevUser(page, 'player1');
+	await page.locator('[data-game="Invite table"]').getByRole('link', { name: 'Details' }).click();
+	await expect(page.getByText(/waiting for Admiral Two/)).toBeVisible();
+});

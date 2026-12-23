@@ -61,3 +61,11 @@ test('an admin changes roles, posts an announcement and sees feedback', async ({
 	await page.getByRole('button', { name: 'Delete' }).click();
 	await expect(page.getByText('No announcements.')).toBeVisible();
 });
+
+test('the admin page links back to the games', async ({ page }) => {
+	await asDevUser(page, 'player3');
+	await page.goto('admin');
+	await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
+	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Games' }).click();
+	await expect(page.locator('[data-game="Demo"]')).toBeVisible();
+});

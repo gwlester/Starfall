@@ -245,7 +245,7 @@ def test_resign_readmit_and_game_end(svc):
     v = svc.play(joe, gid, "view", {})[1]
     assert v["me"]["left"] == "resigned" and v["me"]["ai_level"] == "cowardly"
     lob = svc.get_lobby(boss, gid)[1]
-    assert lob["left"] == [{"player": "p2", "user": "joe", "how": "resigned", "turn": 1, "rejoin": None}]
+    assert lob["left"] == [{"player": "p2", "user": "joe", "display": "joe", "how": "resigned", "turn": 1, "rejoin": None}]
     assert svc.readmit(joe, gid, "p2")[0] == 403
     assert svc.readmit(boss, gid, "p2")[1]["ok"]
     assert svc.play(joe, gid, "view", {})[1]["me"]["left"] is None
@@ -265,3 +265,19 @@ def test_creator_chooses_the_art_set_players_see(svc):
     assert svc.play(boss, gid, "view", {})[1]["game"]["art_set"] == "parchment"
     other = make_game(svc, boss, art_set="<script>")                              # unknown: the default
     assert next(g for g in svc.list_games(boss)[1]["mine"] if g["id"] == other)["art_set"] == "minimal"
+
+
+def test_users_sign_in_by_name_and_others_see_their_display_name(svc):
+    out = svc.signup("ann", "ann@x.org", "password123", "  Ann   of Vega ")[1]
+    assert out["ok"] and out["user"]["name"] == "ann" and out["user"]["display"] == "Ann of Vega"
+    assert user(svc, "ben")["name"] == "ben" and svc.me(svc.store.get_user("ben"))[1]["user"]["display"] == "ben"
+    assert not svc.signup("cal", "c@x.org", "password123", "x" * 40)[1]["ok"]
+    ann = svc.store.get_user("ann")
+    assert not svc.set_display(ann, "   ")[1]["ok"]
+    assert svc.set_display(ann, "Captain Ann")[1]["user"]["display"] == "Captain Ann"
+    assert svc.signin("ann", "password123", local=False)[1]["ok"]                # still signs in by user name
+    gid = make_game(svc, svc.store.get_user("boss"))
+    assert svc.join(svc.store.get_user("ann"), gid, 1, None)[1]["ok"]
+    seat = svc.get_lobby(svc.store.get_user("ann"), gid)[1]["seats"][1]
+    assert seat["user"] == "ann" and seat["display"] == "Captain Ann"
+    assert svc.set_display(None, "x")[0] == 401

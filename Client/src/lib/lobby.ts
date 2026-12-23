@@ -22,8 +22,8 @@ export function gameState(g: Json): string {
 /** Who sits in a seat, in a few words. */
 export function seatLabel(s: Json): string {
 	if (s.kind === 'ai') return `AI (${s.ai_level})`;
-	if (s.user) return s.user;
-	if (s.kind === 'invite') return `invited: ${s.invite}`;
+	if (s.user) return s.display || s.user;
+	if (s.kind === 'invite') return `invited: ${s.invite_display || s.invite}`;
 	return 'open';
 }
 

@@ -81,7 +81,7 @@
 				<tbody>
 					{#each U.users as u (u.name)}
 						<tr class={{ off: u.disabled }} data-user={u.name}>
-							<td><b>{u.name}</b>{u.name === app.me?.name ? ' (you)' : ''}</td><td>{u.email}</td>
+							<td><b>{u.name}</b>{u.name === app.me?.name ? ' (you)' : ''}{u.display && u.display !== u.name ? ` · ${u.display}` : ''}</td><td>{u.email}</td>
 							{#each ROLES as x (x)}
 								<td><input type="checkbox" aria-label="{u.name}: {x}" checked={u.roles.includes(x)}
 									onchange={(e) => setUser(u.name, { roles: e.currentTarget.checked ? [...u.roles, x] : u.roles.filter((r: string) => r !== x) })} /></td>
