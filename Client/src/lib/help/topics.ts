@@ -180,9 +180,16 @@ A private map can only be used in a game for invited users (players are AI or in
 
 	// ---- Star maps ----
 	{ id: 'maps', section: 'Star maps', title: 'Star maps', need: 'join', body: `
-<p>The <b>Maps</b> page (top) lists the maps everyone can use: the original map and maps made by players and approved by an admin.
+<p>The <b>Maps</b> page (top) lists the maps everyone can use: the original map, twelve maps of real stars, and maps made by players and approved by an admin.
 <b>View</b> shows one: stars by type (B blue, F green, G yellow, K orange, M red), clouds, the numbered entry points (◇) where empires enter, the home stars (○) used by the quick start, and the guarded star (□).
 <b>Download</b> saves it as a file.</p>
+<p><b>Real stars.</b> Three maps in each of four sizes, from real star catalogues (HYG and ESA Gaia):
+small, for 4 players (55 stars): Sol's Neighbourhood, the Hyades, the Pleiades;
+medium, for 6 (100 stars): the Beehive, the Alpha Persei cluster, Orion's Belt and Sword;
+large, for 8 (170 stars): Forty Light-Years, Antares and Rho Ophiuchi, Omega Centauri;
+very large, for 10 (260 stars): the Orion Arm, 47 Tucanae, the Large Magellanic Cloud.
+Nearby stars are seen from above the Milky Way; distant groups as they look in the sky. Stars keep their real names where they have one and their real types (O and A count as B);
+spacing is scaled to match the original map. Home stars are real G stars where one is close enough, and clouds sit where real nebulae are, unless a map's description says they are made up.</p>
 <p>A game keeps its own copy of its map, so a map that changes later never changes a game.</p>` },
 	{ id: 'maps-make', section: 'Star maps', title: 'Make a map', need: 'creator', body: `
 <ol><li>On the <b>Maps</b> page, under <i>New map</i>, give the number of stars and players and press <b>Generate</b>.

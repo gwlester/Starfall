@@ -39,6 +39,36 @@ def test_original_map_is_the_hex_board_exactly():
     assert mapcheck.check(ORIGINAL, builtin=True)["ok"]
 
 
+REAL = [m for m in gamemap.builtin_ids() if m.startswith("real-")]
+
+
+def test_twelve_real_star_maps_in_four_sizes():
+    sizes = sorted((gamemap.load_dict(m)["max_players"], len(gamemap.load_dict(m)["stars"])) for m in REAL)
+    assert sizes == [(4, 55)] * 3 + [(6, 100)] * 3 + [(8, 170)] * 3 + [(10, 260)] * 3
+
+
+@pytest.mark.parametrize("mid", REAL)
+def test_real_maps_pass_the_checks(mid):
+    d = gamemap.load_dict(mid)
+    r = mapcheck.check(d)
+    assert r["ok"], r["errors"]
+    assert "CC BY-SA" in d["description"] and not d.get("star_cards")
+
+
+def test_ten_players_on_the_large_magellanic_cloud():
+    gmap = gamemap.load("real-lmc")
+    seats = [Seat(f"AI {i}", ai_level="balanced") for i in range(10)]
+    g = setup.create_game(Settings(opening_purchase=False, map_id="real-lmc"), seats, seed="lmc", gmap=gmap)
+    assert len(g.players) == 10 and g.settings.star_source == "random"
+    from engine import ai
+    gmap = gamemap.for_game(g, gmap)
+    for _ in range(2):
+        orders = {}
+        ai.fill_orders(g, gmap, orders)
+        turn.resolve_turn(g, gmap, orders)
+    assert g.turn == 3
+
+
 def test_star_types_are_letters_shown_as_colors():
     m = gamemap.load()
     assert {s.type for s in m.stars.values()} == set(gamemap.STAR_TYPES)
@@ -288,6 +318,8 @@ def test_options_list_the_maps_you_may_use(svc):
     mid = svc.map_save(cat, {"map": m})[1]["id"]
     maps = {x["id"]: x for x in svc.creation_options(cat)[1]["maps"]}
     assert maps["original"]["max_players"] == 4 and maps[mid]["private"]
+    order = [x["id"] for x in svc.creation_options(cat)[1]["maps"] if x.get("builtin")]
+    assert order[0] == "original" and order[-1].startswith("real-") and len(order) == 13
     assert mid not in {x["id"] for x in svc.creation_options(user(svc, "kim", ("creator",)))[1]["maps"]}
 
 

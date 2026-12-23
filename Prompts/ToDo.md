@@ -46,17 +46,6 @@ None right now.
 
 ## Planned: game features (in order)
 
-### 10. Real-galaxy map
-
-Add maps built from real:
-
-1. nearby stars.
-2. other area of the milkyway.
-3. from other galaxies or globular clusters.
-
-From a public catalogue that allows reuse with attribution (HYG, CC BY-SA), flattened to 2D (looking down on the galaxy's plane) and scaled like generated maps (item 9). Real spectral types map to the game's: O, B, A → B; F, G, K, M as they are; white dwarfs and others left out. Names: proper name, else Bayer or Gliese name, shortened to fit. Clouds placed by hand where real nebulae are. Order: the ~50 nearest stars, then a stretch of a spiral arm, then a globular cluster. Built on item 9's map format.
-
-
 ### 11. Creator-uploaded themes
 
 A game creator can upload their own theme (an art set) instead of the four built in: usable at once in their private games (players are AI or invited); submitted for admin review to be offered in public games, like the creator star maps (item 9). A theme is data, never code: colors, fonts from a safe list, and SVG pictures for the fixed list (stars, clouds, ships, emblems, planets, markers), checked and cleaned on upload (no scripts, links or outside files).

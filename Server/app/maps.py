@@ -38,7 +38,7 @@ class Maps:
             out.append({"id": mid, "name": d["name"], "owner": None, "author": d.get("author", ""),
                         "status": "public", "builtin": True, "max_players": d["max_players"],
                         "stars": len(d["stars"]), "description": d.get("description", "")})
-        return out
+        return sorted(out, key=lambda m: (m["id"] != "original", m["max_players"], m["name"].lower()))   # then by size
 
     def _map_record(self, mid: str) -> dict | None:
         """{summary..., "map": dict} for a built-in or stored map."""
@@ -75,7 +75,7 @@ class Maps:
         for r in mine + public:
             r["author_display"] = self.display_of(r["owner"]) if r.get("owner") else r.get("author", "")
         return 200, {"mine": sorted(mine, key=lambda r: r["name"].lower()),
-                     "public": sorted(public, key=lambda r: (not r.get("builtin"), r["name"].lower())),
+                     "public": sorted(public, key=lambda r: (not r.get("builtin"), r["id"] != "original", r["max_players"], r["name"].lower())),
                      "can_make": _has(u, "creator"), "star_odds": star_odds()}
 
     def map_get(self, u, mid: str):

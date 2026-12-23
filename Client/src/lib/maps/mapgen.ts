@@ -196,16 +196,19 @@ export function pickEntries(pts: Pt[], n: number, rnd: Rnd): Pt[] {
 	return out;
 }
 
-/** A star 2 to 8 units from each entry (nearest to 4 units), made type G. Changes `stars`. */
-export function pickHomes(stars: MapStar[], entries: Pt[]): string[] {
+/** A star 2 to 8 units from each entry (nearest to 4 units), made type G. Changes `stars`. With `realFirst` (real
+ *  star maps) a star that is already type G is taken when one is close enough (1 to 10 units), so real stars keep
+ *  their types where possible. */
+export function pickHomes(stars: MapStar[], entries: Pt[], realFirst = false): string[] {
 	const used = new Set<string>(), out: string[] = [];
 	for (const e of entries) {
-		let best: MapStar | null = null, bestKey = [Infinity, Infinity];
+		let best: MapStar | null = null, bestKey = [Infinity, Infinity, Infinity];
 		for (const s of stars) {
 			if (used.has(s.name)) continue;
 			const d = dist(e, [s.x, s.y]);
-			const k = [d >= 2 && d <= 8 ? 0 : 1, Math.abs(d - 4)];
-			if (k[0] < bestKey[0] || (k[0] === bestKey[0] && k[1] < bestKey[1])) (best = s), (bestKey = k);
+			const real = realFirst && s.type === 'G' && d >= 1 && d <= 10 ? 0 : 1;
+			const k = [realFirst ? real : 0, d >= 2 && d <= 8 ? 0 : 1, Math.abs(d - 4)];
+			if (k[0] < bestKey[0] || (k[0] === bestKey[0] && (k[1] < bestKey[1] || (k[1] === bestKey[1] && k[2] < bestKey[2])))) (best = s), (bestKey = k);
 		}
 		if (!best) break;
 		best.type = 'G';

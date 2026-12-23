@@ -37,6 +37,7 @@
 ## 2026-12-23
 
 - Items 7 (real client), 8 (tutorial mode) and 9 (creators' star maps, more than 4 players, shared races) closed; details at the end of this file.
+- Item 10 (twelve real-star maps) closed; details at the end of this file.
 - Turn time limits in minutes (real-time games), skip or kick on a missed limit, time left and settings on the games list and in the game.
 
 ---
@@ -1665,3 +1666,23 @@ Built in `Client/` (SvelteKit 3, static), served at `/`.
 - Done: sign-in and lobby, game screen, fleet orders that save themselves (offline queue), production and the opening purchase, chat, standing orders, announcements, feedback, resign, create form (with the game's art set), admin, display names, Stars tab, help (only what each reader may do; in-game ? for the game's options), all four art sets on the map, installable PWA (manifest, icons, service worker), "please update" page.
 - Phone and iPad checked in emulation (iPhone 13, iPad portrait and landscape: no page wider than the screen; the create form fixed). `Client/viewer/` and the `/old/` route deleted.
 - Closed 2026-12-23 (testing on real devices by the user continues; problems come back as new items).
+
+## Item 10 - closed 2026-12-23
+
+### Item 10. Real-galaxy map
+
+Add maps built from real:
+
+1. nearby stars.
+2. other area of the milkyway.
+3. from other galaxies or globular clusters.
+
+From a public catalogue that allows reuse with attribution (HYG, CC BY-SA), flattened to 2D (looking down on the galaxy's plane) and scaled like generated maps (item 9). Real spectral types map to the game's: O, B, A → B; F, G, K, M as they are; white dwarfs and others left out. Names: proper name, else Bayer or Gliese name, shortened to fit. Clouds placed by hand where real nebulae are. Order: the ~50 nearest stars, then a stretch of a spiral arm, then a globular cluster. Built on item 9's map format.
+- Sizes (your answer): 3 small maps (about the original's size) for 4 players, 3 medium for 6, 3 large for 8, 3 very large for 10.
+- Built: `Server/tools/real_maps.mts` (catalogues cached in `Server/tools/cache/`, not committed) makes `Server/data/maps/real-*.json`:
+  - small (4 players, 55 stars): Sol's Neighbourhood (nearest stars, HYG, seen from above), the Hyades (HYG), the Pleiades (Gaia);
+  - medium (6, 100): the Beehive, the Alpha Persei cluster, Orion's Belt and Sword (Gaia);
+  - large (8, 170): Forty Light-Years (nearest 170, HYG), Antares and Rho Ophiuchi (Upper Scorpius, Gaia), Omega Centauri (Gaia);
+  - very large (10, 260): the Orion Arm (most luminous stars within 500 pc, HYG, with the Sun), 47 Tucanae (Gaia), the Large Magellanic Cloud (Gaia).
+  - Clouds where real nebulae are (Orion, Rho Ophiuchi, Pleiades, Tarantula and others), made-up clouds where a region has none (the description says so). Home stars are real G stars where one is close. Credits and licence (CC BY-SA 4.0) in `Server/data/maps/README.md` and each map's description.
+- Closed 2026-12-23 (testing by the user continues; problems come back as new items).
