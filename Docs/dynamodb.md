@@ -6,9 +6,9 @@ why it is shaped this way.
 
 ## Rules that shape the layout
 
-- **Item size.** DynamoDB items are at most 400 KB. A 4-player game on the original map is already 135 KB of JSON at
-  turn 12 (state 33 KB, history 101 KB, growing about 8 KB a turn). A 10-player game on a 260-star map would pass
-  400 KB well before its end. So large parts are stored gzip-compressed (about a tenth of the size), and each turn's
+- **Item size.** DynamoDB items are at most 400 KB. A 4-player game on the original map was 135 KB of JSON at
+  turn 12 (state 33 KB, history 101 KB); after ToDo 1 (smaller records) a 4-player game is 99.5 KB at turn 13. A
+  10-player game on a 260-star map passes 400 KB before its end (measured below, under `starfall-game-history`). So large parts are stored gzip-compressed (about a tenth of the size), and each turn's
   history is its own item (`starfall-game-history`).
 - **Cost.** The KnG account's lasting free allowance is 25 GB of storage and 25 provisioned read and 25 write
   capacity units in all, shared with KnG's own tables. Each table and each index in provisioned mode takes at least 1
@@ -118,6 +118,20 @@ One item per game per turn: the reports and events of that turn.
 
 - A turn's item is written once, when the turn is played. The History panel reads the turns it shows.
 - Provisioned.
+
+Sizes measured 2026-12-23 (uncompressed JSON, after ToDo 1). Each game had 10 aggressive AI empires, ran 44 turns,
+and was played on a 260-star map, the largest built-in size:
+
+| Game | Biggest turn item | Typical turn | Whole history | Game state |
+|---|---|---|---|---|
+| Large Magellanic Cloud, standard | 24 KB (turn 7) | 5–15 KB | 424 KB | 59 KB |
+| Orion Arm, quick start | 27 KB (turn 36) | 12–20 KB | 730 KB | 96 KB |
+
+- The worst turn was about 2.7 KB per empire. At the 12-empire limit that is about 33 KB a turn, well under 400 KB
+  even before compression. A turn's item would pass 300 KB only with about 110 empires.
+- The whole history as one item would break the 400 KB limit (both games above did). Hence one item per turn.
+- The game state stays under 100 KB, so it fits in one item even uncompressed.
+- AI players only; human players' reports have the same kinds of events, but this was not measured.
 
 ### starfall-chat
 
