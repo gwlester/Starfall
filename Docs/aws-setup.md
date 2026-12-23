@@ -52,6 +52,8 @@ The allowances are per account, so KnG's own use counts.
        --query 'Table.[TableName,BillingModeSummary.BillingMode,ProvisionedThroughput.ReadCapacityUnits,ProvisionedThroughput.WriteCapacityUnits,length(GlobalSecondaryIndexes||`[]`)]' --output text
    done
    ```
+   Add up the read and write units of the provisioned tables (`None` in the second column is an older provisioned
+   table; `PAY_PER_REQUEST` tables do not count).
    Starfall takes 10 read and 10 write units (5 for the table, 5 for its index). If that does not fit, set
    `table_capacity` lower or `billing_mode = "PAY_PER_REQUEST"` (`Docs/dynamodb.md`, Capacity).
 3. Check the current prices: aws.amazon.com/dynamodb/pricing, /lambda/pricing, /cloudfront/pricing,
