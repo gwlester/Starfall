@@ -49,11 +49,13 @@ class SkipExploreOrder:
 
 @dataclass
 class StandingOrder:
-    """Changes to the player's standing orders; fields left None are unchanged."""
+    """Changes to the player's standing orders; fields left None are unchanged. With fleet_id, an override for that
+    fleet only (targeting, withdraw, colony_attack); there the value "default" removes the override."""
     targeting: Optional[str] = None
-    withdraw: Optional[dict] = None
-    colony_attack: Optional[dict] = None
+    withdraw: Optional[dict | str] = None
+    colony_attack: Optional[dict | str] = None
     destroy_factories: Optional[bool] = None
+    fleet_id: Optional[str] = None
 
 
 @dataclass
@@ -116,7 +118,7 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(DebarkOrder(d["fleet_id"], int(d["count"]), d.get("planet"), d.get("want")))
             elif kind == "standing":
                 out.append(StandingOrder(d.get("targeting"), d.get("withdraw"), d.get("colony_attack"),
-                                         d.get("destroy_factories")))
+                                         d.get("destroy_factories"), d.get("fleet_id")))
             elif kind == "ravage":
                 out.append(RavageOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
             elif kind == "destroy_factories":

@@ -152,7 +152,7 @@ def _apply_reorg(game: Game, pid: str, order) -> str | None:
         name = name or fleetnames.default_name(game, pid, order.ships)
         game.fleets[order.new_id] = Fleet(
             order.new_id, pid, dict(order.ships), f.pos, f.at, f.destination, list(f.route), f.last_star, False, f.arrived_turn,
-            name,
+            name, dict(f.standing),                               # a split keeps the parent's standing overrides
         )
         return None
     if isinstance(order, MergeOrder):
@@ -184,8 +184,10 @@ def _apply_reorg(game: Game, pid: str, order) -> str | None:
         if name and fleetnames.name_taken(game, pid, name):
             return f"you already have a fleet called '{name}'"
         name = name or fleetnames.default_name(game, pid, ships, task_force=True)
+        same = all(f.standing == base.standing for f in fleets)  # overrides survive a merge only if all agree
         game.fleets[order.new_id] = Fleet(order.new_id, pid, ships, base.pos, base.at, None, [], base.last_star, True,
-                                          max((f.arrived_turn or 0) for f in fleets) or None, name)
+                                          max((f.arrived_turn or 0) for f in fleets) or None, name,
+                                          dict(base.standing) if same else {})
         return None
     if isinstance(order, DissolveOrder):
         f = game.fleets.get(order.fleet_id)
@@ -199,7 +201,7 @@ def _apply_reorg(game: Game, pid: str, order) -> str | None:
         del game.fleets[f.id]
         for t, n in f.ships.items():
             game.fleets[new_ids[t]] = Fleet(new_ids[t], pid, {t: n}, f.pos, f.at, None, [], f.last_star, False, f.arrived_turn,
-                                            fleetnames.default_name(game, pid, {t: n}))
+                                            fleetnames.default_name(game, pid, {t: n}), dict(f.standing))
         return None
     return None
 

@@ -1501,3 +1501,4 @@ R39-2. **Coming back (your R36-3c).** Recommend: "same race" means the same play
 - Optional rules A-F (with A's groups-of-5 option), H2 Draconis guards, and the guarded-system and secret-target ways to win.
 - Expanded tech variant: own research tree; corvettes need research; immobile patrol boats, gunboats and monitors; mega missile bases; climate control; Scout Speed +1; Improved Defense. 261 tests.
 - Conqueror destroys factories: a "Destroy … factories" box on the star card of a colony you hold; runs at the end of the turn; reported to both. 264 tests.
+- Standing orders: empire panel (targeting, withdraw, colony attack, destroy own factories) and per-fleet overrides for targeting, withdraw and colony attack. 268 tests.

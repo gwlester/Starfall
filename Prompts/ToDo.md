@@ -46,10 +46,6 @@ None right now.
 
 ## Planned: game features (in order)
 
-### 4. Standing orders (panel and per-fleet overrides)
-
-Decided (R35-1): a standing-orders panel for the whole empire, plus per-fleet overrides, built now.
-
 ### 5. Random disasters
 
 Optional game setting, off by default: plague, meteor impact, asteroid impact, massive solar flare. Effects and odds to be decided.

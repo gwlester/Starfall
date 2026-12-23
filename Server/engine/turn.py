@@ -28,6 +28,9 @@ def validate_orders(game: Game, gmap: GameMap, pid: str, order_set: OrderSet) ->
                 errors.append((i, err))
         elif isinstance(o, StandingOrder):
             err = combat.check_standing(o)
+            f = scratch.fleets.get(o.fleet_id) if o.fleet_id else None
+            if not err and o.fleet_id and (f is None or f.owner != pid):
+                err = f"no such fleet {o.fleet_id!r}"
             if err:
                 errors.append((i, err))
     return sorted(errors)
@@ -38,6 +41,7 @@ def resolve_turn(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> 
     fleets.ensure_names(game)
     events = combat.apply_standing_orders(game, order_sets)
     events += movement.resolve_movement(game, gmap, order_sets)
+    events += combat.apply_standing_orders(game, order_sets, late=True)   # overrides for fleets made this turn
     events += exploration.sightings(game, events)
     events += exploration.explore(game, gmap, exploration.collect_skips(game, gmap, order_sets))
     events += combat.resolve_combat(game, gmap, order_sets)

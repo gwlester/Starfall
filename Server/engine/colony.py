@@ -151,7 +151,8 @@ def colony_attacks(game: Game, gmap: GameMap) -> list[dict]:
         standing = game.player(pid).standing["colony_attack"]
         targets = [(i, pl) for i, pl in enumerate(system.planets) if _attackable(game, pid, pl)]
         targets.sort(key=lambda ip: (-ip[1].colony.population, ip[0]))
-        if not targets or not standing["attack"]:
+        here = [f for f in game.fleets.values() if f.owner == pid and f.at == system.name]
+        if not targets or not any(combat.standing_of(game, pid, f.id)["colony_attack"]["attack"] for f in here):
             continue
         for idx, pl in targets:
             if not warships_in(game, system.name, pid):
@@ -200,9 +201,13 @@ def _attack(game: Game, system: StarSystem, idx: int, planet: Planet, pid: str, 
                     for i in range(f.ships[t]):
                         attackers.append(Unit(f"{f.id}:{t}:{i}", pid, f.id, t, max(0, combat.SHIP_CLASS[t] - shift)
                                               if t in combat.WARSHIP_CLASS else combat.SHIP_CLASS[t]))
-        warships = [u for u in attackers if u.armed]
-        if not warships:
+        armed = [u for u in attackers if u.armed]
+        if not armed:
             ev["outcome"] = "repelled"
+            break
+        warships = [u for u in armed if _fleet_attacks(game, pid, u.fleet_id, standing, rounds)]
+        if not warships:                         # every attacking fleet has had its rounds (or holds back)
+            ev["outcome"] = "called_off"
             break
         dead_attackers, dead_bases = _colony_round(game, system, pid, owner, warships, attackers, bases, rounds + 1)
         rounds += 1
@@ -232,14 +237,19 @@ def _attack(game: Game, system: StarSystem, idx: int, planet: Planet, pid: str, 
             else:
                 ev["outcome"] = "repelled"
             break
-        stop = standing.get("stop_after")
-        if stop is not None and rounds >= stop:
-            ev["outcome"] = "called_off"
-            break
         if rounds >= combat.MAX_ROUNDS:
             ev["outcome"] = "round_limit"
             break
     return ev
+
+
+def _fleet_attacks(game: Game, pid: str, fleet_id: str, standing: dict, rounds: int) -> bool:
+    """Does this fleet's warships fire in the next colony-attack round? Its own colony_attack override, else `standing`
+    (the empire's): attack at all, and stop after N rounds."""
+    f = game.fleets.get(fleet_id)
+    ca = f.standing.get("colony_attack", standing) if f is not None else standing
+    stop = ca.get("stop_after")
+    return bool(ca.get("attack", True)) and (stop is None or rounds < stop)
 
 
 def _tally(units: list[Unit]) -> dict[str, int]:
@@ -251,14 +261,14 @@ def _tally(units: list[Unit]) -> dict[str, int]:
 
 def _colony_round(game, system, pid, owner, warships, attackers, bases, rnd):
     """One simultaneous barrage between the attacking warships and the colony's bases."""
-    mode = game.player(pid).standing.get("targeting", "spread")
-    # attackers aim at bases
+    # attackers aim at bases (each by its own fleet's targeting order)
     plan: dict[str, Unit] = {}
     rr = 0
     for w in sorted(warships, key=lambda u: u.id):
         able = [b for b in bases if combat.hit_probability(w.cls, b.cls, game) > 0]
         if not able:
             continue
+        mode = combat.standing_of(game, pid, w.fleet_id).get("targeting", "spread")
         if mode == "strongest":
             plan[w.id] = sorted(able, key=lambda b: (-b.cls, b.id))[0]
         elif mode == "weakest":

@@ -291,3 +291,64 @@ def test_turn_runner_includes_combat_and_private_reports():
     assert any(e["type"] == "battle" for e in ev)
     assert any(e["type"] == "battle" for e in view.report_for(ev, "p1"))
     assert not any(e["type"] == "battle" for e in view.report_for(ev, "p3"))
+
+
+# -- per-fleet standing overrides (planned item 4) -------------------------------------------------------------
+
+def test_fleet_override_applies_validates_and_clears():
+    g = new_game()
+    put(g, "a", "p1", {"cruiser": 1})
+    ev = combat.apply_standing_orders(g, {"p1": orders.OrderSet([
+        orders.StandingOrder(targeting="weakest", withdraw={"mode": "never"}, fleet_id="a")])})
+    assert not ev and g.fleets["a"].standing == {"targeting": "weakest", "withdraw": {"mode": "never"}}
+    assert combat.standing_of(g, "p1", "a")["targeting"] == "weakest"
+    assert g.player("p1").standing["targeting"] == "spread"                     # the empire's order is unchanged
+    assert combat.check_standing(orders.StandingOrder(destroy_factories=True, fleet_id="a"))
+    assert combat.check_standing(orders.StandingOrder(targeting="default", fleet_id="a")) is None
+    combat.apply_standing_orders(g, {"p1": orders.OrderSet([orders.StandingOrder(targeting="default", fleet_id="a")])})
+    assert g.fleets["a"].standing == {"withdraw": {"mode": "never"}}
+    o = orders.parse([{"type": "standing", "fleet_id": "a", "targeting": "strongest"}]).orders[0]
+    assert o.fleet_id == "a"
+    errs = turn.validate_orders(g, M, "p1", orders.OrderSet([orders.StandingOrder(targeting="weakest", fleet_id="zz")]))
+    assert errs and "no such fleet" in errs[0][1]
+
+
+def test_only_the_fleet_told_to_withdraw_leaves():
+    g = new_game(seed="wd")
+    put(g, "big", "p1", {"dreadnought": 10})
+    put(g, "stay", "p2", {"corvette": 3})
+    put(g, "go", "p2", {"corvette": 3})
+    g.player("p2").standing["withdraw"] = {"mode": "ratio", "ratio": 3.0}
+    g.fleets["stay"].standing["withdraw"] = {"mode": "never"}
+    ev = fight(g)[0]
+    wd = [w for w in ev["withdrew"] if w["player"] == "p2"]
+    assert wd and all(w["fleets"] == ["go"] for w in wd)
+    assert "stay" not in g.fleets or g.fleets["stay"].at == HEX
+
+
+def test_split_and_merge_carry_overrides():
+    from engine import movement
+    g = new_game()
+    put(g, "a", "p1", {"cruiser": 2})
+    put(g, "b", "p1", {"cruiser": 1})
+    g.fleets["a"].standing = {"targeting": "weakest"}
+    assert movement._apply_reorg(g, "p1", orders.SplitOrder("a", {"cruiser": 1}, "a2")) is None
+    assert g.fleets["a2"].standing == {"targeting": "weakest"}
+    assert movement._apply_reorg(g, "p1", orders.MergeOrder(["a", "a2"], "tf")) is None
+    assert g.fleets["tf"].standing == {"targeting": "weakest"}
+    assert movement._apply_reorg(g, "p1", orders.MergeOrder(["tf", "b"], "tf2")) is None
+    assert g.fleets["tf2"].standing == {}
+
+
+def test_a_fleet_that_holds_back_does_not_attack_the_colony():
+    from engine import colony
+    g = new_game()
+    from engine.state import Planet
+    s = g.systems[HEX]
+    s.planets = [Planet("terran", 60, colony=Colony(owner="p2", population=10, missile_bases=2, founded_turn=1))]
+    put(g, "a", "p1", {"dreadnought": 3})
+    g.fleets["a"].standing["colony_attack"] = {"attack": False, "stop_after": None}
+    assert not [e for e in colony.colony_attacks(g, M) if e["type"] == "colony_attack"]
+    put(g, "b", "p1", {"cruiser": 1})                      # another fleet there attacks; the first holds back
+    ev = colony.colony_attacks(g, M)
+    assert ev and ev[0]["type"] == "colony_attack"

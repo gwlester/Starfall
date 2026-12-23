@@ -110,6 +110,8 @@ If ships of several players share a star hex and none of them has warships, ther
 - **Withdraw:** when enemy combat strength is at least 3× ours after a round. Never when defending a star hex that holds our own colony. Options: never, after N rounds, or at an X:1 ratio.
 - **Combat strength:** the sum over warships of the expected kills per round against the opposing mix. It is computed from the attack table.
 - **Unarmed ships:** scouts and transports withdraw with their side. If their side has no warships left, they withdraw at the first chance.
+- **Per-fleet overrides:** a `standing` order with `fleet_id` sets targeting, withdraw or colony attack for that fleet only (the value `default` goes back to the empire's order). Applied at the start of the turn, or after movement for a fleet a split or merge makes this turn. A split keeps the parent's overrides; a merge keeps them only if all the merged fleets agree. In battle, if any fleet of a side has its own withdraw order, each fleet decides for itself (side strengths still decide the ratio); fleets with immobile ships stay. Each warship aims by its own fleet's targeting. In a colony attack only fleets set to attack fire, and each stops after its own round limit.
+- **Screen:** a "Standing orders" panel for the whole empire (including destroying your own factories when half an attacked colony's bases are lost) and a box under the selected fleet for its overrides. Both are sent with the turn's orders.
 
 ### 5.5 Retreat hex
 

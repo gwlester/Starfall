@@ -110,6 +110,7 @@ class Fleet:
     is_task_force: bool = False
     arrived_turn: Optional[int] = None     # turn the fleet last arrived somewhere
     name: str = ""                         # player-chosen name, unique per player
+    standing: dict = field(default_factory=dict)  # per-fleet overrides of targeting / withdraw / colony_attack
 
     def __post_init__(self):
         self.pos = tuple(self.pos) if self.pos is not None else None

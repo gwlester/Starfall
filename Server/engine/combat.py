@@ -24,7 +24,22 @@ TARGETING = ("spread", "strongest", "weakest")
 
 # -- standing orders ---------------------------------------------------------------
 
+FLEET_KEYS = ("targeting", "withdraw", "colony_attack")
+DEFAULT = "default"          # in a fleet override: go back to the empire-wide order
+
+
+def standing_of(game: Game, pid: str, fleet_id: str | None = None) -> dict:
+    """The standing orders that apply to one fleet: the player's, with that fleet's overrides on top."""
+    st = game.player(pid).standing
+    f = game.fleets.get(fleet_id) if fleet_id else None
+    return {**st, **f.standing} if f is not None and f.standing else st
+
+
 def check_standing(so: StandingOrder) -> str | None:
+    if so.fleet_id is not None:
+        if so.destroy_factories is not None:
+            return "destroying factories is an empire-wide order, not a fleet one"
+        so = StandingOrder(**{k: (None if getattr(so, k) == DEFAULT else getattr(so, k)) for k in FLEET_KEYS})
     if so.targeting is not None and so.targeting not in TARGETING:
         return f"targeting must be one of {TARGETING}"
     if so.withdraw is not None:
@@ -45,15 +60,36 @@ def check_standing(so: StandingOrder) -> str | None:
     return None
 
 
-def apply_standing_orders(game: Game, order_sets: dict[str, OrderSet]) -> list[dict]:
+def apply_standing_orders(game: Game, order_sets: dict[str, OrderSet], late: bool = False) -> list[dict]:
+    """Empire-wide orders and overrides for fleets that exist now. Called again (late=True) after movement, for
+    overrides naming fleets this turn's splits and merges made."""
     events = []
     for pid in sorted(order_sets):
-        for o in order_sets[pid].orders:
+        for i, o in enumerate(order_sets[pid].orders):
             if not isinstance(o, StandingOrder):
+                continue
+            f = game.fleets.get(o.fleet_id) if o.fleet_id else None
+            if late and (o.fleet_id is None or getattr(o, "_done", False)):
+                continue
+            if o.fleet_id is not None and (f is None or f.owner != pid):
+                if late:
+                    events.append({"type": "order_rejected", "player": pid, "index": i,
+                                   "reason": f"standing order for fleet {o.fleet_id!r}: no such fleet of yours"})
                 continue
             err = check_standing(o)
             if err:
-                events.append({"type": "order_rejected", "player": pid, "index": 0, "reason": err})
+                if not late:
+                    events.append({"type": "order_rejected", "player": pid, "index": i, "reason": err})
+                o._done = True
+                continue
+            o._done = True
+            if f is not None:
+                for key in FLEET_KEYS:
+                    v = getattr(o, key)
+                    if v == DEFAULT:
+                        f.standing.pop(key, None)
+                    elif v is not None:
+                        f.standing[key] = v
                 continue
             st = game.player(pid).standing
             for key in ("targeting", "withdraw", "colony_attack", "destroy_factories"):
@@ -191,9 +227,9 @@ def _plan_targets(game: Game, b: Battle) -> dict[str, Unit]:
     plan: dict[str, Unit] = {}
     rr: dict[tuple[str, int], int] = {}
     for pid in sorted(b.sides):
-        mode = game.player(pid).standing.get("targeting", "spread")
         enemies = [u for u in b.units if are_enemies_ids(pid, u.owner)]
         for w in sorted(_warships(b, pid), key=lambda u: u.id):
+            mode = standing_of(game, pid, w.fleet_id).get("targeting", "spread")
             able = [e for e in enemies if hit_probability(w.cls, e.cls, game) > 0]
             armed_able = [e for e in able if e.armed]
             pool = armed_able or able
@@ -255,7 +291,8 @@ def _remove_units(game: Game, b: Battle, dead: list[Unit]) -> None:
     b.units = [u for u in b.units if u.id not in gone]
 
 
-def _should_withdraw(game: Game, b: Battle, pid: str, has_colony: bool) -> bool:
+def _should_withdraw(game: Game, b: Battle, pid: str, has_colony: bool, fleet_id: str | None = None) -> bool:
+    """Does this side (or, with fleet_id, this one fleet of it, by its own withdraw order) leave now?"""
     enemies_armed = any(u.armed for u in b.units if are_enemies_ids(pid, u.owner))
     if not enemies_armed:
         return False
@@ -263,9 +300,9 @@ def _should_withdraw(game: Game, b: Battle, pid: str, has_colony: bool) -> bool:
         return True                                            # unarmed side leaves at the first chance
     if has_colony and pid not in b.arrived:
         return False                                           # defending our own colony: never
-    if any(u.type in rules.IMMOBILE for u in _alive(b, pid)):
-        return False                                           # ships without stardrive cannot leave: the side holds
-    w = game.player(pid).standing.get("withdraw", {"mode": "ratio", "ratio": 3.0})
+    if any(u.type in rules.IMMOBILE for u in _alive(b, pid) if fleet_id is None or u.fleet_id == fleet_id):
+        return False                                           # ships without stardrive cannot leave
+    w = standing_of(game, pid, fleet_id).get("withdraw", {"mode": "ratio", "ratio": 3.0})
     if w["mode"] == "never":
         return False
     if w["mode"] == "rounds":
@@ -329,8 +366,15 @@ def resolve_battle(game: Game, gmap: GameMap, star: str) -> dict:
         for pid in _withdraw_order(game, b):
             if not _alive(b, pid) or len([p for p in b.sides if _alive(b, p)]) <= 1:
                 continue
-            if _should_withdraw(game, b, pid, _own_colony_here(game, star, pid)):
-                b.withdrew.append(_retreat(game, gmap, b, pid))
+            colony_here = _own_colony_here(game, star, pid)
+            ids = sorted({u.fleet_id for u in _alive(b, pid)})
+            if not any(game.fleets[i].standing.get("withdraw") for i in ids if i in game.fleets):
+                if _should_withdraw(game, b, pid, colony_here):            # one order for the whole side
+                    b.withdrew.append(_retreat(game, gmap, b, pid))
+                continue
+            leaving = {i for i in ids if _should_withdraw(game, b, pid, colony_here, i)}   # per-fleet overrides
+            if leaving:
+                b.withdrew.append(_retreat(game, gmap, b, pid, leaving))
         live = [p for p in b.sides if _alive(b, p)]
         if len(live) <= 1:
             break
@@ -405,18 +449,18 @@ def _retreat_point(game: Game, gmap: GameMap, here: space.Point, support: list[s
     return (here[0] + RETREAT_DISTANCE * math.cos(base), here[1] + RETREAT_DISTANCE * math.sin(base))
 
 
-def _retreat(game: Game, gmap: GameMap, b: Battle, pid: str) -> dict:
+def _retreat(game: Game, gmap: GameMap, b: Battle, pid: str, only: set | None = None) -> dict:
     here = gmap.stars[b.star].pos
     dest = _retreat_point(game, gmap, here, _support_points(game, gmap, pid))
     moved = []
     for f in sorted(game.fleets.values(), key=lambda f: f.id):
-        if f.owner == pid and f.at == b.star:
+        if f.owner == pid and f.at == b.star and (only is None or f.id in only):
             f.pos, f.at = dest, None
             f.arrived_turn = game.turn
             f.last_star = b.star
             _give_retreat_destination(game, gmap, f, b.star)
             moved.append(f.id)
-    b.units = [u for u in b.units if u.owner != pid]
+    b.units = [u for u in b.units if u.owner != pid or (only is not None and u.fleet_id not in only)]
     return {"player": pid, "to": [round(dest[0], 3), round(dest[1], 3)], "fleets": moved,
             "names": [game.fleets[i].name for i in moved]}
 

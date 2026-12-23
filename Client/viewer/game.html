@@ -87,7 +87,7 @@ let BG = false;
 let MAP = null, VIEW = null, REPORT = null, user = SF.pref("devUser") || "";
 let cam = { x: 0, y: 0, k: 0.7 };               // world->screen: screen = (world - cam) * k
 const openTurns = new Set();
-let starSel = null, selected = null, draft = { moves: {}, debarks: {}, ravage: {}, wreck: {}, reorg: [] }, preview = null, msg = "", cloudLayer = null;
+let starSel = null, selected = null, draft = { moves: {}, debarks: {}, ravage: {}, wreck: {}, reorg: [], standing: null, fstand: {} }, preview = null, msg = "", cloudLayer = null;
 
 const $ = id => document.getElementById(id);
 // Every call goes to this game: "/api/view" -> "/api/g/<id>/view". Sign-in is the session cookie; on a dev server the
@@ -273,9 +273,16 @@ function fleetStatus(f) {
 
 // ---- orders being prepared ----
 function setDraftMove(fid, dest) { draft.moves[fid] = dest; delete draft.debarks[fid]; $("send").disabled = false; }
+const SENT = new Set();          // standing orders already sent this turn: "" for the empire's, else fleet ids
+const standTag = k => !(k === "" ? draft.standing : draft.fstand[k]) ? "" : SENT.has(k) ? ' <span class="ok">sent (applies when the turn ends)</span>' : ' <span class="ok">changed (unsent)</span>';
 function pendingToDraft() {
-  draft = { moves: {}, debarks: {}, ravage: {}, wreck: {}, reorg: [] };
+  SENT.clear();
+  draft = { moves: {}, debarks: {}, ravage: {}, wreck: {}, reorg: [], standing: null, fstand: {} };
   for (const o of VIEW.pending || []) {
+    if (o.type === "standing") {
+      const v = {}; for (const k of ["targeting", "withdraw", "colony_attack", "destroy_factories"]) if (o[k] != null) v[k] = o[k];
+      if (o.fleet_id) { draft.fstand[o.fleet_id] = v; SENT.add(o.fleet_id); } else { draft.standing = v; SENT.add(""); }
+    }
     if (["split", "merge", "dissolve"].includes(o.type)) draft.reorg.push(o);
     if (o.type === "move" && o.destination) draft.moves[o.fleet_id] = o.destination;
     if (o.type === "debark") draft.debarks[o.fleet_id] = { count: o.count, planet: o.planet, want: o.want };
@@ -290,6 +297,7 @@ function pruneDraft(gone) {
   let n = 0;
   for (const id of Object.keys(draft.moves)) if (dead(id)) { delete draft.moves[id]; n++; }
   for (const id of Object.keys(draft.debarks)) if (dead(id)) { delete draft.debarks[id]; n++; }
+  for (const id of Object.keys(draft.fstand)) if (dead(id)) { delete draft.fstand[id]; n++; }
   return n;
 }
 function draftOrders() {
@@ -298,6 +306,8 @@ function draftOrders() {
   for (const [fleet_id, d] of Object.entries(draft.debarks)) out.push({ type: "debark", fleet_id, count: d.count, planet: d.planet, want: d.want });
   for (const [k, count] of Object.entries(draft.ravage)) { const [star, planet] = k.split("#"); out.push({ type: "ravage", star, planet: +planet, count }); }
   for (const [k, count] of Object.entries(draft.wreck)) { const [star, planet] = k.split("#"); out.push({ type: "destroy_factories", star, planet: +planet, count }); }
+  if (draft.standing) out.push({ type: "standing", ...draft.standing });
+  for (const [fleet_id, v] of Object.entries(draft.fstand)) out.push({ type: "standing", fleet_id, ...v });
   return out;
 }
 
@@ -688,6 +698,64 @@ async function applyManage() {
 
 // Collapsible side-panel sections; which ones are closed is remembered between visits.
 const closedSecs = new Set(JSON.parse(SF.pref("closedSecs") || "[]"));
+// ---- Standing orders (planned item 4): the empire's, and overrides for one fleet ----
+const TARGET_TEXT = { spread: "spread fire over the enemy", strongest: "aim at their strongest ships", weakest: "aim at their weakest ships" };
+const withdrawText = w => w.mode === "never" ? "never withdraw" : w.mode === "rounds" ? `withdraw after ${w.n} round${w.n > 1 ? "s" : ""}` : `withdraw when outgunned ${w.ratio} to 1`;
+const attackText = c => !c.attack ? "do not attack colonies" : c.stop_after ? `attack colonies, call it off after ${c.stop_after} round${c.stop_after > 1 ? "s" : ""}` : "attack colonies until they fall";
+const empireStanding = () => ({ ...VIEW.me.standing, ...(draft.standing || {}) });
+function fleetOverrides(f) {
+  const v = { ...(f.standing || {}) };
+  for (const [k, x] of Object.entries(draft.fstand[f.id] || {})) if (x === "default") delete v[k]; else v[k] = x;
+  return v;
+}
+// The three fleet-level controls; `def` adds an "as the empire" choice (for overrides).
+function standingFields(pre, st, def) {
+  const w = st.withdraw, c = st.colony_attack, dsel = (on) => def ? `<option value="default" ${on ? "selected" : ""}>as the empire</option>` : "";
+  return `<div class="prow">In battle <select id="${pre}T">${dsel(!st.targeting)}${Object.entries(TARGET_TEXT).map(([k, t]) => `<option value="${k}" ${st.targeting === k ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+    <div class="prow">Withdraw <select id="${pre}W">${dsel(!w)}<option value="never" ${w && w.mode === "never" ? "selected" : ""}>never</option><option value="rounds" ${w && w.mode === "rounds" ? "selected" : ""}>after N rounds</option><option value="ratio" ${w && w.mode === "ratio" ? "selected" : ""}>when outgunned N to 1</option></select>
+      N <input id="${pre}WN" type="number" min="1" step="0.5" value="${w ? (w.mode === "rounds" ? w.n : w.ratio || 3) : 3}" style="width:4em"></div>
+    <div class="prow">Colonies <select id="${pre}C">${dsel(!c)}<option value="yes" ${c && c.attack && !c.stop_after ? "selected" : ""}>attack until they fall</option><option value="stop" ${c && c.attack && c.stop_after ? "selected" : ""}>attack, call off after N rounds</option><option value="no" ${c && !c.attack ? "selected" : ""}>do not attack</option></select>
+      N <input id="${pre}CN" type="number" min="1" value="${c && c.stop_after ? c.stop_after : 2}" style="width:4em"></div>`;
+}
+function readStanding(pre) {
+  const out = {}, num = id => +$(id).value;
+  const t = $(pre + "T").value; out.targeting = t;
+  const w = $(pre + "W").value, wn = num(pre + "WN");
+  out.withdraw = w === "default" ? "default" : w === "never" ? { mode: "never" } : w === "rounds" ? { mode: "rounds", n: Math.max(1, Math.round(wn)) } : { mode: "ratio", ratio: wn > 0 ? wn : 3 };
+  const c = $(pre + "C").value, cn = Math.max(1, Math.round(num(pre + "CN")));
+  out.colony_attack = c === "default" ? "default" : c === "no" ? { attack: false, stop_after: null } : { attack: true, stop_after: c === "stop" ? cn : null };
+  return out;
+}
+function standingSection() {
+  const st = empireStanding();
+  const body = `<div class="muted">What all your fleets do when they meet enemies, unless a fleet has its own orders (select the fleet). Changes take effect when you send orders.</div>`
+    + standingFields("so", st, false)
+    + `<div class="prow"><label><input type="checkbox" id="soF" ${st.destroy_factories ? "checked" : ""}> Destroy my own factories when an attacked colony has lost half its missile bases</label></div>`
+    + `<button id="soSave">Use these orders</button>${standTag("")}`;
+  return sec("standing", "Standing orders", body);
+}
+function fleetStandingBox(f) {
+  const v = fleetOverrides(f), n = Object.keys(v).length, st = empireStanding();
+  const summary = n ? Object.entries(v).map(([k, x]) => k === "targeting" ? TARGET_TEXT[x] : k === "withdraw" ? withdrawText(x) : attackText(x)).join("; ")
+    : `as the empire (${TARGET_TEXT[st.targeting]}; ${withdrawText(st.withdraw)}; ${attackText(st.colony_attack)})`;
+  return `<details class="box"><summary>This fleet's standing orders: <span class="muted">${esc(summary)}</span>${standTag(f.id)}</summary>
+    ${standingFields("fo", v, true)}<button id="foSave">Use for this fleet</button></details>`;
+}
+function wireStanding() {
+  const s = $("soSave");
+  if (s) s.onclick = () => {
+    draft.standing = { ...readStanding("so"), destroy_factories: $("soF").checked }; SENT.delete("");
+    $("send").disabled = false; say("Standing orders changed. Press Send orders."); render();
+  };
+  const f = $("foSave");
+  if (f) f.onclick = () => {
+    const fl = fleetOf(selected), v = readStanding("fo"), cur = fl.standing || {};
+    for (const k of Object.keys(v)) if (v[k] === "default" && !(k in cur)) delete v[k];   // nothing to clear
+    if (Object.keys(v).length) draft.fstand[selected] = v; else delete draft.fstand[selected];
+    SENT.delete(selected);
+    $("send").disabled = false; say(`Standing orders for '${fl.name}' changed. Press Send orders.`); render();
+  };
+}
 const sec = (id, title, body) => `<details class="sec" data-sec="${id}" ${closedSecs.has(id) ? "" : "open"}><summary>${title}</summary>${body}</details>`;
 
 function render() {
@@ -732,10 +800,10 @@ function render() {
   let h = pbanner + sec("fleets", `Fleets (${mineFleets.length})`, fl);
   const sel = mineFleets.find(f => f.id === selected);
   if (sel) {
-    h += `<div class="box"><button id="rename">Rename fleet</button> <button id="manage">Manage fleets here\u2026</button></div>` + colonizeBox(sel);
+    h += `<div class="box"><button id="rename">Rename fleet</button> <button id="manage">Manage fleets here\u2026</button></div>` + colonizeBox(sel) + fleetStandingBox(sel);
   }
   const seen = VIEW.fleets.filter(f => !f.mine);
-  h += playersSection() + chatSection() + scoreSection() + coloniesSection() + researchSection();
+  h += playersSection() + chatSection() + scoreSection() + standingSection() + coloniesSection() + researchSection();
   h += sec("planets", `Explored planets (${VIEW.systems.length} stars)`, VIEW.systems.length ? VIEW.systems.map(s => `<div><b style="color:${COLORS[s.color]}">${esc(s.name)}</b> ${coord(starByName(s.name).pos)}: ` + (s.planets.length ? s.planets.map(p => `${planetText(p)}${p.colony ? " [" + esc(sideName(p.colony.owner)) + (p.colony.population != null ? ", " + p.colony.population + " million" : "") + "]" : ""}`).join("; ") : "no planets") + `</div>`).join("") : `<div class="muted">None</div>`);
   h += sec("enemies", `Enemy ships seen (${seen.length})`, seen.length ? seen.map(f => `<div class="muted">${esc(sideName(f.owner))} at ${placeStar(f.at)}: ${esc(shipsText(f.ships))}</div>`).join("") : `<div class="muted">None</div>`);
   if (REPORT && REPORT.turns.length) {
@@ -762,6 +830,7 @@ function render() {
   const po = $("prodOpen"); if (po) po.onclick = openProduction;
   if (VIEW.production.colonies.length && !VIEW.production.submitted && prodAutoOpened !== VIEW.production.production_turn && !PROD) { prodAutoOpened = VIEW.production.production_turn; openProduction(); }
   const mg = $("manage"); if (mg) mg.onclick = openManage;
+  wireStanding();
   const rn = $("rename");
   if (rn) rn.onclick = async () => {
     const f = fleetOf(selected), name = prompt("New name for this fleet:", f.name);

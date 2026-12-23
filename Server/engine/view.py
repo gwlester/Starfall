@@ -66,7 +66,7 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
                            "pos": _pt(f.pos) if f.pos else None, "at": f.at,
                            "destination": f.destination, "route": [_pt(p) for p in f.route],
                            "stops": [_pt(p) for p in movement.turn_stops(game, gmap, f)] if f.route else [],
-                           "task_force": f.is_task_force, "last_star": f.last_star})
+                           "task_force": f.is_task_force, "last_star": f.last_star, "standing": dict(f.standing)})
         elif f.at in my_stars:
             fleets.append({"id": None, "owner": f.owner, "mine": False, "ships": dict(f.ships),
                            "pos": _pt(f.pos), "at": f.at, "task_force": False})
@@ -95,7 +95,7 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
         "game_id": game.id,
         "turn": game.turn,
         "phase": game.phase,
-        "me": {"id": pid, "name": me.name, "entry": me.entry, "techs": list(me.techs), "left": me.left,
+        "me": {"id": pid, "name": me.name, "standing": me.standing, "entry": me.entry, "techs": list(me.techs), "left": me.left,
                "advantage": me.advantage, "advantage_text": advantages.NAMES.get(me.advantage),
                "target": me.target,                                    # rule H4: your secret target (only you see it)
                "status": me.status, "ai_level": me.ai_level if me.left else None,
