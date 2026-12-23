@@ -76,6 +76,7 @@ What a map is (Round 42):
 - Checks on save: unique names (3-20 letters), stars at least 1 unit apart, no star inside a cloud, entries at the edge, every star reachable from every entry within command range. Warnings only: uneven starts (what each entry has within 8 and 16 units).
 - Making one: upload the JSON (preview shows the checks), or **generate** it: the creator gives the number of stars and the maximum players; stars are placed at real density (0.14 per cubic parsec), flattened onto a plane, and scaled so the average gap between neighbours matches the original map (2.4 units). Then, in the browser, the creator paints clouds and marks entries, home stars and the guarded star, or lets the generator pick them (an option).
 - A game keeps its own copy of its map. A game may also have its own one-off random map: the creator gives the number of stars, the rest is generated; stars get catalogue-style names (e.g. "SFC 2381").
+- More than 4 players: up to the map's `max_players`. The 1–4 limits go (seat count, entry numbers, default entries, quick-start home stars, capital names, create form); entries, home stars and the seat limit come from the map. The creator may give several players the same race; a repeated race keeps its rules but each player gets their own empire name and colour (and capital name in Capture the Flag).
 
 ### 10. Real-galaxy map
 
