@@ -35,6 +35,7 @@ until a week after you last play. <b>Create an account</b> from the Lessons page
 <li><b>Passkeys:</b> on the Account page, <b>Add a passkey</b> (give it a name, like "my phone"), then sign in with <b>Sign in with a passkey</b>: your phone, fingerprint, face or security key instead of the password, which still works. Add one per device; <b>Remove</b> one you no longer use. Passkeys work only at a secure address with the server's name in it, not at a bare number like 192.168.1.5.</li>
 <li>You are signed out after {session} minutes without activity. Orders you have made are kept.</li>
 <li>A new account can join games. An admin can let you see other games in play, or create games.</li>
+<li><b>Delete my account</b> (Account page, with your password) removes your account at once. Your games in play are given up and you appear as "former player" in finished games, chat and public maps. An account with no sign-in for 6 months is deleted the same way, and a game that has not started within 30 days is deleted too.</li>
 </ul>` },
 	{ id: 'install', section: 'Getting started', title: 'Put it on your phone or tablet', need: 'anyone', body: `
 <p>Starfall works in the browser, and can also be installed like an app:</p>

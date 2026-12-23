@@ -44,6 +44,7 @@
 - Quick games for visitors (admin) closed; details at the end of this file.
 - Copy an invitation link closed; details at the end of this file.
 - Passkeys on the local server closed; details at the end of this file.
+- Deleting accounts and old games closed; details at the end of this file.
 
 ---
 
@@ -1786,4 +1787,13 @@ Decisions Added (2026-12-23): passkeys for the local server too, besides Cognito
 - Works at `https://localhost` and at the server's host name with the local TLS certificate, not at a bare LAN address.
 - Adds the `webauthn` library (with `cryptography`, `cbor2`). On AWS Cognito does passkeys instead.
 - Built: server `app/passkeys.py` (`webauthn` library, now in `Server/requirements.txt` and `pyproject.toml`; passkeys kept in the user record; one-use challenges for 5 minutes; refuses a bare IP address and plain http other than localhost; up to 10 per user); routes `/api/me/passkeys` (list, begin, finish, delete) and `/api/passkey/begin|finish` (sign-in); client `lib/passkey.ts`, Account page Passkeys section, sign-in page "Sign in with a passkey" (shown where the browser can); help (Your account) and `Docs/local-server.md`; tests `test_passkeys.py` (a software authenticator: sign-in, several keys, replay, another site), `passkey.spec.ts`, `passkey.e2e.ts` (Chrome's virtual authenticator).
+- Closed 2026-12-23 (testing by the user continues; problems come back as new items).
+
+## Deleting accounts and old games - closed 2026-12-23
+
+- "Delete my account" on the Account page.
+- Accounts with no sign-in for 6 months are deleted.
+- Unstarted games are deleted after 30 days. This exists (`LOBBY_DAYS`), but is checked every 5 seconds with the time limits; change it to: at startup and at 00:00 UTC (accounts too). On AWS: a DynamoDB TTL on lobby records (TTL may lag up to about 2 days, so the lists also skip expired ones).
+- Details: R44-7 (in Done.md).
+- Built: server `app/accounts.py` (`delete_account` with the password, `delete_user`, `delete_inactive` after 183 days; not admins, the first user or the system user); `POST /api/me/delete`; `expire_lobbies` and inactive accounts run in `daily` (startup and 00:00 UTC), no longer every 5 seconds; the games list already skips lobbies past 30 days (for the DynamoDB TTL lag on AWS); in games the name becomes `former-player` (shown "former player"), a running seat is given up as resigned; Account page "Delete my account"; help (Your account), `Docs/local-server.md`; tests `test_accounts.py`, `account.e2e.ts`. The DynamoDB TTL itself comes with item 6 (AWS).
 - Closed 2026-12-23 (testing by the user continues; problems come back as new items).

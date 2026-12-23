@@ -15,6 +15,7 @@ button, select, input, textarea {
 input, select, textarea { color: var(--text); background: var(--panel); }
 button { cursor: pointer; }
 button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+button.danger { border-color: var(--err); color: var(--err); }
 button:disabled { opacity: 0.45; cursor: default; }
 input[type='checkbox'], input[type='radio'] { padding: 0; }
 h2 {

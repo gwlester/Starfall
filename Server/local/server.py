@@ -244,6 +244,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*svc.passkey_add_finish(u, body.get("id", ""), body.get("credential") or {}, body.get("name", "")))
         if p == "/api/me/passkeys/delete":
             return self._send(*svc.passkey_delete(u, str(body.get("id", ""))))
+        if p == "/api/me/delete":
+            return self._send(*svc.delete_account(u, body.get("password", "")))
         if p == "/api/me/password":
             return self._send(*svc.change_password(u, body.get("current", ""), body.get("new", ""), self._local()))
         if p == "/api/games":

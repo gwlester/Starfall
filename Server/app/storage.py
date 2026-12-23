@@ -46,6 +46,7 @@ class Storage:
     def add_feedback(self, f: dict) -> int: raise NotImplementedError
     def list_feedback(self) -> list[dict]: raise NotImplementedError
     def set_feedback_done(self, fid: int, done: bool) -> bool: raise NotImplementedError
+    def put_feedback(self, f: dict) -> None: raise NotImplementedError
     # notices (one user's announcements)
     def add_notice(self, n: dict) -> int: raise NotImplementedError
     def list_notices(self, user: str) -> list[dict]: raise NotImplementedError
@@ -192,6 +193,10 @@ class SqliteStorage(Storage):
 
     def list_feedback(self):
         return [dict(json.loads(r[1]), id=r[0]) for r in self._all("SELECT id, data FROM feedback ORDER BY id DESC")]
+
+    def put_feedback(self, f):
+        d = {k: v for k, v in f.items() if k != "id"}
+        self._exec("UPDATE feedback SET data = ? WHERE id = ?", (json.dumps(d), f["id"]))
 
     def set_feedback_done(self, fid, done):
         r = self._one("SELECT data FROM feedback WHERE id = ?", (fid,))

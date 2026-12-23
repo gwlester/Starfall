@@ -20,6 +20,7 @@ from . import auth, tutorial
 from .guests import Guests, is_guest
 from .quick import Quick
 from .passkeys import Passkeys
+from .accounts import FORMER, FORMER_DISPLAY, Accounts
 from .maps import RANDOM_MAP_STARS, Maps, star_odds
 from .themes import Themes
 from .play import GameRun
@@ -56,7 +57,7 @@ def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service(Talk, Maps, Themes, Guests, Quick, Passkeys):
+class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
     def __init__(self, store: Storage, log=None, dev: bool = False):
         self.store = store
         self.log = log or (lambda *a, **k: None)
@@ -73,7 +74,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys):
         if self.store.count_users():
             return None
         name = (os_user or getpass.getuser()).lower()
-        self.store.put_user({"name": name, "email": "", "roles": list(auth.ROLES), "pw_hash": None,
+        self.store.put_user({"name": name, "email": "", "roles": list(auth.ROLES), "pw_hash": None, "first": True,
                              "system_auth": True, "disabled": False, "created": _now(), "last_seen": None})
         self.log("bootstrap_user", user=name)
         return name
@@ -92,6 +93,8 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys):
         """The name others see for a user (their sign-in name until they set one)."""
         if not name:
             return name
+        if name == FORMER:
+            return FORMER_DISPLAY
         u = self.store.get_user(name)
         return (u.get("display") or u["name"]) if u else name
 
@@ -412,8 +415,11 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys):
         if not u:
             return 401, {"error": "sign in first"}
         mine, open_, others = [], [], []
+        now = _now()
         for rec in self.store.list_games():
             m = rec["meta"]
+            if self._expired_lobby(m, now):
+                continue
             if self._pid_of(m, u["name"]) or m["creator"] == u["name"]:
                 mine.append(self._summary(rec, u))
             elif m["status"] == "lobby" and has(u, "join") and (
@@ -1024,11 +1030,29 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys):
         t["step"] += 1
         return 200, {"ok": True, "step": t["step"]}
 
+    @staticmethod
+    def _expired_lobby(m: dict, now: float) -> bool:
+        return m["status"] == "lobby" and m["created"] < now - LOBBY_DAYS * 86400
+
+    def expire_lobbies(self, now: float | None = None) -> list[str]:
+        """Unstarted games LOBBY_DAYS old go (daily; on AWS a DynamoDB TTL, which may lag, so lists skip them too)."""
+        now = now or _now()
+        gone = []
+        with self.lock:
+            for rec in self.store.list_games():
+                if self._expired_lobby(rec["meta"], now):
+                    self.store.delete_game(rec["id"])
+                    self.store.delete_chat_of(rec["id"])
+                    gone.append(rec["id"])
+                    self.log("lobby_expired", game=rec["id"])
+        return gone
+
     # -- once a day ----------------------------------------------------------------------------------------
     def daily(self, now: float | None = None) -> dict:
         """Housekeeping run at startup and at 00:00 UTC (the local server; on AWS a daily schedule)."""
         now = now or _now()
-        out = {"quick_started": self.quick_fill(now)}
+        out = {"quick_started": self.quick_fill(now), "lobbies_expired": self.expire_lobbies(now),
+               "accounts_deleted": self.delete_inactive(now)}
         self.log("daily", **{k: len(v) for k, v in out.items()})
         return out
 
@@ -1044,10 +1068,6 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys):
             self.clean_guests(now)
         for rec in self.store.list_games():
             m = rec["meta"]
-            if m["status"] == "lobby" and m["created"] < now - LOBBY_DAYS * 86400:
-                self.store.delete_game(rec["id"])
-                self.log("lobby_expired", game=rec["id"])
-                continue
             if m["status"] != "running" or not m.get("deadline") or m["deadline"] > now:
                 continue
             with self.lock:

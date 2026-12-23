@@ -46,13 +46,6 @@ None right now.
 
 ## Planned: housekeeping and sharing
 
-### 4. Deleting accounts and old games
-
-- "Delete my account" on the Account page.
-- Accounts with no sign-in for 6 months are deleted.
-- Unstarted games are deleted after 30 days. This exists (`LOBBY_DAYS`), but is checked every 5 seconds with the time limits; change it to: at startup and at 00:00 UTC (accounts too). On AWS: a DynamoDB TTL on lobby records (TTL may lag up to about 2 days, so the lists also skip expired ones).
-- Details: R44-7 (in Done.md).
-
 ### 5. Privacy and licence pages
 
 - Two pages, linked from Help (and the sign-in page). Details: R44-6 (in Done.md).

@@ -6,6 +6,19 @@
 	import { creationOptions, credentialJson, passkeyError, passkeysHere } from '#lib/passkey.ts';
 	import { when } from '#lib/lobby.ts';
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { setToken } from '#lib/session.ts';
+
+	let delPw = $state(''), delMsg = $state('');
+	async function deleteAccount(e: Event) {
+		e.preventDefault();
+		if (!confirm('Delete your account for good? Your games in play are given up, and this cannot be undone.')) return;
+		const r = await api('/api/me/delete', { password: delPw });
+		if (!r.ok) return (delMsg = errorText(r));
+		setToken(null);
+		app.me = null;
+		await goto(resolve('/'));
+	}
 
 	let keys = $state<{ id: string; name: string; created: number; last_used: number | null }[]>([]), keysOn = $state(true);
 	let keyName = $state(''), kMsg = $state(''), kOk = $state(false);
@@ -109,6 +122,16 @@
 		<div class="row"><input bind:value={keyName} placeholder="name, like 'my phone'" maxlength="40" aria-label="passkey name" /><button onclick={addKey}>Add a passkey</button></div>
 	{/if}
 	{#if kMsg}<div class={kOk ? 'ok' : 'err'} role="status" data-testid="passkey-msg">{kMsg}</div>{/if}
+
+	<h2>Delete my account</h2>
+	<p class="muted">Removes your account, your private maps and themes, your lessons and the games you created that have not started.
+		In games in play your seat is given up (the game's rule for a player who leaves applies); in finished games, chat and public maps you appear as "former player".
+		Accounts with no sign-in for 6 months are deleted the same way.</p>
+	<form onsubmit={deleteAccount}>
+		<div class="row"><input type="password" bind:value={delPw} placeholder={app.me.system_auth ? "this computer's password" : 'your password'} autocomplete="current-password" aria-label="password to delete the account" />
+			<button class="danger" type="submit">Delete my account</button></div>
+		{#if delMsg}<div class="err" role="alert">{delMsg}</div>{/if}
+	</form>
 
 	<p><a href={resolve('/')}>← Games</a></p>
 </main>
