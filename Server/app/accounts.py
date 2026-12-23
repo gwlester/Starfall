@@ -24,6 +24,13 @@ class Accounts:
             return 403, {"error": "sign in first"}
         if u.get("system"):
             return 403, {"error": "the system user cannot be deleted"}
+        if self.cloud:                                   # no password here: Cognito checked it, so it must be recent
+            if time.time() - self.auth_times.get(u["name"], 0) > 15 * 60:
+                return 200, {"ok": False, "reauth": True,
+                             "errors": ["for safety, sign in again (within 15 minutes) before deleting your account"]}
+            self.cloud.cognito.delete_user(u.get("cognito_user") or u["name"])
+            self.delete_user(u["name"], "own request")
+            return 200, {"ok": True}
         ok = (auth.system_password_ok(u["name"], password or "") if u.get("system_auth")
               else auth.check_password(password or "", u.get("pw_hash")))
         if not ok:

@@ -1,0 +1,101 @@
+"""The one Lambda function on AWS (ToDo 6). `handler` takes three kinds of event:
+
+- a web request from CloudFront to the function URL (/api/...): `app/router.py`, as on the local server. CloudFront
+  adds a secret header (X-Origin-Verify); requests without it (someone calling the function URL directly) are refused;
+- {"starfall": "deadline", "game": id} from a game's EventBridge Scheduler job: play its overdue turn;
+- DynamoDB stream records: items TTL deleted (old image), for the follow-up work (`Service.ttl_removed`).
+
+Settings come from environment variables that Terraform sets (see `Infrastructure/modules/app/lambda.tf`).
+"""
+from __future__ import annotations
+
+import base64
+import hmac
+import json
+import os
+import time
+from datetime import datetime, timezone
+
+from app.cloud import Cloud, Cognito, TimedStorage, Timers
+from app.dynamo import DynamoStorage
+from app.router import Request, route
+from app.service import Service
+
+_svc: Service | None = None
+
+
+def log(event: str, level: str = "info", **fields):
+    """JSON lines to CloudWatch."""
+    rec = {"ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), "level": level, "event": event, **fields}
+    print(json.dumps(rec, default=str), flush=True)
+
+
+def service(function_arn: str = "") -> Service:
+    """One service per Lambda instance, made on its first event."""
+    global _svc
+    if _svc is None:
+        env = os.environ
+        region = env.get("AWS_REGION", "us-east-1")
+        store = DynamoStorage(env["STARFALL_TABLE"])
+        timers = Timers(env["SCHEDULER_GROUP"], env["SCHEDULER_ROLE_ARN"], function_arn, region=region)
+        cognito = Cognito(region, env["COGNITO_POOL_ID"], env["COGNITO_CLIENT_ID"], env["COGNITO_DOMAIN"])
+        cloud = Cloud(cognito, timers, env.get("SUBSCRIPTIONS", "soon"))
+        _svc = Service(TimedStorage(store, timers, log), log=log, cloud=cloud)
+        _svc.system_user()
+    return _svc
+
+
+def _api(event: dict, svc: Service) -> dict:
+    headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
+    secret = os.environ.get("ORIGIN_SECRET", "")
+    if secret and not hmac.compare_digest(headers.get("x-origin-verify", ""), secret):
+        return {"statusCode": 403, "body": json.dumps({"error": "forbidden"})}
+    http = event["requestContext"]["http"]
+    raw = event.get("body") or ""
+    raw = base64.b64decode(raw) if event.get("isBase64Encoded") else raw.encode()
+    ip = (headers.get("x-forwarded-for") or http.get("sourceIp") or "").split(",")[0].strip()
+    req = Request(http["method"], event.get("rawPath", http.get("path", "/")), event.get("queryStringParameters") or {},
+                  headers, raw, ip)
+    t0 = time.time()
+    if not req.path.startswith("/api/"):
+        status, body = 404, {"error": "not found"}
+    else:
+        try:
+            status, body = route(svc, req)
+        except Exception:
+            import traceback
+            log("exception", "error", method=req.method, path=req.path, traceback=traceback.format_exc())
+            status, body = 500, {"error": "something went wrong on the server"}
+    log("request", method=req.method, path=req.path, status=status, user=req.user, ms=round((time.time() - t0) * 1000, 1))
+    return {"statusCode": status, "headers": {"content-type": "application/json", "cache-control": "no-store"},
+            "body": json.dumps(body)}
+
+
+def _stream(event: dict, svc: Service) -> dict:
+    done = 0
+    for r in event["Records"]:
+        if r.get("eventName") != "REMOVE" or (r.get("userIdentity") or {}).get("type") != "Service":
+            continue                                    # only TTL deletions (DynamoDB itself removing an item)
+        old = r["dynamodb"].get("OldImage") or {}
+        pk = old.get("pk", {}).get("S", "")
+        rec = json.loads(old["j"]["S"]) if "j" in old else {}
+        svc.ttl_removed(pk, rec)
+        done += 1
+    return {"handled": done}
+
+
+def handler(event: dict, context=None):
+    arn = getattr(context, "invoked_function_arn", "") or ""
+    if arn.count(":") > 6:                              # an alias or version: the scheduler targets the function itself
+        arn = ":".join(arn.split(":")[:7])
+    svc = service(arn)
+    if event.get("starfall") == "deadline":
+        played = svc.deadline_job(str(event.get("game", "")))
+        log("deadline_job", game=event.get("game"), played=played)
+        return {"played": played}
+    if "Records" in event:
+        return _stream(event, svc)
+    if "requestContext" in event:
+        return _api(event, svc)
+    log("unknown_event", "warning", keys=list(event))
+    return {"error": "unknown event"}

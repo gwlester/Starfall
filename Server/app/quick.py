@@ -11,6 +11,7 @@ A solo quick game (decided 2026-12-23) has one open seat and N AI seats (`{"ais"
 """
 from __future__ import annotations
 
+import random
 import time
 
 from engine.state import AI_LEVELS
@@ -36,6 +37,9 @@ class Quick:
         from .service import has
         if not has(u, "admin"):
             return 403, {"error": "admin only"}
+        return self._make_quick(games, time_limit, by=u["name"])
+
+    def _make_quick(self, games, time_limit: str | None, by: str):
         if not isinstance(games, list) or not 1 <= len(games) <= QUICK_MAX:
             return 200, {"ok": False, "errors": [f"1 to {QUICK_MAX} games at a time"]}
         limit, err = self._quick_limit(time_limit)
@@ -77,8 +81,55 @@ class Quick:
                 at.append(i)
             else:
                 errors += [f"game {i + 1}: {e}" for e in out.get("errors", [out.get("error", "?")])]
-        self.log("quick_games", by=u["name"], made=made, errors=len(errors))
+        self.log("quick_games", by=by, made=made, errors=len(errors))
         return 200, {"ok": not errors, "made": made, "at": at, "errors": errors}
+
+    # -- topping up (ToDo 6): keep at least `threshold` open games for visitors -------------------------------
+    def quick_settings(self) -> dict:
+        return {"threshold": int(self.store.get_setting("quick_threshold", 0) or 0),
+                "realtime_share": float(self.store.get_setting("quick_realtime_share", 0) or 0)}
+
+    def admin_quick_settings(self, u, body: dict | None = None):
+        """GET (body None) or set: the open-game threshold (0: off) and the share of real-time games it makes."""
+        from .service import has
+        if not has(u, "admin"):
+            return 403, {"error": "admin only"}
+        if body is not None:
+            try:
+                th, share = int(body.get("threshold", 0)), float(body.get("realtime_share", 0))
+            except (TypeError, ValueError):
+                return 200, {"ok": False, "errors": ["numbers, please"]}
+            if not (0 <= th <= QUICK_MAX and 0 <= share <= 1):
+                return 200, {"ok": False, "errors": [f"threshold 0 to {QUICK_MAX}; real-time share 0 to 1"]}
+            self.store.put_setting("quick_threshold", th)
+            self.store.put_setting("quick_realtime_share", share)
+            self.log("quick_settings", by=u["name"], threshold=th, realtime_share=share)
+        return 200, {"ok": True} | self.quick_settings()
+
+    def open_game_count(self, now: float | None = None) -> int:
+        now = now or time.time()
+        return sum(1 for r in self.store.list_games()
+                   if r["meta"]["status"] == "lobby" and r["meta"]["visibility"] == "public"
+                   and not self._expired_lobby(r["meta"], now)
+                   and any(s["kind"] == "open" and not s.get("user") for s in r["meta"]["seats"]))
+
+    def top_up_quick(self, rnd: random.Random | None = None) -> list[str]:
+        """Called when a game starts or is deleted (the moments the open count can drop): makes quick games on
+        built-in maps until there are `threshold` open games again."""
+        cfg = self.quick_settings()
+        missing = cfg["threshold"] - self.open_game_count() if cfg["threshold"] else 0
+        if missing <= 0:
+            return []
+        rnd = rnd or random.Random()
+        made = []
+        for _ in range(missing):
+            n = rnd.randint(*QUICK_PLAYERS)
+            fit = [m for m in self._builtin_maps() if m["max_players"] >= n]
+            limit = "m5" if rnd.random() < cfg["realtime_share"] else "d3"
+            out = self._make_quick([{"players": n, "map_id": rnd.choice(fit)["id"] if fit else "original"}], limit,
+                                   by="top-up")[1]
+            made += out.get("made", [])
+        return made
 
     @staticmethod
     def _quick_limit(spec: str | None) -> tuple[dict, str | None]:

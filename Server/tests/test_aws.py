@@ -1,0 +1,299 @@
+"""The AWS side (ToDo 6 and 7) on moto: Cognito tokens, the Lambda handler, deadline jobs, TTL follow-up and the
+subscription's rules."""
+import base64
+import json
+import os
+import time
+
+import pytest
+
+os.environ.setdefault("AWS_DEFAULT_REGION", "us-east-1")
+os.environ.setdefault("AWS_ACCESS_KEY_ID", "testing")
+os.environ.setdefault("AWS_SECRET_ACCESS_KEY", "testing")
+boto3 = pytest.importorskip("boto3")
+moto = pytest.importorskip("moto")
+
+from cryptography.hazmat.primitives import hashes  # noqa: E402
+from cryptography.hazmat.primitives.asymmetric import padding, rsa  # noqa: E402
+
+from app import auth  # noqa: E402
+from app.cloud import Cloud, Cognito, TimedStorage, Timers  # noqa: E402
+from app.dynamo import DynamoStorage, create_table  # noqa: E402
+from app.router import Request, route  # noqa: E402
+from app.service import Service, cognito_name  # noqa: E402
+
+KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+POOL, CLIENT = "us-east-1_TEST", "client123"
+ISS = f"https://cognito-idp.us-east-1.amazonaws.com/{POOL}"
+
+
+def b64(b: bytes) -> str:
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def token(user="ann", groups=(), aud=CLIENT, exp=None, auth_time=None, sub=None, kid="k1"):
+    now = time.time()
+    head = b64(json.dumps({"alg": "RS256", "kid": kid}).encode())
+    body = b64(json.dumps({"iss": ISS, "aud": aud, "token_use": "id", "exp": exp or now + 3600, "sub": sub or f"sub-{user}",
+                           "cognito:username": user, "cognito:groups": list(groups),
+                           "auth_time": auth_time or now}).encode())
+    sig = KEY.sign(f"{head}.{body}".encode(), padding.PKCS1v15(), hashes.SHA256())
+    return f"{head}.{body}.{b64(sig)}"
+
+
+class FakeTimers:
+    def __init__(self):
+        self.jobs = {}
+
+    def set(self, gid, at):
+        self.jobs[gid] = at
+
+    def clear(self, gid):
+        self.jobs.pop(gid, None)
+
+
+@pytest.fixture
+def aws():
+    with moto.mock_aws():
+        monkey = pytest.MonkeyPatch()
+        monkey.setattr(auth, "ITERATIONS", 1000)
+        res = boto3.resource("dynamodb")
+        name = f"starfall-{time.time_ns()}"
+        create_table(res, name)
+        cognito = Cognito("us-east-1", POOL, CLIENT, "login.example", client=boto3.client("cognito-idp"),
+                          keys={"k1": KEY.public_key()})
+        timers = FakeTimers()
+        svc = Service(TimedStorage(DynamoStorage(name, res), timers), cloud=Cloud(cognito, timers))
+        svc.system_user()
+        svc.timers = timers
+        yield svc
+        monkey.undo()
+
+
+def call(svc, method, path, tok=None, body=None):
+    h = {"authorization": f"Bearer {tok}"} if tok else {}
+    return route(svc, Request(method, path, {}, h, json.dumps(body or {}).encode(), "1.2.3.4"))
+
+
+# -- Cognito ---------------------------------------------------------------------------------------------------
+def test_tokens_are_checked_and_make_an_account_on_first_sign_in(aws):
+    assert call(aws, "GET", "/api/me", token())[1]["user"]["name"] == "ann"
+    u = aws.store.get_user("ann")
+    assert u["roles"] == ["join", "creator"] and u["sub"] == "sub-ann" and u["cognito_user"] == "ann"
+    for bad in (token(aud="other"), token(exp=time.time() - 1), token(kid="nope"), token()[:-4] + "AAAA", "a.b.c"):
+        assert call(aws, "GET", "/api/me", bad)[1]["user"] is None
+    assert call(aws, "GET", "/api/me", token("boss", groups=["admin"]))[1]["user"]["roles"] == list(auth.ROLES)
+    me = call(aws, "GET", "/api/me")[1]
+    assert me["cloud"]["mode"] == "aws" and me["cloud"]["cognito"]["client_id"] == CLIENT
+
+
+def test_names_from_google_and_clashes(aws):
+    assert cognito_name({"cognito:username": "Google_1234567890"}) == "google_1234567890"
+    assert cognito_name({"cognito:username": "7f3a@x"}) == "u7f3a-x"
+    call(aws, "GET", "/api/me", token("dup", sub="s-1"))
+    other = call(aws, "GET", "/api/me", token("dup", sub="s-2"))[1]["user"]["name"]
+    assert other != "dup" and other.startswith("dup-")
+
+
+def test_passwords_and_passkeys_are_cognitos_job_on_aws(aws):
+    for p in ("/api/signin", "/api/signup", "/api/me/password", "/api/me/passkeys/begin"):
+        assert call(aws, "POST", p, token())[0] == 400
+
+
+def test_deleting_an_account_needs_a_recent_sign_in_and_removes_it_from_cognito(aws):
+    c = aws.cloud.cognito.client
+    pool = c.create_user_pool(PoolName="p")["UserPool"]["Id"]
+    aws.cloud.cognito.pool_id = pool
+    c.admin_create_user(UserPoolId=pool, Username="ann")
+    old = token(auth_time=time.time() - 3600)
+    out = call(aws, "POST", "/api/me/delete", old)[1]
+    assert not out["ok"] and out["reauth"]
+    assert call(aws, "POST", "/api/me/delete", token())[1]["ok"]
+    assert aws.store.get_user("ann") is None
+    assert c.list_users(UserPoolId=pool)["Users"] == []
+
+
+# -- deadline jobs and TTL ---------------------------------------------------------------------------------------
+def make_game(svc, tok, **settings):
+    body = {"name": "G", "creator_plays": True, "seats": [{"kind": "open"}, {"kind": "ai", "ai_level": "cowardly"}],
+            "settings": {"opening_purchase": False} | settings}
+    st, out = call(svc, "POST", "/api/games", tok, body)
+    assert out.get("ok"), out
+    return out["id"]
+
+
+def test_each_running_game_with_a_time_limit_has_one_deadline_job(aws):
+    boss = token("boss", groups=["admin"])
+    gid = make_game(aws, boss, deadline_days=3, missed_turn="skip")
+    assert gid not in aws.timers.jobs                                           # not started: no job
+    assert call(aws, "POST", f"/api/games/{gid}/start", boss)[1]["ok"]
+    at = aws.timers.jobs[gid]
+    assert abs(at - (time.time() + 3 * 86400)) < 60
+    aws.deadline_job(gid)                                                       # fired early: nothing to play
+    assert aws.store.get_game(gid)["meta"]["turn"] == 1
+    rec = aws.store.get_game(gid)
+    before = (rec["meta"]["turn"], rec["meta"]["phase"])
+    rec["meta"]["deadline"] = time.time() - 1                                    # now overdue
+    aws.store.put_game(rec)
+    assert aws.deadline_job(gid)
+    m = aws.store.get_game(gid)["meta"]
+    assert (m["turn"], m["phase"]) != before, m                                  # played on (the opening, or a turn)
+    assert aws.timers.jobs[gid] > time.time() + 86400                           # replaced by the next turn's
+    call(aws, "POST", f"/api/admin/games/{gid}/end", boss)
+    assert gid not in aws.timers.jobs                                           # finished: gone
+
+
+def test_real_scheduler_jobs_on_moto():
+    with moto.mock_aws():
+        c = boto3.client("scheduler")
+        c.create_schedule_group(Name="starfall")
+        t = Timers("starfall", "arn:aws:iam::123456789012:role/r", "arn:aws:lambda:us-east-1:123456789012:function:f", client=c)
+        t.set("ab12", time.time() + 600)
+        t.set("ab12", time.time() + 900)                                        # replaced, not doubled
+        jobs = c.list_schedules(GroupName="starfall")["Schedules"]
+        assert [j["Name"] for j in jobs] == ["starfall-deadline-ab12"]
+        got = c.get_schedule(Name="starfall-deadline-ab12", GroupName="starfall")
+        assert json.loads(got["Target"]["Input"]) == {"starfall": "deadline", "game": "ab12"}
+        t.clear("ab12"), t.clear("ab12")                                        # clearing twice is fine
+        assert c.list_schedules(GroupName="starfall")["Schedules"] == []
+
+
+def test_ttl_follow_up_for_games_users_and_guests(aws):
+    boss = token("boss", groups=["admin"])
+    gid = make_game(aws, boss)
+    aws.store.add_chat(gid, {"text": "hi"})
+    aws.ttl_removed(f"game#{gid}", {})
+    assert aws.store.get_game(gid) is None and aws.store.list_chat(gid) == []
+    call(aws, "GET", "/api/me", token("ann"))
+    aws.ttl_removed("user#ann", aws.store.get_user("ann"))
+    assert aws.store.get_user("ann") is None
+    g = aws.start_guest("9.9.9.9")[1]
+    gname = aws.session_user(g["token"])["name"]
+    aws.ttl_removed(f"session#{g['token']}", aws.store.get_session(g["token"]))
+    assert aws.store.get_user(gname) is None
+
+
+def test_lambda_handler_api_deadline_and_stream(monkeypatch):
+    with moto.mock_aws():
+        res = boto3.resource("dynamodb")
+        create_table(res, "starfall-h")
+        boto3.client("scheduler").create_schedule_group(Name="starfall")
+        monkeypatch.setenv("STARFALL_TABLE", "starfall-h")
+        monkeypatch.setenv("SCHEDULER_GROUP", "starfall")
+        monkeypatch.setenv("SCHEDULER_ROLE_ARN", "arn:aws:iam::123456789012:role/r")
+        monkeypatch.setenv("COGNITO_POOL_ID", POOL)
+        monkeypatch.setenv("COGNITO_CLIENT_ID", CLIENT)
+        monkeypatch.setenv("COGNITO_DOMAIN", "login.example")
+        monkeypatch.setenv("ORIGIN_SECRET", "s3cret")
+        from aws import handlers
+        monkeypatch.setattr(handlers, "_svc", None)
+        ev = {"requestContext": {"http": {"method": "GET", "sourceIp": "1.1.1.1"}}, "rawPath": "/api/me",
+              "headers": {"X-Origin-Verify": "s3cret"}, "body": None}
+        ctx = type("C", (), {"invoked_function_arn": "arn:aws:lambda:us-east-1:123456789012:function:starfall"})()
+        out = handlers.handler(ev, ctx)
+        assert out["statusCode"] == 200 and json.loads(out["body"])["cloud"]["mode"] == "aws"
+        assert handlers.handler(ev | {"headers": {}}, ctx)["statusCode"] == 403      # not through CloudFront
+        assert handlers.handler({"starfall": "deadline", "game": "nope"}, ctx) == {"played": False}
+        svc = handlers._svc
+        svc.store.add_chat("g9", {"text": "x"})
+        rec = {"eventName": "REMOVE", "userIdentity": {"type": "Service", "principalId": "dynamodb.amazonaws.com"},
+               "dynamodb": {"OldImage": {"pk": {"S": "game#g9"}, "j": {"S": json.dumps({"status": "lobby"})}}}}
+        manual = rec | {"userIdentity": {}}
+        assert handlers.handler({"Records": [rec, manual]}, ctx) == {"handled": 1}
+        assert svc.store.list_chat("g9") == []
+
+
+# -- the subscription's rules (ToDo 7) -----------------------------------------------------------------------------
+def subscribe(svc, name, days=30):
+    u = svc.store.get_user(name)
+    u["subscribed_until"] = time.time() + days * 86400
+    svc.store.put_user(u)
+
+
+def test_real_time_games_need_a_subscription_to_create_and_to_join(aws):
+    ann, bob = token("ann"), token("bob")
+    call(aws, "GET", "/api/me", bob)
+    out = call(aws, "POST", "/api/games", ann, {"name": "R", "creator_plays": True, "seats": [{"kind": "open"}, {"kind": "open"}],
+                                                 "settings": {"deadline_minutes": 5, "deadline_days": None}})[1]
+    assert not out["ok"] and out["subscription"] and "real-time" in out["errors"][0]
+    subscribe(aws, "ann")
+    gid = make_game(aws, ann, deadline_minutes=5, deadline_days=None)
+    rec = aws.store.get_game(gid)
+    rec["meta"]["seats"][1] = {"kind": "open", "user": None, "invite": None}
+    aws.store.put_game(rec)
+    out = call(aws, "POST", f"/api/games/{gid}/join", bob, {"seat": 1})[1]
+    assert not out["ok"] and out["subscription"]
+    subscribe(aws, "bob")
+    assert call(aws, "POST", f"/api/games/{gid}/join", bob, {"seat": 1})[1]["ok"]
+
+
+def test_one_game_a_week_without_a_subscription(aws):
+    ann = token("ann")
+    make_game(aws, ann)
+    out = call(aws, "POST", "/api/games", ann, {"name": "2", "creator_plays": True,
+                                                 "seats": [{"kind": "open"}, {"kind": "ai", "ai_level": "cowardly"}]})[1]
+    assert not out["ok"] and "one new game a week" in out["errors"][0]
+    plan = call(aws, "GET", "/api/me", ann)[1]["plan"]
+    assert plan["next_free_game"] > time.time() + 6 * 86400 and not plan["subscribed"]
+    gid = aws.store.list_games()[0]["id"]
+    call(aws, "POST", f"/api/games/{gid}/delete", ann)
+    assert "one new game a week" in call(aws, "POST", "/api/games", ann, {"name": "3", "creator_plays": True,
+           "seats": [{"kind": "open"}, {"kind": "open"}]})[1]["errors"][0]          # deleting does not give it back
+    u = aws.store.get_user("ann")
+    u["games_created"] = [time.time() - 8 * 86400]
+    aws.store.put_user(u)
+    make_game(aws, ann)                                                          # a week later
+    subscribe(aws, "ann")
+    make_game(aws, ann), make_game(aws, ann)                                     # subscribers: as many as they like
+
+
+def test_big_games_ai_seats_maps_and_themes_need_a_subscription(aws):
+    ann = token("ann")
+    six_ai = {"name": "AI", "creator_plays": True, "seats": [{"kind": "open"}] + [{"kind": "ai", "ai_level": "cowardly"}] * 5,
+              "settings": {"map_id": "real-alpha-persei"}}
+    out = call(aws, "POST", "/api/games", ann, six_ai)[1]
+    assert not out["ok"] and "more than 3 AI" in out["errors"][0]
+    out = call(aws, "POST", "/api/games", ann, six_ai | {"seats": six_ai["seats"][:4] + [{"kind": "open"}] * 3,
+                                                          "settings": {"map_id": "real-forty"}})[1]
+    assert not out["ok"] and "more than 6 players" in out["errors"][0]
+    big = {"name": "B", "creator_plays": True, "seats": [{"kind": "open"}, {"kind": "open"}], "settings": {"map_id": "real-lmc"}}
+    assert "stars or more" in call(aws, "POST", "/api/games", ann, big)[1]["errors"][0]
+    assert call(aws, "POST", "/api/maps", ann, {"name": "x"})[1]["subscription"]
+    assert call(aws, "POST", "/api/themes", ann, {"name": "x"})[1]["subscription"]
+    subscribe(aws, "ann")
+    assert call(aws, "POST", "/api/games", ann, six_ai)[1]["ok"]
+
+
+def test_an_admin_sets_a_subscription_by_hand_and_the_system_user_needs_none(aws):
+    boss = token("boss", groups=["admin"])
+    call(aws, "GET", "/api/me", token("ann"))
+    until = time.time() + 86400
+    assert call(aws, "POST", "/api/admin/users/ann", boss, {"subscribed_until": until})[1]["ok"]
+    assert call(aws, "GET", "/api/me", token("ann"))[1]["plan"]["subscribed"]
+    call(aws, "POST", "/api/admin/users/ann", boss, {"subscribed_until": 0})
+    assert not call(aws, "GET", "/api/me", token("ann"))[1]["plan"]["subscribed"]
+    out = aws.admin_quick_games(aws.store.get_user("boss"), [{"players": 2, "map_id": "original"}], "m5")[1]
+    assert out["ok"]                                                              # real-time quick games by Starfall
+
+
+def test_the_local_server_keeps_everything_free():
+    from app.storage import SqliteStorage
+    svc = Service(SqliteStorage(":memory:"))
+    u = {"name": "ann", "roles": ["join", "creator"]}
+    assert svc.subscribed(u) and svc.plan(u)["free"] and svc.next_free_game(u) is None
+    assert svc.check_making(u, "themes") is None
+
+
+# -- topping up quick games ------------------------------------------------------------------------------------------
+def test_quick_games_are_topped_up_to_the_threshold(aws):
+    import random
+    boss = token("boss", groups=["admin"])
+    call(aws, "GET", "/api/me", boss)
+    assert call(aws, "POST", "/api/admin/quick_settings", boss, {"threshold": 3, "realtime_share": 0})[1]["threshold"] == 3
+    made = aws.top_up_quick(random.Random(1))
+    assert len(made) == 3 and aws.open_game_count() == 3
+    assert aws.top_up_quick() == []                                              # already there
+    gid = made[0]
+    call(aws, "POST", f"/api/games/{gid}/delete", boss)                         # deleting one tops up again
+    assert aws.open_game_count() == 3
+    assert call(aws, "POST", "/api/admin/quick_settings", boss, {"threshold": 99})[1]["ok"] is False

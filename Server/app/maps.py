@@ -94,6 +94,8 @@ class Maps:
         """Create (no id) or change one of your own maps. Every check must pass."""
         if not _has(u, "creator"):
             return 403, {"error": "you need the creator role to make maps"}
+        if err := self.check_making(u, "star maps"):
+            return 200, {"ok": False, "errors": [err], "subscription": True}
         mid = str(body.get("id") or "")
         old = None
         if mid:
@@ -129,6 +131,8 @@ class Maps:
         rec = self.store.get_map(mid)
         if not rec or rec.get("owner") != (u or {}).get("name"):
             return 404, {"error": "no such map of yours"}
+        if public and (err := self.check_making(u, "star maps")):
+            return 200, {"ok": False, "errors": [err], "subscription": True}
         rec["status"] = "pending" if public else "private"
         rec["note"] = None
         self.store.put_map(rec)

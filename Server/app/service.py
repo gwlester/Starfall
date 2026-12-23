@@ -19,6 +19,7 @@ from engine.state import AI_LEVELS, Settings
 from . import auth, retention, tutorial
 from .guests import Guests, is_guest
 from .quick import Quick
+from .plans import Plans
 from .passkeys import Passkeys
 from .accounts import FORMER, FORMER_DISPLAY, Accounts
 from .maps import RANDOM_MAP_STARS, Maps, star_odds
@@ -50,16 +51,29 @@ def check_display(d: str) -> str | None:
 def public_user(u: dict) -> dict:
     return {"name": u["name"], "display": u.get("display") or u["name"], "email": u.get("email", ""), "roles": list(u.get("roles", [])),
             "disabled": bool(u.get("disabled")), "system_auth": bool(u.get("system_auth")),
-            "has_password": bool(u.get("pw_hash")), "guest": bool(u.get("guest")), "passkeys": len(u.get("passkeys", [])), "created": u.get("created"), "last_seen": u.get("last_seen")}
+            "has_password": bool(u.get("pw_hash")), "guest": bool(u.get("guest")), "passkeys": len(u.get("passkeys", [])), "created": u.get("created"), "last_seen": u.get("last_seen"),
+            "subscribed_until": u.get("subscribed_until")}
+
+
+def cognito_name(claims: dict) -> str:
+    """Our user name for a Cognito account: its user name, lower case, made to fit NAME_RE (people who sign in with
+    Google or Facebook get names like google_1234)."""
+    raw = (claims.get("cognito:username") or claims.get("sub") or "user").lower()
+    name = "".join(c if c.isalnum() or c in "_.-" else "-" for c in raw)
+    if not name[:1].isalpha():
+        name = "u" + name
+    return (name + "___")[:max(3, min(len(name), 24))]
 
 
 def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
-    def __init__(self, store: Storage, log=None, dev: bool = False):
+class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans):
+    def __init__(self, store: Storage, log=None, dev: bool = False, cloud=None):
         self.store = store
+        self.cloud = cloud                                    # app.cloud.Cloud on AWS, None on the local server
+        self.auth_times: dict[str, float] = {}                # AWS: user -> when they last typed their password
         self.log = log or (lambda *a, **k: None)
         self.dev = dev
         self.lock = threading.RLock()
@@ -137,9 +151,12 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
         return 200, {"ok": True, "token": s["token"], "user": public_user(u)}
 
     def session_user(self, token: str | None, active: bool = True) -> dict | None:
-        """The user of a live session. `active` (a player action, not a background check) extends the session."""
+        """The user of a live session. `active` (a player action, not a background check) extends the session.
+        On AWS a token with three dot-separated parts is a Cognito ID token; guests keep sessions of our own."""
         if not token:
             return None
+        if self.cloud and token.count(".") == 2:
+            return self._cognito_user(token)
         s = self.store.get_session(token)
         now = _now()
         if not s or s["expires"] < now or s.get("max", s["expires"]) < now:
@@ -151,15 +168,61 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
         u = self.store.get_user(s["user"])
         return None if not u or u.get("disabled") else u
 
+    def _cognito_user(self, token: str) -> dict | None:
+        """The account of a Cognito ID token; made on its first sign-in with the join and creator roles (every role
+        for a member of the Cognito group "admin", which Terraform gives the owner)."""
+        claims = self.cloud.cognito.verify(token)
+        if not claims:
+            return None
+        name = cognito_name(claims)
+        now = _now()
+        u = self.store.get_user(name)
+        if u and u.get("sub") and u["sub"] != claims.get("sub"):          # two Cognito names that map to one of ours
+            name = (name[:19] + "-" + claims.get("sub", "x")[:4]).lower()
+            u = self.store.get_user(name)
+        groups = claims.get("cognito:groups") or []
+        if not u:
+            u = {"name": name, "sub": claims.get("sub"), "cognito_user": claims.get("cognito:username"), "display": (claims.get("name") or claims.get("preferred_username")
+                 or name)[:32], "roles": list(auth.ROLES) if "admin" in groups else ["join", "creator"],
+                 "disabled": False, "created": now, "last_seen": now}
+            self.store.put_user(u)
+            self.log("signup", user=name, via="cognito")
+        elif "admin" in groups and "admin" not in u.get("roles", []):
+            u["roles"] = list(auth.ROLES)
+            self.store.put_user(u)
+        if u.get("disabled"):
+            return None
+        if now - (u.get("last_seen") or 0) > 86400:          # once a day: moves the 6-month clean-up date on
+            u["last_seen"] = now
+            self.store.put_user(u)
+        self.auth_times[name] = float(claims.get("auth_time") or 0)
+        return u
+
+    def claim_guest(self, u, guest_token: str):
+        """AWS: a guest who registered through Cognito brings their lessons along (the browser kept the guest's
+        token across the sign-in pages)."""
+        if not u or u.get("guest"):
+            return 401, {"error": "sign in first"}
+        s = self.store.get_session(guest_token or "")
+        guest = self.store.get_user(s["user"]) if s else None
+        if not is_guest(guest):
+            return 200, {"ok": False}
+        with self.lock:
+            self._claim_guest(guest, u["name"])
+        return 200, {"ok": True}
+
     def signout(self, token: str | None):
         if token:
             self.store.delete_session(token)
         return 200, {"ok": True}
 
     def me(self, u):
-        if not u:
-            return 200, {"user": None, "dev": self.dev, "session_minutes": auth.SESSION_IDLE_MINUTES}
-        return 200, {"user": public_user(u), "dev": self.dev, "session_minutes": auth.SESSION_IDLE_MINUTES}
+        out = {"user": None, "dev": self.dev, "session_minutes": auth.SESSION_IDLE_MINUTES,
+               "cloud": self.cloud.public() if self.cloud else {"mode": "local"}}
+        if u:
+            out["user"] = public_user(u)
+            out["plan"] = self.plan(u)
+        return 200, out
 
     def set_display(self, u, display: str):
         if not u:
@@ -198,7 +261,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
                      "guests": sum(1 for x in users if x.get("guest")), "server_account": getpass.getuser(),
                      "pam_note": "PAM can check only the password of the account the server runs as, unless it runs as root."}
 
-    def admin_update_user(self, u, name: str, roles=None, disabled=None, system_auth=None):
+    def admin_update_user(self, u, name: str, roles=None, disabled=None, system_auth=None, subscribed_until=None):
         if not has(u, "admin"):
             return 403, {"error": "admin only"}
         t = self.store.get_user(name)
@@ -215,6 +278,9 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
             t["disabled"] = bool(disabled)
             if t["disabled"]:
                 self.store.delete_sessions_of(t["name"])
+        if subscribed_until is not None:                 # by hand until item 7a sells subscriptions; 0 ends one
+            t["subscribed_until"] = float(subscribed_until) if subscribed_until else None
+            self.log("admin_subscription", by=u["name"], user=t["name"], until=t["subscribed_until"])
         if system_auth is not None:
             if t["name"] == u["name"] and not system_auth and not t.get("pw_hash"):
                 return 200, {"ok": False, "errors": ["set a game password first (reset it), or you could not sign in"]}
@@ -231,6 +297,10 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
         t = self.store.get_user(name)
         if not t:
             return 404, {"error": "no such user"}
+        if self.cloud:                                   # Cognito emails them a code to set a new password
+            self.cloud.cognito.reset_password(t.get("cognito_user") or t["name"])
+            self.log("admin_password_reset", by=u["name"], user=t["name"])
+            return 200, {"ok": True, "emailed": True}
         pw = secrets.token_urlsafe(9)
         t["pw_hash"] = auth.hash_password(pw)
         t["system_auth"] = False                       # the new password is a game password
@@ -576,6 +646,9 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
             errors.append("each race can be taken by one seat (unless players may share a race)")
         if errors:
             return 200, {"ok": False, "errors": errors}
+        counted = not (extra_meta or {}).get("quick") and not (extra_meta or {}).get("tutorial")
+        if err := self.check_create(u, settings, seats, len(map_dict["stars"]), counted):
+            return 200, {"ok": False, "errors": [err], "subscription": True}
         meta = {"name": name, "creator": u["name"], "created": _now(), "status": "lobby",
                 "visibility": visibility,
                 "map": {"id": map_dict["id"], "name": map_dict["name"], "entries": n_ent,
@@ -587,6 +660,8 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
         if visibility == "invite":                          # the code in a copied invitation link (R44-5)
             meta["invite_code"] = secrets.token_urlsafe(6)
         self.store.put_game({"id": gid, "meta": meta, "body": {"map": map_dict} | ({"theme": theme} if theme else {})})
+        if counted:
+            self.note_created(u)
         self.log("game_created", game=gid, by=u["name"], seats=[s["kind"] for s in seats])
         return 200, {"ok": True, "id": gid}
 
@@ -625,6 +700,8 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
             s = m["seats"][seat]
             if s["user"] or s["kind"] == "ai" or (s["kind"] == "invite" and s["invite"] != u["name"]):
                 return 200, {"ok": False, "errors": ["that seat is not free for you"]}
+            if err := self.check_join(u, m):
+                return 200, {"ok": False, "errors": [err], "subscription": True}
             by_code = bool(code) and bool(m.get("invite_code")) and secrets.compare_digest(str(code), m["invite_code"])
             if m["visibility"] == "invite" and not by_code and not any(x.get("invite") == u["name"] for x in m["seats"]):
                 return 200, {"ok": False, "errors": ["this game is by invitation"]}
@@ -731,6 +808,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
         self.runs.pop(gid, None)
         self.game_maps.pop(gid, None)
         self.log("game_deleted", game=gid, by=u["name"])
+        self.top_up_quick()
         return 200, {"ok": True}
 
     def start(self, u, gid, empty: str = "ai"):
@@ -800,6 +878,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
             self.runs[gid] = (rec["version"], run)
             self._game_started(gid, run, m)
         self.log("game_started", game=gid, by=u["name"], seats=len(seats))
+        self.top_up_quick()
         return 200, {"ok": True}
 
     # -- playing ------------------------------------------------------------------------------------------
@@ -1058,6 +1137,41 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
                     gone.append(rec["id"])
                     self.log("lobby_expired" if rec["meta"]["status"] == "lobby" else "finished_expired", game=rec["id"])
         return gone
+
+    # -- AWS events (aws/handlers.py) -------------------------------------------------------------------------
+    def deadline_job(self, gid: str) -> bool:
+        """A game's EventBridge Scheduler job fired: play its overdue turn, if it still is."""
+        with self.lock:
+            try:
+                return self._resolve_overdue(gid)
+            except KeyError:
+                return False
+
+    def ttl_removed(self, pk: str, record: dict) -> None:
+        """DynamoDB's TTL deleted an item (its old image's record): do what has to follow."""
+        kind, _, key = pk.partition("#")
+        if kind == "game":                    # an unstarted or long-finished game: its body and chat go too
+            self.store.delete_game(key)
+            self.store.delete_chat_of(key)
+            self.runs.pop(key, None)
+            self.log("game_expired", game=key)
+        elif kind == "user":                  # six months without a sign-in
+            self.delete_user(key, "inactive")
+            if self.cloud and record.get("sub"):
+                try:
+                    self.cloud.cognito.delete_user(record.get("cognito_user") or key)
+                except Exception as e:        # noqa: BLE001  (already gone from Cognito)
+                    self.log("cognito_delete_failed", "warning", user=key, error=str(e))
+        elif kind == "session" and record.get("guest"):   # a guest idle for GUEST_DAYS: the guest and their lessons
+            name = record["user"]
+            with self.lock:
+                for rec in self.store.list_games():
+                    if rec["meta"].get("creator") == name:
+                        self.store.delete_game(rec["id"])
+                        self.runs.pop(rec["id"], None)
+                self.store.delete_sessions_of(name)
+                self.store.delete_user(name)
+            self.log("guest_deleted", user=name)
 
     # -- once a day ----------------------------------------------------------------------------------------
     def daily(self, now: float | None = None) -> dict:

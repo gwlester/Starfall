@@ -69,12 +69,23 @@ def _me(svc, req: Request):
     return u
 
 
+# On AWS, Cognito's sign-in pages do these (passwords, passkeys, registering); our own versions are local only.
+LOCAL_ONLY = {"/api/signin", "/api/signup", "/api/me/password", "/api/passkey/begin", "/api/passkey/finish",
+              "/api/me/passkeys", "/api/me/passkeys/begin", "/api/me/passkeys/finish", "/api/me/passkeys/delete"}
+
+
 def route(svc, req: Request):
     """(status, body) for an /api/ request."""
-    if req.method == "GET":
-        return _get(svc, req)
-    if req.method == "POST":
-        return _post(svc, req)
+    from .storage import ConflictError
+    if svc.cloud and req.path in LOCAL_ONLY:
+        return 400, {"error": "on this server you sign in, register and manage passwords and passkeys on the sign-in pages"}
+    try:
+        if req.method == "GET":
+            return _get(svc, req)
+        if req.method == "POST":
+            return _post(svc, req)
+    except ConflictError:
+        return 409, {"error": "someone changed this game at the same moment; try again"}
     return 405, {"error": "method not allowed"}
 
 
@@ -117,6 +128,8 @@ def _get(svc, req: Request):
         return svc.admin_announcements(u)
     if p == "/api/admin/games":
         return svc.admin_games(u)
+    if p == "/api/admin/quick_settings":
+        return svc.admin_quick_settings(u)
     if p == "/api/notices":
         return svc.notices(u)
     m = LOBBY_RE.match(p)
@@ -155,6 +168,8 @@ def _post(svc, req: Request):
         return (401, {"error": "sign in first"})
     if u.get("guest") and not svc.guest_may("POST", p):
         return (403, {"error": "guests may only play the tutorial; register to do more"})
+    if p == "/api/me/claim_guest":
+        return svc.claim_guest(u, str(body.get("token", "")))
     if p == "/api/me/display":
         return svc.set_display(u, body.get("display", ""))
     if p == "/api/me/passkeys/begin":
@@ -193,6 +208,8 @@ def _post(svc, req: Request):
     m = ADMIN_THEME_RE.match(p)
     if m:
         return svc.admin_review_theme(u, m.group(1), bool(body.get("approve")), body.get("note", ""))
+    if p == "/api/admin/quick_settings":
+        return svc.admin_quick_settings(u, body)
     if p == "/api/admin/quick":
         return svc.admin_quick_games(u, body.get("games"), body.get("time_limit"))
     if p == "/api/tutorial":
@@ -237,8 +254,8 @@ def _post(svc, req: Request):
     if m:
         if m.group(2):
             return svc.admin_reset_password(u, unquote(m.group(1)))
-        return (svc.admin_update_user(u, unquote(m.group(1)), body.get("roles"), body.get("disabled"),
-                                                 body.get("system_auth")))
+        return svc.admin_update_user(u, unquote(m.group(1)), body.get("roles"), body.get("disabled"),
+                                     body.get("system_auth"), body.get("subscribed_until"))
     m = ADMIN_FB_RE.match(p)
     if m:
         return svc.admin_feedback_done(u, int(m.group(1)), bool(body.get("done")))

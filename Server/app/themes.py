@@ -80,6 +80,8 @@ class Themes:
         """Create (no id) or change one of your own themes. Every check must pass."""
         if not _has(u, "creator"):
             return 403, {"error": "you need the creator role to make themes"}
+        if err := self.check_making(u, "themes"):
+            return 200, {"ok": False, "errors": [err], "subscription": True}
         tid = str(body.get("id") or "")
         old = None
         if tid:
@@ -115,6 +117,8 @@ class Themes:
         rec = self.store.get_theme(tid)
         if not rec or rec.get("owner") != (u or {}).get("name"):
             return 404, {"error": "no such theme of yours"}
+        if public and (err := self.check_making(u, "themes")):
+            return 200, {"ok": False, "errors": [err], "subscription": True}
         rec["status"] = "pending" if public else "private"
         rec["note"] = None
         self.store.put_theme(rec)
