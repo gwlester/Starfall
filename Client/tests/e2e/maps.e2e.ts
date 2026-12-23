@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { asDevUser } from './util.ts';
+import { ART_SETS } from '../../src/lib/art/sets.js';
 
 // ToDo 9: creators' star maps, the admin's review, and games on other maps.
 
@@ -101,4 +102,32 @@ test('a built-in map shows from the game details even on a server without the ga
 	await expect(shown.locator('[data-star="Draconis"]')).toBeVisible();
 	await expect(shown).not.toContainText('guarded');
 	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/map-phone.png` });
+});
+
+test('the Show the map button can be read in every look', async ({ page }) => {
+	await asDevUser(page, 'player1');
+	await page.goto('/create');
+	await page.getByLabel('Name').fill('Readable');
+	await page.getByRole('button', { name: 'Create' }).click();
+	const button = page.getByRole('button', { name: 'Show the map' });
+	await expect(button).toBeVisible();
+	const url = page.url();
+	for (const look of ['minimal', 'hitech', 'retro', 'parchment']) {
+		await page.goto('/account');
+		await page.evaluate((l) => localStorage.setItem('art', l), look);
+		await page.goto(url);
+		await expect(button).toBeVisible();
+		// WCAG contrast of the text with the first solid background behind it
+		const r = await button.evaluate((el) => {
+			const rgb = (c: string) => (c.match(/[\d.]+/g) || []).map(Number);
+			const lum = (c: number[]) => c.slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+			let n: Element | null = el, bg = [0, 0, 0, 0];
+			while (n && (bg = rgb(getComputedStyle(n).backgroundColor)).length === 4 && bg[3] === 0) n = n.parentElement;
+			const [a, b] = [lum(rgb(getComputedStyle(el).color)), lum(bg)].sort((x, y) => y - x);
+			return { ratio: (a + 0.05) / (b + 0.05), bg: document.documentElement.style.getPropertyValue('--bg') };
+		});
+		expect(r.bg.trim()).toBe(ART_SETS.find((a) => a.id === look)!.ui.bg);                // the look is really on
+		if (process.env.SF_SHOTS) { console.log(look, r.ratio.toFixed(1)); await page.screenshot({ path: `${process.env.SF_SHOTS}/button-${look}.png` }); }
+		expect(r.ratio).toBeGreaterThan(4.5);
+	}
 });

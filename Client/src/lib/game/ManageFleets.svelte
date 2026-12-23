@@ -93,7 +93,7 @@
 	.col { min-width: 130px; min-height: 90px; border: 1px dashed var(--border); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 	.col.empty { opacity: 0.6; }
 	.col.new { align-items: center; justify-content: center; text-align: center; color: var(--accent); cursor: pointer; }
-	.chip { cursor: grab; padding: 4px 8px; }
+	.chip { cursor: grab; padding: 4px 8px; background: var(--panel); color: var(--text); }      /* the looks draw ships to be seen on the panel, not on a button */
 	.chip.pk { outline: 2px solid var(--accent); }
 	.nm { width: 9em; }
 	.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

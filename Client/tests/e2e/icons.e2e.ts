@@ -40,3 +40,15 @@ test('the fleet list, Manage fleets and the star card show ships and planets', a
 	await expect(card.getByTestId('ships-here').locator('[data-pic] svg').first()).toBeVisible();
 	await shot(page, 'starcard');
 });
+
+test('ship pictures in Manage fleets sit on the panel color (Parchment draws them in dark ink)', async ({ page, request }) => {
+	await page.goto('/');
+	await page.evaluate(() => localStorage.setItem('art', 'parchment'));
+	await openGame(page, await newGame(request, 'Icons parchment', { scenario: 'space_gamer_2' }));
+	await page.locator('[data-fleet-row]').first().getByRole('button').first().click();
+	await page.locator('[data-manage]').click();
+	const dlg = page.getByRole('dialog', { name: /Manage fleets/ });
+	const bg = await dlg.evaluate((d) => getComputedStyle(d).backgroundColor);
+	await expect(dlg.locator('.chip').first()).toHaveCSS('background-color', bg);
+	await shot(page, 'chips');
+});

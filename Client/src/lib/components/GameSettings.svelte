@@ -43,6 +43,6 @@
 	.settings { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; margin: 6px 0; }
 	dt { color: var(--muted); }
 	dd { margin: 0; }
-	.show { display: flex; gap: 8px; align-items: center; margin: 10px 0; padding: 8px 16px; font-weight: 600; color: var(--accent); border: 2px solid var(--accent); }
+	.show { display: flex; gap: 8px; align-items: center; margin: 10px 0; padding: 8px 16px; font-weight: 600; color: var(--accent); background: none; border: 2px solid var(--accent); }
 	@media (max-width: 520px) { .settings { grid-template-columns: 1fr; } dd { margin-bottom: 4px; } }
 </style>
