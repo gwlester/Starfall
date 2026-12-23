@@ -66,16 +66,7 @@ Built in `Client/` (SvelteKit 3, static), served at `/`; the old pages are at `/
 - Built: four lessons in `Server/data/tutorial.json` (the basics, battles, research, standing orders), each its own practice game with a fixed seed, optional setup (enemy fleets and colonies) and start turn; `Server/app/tutorial.py` (server checks; End turn refused until the turn's steps hold); `Client/src/lib/game/tutorial.ts` + `Tutorial.svelte` (coach, highlights, wrong-click hints that undo the click). Lobby: Learn to play box with one row per lesson; Help → Getting started → The tutorial.
 - Left: you try the new lessons.
 
-### 9. Real-galaxy map
-
-Add maps built from real:
-1. nearby stars.
-2. other area of the milkyway.
-3. from other galaxies or globular clusters.
-
-From a public catalogue that allows reuse with attribution (HYG, CC BY-SA), flattened to 2D (looking down on the galaxy's plane) and scaled like generated maps (item 10). Real spectral types map to the game's: O, B, A → B; F, G, K, M as they are; white dwarfs and others left out. Names: proper name, else Bayer or Gliese name, shortened to fit. Clouds placed by hand where real nebulae are. Order: the ~50 nearest stars, then a stretch of a spiral arm, then a globular cluster. Built on item 10's map format.
-
-### 10. Allow Game Creators to submit star maps 
+### 9. Allow Game Creators to submit star maps 
 
 Maps can be either private to them or public.  Public ones need approval.  Private ones can be used in private games they create (i.e. players are either AI or invited).
 
@@ -86,10 +77,20 @@ What a map is (Round 42):
 - Making one: upload the JSON (preview shows the checks), or **generate** it: the creator gives the number of stars and the maximum players; stars are placed at real density (0.14 per cubic parsec), flattened onto a plane, and scaled so the average gap between neighbours matches the original map (2.4 units). Then, in the browser, the creator paints clouds and marks entries, home stars and the guarded star, or lets the generator pick them (an option).
 - A game keeps its own copy of its map. A game may also have its own one-off random map: the creator gives the number of stars, the rest is generated; stars get catalogue-style names (e.g. "SFC 2381").
 
+### 10. Real-galaxy map
+
+Add maps built from real:
+
+1. nearby stars.
+2. other area of the milkyway.
+3. from other galaxies or globular clusters.
+
+From a public catalogue that allows reuse with attribution (HYG, CC BY-SA), flattened to 2D (looking down on the galaxy's plane) and scaled like generated maps (item 9). Real spectral types map to the game's: O, B, A → B; F, G, K, M as they are; white dwarfs and others left out. Names: proper name, else Bayer or Gliese name, shortened to fit. Clouds placed by hand where real nebulae are. Order: the ~50 nearest stars, then a stretch of a spiral arm, then a globular cluster. Built on item 9's map format.
+
 
 ### 11. Creator-uploaded themes
 
-A game creator can upload their own theme (an art set) instead of the four built in: usable at once in their private games (players are AI or invited); submitted for admin review to be offered in public games, like the creator star maps (item 10). A theme is data, never code: colors, fonts from a safe list, and SVG pictures for the fixed list (stars, clouds, ships, emblems, planets, markers), checked and cleaned on upload (no scripts, links or outside files).
+A game creator can upload their own theme (an art set) instead of the four built in: usable at once in their private games (players are AI or invited); submitted for admin review to be offered in public games, like the creator star maps (item 9). A theme is data, never code: colors, fonts from a safe list, and SVG pictures for the fixed list (stars, clouds, ships, emblems, planets, markers), checked and cleaned on upload (no scripts, links or outside files).
 
 ### 12. Raise test coverage
 
