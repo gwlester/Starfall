@@ -128,9 +128,9 @@
 	// Messages to one user, and answers to feedback
 	let S = $state<Json[]>([]), writing = $state<{ to: string; feedback?: Json } | null>(null);
 	const canGet = (name: string) => !!U?.users?.some((u: Json) => u.name === name && !u.disabled);      // guests and deleted accounts cannot
-	let show = $state<'all' | 'unread' | 'read'>('all'), sentFrom = $state(''), sentTo = $state('');      // dates: YYYY-MM-DD, whole days here
+	let show = $state<'all' | 'unread' | 'read'>('all'), type = $state<'all' | 'reply' | 'message' | 'warning'>('all'), sentFrom = $state(''), sentTo = $state('');      // dates: YYYY-MM-DD, whole days here
 	const between = (t: number, from: string, to: string) => (!from || t * 1000 >= +new Date(from + 'T00:00:00')) && (!to || t * 1000 <= +new Date(to + 'T23:59:59.999'));
-	const shown = $derived(S.filter((m) => (show === 'all' || (show === 'read') === !!m.read) && between(m.time, sentFrom, sentTo)));
+	const shown = $derived(S.filter((m) => (show === 'all' || (show === 'read') === !!m.read) && (type === 'all' || m.kind === type) && between(m.time, sentFrom, sentTo)));
 	let fbDoneIs = $state<'no' | 'yes' | 'all'>('no'), fbReplied = $state<'no' | 'yes' | 'all'>('all'), fbFrom = $state(''), fbTo = $state('');
 	const is = (want: string, x: unknown) => want === 'all' || (want === 'yes') === !!x;
 	const fbFiltered = $derived(fbDoneIs !== 'no' || fbReplied !== 'all' || !!fbFrom || !!fbTo);
@@ -291,7 +291,7 @@
 				<span class="muted" role="status">{fbShown.length} of {F.length}</span>{/if}
 		</div>
 		{#each fbShown as f (f.id)}
-			<div class={['note', { done: f.done }]}>
+			<div class="note">
 				<b>{f.kind}</b> from {f.user} · {never(f.time)}{f.game ? ` · game ${f.game}${f.turn ? ' turn ' + f.turn : ''}` : ''}{f.context ? ' · ' + f.context : ''}
 				<label class="right"><input type="checkbox" checked={f.done} onchange={(e) => fbDone(f.id, e.currentTarget.checked)} /> done</label>
 				<div class="text">{f.text}</div>
@@ -304,10 +304,11 @@
 		<summary>{@render head('Messages sent', `${S.length}`)}</summary>
 		<p class="muted">What admins wrote to one user: <i>Message…</i> in the Users table, <i>Reply…</i> under feedback. Players cannot write back except with Feedback.</p>
 		<div class="row">
+			<label>Type <select aria-label="type of message" bind:value={type}><option value="all">all</option><option value="reply">reply</option><option value="message">message</option><option value="warning">warning</option></select></label>
 			<label>Show <select aria-label="messages to show" bind:value={show}><option value="all">all</option><option value="unread">unread</option><option value="read">read</option></select></label>
 			<DateTimeField dateOnly label="From date" bind:value={sentFrom} />
 			<DateTimeField dateOnly label="To date" bind:value={sentTo} />
-			{#if show !== 'all' || sentFrom || sentTo}<button onclick={() => { show = 'all'; sentFrom = sentTo = ''; }}>Clear filters</button>
+			{#if show !== 'all' || type !== 'all' || sentFrom || sentTo}<button onclick={() => { show = type = 'all'; sentFrom = sentTo = ''; }}>Clear filters</button>
 				<span class="muted" role="status">{shown.length} of {S.length}</span>{/if}
 		</div>
 		{#each shown as m (m.id)}

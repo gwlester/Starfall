@@ -42,6 +42,12 @@ test('an admin answers feedback and warns a player, who reads both', async ({ pa
 	await fb.getByLabel('From date', { exact: true }).fill('2020-01-01');
 	await expect(mineFb).toHaveCount(1);
 	if (process.env.SF_SHOTS) await fb.screenshot({ path: `${process.env.SF_SHOTS}/fbfilters.png` });
+	await expect(mineFb).toHaveCSS('opacity', '1');                             // done and replied: not faded, and can be answered again
+	await mineFb.getByRole('button', { name: 'Reply…' }).click();
+	await dlg.getByLabel('Your message').fill('They are in now.');
+	await dlg.getByRole('button', { name: 'Send' }).click();
+	await expect(dlg).toHaveCount(0);
+	await expect(mineFb.getByRole('checkbox', { name: 'done' })).toBeChecked();
 	await fb.getByRole('button', { name: 'Clear filters' }).click();
 	await expect(mineFb).toHaveCount(0);
 	const log = page.locator('[data-section=messages]');
@@ -51,6 +57,9 @@ test('an admin answers feedback and warns a player, who reads both', async ({ pa
 	await asDevUser(page, 'player2');
 	await page.goto('/maps');
 	const mine = page.getByRole('region', { name: 'Message from the admins' });
+	await expect(mine).toHaveCount(3);
+	await expect(mine.first()).toContainText('They are in now.');
+	await mine.first().getByRole('button', { name: 'Got it' }).click();
 	await expect(mine).toHaveCount(2);
 	await expect(mine.first()).toContainText('Warning from the Starfall admins');
 	await expect(mine.last()).toContainText(text);
@@ -69,18 +78,25 @@ test('an admin answers feedback and warns a player, who reads both', async ({ pa
 	await request.post('/api/admin/messages', { headers: { 'X-Dev-User': 'player3' }, data: { to: 'player1', text: 'Still unread' } });
 	await page.reload();
 	const notes = log.locator('.note'), pick = log.getByLabel('messages to show');
-	await expect(notes).toHaveCount(3);
+	await expect(notes).toHaveCount(4);
+	const type = log.getByLabel('type of message');
+	for (const [t, n] of [['reply', 2], ['message', 1], ['warning', 1]] as const) {
+		await type.selectOption(t);
+		await expect(notes).toHaveCount(n);
+		await expect(notes.first()).toContainText(`${t} to `);
+	}
+	await type.selectOption('all');
 	await pick.selectOption('unread');
 	await expect(notes).toHaveCount(1);
 	await expect(notes).toContainText('Still unread');
 	await pick.selectOption('read');
-	await expect(notes).toHaveCount(2);
+	await expect(notes).toHaveCount(3);
 	await log.getByRole('button', { name: 'Clear filters' }).click();
 	const day = (d: number) => { const t = new Date(Date.now() + d * 86400_000); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
 	const from = log.getByLabel('From date', { exact: true }), to = log.getByLabel('To date', { exact: true });
 	await from.fill(day(0));
 	await to.fill(day(0));
-	await expect(notes).toHaveCount(3);                                       // both days count whole
+	await expect(notes).toHaveCount(4);                                       // both days count whole
 	if (process.env.SF_SHOTS) await log.screenshot({ path: `${process.env.SF_SHOTS}/filters.png` });
 	await from.fill(day(-3));
 	await to.fill(day(-1));

@@ -327,7 +327,7 @@ named "Solo game against N AIs". The map is picked to seat them all, and the gam
 	{ id: 'admin-notices', section: 'Admin', title: 'Announcements, feedback and messages', need: 'admin', body: `
 <p><b>Announcements</b> show at the top of every page, from a start time until an end time (or until deleted). Players can dismiss them.</p>
 <p><b>Feedback</b> lists what players sent, newest first, with the game and turn or the page it was sent from; tick <i>done</i> when handled. New feedback is also emailed to all admins once a day, if the server is set up for it. <b>Reply…</b> answers whoever sent it; the feedback stays until you tick <i>done</i>. The list shows what is not done yet; you can also show done, replied or unreplied ones, and only those sent between two dates.</p>
-<p><b>Message…</b> in the Users table writes to one user; tick <i>this is a warning about conduct</i> for a warning. They see it at the top of every page until they press <b>Got it</b>, from "the Starfall admins"; <b>Messages sent</b> shows who wrote it and whether it was read, and can show only unread or read ones, or those sent between two dates.</p>` },
+<p><b>Message…</b> in the Users table writes to one user; tick <i>this is a warning about conduct</i> for a warning. They see it at the top of every page until they press <b>Got it</b>, from "the Starfall admins"; <b>Messages sent</b> shows who wrote it and whether it was read, and can show only replies, messages or warnings, only unread or read ones, or those sent between two dates.</p>` },
 
 	// ---- Test server ----
 	{ id: 'dev', section: 'Test server', title: 'Test users and Force turn', need: 'dev', game: true, body: `
