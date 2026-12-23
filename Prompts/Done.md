@@ -39,7 +39,7 @@
 - Items 7 (real client), 8 (tutorial mode) and 9 (creators' star maps, more than 4 players, shared races) closed; details at the end of this file.
 - Items 10 (twelve real-star maps) and 11 (creators' themes) closed; details at the end of this file.
 - Turn time limits in minutes (real-time games), skip or kick on a missed limit, time left and settings on the games list and in the game.
-- Round 43 (passkeys, outside sign-in) answered; moved to the end of this file.
+- Rounds 43 (passkeys, outside sign-in) and 44 (follow-ups, items 14-19) answered; moved to the end of this file.
 - Guests: "Try the tutorial" on the sign-in and Help pages makes a guest (no password, lessons only, `app/guests.py`); 5 an hour from one address; deleted with their lessons a week after their last action; registering from the same browser keeps the lessons. Closed 2026-12-23 (testing by the user continues; problems come back as new items).
 
 ---
@@ -1721,4 +1721,47 @@ R43-4. **Linking accounts.** Recommend: an outside sign-in whose email matches a
 - **Answer:** ok
 
 Decisions Added (2026-12-23): passkeys yes (R43-1; see R44-1 for where); outside sign-in later, Google and Facebook first (R43-2; see R44-2 for which item); on AWS, Cognito does sign-in and AWS accounts are separate from local ones (R43-3); no automatic linking by email (R43-4).
+
+## Round 44 - 2026-12-23: follow-ups to round 43, and the new items
+
+R44-1. **Passkeys, now that AWS uses Cognito.** Cognito offers passkeys itself (its "Essentials" tier, free up to 10,000 active players a month, then about US$0.015 each), so code of our own would serve only the local server. Recommend: no passkey code of our own; passkeys come with Cognito at item 13, and the local server keeps passwords. Or build them for the local server too (about a day, adds the `webauthn` library)?
+
+- **Answer:** no, do paaskeys for local service too
+
+R44-2. **Where outside sign-in goes.** You asked for it at 14, and for ads as item 14. With Cognito, Google and Facebook are mostly Cognito settings plus the two companies' app registrations. Recommend: Google and Facebook sign-in become part of item 13 (they need its web address and privacy pages anyway), and ads stay item 14. Or make sign-in item 14 and ads item 15?
+
+- **Answer:** ok
+
+R44-3. **Guests on AWS.** A guest has no Cognito account. Recommend: on AWS a guest still gets a session token of our own (as now), checked by our code; everything else uses Cognito's tokens, which API Gateway checks for free before our code runs. OK?
+
+- **Answer:** ok
+
+R44-4. **Quick games (item 15).** Recommend: the Admin page gets "Make quick games" with a count (1 to 10). Each game is public, made by a user named "Starfall" (not the admin), with 2 to 8 seats at random, all open, on a random map that fits (a built-in map, an approved creator map, or one made in the admin's browser), standard rules, 3-day time limit, kicked players skipped. Unfilled ones go after 30 days like any lobby. A game starts by itself when every seat is taken; empty seats can be filled by AI when it has waited 7 days with at least 2 players. OK, or other settings (AI seats in some, a time limit in minutes in some)?
+
+- **Answer:**  ok
+
+R44-5. **Copy link (item 16).** Recommend: a seated player sees "Copy invitation link" (on phones "Share…", which opens mail or messages) on the game's page. The link opens the game's page; someone not signed in signs in or registers there and comes back to it. For an invitation-only game the link carries a code that lets its holder take an open seat (the creator can turn the code off or make a new one). OK?
+
+- **Answer:** ok
+
+R44-6. **Privacy and licence pages (item 17).** The repo is public but has no licence file, which means nobody may reuse the code. Which licence for the code? Recommend: MIT for the code; the real-star maps stay CC BY-SA 4.0 (their sources require it); the art and text stay yours (all rights reserved) unless you say otherwise. The privacy page I would write says what is kept (user name, display name, email, password hash, games, chat, feedback, the server log with addresses), that nothing is sold or shared, the deletion periods (guests 7 days, lobbies 30 days, accounts 6 months), and how to delete your account. You should have it checked before ads go in: ads bring cookies, consent rules (EU, UK, California) and the ad company's data use. OK?
+
+- **Answer:** ok
+
+R44-7. **Deleting accounts (item 18).** Recommend: "Delete my account" on the Account page, after typing your password (a PAM user types their computer password). The same happens to an account with no sign-in for 6 months (checked at startup and at 00:00 UTC; the first user and admins are not deleted automatically). Deleting: the user, sessions, notices, private maps and themes and lesson games go; in running games the seat is handled like a kicked player (the game's own rule); in finished games and chat the name becomes "former player"; public maps and themes stay, credited to "former player". There is no email to warn people before the 6 months are up (the local server sends no email; on AWS it could, with SES). OK?
+
+- **Answer:** ok
+
+R44-8. **Ads and the ad-free subscription (item 14).** Questions to settle when we get there; recommend defaults now:
+  - where: the games list, Help and between turns; never on the map while playing;
+  - who: everyone not subscribed, guests included;
+  - network: Google AdSense (needs the site approved, a consent banner from a Google-certified provider for EU and UK players, and the privacy page);
+  - subscription: through Stripe (about 2.9% + US$0.30 a payment), monthly and yearly, price to decide; a Cognito group "ad_free" marks subscribers;
+  - age: the game is for 13 and up, so no children's-ad rules apply (otherwise COPPA rules limit ads a lot).
+
+  OK as a starting point?
+
+- **Answer:** ok KnG already has a way to sell -- point a point about investigating reusing it.
+
+Decisions Added (2026-12-23): passkeys for the local server too, besides Cognito's on AWS (R44-1, item 19); Google and Facebook sign-in go in item 13, ads stay item 14 (R44-2); guests on AWS keep our own session token (R44-3); quick games, copy link, privacy and licence pages (MIT for the code), deleting accounts as recommended (R44-4 to R44-7); ads and subscription defaults as a starting point, and first look at reusing KnG's existing way to sell (R44-8).
 
