@@ -26,7 +26,7 @@ sw.addEventListener('fetch', (event) => {
 	const req = event.request;
 	if (req.method !== 'GET') return;
 	const url = new URL(req.url);
-	if (url.origin !== sw.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/old/')) return;
+	if (url.origin !== sw.location.origin || url.pathname.startsWith('/api/')) return;
 
 	event.respondWith((async () => {
 		const cache = await caches.open(CACHE);

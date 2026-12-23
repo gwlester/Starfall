@@ -1,4 +1,4 @@
-"""Local server: accounts, lobby, games, admin screen and the viewer pages, on plain HTTP.
+"""Local server: the API and the built client (Client/build), on plain HTTP.
 
 Run: ./run.sh run          (listens on 0.0.0.0:8080; PORT overrides)
      ./run.sh dev          (adds the player1..player3 picker and a demo game; anyone on the LAN can act as them)
@@ -31,9 +31,7 @@ from app.storage import SqliteStorage
 ROOT = Path(__file__).resolve().parents[2]
 LOG_PATH = Path(os.environ.get("STARFALL_LOG", ROOT / "Server" / "local" / "logs" / "server.log"))
 DB_PATH = Path(os.environ.get("STARFALL_DB", ROOT / "Server" / "local" / "data" / "starfall.db"))
-VIEWER_DIR = ROOT / "Client" / "viewer"
 APP_DIR = ROOT / "Client" / "build"          # the Svelte client (npm run build in Client/), served at /
-OLD_BASE = "/old"                             # the first pages (Client/viewer), kept at /old/ until the new client is done (R40-1)
 TLS_DIR = ROOT / "Server" / "local" / "tls"
 DEV_USERS = ("player1", "player2", "player3")
 # Demo game seats in dev mode: dev user names or "ai:<level>".
@@ -153,23 +151,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, {"error": "the client is not built (run npm run build in Client/)"})
         return self._send(200, f.read_bytes(), STATIC[".html"], "no-cache")
 
-    def _static(self, path: str):
-        if not (path == OLD_BASE or path.startswith(OLD_BASE + "/")):
-            return self._app(path)
-        rel = path[len(OLD_BASE):].lstrip("/")
-        name = "lobby.html" if rel in ("", "index.html") else rel
-        f = (VIEWER_DIR / name).resolve()
-        if VIEWER_DIR.resolve() not in f.parents or not f.is_file() or f.suffix not in STATIC:
-            return self._send(404, {"error": "not found"})
-        return self._send(200, f.read_bytes(), STATIC[f.suffix])
-
     # -- routes -------------------------------------------------------------------------------------------
     def do_GET(self):
         url = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
         p = url.path
         if not p.startswith("/api/"):
-            return self._static(p)
+            return self._app(p)
         svc, u = self.svc, self._me()
         if p == "/api/me":
             return self._send(*svc.me(u))

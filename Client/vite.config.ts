@@ -3,7 +3,7 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { execSync } from 'node:child_process';
 
-// Where the client is served from: the site's root (the old pages are at /old/ until they go, R40-1). SF_BASE=/x serves it under /x.
+// Where the client is served from: the site's root. SF_BASE=/x serves it under /x.
 const base = (process.env.SF_BASE ?? '') as '' | `/${string}`;
 // The local Python server, for `npm run dev` (it answers /api/...).
 const api = process.env.SF_API ?? 'http://localhost:8080';

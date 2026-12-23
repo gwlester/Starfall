@@ -36,7 +36,8 @@
 
 ## 2026-12-23
 
-- Items 8 (tutorial mode) and 9 (creators' star maps, more than 4 players, shared races) closed; details at the end of this file.
+- Items 7 (real client), 8 (tutorial mode) and 9 (creators' star maps, more than 4 players, shared races) closed; details at the end of this file.
+- Turn time limits in minutes (real-time games), skip or kick on a missed limit, time left and settings on the games list and in the game.
 
 ---
 
@@ -1652,3 +1653,15 @@ What a map is (Round 42):
   - server: `app/maps.py` (save, check, offer for review, admin approve or not, with an announcement to the creator), private maps only in invitation games, a game's own map copy, one-off random maps (made by the browser, checked by the server);
   - client: generator in the browser (`lib/maps/mapgen.ts`: entries evenly along the perimeter, home stars, guarded star, clouds; keeps the fairest of 8 layouts; also "let the generator pick" in the editor), so it costs the server nothing; Maps page with the editor (paint and erase clouds, entry points, home stars, guarded star), admin map review, create form (map, up to 12 seats, shared races, random map), lobby entry points from the map, disc clouds on the game map; help section "Star maps".
 - Closed 2026-12-23 (testing by the user continues; problems come back as new items).
+
+## Item 7 - closed 2026-12-23
+
+### Item 7. Real client
+
+Svelte PWA with game creator  selectable art sets.
+
+Built in `Client/` (SvelteKit 3, static), served at `/`.
+
+- Done: sign-in and lobby, game screen, fleet orders that save themselves (offline queue), production and the opening purchase, chat, standing orders, announcements, feedback, resign, create form (with the game's art set), admin, display names, Stars tab, help (only what each reader may do; in-game ? for the game's options), all four art sets on the map, installable PWA (manifest, icons, service worker), "please update" page.
+- Phone and iPad checked in emulation (iPhone 13, iPad portrait and landscape: no page wider than the screen; the create form fixed). `Client/viewer/` and the `/old/` route deleted.
+- Closed 2026-12-23 (testing on real devices by the user continues; problems come back as new items).

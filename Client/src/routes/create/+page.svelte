@@ -166,10 +166,11 @@
 	main { max-width: 980px; margin: 0 auto; padding: 10px 14px 40px; }
 	.form { display: grid; grid-template-columns: minmax(120px, 210px) 1fr; gap: 8px 12px; align-items: center; }
 	.form > label, .lab { color: var(--muted); }
+	.form > * { min-width: 0; }
 	.seat { display: flex; gap: 6px; flex-wrap: wrap; }
 	.inl { display: inline-flex; gap: 6px; align-items: center; color: var(--text); }
 	.blk { display: block; color: var(--text); }
 	.sub { margin-left: 22px; }
-	select, input:not([type='checkbox']) { max-width: 100%; }
-	@media (max-width: 600px) { .form { grid-template-columns: 1fr; } }
+	select, input:not([type='checkbox']) { max-width: 100%; min-width: 0; }
+	@media (max-width: 600px) { .form { grid-template-columns: minmax(0, 1fr); } .inl { display: flex; } }
 </style>

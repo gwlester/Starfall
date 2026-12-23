@@ -1,6 +1,6 @@
 // The session token (no cookies: many people block them). Sent as "Authorization: Bearer <token>". Kept in
 // localStorage when the browser allows it; when site storage is blocked too, it can arrive in the URL fragment
-// (#auth=...), which browsers never send to the server. Same rules as the old pages' session.js.
+// (#auth=...), which browsers never send to the server. 
 
 const KEY = 'sfToken';
 let mem: string | null = null;

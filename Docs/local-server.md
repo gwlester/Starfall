@@ -30,10 +30,10 @@
 
 - Data: `Server/local/data/starfall.db` (SQLite). Delete it to start over.
 - Log: `Server/local/logs/server.log` (JSON lines, emptied at each start).
-- Turn deadlines are checked every minute.
+- Turn time limits are checked every 5 seconds (and whenever a player looks at a game).
 
 ## Sessions
 
 - A session ends after 15 minutes without activity (`STARFALL_SESSION_MINUTES` changes it), and always 12 hours after sign-in. Each action pushes the end back; the game page's automatic check for a new turn does not. Then the sign-in page shows a note, and after signing in the lobby lists your games and the open games.
-- No cookies. Sign-in returns a token; pages send it as `Authorization: Bearer <token>` (`Client/viewer/session.js`).
-- The token is kept in the browser's local storage. If site storage is blocked as well, it travels between pages in the URL fragment (`#auth=…`), which is never sent to the server; signing in again is needed after closing the tab.
+- No cookies. Sign-in returns a token; pages send it as `Authorization: Bearer <token>` (`Client/src/lib/session.ts`).
+- The token is kept in the browser's local storage. If site storage is blocked as well, it can travel in the URL fragment (`#auth=…`), which is never sent to the server; signing in again is needed after closing the tab.
