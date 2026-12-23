@@ -88,9 +88,11 @@
 		await users();
 	}
 	async function reset(name: string) {
-		if (!confirm(`Give ${name} a new password? Their current password (or system password) stops working and they are signed out.`)) return;
+		if (!confirm(app.aws ? `Reset ${name}'s password? Cognito emails them a code to choose a new one; the old one stops working.`
+			: `Give ${name} a new password? Their current password (or system password) stops working and they are signed out.`)) return;
 		const r = await api(`/api/admin/users/${encodeURIComponent(name)}/reset`, {});
-		if (r.ok) say(`New password for ${name}: ${r.password}  (shown once; give it to them, they can change it on their account page)`);
+		if (r.ok && r.emailed) say(`Cognito has emailed ${name} a code to choose a new password.`);
+		else if (r.ok) say(`New password for ${name}: ${r.password}  (shown once; give it to them, they can change it on their account page)`);
 		else say(errorText(r), true);
 		await users();
 	}
@@ -143,7 +145,7 @@
 							{:else}<td><input type="checkbox" aria-label="{u.name}: system password" checked={u.system_auth} onchange={(e) => setUser(u.name, { system_auth: e.currentTarget.checked })} /></td>{/if}
 							<td><input type="checkbox" aria-label="{u.name}: disabled" checked={u.disabled} onchange={(e) => setUser(u.name, { disabled: e.currentTarget.checked })} /></td>
 							<td>{never(u.created)}</td><td>{never(u.last_seen)}</td>
-							<td><button onclick={() => reset(u.name)}>Reset password</button></td>
+							<td>{#if app.aws && u.via && u.via !== 'cognito'}<span class="muted">signs in with {u.via}</span>{:else}<button onclick={() => reset(u.name)}>Reset password</button>{/if}</td>
 						</tr>
 					{/each}
 				</tbody>

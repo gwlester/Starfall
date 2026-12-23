@@ -197,6 +197,13 @@ def test_lambda_handler_api_deadline_and_stream(monkeypatch):
         out = handlers.handler(ev, ctx)
         assert out["statusCode"] == 200 and json.loads(out["body"])["cloud"]["mode"] == "aws"
         assert handlers.handler(ev | {"headers": {}}, ctx)["statusCode"] == 403      # not through CloudFront
+        seen, real = [], handlers.route
+        monkeypatch.setattr(handlers, "route", lambda svc, req: (seen.append(req.ip), (200, {}))[1])
+        handlers.handler(ev | {"headers": {"X-Origin-Verify": "s3cret", "X-Forwarded-For": "6.6.6.6, 2.2.2.2",
+                                           "CloudFront-Viewer-Address": "2001:db8::1:443"}}, ctx)
+        handlers.handler(ev | {"headers": {"X-Origin-Verify": "s3cret", "CloudFront-Viewer-Address": "2.2.2.2:5555"}}, ctx)
+        assert seen == ["2001:db8::1", "2.2.2.2"]                                    # the viewer, not a forged header
+        monkeypatch.setattr(handlers, "route", real)
         assert handlers.handler({"starfall": "deadline", "game": "nope"}, ctx) == {"played": False}
         svc = handlers._svc
         svc.store.add_chat("g9", {"text": "x"})

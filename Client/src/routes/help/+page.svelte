@@ -8,7 +8,7 @@
 	import TryTutorial from '#lib/components/TryTutorial.svelte';
 	import { TOPICS, allowed } from '#lib/help/topics.ts';
 
-	const topics = $derived(TOPICS.filter((t) => allowed(t, app.helpRoles, app.devUsers.length > 0)));
+	const topics = $derived(TOPICS.filter((t) => allowed(t, app.helpRoles, app.devUsers.length > 0, app.aws ? 'aws' : 'local')));
 	const open = $derived(page.url.hash.startsWith('#help-') ? page.url.hash.slice(6) : null);
 </script>
 

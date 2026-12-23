@@ -5,7 +5,7 @@
 - {"starfall": "deadline", "game": id} from a game's EventBridge Scheduler job: play its overdue turn;
 - DynamoDB stream records: items TTL deleted (old image), for the follow-up work (`Service.ttl_removed`).
 
-Settings come from environment variables that Terraform sets (see `Infrastructure/modules/app/lambda.tf`).
+Settings come from environment variables that Terraform sets (see `Infrastructure/modules/starfall/lambda.tf`).
 """
 from __future__ import annotations
 
@@ -53,7 +53,8 @@ def _api(event: dict, svc: Service) -> dict:
     http = event["requestContext"]["http"]
     raw = event.get("body") or ""
     raw = base64.b64decode(raw) if event.get("isBase64Encoded") else raw.encode()
-    ip = (headers.get("x-forwarded-for") or http.get("sourceIp") or "").split(",")[0].strip()
+    viewer = headers.get("cloudfront-viewer-address", "")          # "ip:port", set by CloudFront (cannot be forged)
+    ip = viewer.rsplit(":", 1)[0].strip("[]") if viewer else http.get("sourceIp", "")
     req = Request(http["method"], event.get("rawPath", http.get("path", "/")), event.get("queryStringParameters") or {},
                   headers, raw, ip)
     t0 = time.time()

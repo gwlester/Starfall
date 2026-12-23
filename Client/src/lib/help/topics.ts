@@ -6,7 +6,10 @@ export type Need = 'anyone' | 'join' | 'view' | 'creator' | 'admin' | 'dev';
 /** A game option a topic is about; the in-game help leaves it out when the game does not use it. */
 export type Option = 'capture_the_flag' | 'disasters' | 'expanded_tech' | 'G_racial_advantages';
 
-export type Topic = { id: string; section: string; title: string; need: Need; game?: boolean; option?: Option; body: string };
+/** Where a topic applies: the local server (our own sign-in) or AWS (Cognito, subscriptions). Unset: both. */
+export type Mode = 'local' | 'aws';
+
+export type Topic = { id: string; section: string; title: string; need: Need; game?: boolean; option?: Option; mode?: Mode; body: string };
 
 export const SECTIONS = ['Getting started', 'Games', 'Playing', 'Production and research', 'Fighting', 'Other players', 'Creating games', 'Star maps', 'Themes', 'Admin', 'Test server'] as const;
 
@@ -28,7 +31,7 @@ Hide the box with <b>Hide</b> to see the map. <b>Continue</b> picks up where you
 When a lesson is done you can keep playing that game as long as you like.</p>
 <p><b>No account yet?</b> Press <b>Try the tutorial</b> on the sign-in or Help page. You play as a guest: the lessons only, kept in this browser
 until a week after you last play. <b>Create an account</b> from the Lessons page while still a guest and your lessons move to it.</p>` },
-	{ id: 'account', section: 'Getting started', title: 'Your account', need: 'anyone', body: `
+	{ id: 'account', section: 'Getting started', title: 'Your account', need: 'anyone', mode: 'local', body: `
 <ul>
 <li><b>Create an account</b> on the sign-in page: a <b>user name</b> (what you sign in with), an optional <b>display name</b> (what other players see), your email and a password of 8 or more characters.</li>
 <li>Change your display name, art set, text size or password on the <b>Account</b> page (top right).</li>
@@ -37,6 +40,24 @@ until a week after you last play. <b>Create an account</b> from the Lessons page
 <li>A new account can join games. An admin can let you see other games in play, or create games.</li>
 <li><b>Delete my account</b> (Account page, with your password) removes your account at once. Your games in play are given up and you appear as "former player" in finished games, chat and public maps. An account with no sign-in for 6 months is deleted the same way. A game that has not started within 30 days is deleted, and so is a finished game 90 days after it ends (with its chat); a game's Details page shows the date.</li>
 </ul>` },
+	{ id: 'account-aws', section: 'Getting started', title: 'Your account', need: 'anyone', mode: 'aws', body: `
+<ul>
+<li><b>Sign in</b> or <b>Create an account</b> on the sign-in pages: with a user name and password, a passkey, or your Google or Facebook account. A guest who signs in keeps their lessons.</li>
+<li>Change your display name (what other players see), art set, text size or password on the <b>Account</b> page (top right). If you sign in with Google or Facebook, your password is theirs.</li>
+<li><b>Passkeys:</b> on the Account page, <b>Add a passkey</b>, then choose the passkey on the sign-in page: your phone, fingerprint, face or security key instead of the password. <b>Remove</b> one you no longer use.</li>
+<li>You stay signed in on this device until you press <b>Sign out</b> (or for 30 days without a visit).</li>
+<li>A new account can join games and create them (free accounts: one new game a week; see "Subscriptions").</li>
+<li><b>Delete my account</b> (Account page) removes your account at once; if you signed in more than 15 minutes ago, you sign in once more first. Your games in play are given up and you appear as "former player" in finished games, chat and public maps. An account with no sign-in for 6 months is deleted the same way. A game that has not started within 30 days is deleted, and so is a finished game 90 days after it ends (with its chat); a game's Details page shows the date.</li>
+</ul>` },
+	{ id: 'subscription', section: 'Getting started', title: 'Subscriptions (coming soon)', need: 'join', mode: 'aws', body: `
+<p>Playing is free. A subscription will give:</p>
+<ul><li><b>real-time games</b> (turns of 1 to 15 minutes): every player in one needs it, to create or to join;</li>
+<li><b>more games:</b> free accounts create one new game a week (counted from the last one; a deleted game still counts; lessons do not). The Games page shows <i>Your next free game</i> and waits until then;</li>
+<li><b>your own star maps and themes</b> (save, upload, share);</li>
+<li><b>big games:</b> more than 6 players, or maps of 200 stars or more;</li>
+<li><b>more AI players</b> than 3 in a game.</li></ul>
+<p>Only a game's creator needs it for these: anyone can join their games. Something that needs it opens a box saying so.
+The <b>Subscribe</b> page (link on the Games and Account pages) says more; there is no price or date yet.</p>` },
 	{ id: 'install', section: 'Getting started', title: 'Put it on your phone or tablet', need: 'anyone', body: `
 <p>Starfall works in the browser, and can also be installed like an app:</p>
 <ul><li><b>iPhone or iPad (Safari):</b> Share → <i>Add to Home Screen</i>.</li>
@@ -250,7 +271,7 @@ once one approves it, everyone can use it. If it is not approved you get an anno
 <li><b>guarded</b>: optional; where the guarded-star rule puts 5 neutral dreadnoughts.</li></ul>` },
 
 	// ---- Admin ----
-	{ id: 'admin-users', section: 'Admin', title: 'Users and permissions', need: 'admin', body: `
+	{ id: 'admin-users', section: 'Admin', title: 'Users and permissions', need: 'admin', mode: 'local', body: `
 <p>The <b>Admin</b> page (top right) lists every user. Tick what each may do:</p>
 <ul><li><b>join</b>: join games (every new account has it);</li>
 <li><b>view</b>: see games in play they are not in;</li>
@@ -258,6 +279,14 @@ once one approves it, everyone can use it. If it is not approved you get an anno
 <li><b>admin</b>: this page.</li></ul>
 <p><b>system password</b> makes a user sign in with this computer's account password. <b>Disabled</b> blocks sign-in and ends their sessions.
 <b>Reset password</b> shows a new temporary password to pass on. You cannot remove your own admin role or disable yourself.</p>` },
+	{ id: 'admin-users-aws', section: 'Admin', title: 'Users and permissions', need: 'admin', mode: 'aws', body: `
+<p>The <b>Admin</b> page (top right) lists every user. Tick what each may do:</p>
+<ul><li><b>join</b>: join games;</li>
+<li><b>view</b>: see games in play they are not in;</li>
+<li><b>creator</b>: create games (every new account has join and creator);</li>
+<li><b>admin</b>: this page. Members of the Cognito group "admin" get every role at sign-in.</li></ul>
+<p><b>Subscribed until</b>: a date gives that account a subscription through the end of that day (UTC); clear it to end it. (Until subscriptions are sold.)
+<b>Disabled</b> blocks sign-in. <b>Reset password</b> makes Cognito email them a code to choose a new one. You cannot remove your own admin role or disable yourself.</p>` },
 	{ id: 'admin-games', section: 'Admin', title: 'Running games', need: 'admin', body: `
 <p>The Admin page lists running games with their last turn. <b>End now</b> finishes a game; it is scored as it stands.
 Admins can also remove messages in any game's chat.</p>` },
@@ -306,7 +335,8 @@ In games you created, <b>Force turn</b> plays the turn at once without waiting f
 ];
 
 /** Whether someone with these roles may see a topic. */
-export function allowed(t: Topic, roles: string[] | null, dev: boolean): boolean {
+export function allowed(t: Topic, roles: string[] | null, dev: boolean, mode: Mode = 'local'): boolean {
+	if (t.mode && t.mode !== mode) return false;
 	if (t.need === 'anyone') return true;
 	if (t.need === 'dev') return dev;
 	if (!roles) return false;

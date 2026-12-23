@@ -1,0 +1,18 @@
+# Copy to terraform.tfvars (gitignored: it holds your email and the sign-in secrets) and fill in.
+profile        = "kng"                     # your AWS CLI profile
+domain         = "starfall.example.com"    # starfall.<KnG domain>
+owner_email    = "you@example.com"         # the first admin, and the budget alarm
+owner_username = "yourname"                # your Starfall user name
+
+# Stages of the first deploy (Docs/aws-setup.md): turn on one at a time.
+certificate_ready = false
+site_dns_ready    = false
+
+# Optional: Google and Facebook sign-in (Docs/aws-setup.md, steps 9 and 10). Empty: off.
+google_client_id     = ""
+google_client_secret = ""
+facebook_app_id      = ""
+facebook_app_secret  = ""
+
+# DynamoDB: PROVISIONED (free allowance) or PAY_PER_REQUEST (Docs/dynamodb.md, Capacity).
+billing_mode = "PROVISIONED"

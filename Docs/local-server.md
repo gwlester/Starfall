@@ -6,6 +6,7 @@
 - `./run.sh dev`: same, plus test users player1–player3 (picker at the top right) and a started demo game. Anyone on the LAN can act as the test users.
 - Add `--https` to either: HTTPS with a self-signed certificate (made once in `Server/local/tls/`). Accept the browser warning once per device.
 - Demo seats: `STARFALL_SEATS="player1,ai:cowardly,ai:aggressive" ./run.sh dev`.
+- Try the AWS screens and subscription rules (ToDo 6, 7) without AWS: `STARFALL_MODE=aws ./run.sh dev` (dev users only; Cognito sign-in is off and nothing is sent to AWS).
 - Port: `PORT=8090 ./run.sh run`.
 
 ## First sign-in

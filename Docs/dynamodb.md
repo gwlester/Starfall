@@ -1,264 +1,96 @@
-# DynamoDB tables (planned, ToDo item 6)
+# DynamoDB storage (ToDo 6)
 
-Status: a plan, not built yet. The local server uses SQLite (`Server/app/storage.py`) behind the same `Storage`
-interface; the DynamoDB version implements those methods. This page is the layout to build, and the record of
-why it is shaped this way.
+Built: `Server/app/dynamo.py` (`DynamoStorage`), the same `Storage` interface as SQLite (`Server/app/storage.py`).
+The whole test suite runs on it with moto: `STARFALL_TEST_STORAGE=dynamo .venv/bin/python -m pytest -q`.
+Terraform makes the table (`Infrastructure/modules/starfall/data.tf`); the tests make the same one
+(`create_table` in `dynamo.py`).
 
-## Rules that shape the layout
+## Why one table
 
-- **Item size.** DynamoDB items are at most 400 KB. A 4-player game on the original map was 135 KB of JSON at
-  turn 12 (state 33 KB, history 101 KB); after ToDo 1 (smaller records) a 4-player game is 99.5 KB at turn 13. A
-  10-player game on a 260-star map passes 400 KB before its end (measured below, under `starfall-game-history`). So large parts are stored gzip-compressed (about a tenth of the size), and each turn's
-  history is its own item (`starfall-game-history`).
-- **Cost.** The KnG account's lasting free allowance is 25 GB of storage and 25 provisioned read and 25 write
-  capacity units in all, shared with KnG's own tables. Each table and each index in provisioned mode takes at least 1
-  of each. So only the busy tables are provisioned (`users`, `games`, `game-history`, `chat`); the rest are
-  on-demand, which at a few thousand requests a month costs cents or nothing. Check what KnG already uses first.
-- **No scans in normal use.** A scan reads (and charges for) every item in full. Every list the game shows comes from
-  a query on a key or an index; the only scans are admin pages over small tables (feedback, announcements).
-- **Clean-up by TTL.** Each table that empties itself has an `expires` attribute (Unix seconds) set as its TTL
-  attribute. TTL deletes some time after (up to about 2 days), so reads skip items whose `expires` has passed.
-  Where a deletion must be followed by more work, the table has a stream (old image) to the clean-up Lambda.
-- **Names.** Tables are prefixed `starfall-`. Times are Unix seconds (numbers). "gz" means a Binary attribute holding
-  gzip-compressed JSON.
-- **Passwords and emails are in Cognito,** not here. Guests are the exception: they have no Cognito account and
-  use `starfall-sessions`.
+- **Cost.** The account's lasting free allowance is 25 GB and 25 provisioned read and 25 write units in all, shared
+  with KnG's tables. Each table and each index takes at least 1 of each, so one table with one index uses the least.
+- **Item size.** Items are at most 400 KB. A game's body (state and whole history) is stored gzip-compressed, in its
+  own item: a 733 KB history compresses to 62 KB. The measured sizes are below.
+- **No scans.** Every list is a query on the index `by_kind`. Large parts (game bodies, maps, themes) are separate
+  items without `kind`, so lists never read them.
+- **Clean-up by TTL.** `expires` (Unix seconds) is the TTL attribute, set from `Server/app/retention.py`. DynamoDB
+  deletes up to about 2 days late, so the service treats out-of-date records as gone. The stream (old image) sends
+  each TTL deletion to the Lambda for its follow-up work (`Service.ttl_removed`).
+- **Passwords, passkeys and emails for sign-in are in Cognito.** Guests have no Cognito account: their sessions are
+  here.
 
-## Tables
+## Keys
 
-### starfall-users
-
-One item per account (guests and the system user "starfall" included).
-
-| Attribute | Type | Notes |
+| Attribute | Type | |
 |---|---|---|
-| `name` | S | **Partition key.** Lower case; the Cognito user name. |
-| `sub` | S | Cognito's id for the user (none for guests and the system user). |
-| `display` | S | Display name. |
-| `roles` | SS | `join`, `view`, `creator`, `admin`. |
-| `created`, `last_seen` | N | `last_seen`: last sign-in. |
-| `guest`, `system`, `first` | BOOL | Present only when true. |
-| `chat_read` | M | Game id → id of the last chat message read. |
-| `muted` | M | Game id → list of player ids muted in that game. |
-| `games_created` | L | Times of the games made in the last 7 days (the weekly limit without a subscription, item 7). |
-| `subscribed_until` | N | Written only by the billing Lambda (item 7). |
-| `fastspring_subscription` | S | Written only by the billing Lambda. |
-| `expires` | N | **TTL.** Last sign-in + 183 days; for a guest, last action + 7 days. None on admins, the first user and the system user. |
+| `pk` | S | Partition key, e.g. `user#ann`, `game#3fa2c1d0`. |
+| `kind`, `k2` | S | Set on records that are listed: the index `by_kind` (partition `kind`, sort `k2`). |
+| `j` | S | The record as JSON. |
+| `b` | B | gzip-compressed JSON (bodies). |
+| `version` | N | Games only: each save checks it (`ConflictError` on a clash). |
+| `expires` | N | TTL. |
 
-- Index `by_sub` (partition `sub`, keys only): find the user from a Cognito token.
-- Stream (old image) → clean-up Lambda: when TTL deletes an account, it does the rest of `delete_user` (seats freed
-  or given up, "former player" in games and chat, private maps and themes, notices, guest lesson games).
-- Provisioned.
+## Items
 
-### starfall-sessions
+| `pk` | `kind` / `k2` | Holds | `expires` |
+|---|---|---|---|
+| `user#<name>` | `user` / name | the account (`subscribed_until` for ToDo 7) | last sign-in + 6 months; none for admins, the first user and the system user |
+| `session#<token>` | `session` / `<user>#<token>` | a guest's or local session | its end |
+| `game#<id>` | `game` / id | the lobby record (meta): seats, status, deadline, `timer_at` | not started: created + 30 days; finished: ended + 90 days |
+| `gamebody#<id>` | (none) | gz: state and history | the same as its game |
+| `chat#<n>` | `chat:<game>` / n | a chat message | (deleted with the game) |
+| `notice#<n>` | `notice:<user>` / n | a notice for a player | |
+| `sysnotice#<n>` | `sysnotice` / n | an announcement | |
+| `feedback#<n>` | `feedback` / n | feedback (the admin page) | |
+| `map#<id>`, `theme#<id>` | `map` / id, `theme` / id | the list entry | |
+| `mapbody#<id>`, `themebody#<id>` | (none) | gz: the map or theme | |
+| `setting#<key>` | (none) | an admin setting (quick-game threshold...) | |
+| `counter#<name>` | (none) | the next number id (atomic ADD) | |
 
-Guests' sessions only (everyone else signs in through Cognito).
+- A game save is one transaction: the lobby record (conditional on `version`) and the body.
+- `list_games` reads only the lobby records (small), never the bodies.
+- When TTL removes a `game#`, the follow-up deletes its body and chat; a `user#`, the rest of `delete_user`
+  (seats given up, "former player") and its Cognito account; a guest's `session#`, the guest and their lessons.
 
-| Attribute | Type | Notes |
-|---|---|---|
-| `token` | S | **Partition key.** Random, 32 bytes. |
-| `user` | S | The guest's name. |
-| `created` | N | |
-| `expires` | N | **TTL.** Last action + 7 days. |
+## Capacity
 
-- Index `by_user` (partition `user`, keys only): `delete_sessions_of`.
-- On-demand.
+Writes are counted per 1 KB, and a transaction counts twice. So a game save costs about
+2 × (body size in KB, compressed): about 20 write units for a 4-player game, and up to about 120 at the end of a
+10-player game on a 260-star map. At the default 5 provisioned units a second, DynamoDB lends unused capacity for up
+to 5 minutes, which absorbs occasional saves. A busy server (several real-time games at once) will be slowed
+("throttled"; the SDK retries) and then refused.
 
-### starfall-games
+Terraform's `billing_mode` chooses:
+- `PROVISIONED` (default): within the free allowance; can throttle when busy. Raising `table_capacity` uses more of
+  the 25 (shared with KnG).
+- `PAY_PER_REQUEST`: never throttles. At list prices about $0.63 per million write units: 10,000 saves of 20 units
+  is about 13 cents. Not in the free allowance.
 
-One item per game: its lobby data and its current state. Not its history (next table).
+Watch the table's `ThrottledRequests` metric in CloudWatch for the first weeks; switch if it is not zero.
 
-| Attribute | Type | Notes |
-|---|---|---|
-| `id` | S | **Partition key.** 8 hex digits. |
-| `version` | N | Optimistic locking: every save is conditional on the version read (`ConflictError` otherwise). |
-| `status` | S | `lobby`, `running` or `finished`. |
-| `created`, `finished` | N | |
-| `meta` | M | The lobby record: name, creator, visibility, seats, settings, map summary, turn, deadline, waiting, ready, invite code, auto start, quick, tutorial, art set. Small (about 1-2 KB). |
-| `state` | B | gz: the engine state (players, systems, fleets, random-number state). 5-25 KB compressed. |
-| `pending`, `prod_pending` | B | gz: orders sent for this turn. |
-| `map` | B | gz: the game's own copy of its map (creator and random maps; none for built-in maps). |
-| `theme` | B | gz: the game's own copy of a creator's theme, if any. |
-| `deadline_job` | S | Name of this turn's EventBridge Scheduler one-off job, if any. |
-| `expires` | N | **TTL.** Unstarted: created + 30 days. Finished: finished + 90 days (`FINISHED_DAYS`). Lesson games of a guest: as the guest. None while running. |
-
-- Index `by_status` (partition `status`, sort `created`; projects `meta` only, not the state): the open games
-  (`lobby`), and the games in play and finished for players with the view role, without reading any state.
-- Stream (old image) → clean-up Lambda: when TTL deletes a game, delete its Scheduler job, and check the
-  open-game count for quick games made by themselves (item 6).
-- Provisioned.
-
-### starfall-game-members
-
-Which games a user is in or made, for "Your games", without reading every game.
-
-| Attribute | Type | Notes |
-|---|---|---|
-| `user` | S | **Partition key.** |
-| `game` | S | **Sort key.** |
-| `seat` | S | Player id (`p1`...), or none for a creator who does not play. |
-| `status` | S | Copy of the game's status. |
-| `my_move` | BOOL | Copy: this player still has to move this turn. |
-| `expires` | N | **TTL.** The same as the game's. |
-
-- Written with the game (in the same transaction) whenever seats, status or who is waiting change.
-- Index `by_game` (partition `game`, keys only): everyone in one game (for notices and for deleting a game).
-- On-demand.
-
-### starfall-game-history
-
-One item per game per turn: the reports and events of that turn.
-
-| Attribute | Type | Notes |
-|---|---|---|
-| `game` | S | **Partition key.** |
-| `turn` | N | **Sort key.** |
-| `events` | B | gz: every player's report for that turn (each player sees only their own, as now). |
-| `expires` | N | **TTL.** The same as the game's. |
-
-- A turn's item is written once, when the turn is played. The History panel reads the turns it shows.
-- Provisioned.
+## Game sizes
 
 Sizes measured 2026-12-23 (uncompressed JSON, after ToDo 1). Each game had 10 aggressive AI empires, ran 44 turns,
 and was played on a 260-star map, the largest built-in size:
 
-| Game | Biggest turn item | Typical turn | Whole history | Game state |
+| Game | Biggest turn | Typical turn | Whole history | Game state |
 |---|---|---|---|---|
 | Large Magellanic Cloud, standard | 24 KB (turn 7) | 5–15 KB | 424 KB | 59 KB |
 | Orion Arm, quick start | 27 KB (turn 36) | 12–20 KB | 730 KB | 96 KB |
 
-- The worst turn was about 2.7 KB per empire. At the 12-empire limit that is about 33 KB a turn, well under 400 KB
-  even before compression. A turn's item would pass 300 KB only with about 110 empires.
-- The whole history as one item would break the 400 KB limit (both games above did). Hence one item per turn.
+- The worst turn was about 2.7 KB per empire: about 33 KB a turn at the 12-empire limit.
+- Uncompressed, the whole history would break the 400 KB limit (both games above did). Compressed it is about a
+  tenth, so one body item per game is enough (the plan of one item per turn was dropped).
 - The game state stays under 100 KB, so it fits in one item even uncompressed.
 - AI players only; human players' reports have the same kinds of events, but this was not measured.
 
-### starfall-chat
+The body item holds the state and the whole history together, gzip-compressed: well under 400 KB even for the
+largest games (the 733 KB history above compressed to 62 KB).
 
-| Attribute | Type | Notes |
-|---|---|---|
-| `game` | S | **Partition key.** |
-| `id` | S | **Sort key.** A time-ordered unique id (ULID), so messages sort by time with no counter. |
-| `kind` | S | `comment` or `event`. |
-| `from`, `to` | S | Player ids (`to` only for a private message). |
-| `user` | S | The sender's user name (`former-player` after an account is deleted). |
-| `text`, `what` | S | A comment's text; an event's kind. |
-| `turn`, `time` | N | |
-| `deleted` | BOOL | Removed by the creator or an admin. |
-| `expires` | N | **TTL.** The same as the game's. |
+## Not stored here
 
-- Kept apart from the game so a comment never collides with a turn being saved.
-- Provisioned.
-
-### starfall-notices
-
-One user's announcements (game started, your turn, removed for missing a time limit, map approved...).
-
-| Attribute | Type | Notes |
-|---|---|---|
-| `user` | S | **Partition key.** |
-| `id` | S | **Sort key.** ULID. |
-| `kind`, `game`, `text` | S | |
-| `time` | N | |
-
-- Deleted when dismissed, and with the user.
-- On-demand.
-
-### starfall-announcements
-
-The admin's messages for everyone (the banner on every page).
-
-| Attribute | Type | Notes |
-|---|---|---|
-| `id` | S | **Partition key.** ULID. |
-| `text`, `by` | S | `by`: the admin who wrote it. |
-| `start`, `end`, `time` | N | `start`, `end`: optional. |
-| `expires` | N | **TTL.** The end time, if there is one. |
-
-- Few items: read with a scan (cheap at this size).
-- On-demand.
-
-### starfall-maps and starfall-themes
-
-Creators' star maps and themes (the built-in ones are files in the code). The two tables have the same shape.
-
-| Attribute | Type | Notes |
-|---|---|---|
-| `id` | S | **Partition key.** |
-| `owner` | S | User name; none once the owner's account is deleted (credited to "former player"). |
-| `name`, `author` | S | |
-| `status` | S | `private`, `pending` (offered, waiting for an admin) or `public`. |
-| `created`, `updated` | N | |
-| `summary` | M | Maps: stars, max players, entries. Themes: base set, font. |
-| `body` | B | gz: the map or the theme itself (a theme may be up to 400 KB before compression). |
-| `review_note` | S | The admin's note when not approved. |
-
-- Index `by_status` (partition `status`, sort `name`; projects everything but `body`): public maps for the create
-  form, pending ones for the admin.
-- Index `by_owner` (partition `owner`; projects everything but `body`): a creator's own.
-- On-demand.
-
-### starfall-feedback
-
-| Attribute | Type | Notes |
-|---|---|---|
-| `id` | S | **Partition key.** ULID. |
-| `user`, `game`, `player`, `kind`, `text`, `context` | S | `kind`: bug, idea, rules or other. `user` becomes `former-player` when the account is deleted. |
-| `turn`, `time` | N | |
-| `done` | BOOL | |
-
-- The admin page reads it with a scan (a few hundred items at most).
-- On-demand.
-
-### starfall-settings
-
-Admin settings: one item per setting.
-
-| Attribute | Type | Notes |
-|---|---|---|
-| `key` | S | **Partition key.** For example `quick_threshold`, `quick_real_time_share`. |
-| `value` | S, N or M | |
-
-- On-demand.
-
-### starfall-guest-limits
-
-How many guests one address made in the last hour (on Lambda nothing stays in memory between requests).
-
-| Attribute | Type | Notes |
-|---|---|---|
-| `address` | S | **Partition key.** A salted hash of the address, never the address itself. |
-| `times` | L | When each guest was made. |
-| `expires` | N | **TTL.** The last time + 1 hour. |
-
-- On-demand.
-
-## Not stored on AWS
-
-- Passwords, emails and passkeys: Cognito.
-- Passkey challenges: only the local server's own passkeys need them (in memory there).
-- The server log: CloudWatch Logs.
-- Payments: FastSpring, and the billing Lambda in the private KnG repo, which may update only `subscribed_until`
-  and `fastspring_subscription` in `starfall-users` (item 7).
-
-## The Storage interface on DynamoDB
-
-| Method | How |
-|---|---|
-| `get_user`, `put_user`, `delete_user` | `starfall-users` by `name`. |
-| `list_users`, `count_users` | Admin page only: a scan of `starfall-users` (projection without the large maps). |
-| `get_session`, `put_session`, `delete_session` | `starfall-sessions` by `token`. |
-| `delete_sessions_of` | Query `by_user`, then delete. |
-| `delete_expired_sessions`, `session_users` | Not needed: TTL. |
-| `get_game` | `starfall-games` by `id`; history from `starfall-game-history` only when asked for. |
-| `put_game(expect_version)` | A transaction: the game (conditional on `version`), its `game-members` items, and the new turn's history item. |
-| `list_games` | Replaced by queries: open games (`by_status` = `lobby`), your games (`game-members` by `user`), others (`by_status` = `running` / `finished`, view role only). |
-| `delete_game` | The game, its members, history and chat (or let them expire together by TTL). |
-| `add_chat`, `list_chat`, `put_chat`, `delete_chat_of` | `starfall-chat` by `game` (and `id`). |
-| `add_notice`, `list_notices`, `delete_notice` | `starfall-notices` by `user`. |
-| `add_system_notice`, `list_system_notices`, `delete_system_notice` | `starfall-announcements`. |
-| `get_map`, `put_map`, `list_maps`, `delete_map` | `starfall-maps`; lists from its indexes. Themes the same. |
-| `add_feedback`, `list_feedback`, `set_feedback_done`, `put_feedback` | `starfall-feedback`. |
-
-`list_games` returning every game is a local-server shortcut; the DynamoDB version needs the three queries above,
-so the service code moves to them (`open_games`, `games_of(user)`, `games_by_status`) before the adapter is written.
+- Passwords, passkeys and emails for sign-in: Cognito (the user record keeps the email Cognito verified, for the
+  admin page).
+- The server log: CloudWatch Logs, 30 days.
+- Payments (ToDo 7a): FastSpring, and the billing Lambda in the private KnG repo, which may update only
+  `subscribed_until` and `fastspring_subscription` in user records.

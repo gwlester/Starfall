@@ -30,6 +30,7 @@
 	<ul>
 		<li>In the browser: Svelte and SvelteKit (MIT).</li>
 		<li>On the server: Python; for passkeys, the <code>webauthn</code> library (BSD), with <code>cryptography</code> (Apache 2.0 or BSD) and <code>cbor2</code> (MIT).</li>
+		<li>On AWS: Python on AWS Lambda with <code>boto3</code> (Apache 2.0) and <code>cryptography</code> (Apache 2.0 or BSD), which uses <code>cffi</code> (MIT) and <code>pycparser</code> (BSD); sign-in by Amazon Cognito.</li>
 	</ul>
 
 	<p><a href={resolve('/help')}>← Help</a> · <a href={resolve('/privacy')}>Privacy</a></p>

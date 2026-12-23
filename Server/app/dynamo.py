@@ -261,7 +261,7 @@ class DynamoStorage(Storage):
 
 
 def create_table(resource, name: str, provisioned: bool = False) -> None:
-    """The table as Terraform makes it (`Infrastructure/modules/data`); used by the tests with moto."""
+    """The table as Terraform makes it (`Infrastructure/modules/starfall/data.tf`); used by the tests with moto."""
     cap = {"ProvisionedThroughput": {"ReadCapacityUnits": 5, "WriteCapacityUnits": 5}} if provisioned else {}
     resource.create_table(
         TableName=name,

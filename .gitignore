@@ -42,3 +42,8 @@ htmlcov/
 
 # Star catalogues downloaded by Server/tools/real_maps.mts
 Server/tools/cache/
+
+# Terraform: the state bucket's name and the Lambda build stay local
+backend.hcl
+Infrastructure/build/
+.terraform.lock.hcl.bak

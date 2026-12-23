@@ -28,6 +28,14 @@ describe('help topics', () => {
 		expect(admin).toContain('others');                       // admins see games in play too
 		expect(ids(['join'], true)).toContain('dev');
 	});
+	it('on AWS, the Cognito and subscription topics replace the local ones', () => {
+		const aws = (roles: string[] | null) => TOPICS.filter((t) => allowed(t, roles, false, 'aws')).map((t) => t.id);
+		expect(aws(null)).toEqual(['about', 'account-aws', 'install']);
+		expect(aws(['join'])).toContain('subscription');
+		expect(ids(['join'])).not.toContain('subscription');
+		expect(aws(['admin'])).toEqual(expect.arrayContaining(['admin-users-aws']));
+		expect(aws(['admin'])).not.toContain('admin-users');
+	});
 	it('in a game, leave out options the game does not use', () => {
 		const t = (id: string) => TOPICS.find((x) => x.id === id)!;
 		const off = { expanded_tech: false, disasters: 'off', capture_the_flag: false, optional_rules: [] };
