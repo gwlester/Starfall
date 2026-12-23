@@ -82,6 +82,10 @@ None right now.
 - Real-time quick games: built 2026-12-23 (Admin → Quick games has a turn time limit choice, days or minutes; made by the system user "Starfall", which needs no subscription). On AWS every player who joins one needs a subscription, as for any real-time game.
 - Creators' extras (decided 2026-12-23). Only the creator needs the subscription; anyone may join their games, and playing stays free:
   1. Creating games: without a subscription, one game a week (the creator role comes with every account on AWS; lesson games and the admin's quick games do not count). Subscribers create as many as they like.
+     - Reaching the limit (decided 2026-12-23): the Games page shows "Your next free game: <day and time>" beside **Create a game** and **Quick solo game**, with a link to the Subscribe page; both buttons stay visible but are disabled until then, so nobody fills in the create form only to be refused. The server refuses a create over the limit with the same message, so calling the API directly does not get round it.
+     - The week is a rolling 7 days from the player's last counted game, not a calendar week.
+     - A deleted game still counts, even one that never started, so creating and deleting does not dodge the limit.
+     - Joining games is never limited. The local server never limits anything.
   2. Making themes (the Themes page: save, upload, offer) is for subscribers. Playing in a game that uses someone's theme stays free.
   3. Making star maps (the map editor: save, upload, offer) is for subscribers. Playing on any public map stays free; a one-off random map in the create form stays free (it is not saved). (The last point is Claude's reading; say if random maps should be for subscribers too.)
   4. Big games: more than 6 players, or a very large map (the 260-star size), need a subscribed creator.
