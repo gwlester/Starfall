@@ -94,6 +94,14 @@ None right now.
 - Free for everyone, never behind the subscription: joining games, the tutorial and guests, all the rules options, built-in looks, chat, invitation links, invitation-only games, quick games, help and accessibility, passkeys, deleting the account.
 - A subscription that ends (cancelled or a failed payment): the player stays in real-time games already started (not removed mid-game) but cannot join or create new ones. Their maps and themes stay (and stay usable in games); they cannot make or change any until they subscribe again; the weekly game limit applies again.
 - The local server keeps everything free, as now.
+- Until item 7a (the sale) is done: the Subscribe page is the "Subscriptions coming soon" page of item 6, and an admin can mark an account subscribed until a date, or not, by hand (Admin → Users), so the rules above can be tried and tested.
+- Who is subscribed: the user record's `subscribed_until` (Unix seconds) is in the future. Item 7a's billing Lambda writes it; until then only the admin does.
+
+### 7a. Subscription sale (FastSpring)
+
+Split out of item 7 on 2026-12-23: the actual sale, built after item 7's rules work.
+
+- The Subscribe page replaces "coming soon": the Subscribe button with FastSpring's popup checkout (monthly or yearly), and a link to FastSpring's own account page to cancel or change the card.
 - Payments (decided 2026-12-23, after looking at how KnG sells the VCM Server and MIDI Player): FastSpring through KnG's existing store, not Stripe. FastSpring is the seller of record (it collects and pays sales tax and VAT); KnG's flow is tested in the sandbox (`~/Projects/KnG/Prompts/FastSpring_implementation.md`).
   - In the KnG store: a Starfall subscription product (monthly, yearly) and its own Popup Checkout.
   - The billing code and its Terraform live in the private KnG repo (e.g. `src/starfall_billing/`, `terraform/starfall_billing.tf`), never in this public repo; it reuses the FastSpring API credentials and webhook secret KnG already keeps in SSM. Written fresh on KnG's pattern, not copied into this repo.
