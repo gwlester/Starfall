@@ -54,6 +54,12 @@ until a week after you last play. <b>Create an account</b> from the Lessons page
 <p>In a game where <i>players may share a race</i>, a race someone has already picked is still open to you; you then play by its rules under your own title and color.
 Seats marked <i>invite</i> are kept for one user. Your race and entry point stay hidden from the others until you meet in the game.
 The game's creator starts the game; you get an announcement when it does.</p>` },
+	{ id: 'invite-link', section: 'Games', title: 'Invite a friend', need: 'join', body: `
+<p>Once you have a seat in a game that has not started and still has open seats, its <b>Details</b> page has <b>Invite a friend</b>:
+<b>Copy invitation link</b> (then paste it into an email or message), <b>Share…</b> on phones and tablets, or <b>Email…</b>.
+The link opens the game; a friend without an account signs in or registers there and comes straight back to it.</p>
+<p>In an <i>invitation only</i> game the link carries a code that lets whoever has it take an open seat. The game's creator can make a
+<b>New link</b> (links already sent stop working) or <b>Turn the link off</b>, so that only invited players can join.</p>` },
 	{ id: 'others', section: 'Games', title: 'Other games in play', need: 'view', body: `
 <p>You may see games you are not in: they are listed under <b>Other games</b> on the Games page. <b>Details</b> shows the seats, settings and turn.</p>` },
 

@@ -280,7 +280,9 @@ class Handler(BaseHTTPRequestHandler):
         if m and m.group(2):
             gid, act = m.groups()
             if act == "join":
-                return self._send(*svc.join(u, gid, body.get("seat"), body.get("entry"), body.get("identity")))
+                return self._send(*svc.join(u, gid, body.get("seat"), body.get("entry"), body.get("identity"), body.get("code")))
+            if act == "code":
+                return self._send(*svc.invite_code(u, gid, str(body.get("action", ""))))
             if act == "readmit":
                 return self._send(*svc.readmit(u, gid, body.get("player", "")))
             if act == "identity":

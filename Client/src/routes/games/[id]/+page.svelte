@@ -16,6 +16,24 @@
 	let joins = $state<Record<number, { ident: Ident; entry: string }>>({});
 	let mine = $state<{ ident: Ident; entry: string }>({ ident: { race: null }, entry: '' });
 	let empty = $state('ai');
+	const code = $derived(page.url.searchParams.get('code'));          // from a copied invitation link (R44-5)
+	let copied = $state(''), shareBox = $state(false);
+	const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
+	const freeSeats = $derived(g ? g.seats.filter((s: Json) => !s.user && s.kind === 'open').length : 0);
+	const link = $derived(g ? location.origin + resolve('/games/[id]', { id: g.id }) + (g.invite_code ? `?code=${encodeURIComponent(g.invite_code)}` : '') : '');
+	const inviteText = $derived(g ? `Join me in "${g.name}", a game of Starfall: ${link}` : '');
+	async function copyLink() {
+		try {
+			await navigator.clipboard.writeText(link);
+			copied = 'Link copied. Paste it into an email or message to a friend.';
+		} catch {
+			shareBox = true;                                          // no clipboard (a plain http address): show it to copy by hand
+			copied = 'Copy the link below.';
+		}
+	}
+	async function share() {
+		try { await navigator.share({ title: g!.name, text: inviteText, url: link }); } catch { /* closed */ }
+	}
 
 	async function load() {
 		const r = await api(`/api/games/${gid}`);
@@ -76,7 +94,7 @@
 								{#each entryNums as e (e)}<option value={String(e)} disabled={g.taken.entries.includes(e)}>entry point {e}{g.taken.entries.includes(e) ? ' (taken)' : ''}</option>{/each}
 							</select>
 						{/if}
-						<button class="primary" onclick={() => act('join', { seat: s.seat, entry: joins[s.seat].entry ? +joins[s.seat].entry : null, identity: pickRace ? identOut(joins[s.seat].ident) : null })}>Take this seat</button>
+						<button class="primary" onclick={() => act('join', { code, seat: s.seat, entry: joins[s.seat].entry ? +joins[s.seat].entry : null, identity: pickRace ? identOut(joins[s.seat].ident) : null })}>Take this seat</button>
 					</div>
 				{/if}
 				{#if isMine(s) && g.status === 'lobby' && (pickRace || pickEntry)}
@@ -94,6 +112,24 @@
 			</div>
 		{/each}
 
+		{#if g.status === 'lobby' && g.me && freeSeats && (g.visibility === 'public' || g.invite_code)}
+			<div class="card invite" data-testid="invite">
+				<b>Invite a friend</b> <span class="muted">({freeSeats} open seat{freeSeats === 1 ? '' : 's'}{g.visibility === 'invite' ? '; the link lets its holder take one' : ''})</span>
+				<div class="row">
+					<button onclick={copyLink}>Copy invitation link</button>
+					{#if canShare}<button onclick={share}>Share…</button>{/if}
+					<a href={`mailto:?subject=${encodeURIComponent('Join me in a game of Starfall')}&body=${encodeURIComponent(inviteText)}`}>Email…</a>
+				</div>
+				{#if copied}<div class="muted" role="status">{copied}</div>{/if}
+				{#if shareBox}<input readonly value={link} aria-label="invitation link" onfocus={(e) => e.currentTarget.select()} />{/if}
+				{#if g.can_manage && g.visibility === 'invite'}
+					<div class="row muted">Link code: <button onclick={() => act('code', { action: 'new' }, 'Make a new link? Links already sent stop working.')}>New link</button>
+						<button onclick={() => act('code', { action: 'off' }, 'Turn the link off? Only invited players can join then.')}>Turn the link off</button></div>
+				{/if}
+			</div>
+		{:else if g.status === 'lobby' && g.can_manage && g.visibility === 'invite' && !g.invite_code}
+			<div class="row muted">The invitation link is off. <button onclick={() => act('code', { action: 'new' })}>Turn it on</button></div>
+		{/if}
 		{#if g.status === 'lobby'}
 			<div class="row">
 				{#if g.me}<button onclick={() => act('leave', {})}>Leave this game</button>{/if}
@@ -124,3 +160,7 @@
 		<p class="muted">Loading…</p>
 	{/if}
 </main>
+
+<style>
+	.invite input { width: 100%; margin-top: 6px; }
+</style>

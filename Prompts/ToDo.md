@@ -46,10 +46,6 @@ None right now.
 
 ## Planned: housekeeping and sharing
 
-### 2. Copy an invitation link
-
-- A player in a game can copy (or share) a link to send a friend to join. Details: R44-5 (in Done.md).
-
 ### 3. Passkeys on the local server
 
 - Account page: "Add a passkey" (several, each named, each removable); sign-in page: "Sign in with a passkey"; the password stays (R43-1).

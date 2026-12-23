@@ -42,6 +42,7 @@
 - Rounds 43 (passkeys, outside sign-in) and 44 (follow-ups, items 14-19) answered; moved to the end of this file.
 - Guests: "Try the tutorial" on the sign-in and Help pages makes a guest (no password, lessons only, `app/guests.py`); 5 an hour from one address; deleted with their lessons a week after their last action; registering from the same browser keeps the lessons. Closed 2026-12-23 (testing by the user continues; problems come back as new items).
 - Quick games for visitors (admin) closed; details at the end of this file.
+- Copy an invitation link closed; details at the end of this file.
 
 ---
 
@@ -1770,4 +1771,10 @@ Decisions Added (2026-12-23): passkeys for the local server too, besides Cognito
 
 - Admin page: make public games so visitors see games to join; random maps (built-in, creator maps and generated ones), 2 to 8 players. Details: R44-4 (in Done.md).
 - Built: server `app/quick.py` (`POST /api/admin/quick`, system user "starfall" who cannot sign in, a quick game starts when full, `daily` starts those waiting 7 days with 2 or more players; `daily` runs at startup and 00:00 UTC); client `lib/quick.ts` (picks players and maps, makes 30% of maps in the browser), Admin → Quick games, help topic "Quick games for visitors"; tests `test_quick.py`, `quick.spec.ts`, `quick.e2e.ts`.
+- Closed 2026-12-23 (testing by the user continues; problems come back as new items).
+
+## Copy an invitation link - closed 2026-12-23
+
+- A player in a game can copy (or share) a link to send a friend to join. Details: R44-5 (in Done.md).
+- Built: a seated player in a game not yet started sees Invite a friend on its Details page: Copy invitation link (or the link to copy by hand where the browser has no clipboard, as on a plain http address), Share… where the browser can, Email…; an invitation-only game gets a link code (`invite_code`, shown only to those in the game) that lets its holder take an open seat; the creator makes a new one or turns it off (`POST /api/games/<id>/code`); help topic "Invite a friend"; tests in `test_service.py`, `invite.e2e.ts`.
 - Closed 2026-12-23 (testing by the user continues; problems come back as new items).

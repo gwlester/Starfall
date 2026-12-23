@@ -331,3 +331,29 @@ def test_users_sign_in_by_name_and_others_see_their_display_name(svc):
     seat = svc.get_lobby(svc.store.get_user("ann"), gid)[1]["seats"][1]
     assert seat["user"] == "ann" and seat["display"] == "Captain Ann"
     assert svc.set_display(None, "x")[0] == 401
+
+
+def test_an_invitation_link_code_lets_a_friend_take_an_open_seat(svc):
+    boss, ann = svc.store.get_user("boss"), user(svc, "ann")
+    joe = user(svc, "joe")
+    gid = make_game(svc, boss, visibility="invite", seats=[{"kind": "open"}] * 3 + [{"kind": "ai"}])
+    code = svc.get_lobby(boss, gid)[1]["invite_code"]
+    assert code and svc.get_lobby(ann, gid)[1]["invite_code"] is None          # only for those in the game
+    assert not svc.join(ann, gid, 1, None)[1]["ok"]                             # by invitation
+    assert not svc.join(ann, gid, 1, None, code="wrong")[1]["ok"]
+    assert svc.join(ann, gid, 1, None, code=code)[1]["ok"]
+    assert svc.get_lobby(ann, gid)[1]["invite_code"] == code                     # now she can pass it on
+    assert svc.invite_code(ann, gid, "new")[0] == 403
+    new = svc.invite_code(boss, gid, "new")[1]["invite_code"]
+    assert new != code
+    assert svc.invite_code(boss, gid, "off")[1]["invite_code"] is None
+    assert not svc.join(joe, gid, 2, None, code=new)[1]["ok"]                   # off: no way in
+    svc.invite_code(boss, gid, "new")
+    assert svc.join(joe, gid, 2, None, code=svc.get_lobby(boss, gid)[1]["invite_code"])[1]["ok"]
+
+
+def test_public_games_have_no_link_code(svc):
+    boss = svc.store.get_user("boss")
+    gid = make_game(svc, boss)
+    assert svc.get_lobby(boss, gid)[1]["invite_code"] is None
+    assert not svc.invite_code(boss, gid, "new")[1]["ok"]

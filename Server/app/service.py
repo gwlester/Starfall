@@ -345,7 +345,8 @@ class Service(Talk, Maps, Themes, Guests, Quick):
                 "unread": self.chat_unread(u, rec["id"], me) if me and m["status"] != "lobby" else 0,
                 "tutorial": bool(m.get("tutorial")),
                 "map": self._map_summary(m),
-                "shared_races": bool(m["settings"].get("shared_races"))}
+                "shared_races": bool(m["settings"].get("shared_races")),
+                "invite_code": m.get("invite_code") if (me or m["creator"] == u["name"] or has(u, "admin")) else None}
 
     def _seats_out(self, m: dict, viewer: str | None = None) -> list[dict]:
         """Seats for the lobby. Who plays which race, Human or entry point stays hidden from the others (they meet in
@@ -572,6 +573,8 @@ class Service(Talk, Maps, Themes, Guests, Quick):
                 "art_set": art_set, "art_name": theme["name"] if theme else None,
                 "settings": settings.to_dict(), "seats": seats, "turn": None, "deadline": None, "waiting": [],
                 "ready": [], "phase": None} | (extra_meta or {})
+        if visibility == "invite":                          # the code in a copied invitation link (R44-5)
+            meta["invite_code"] = secrets.token_urlsafe(6)
         self.store.put_game({"id": gid, "meta": meta, "body": {"map": map_dict} | ({"theme": theme} if theme else {})})
         self.log("game_created", game=gid, by=u["name"], seats=[s["kind"] for s in seats])
         return 200, {"ok": True, "id": gid}
@@ -592,7 +595,9 @@ class Service(Talk, Maps, Themes, Guests, Quick):
                 out["left"] = []
         return 200, out
 
-    def join(self, u, gid, seat: int, entry: int | None, ident: dict | None = None):
+    def join(self, u, gid, seat: int, entry: int | None, ident: dict | None = None, code: str | None = None):
+        """Take a seat. In an invitation-only game: an invited player's own seat, or with the game's link code
+        (from a copied invitation link) any open seat."""
         if not has(u, "join"):
             return 403, {"error": "you need the join role"}
         with self.lock:
@@ -609,7 +614,8 @@ class Service(Talk, Maps, Themes, Guests, Quick):
             s = m["seats"][seat]
             if s["user"] or s["kind"] == "ai" or (s["kind"] == "invite" and s["invite"] != u["name"]):
                 return 200, {"ok": False, "errors": ["that seat is not free for you"]}
-            if m["visibility"] == "invite" and not any(x.get("invite") == u["name"] for x in m["seats"]):
+            by_code = bool(code) and bool(m.get("invite_code")) and secrets.compare_digest(str(code), m["invite_code"])
+            if m["visibility"] == "invite" and not by_code and not any(x.get("invite") == u["name"] for x in m["seats"]):
                 return 200, {"ok": False, "errors": ["this game is by invitation"]}
             if entry is not None and m.get("side_choice") == "pick":
                 if entry not in range(1, self._n_entries(m) + 1) or any(x.get("entry") == entry for i, x in enumerate(m["seats"]) if i != seat):
@@ -624,6 +630,24 @@ class Service(Talk, Maps, Themes, Guests, Quick):
             self.log("game_joined", game=gid, user=u["name"], seat=seat)
             self._quick_full(gid)
         return 200, {"ok": True}
+
+    def invite_code(self, u, gid, action: str):
+        """The creator (or an admin) turns an invitation-only game's link code off, or makes a new one (old links stop working)."""
+        with self.lock:
+            rec = self.store.get_game(gid)
+            if not rec:
+                return 404, {"error": "no such game"}
+            m = rec["meta"]
+            if m["creator"] != u["name"] and not has(u, "admin"):
+                return 403, {"error": "only the creator can change the link"}
+            if m["visibility"] != "invite" or m["status"] != "lobby":
+                return 200, {"ok": False, "errors": ["only for an invitation-only game that has not started"]}
+            if action not in ("new", "off"):
+                return 200, {"ok": False, "errors": ["new or off"]}
+            m["invite_code"] = secrets.token_urlsafe(6) if action == "new" else None
+            self.store.put_game(rec, expect_version=rec["version"])
+        self.log("invite_code", game=gid, by=u["name"], action=action)
+        return 200, {"ok": True, "invite_code": m["invite_code"]}
 
     def set_identity(self, u, gid, entry: int | None, ident: dict | None):
         """Change your own race / Human choice or entry point before the game starts."""
