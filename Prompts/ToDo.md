@@ -46,6 +46,17 @@ None right now.
 
 ## Planned: housekeeping and sharing
 
+### 1. Smaller game records (before item 6)
+
+Measured 2026-12-23 on a local 4-player game at turn 12: 135 KB, of which the history (each player's turn reports) is 101 KB and grows about 8 KB a turn; fleet moves are half of the history. DynamoDB items are at most 400 KB (`Docs/dynamodb.md`).
+
+1. Round coordinates in reports (and in stored positions where the engine allows) to 2 decimals: `12.124355652982139` becomes `12.12`. Moves are half the history; this cuts them by about a third.
+2. Leave empty fields out of report events (`"from": null`, `"at": null`, empty `lost` and `contacts`); the client treats a missing field as empty.
+3. Drop the random-number log (decided 2026-12-23): every draw is SHA-256 of the game's secret seed and a counter, so any roll can be worked out again from the seed and the counter, which stay; the log (8 KB at turn 12, never trimmed) adds only a label per draw. This reverses the round 8 note "every roll logged for audit and replay".
+
+- Old saved games keep working: reading ignores a stored log and accepts unrounded numbers.
+- Measure again after, and record the sizes here.
+
 ### 10. Keep finished games for 90 days
 
 - For everyone (decided 2026-12-23): a finished game, with its chat, is deleted 90 days after it ends. Lesson games are not "finished" in this sense (they go with their player, or the guest rule).
