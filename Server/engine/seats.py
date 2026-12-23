@@ -19,6 +19,12 @@ def _audience(game: Game, pid: str) -> list[str]:
     return sorted({pid} | {q.id for q in game.players if pid in q.met})
 
 
+def skip(game: Game, pid: str) -> list[dict]:
+    """A human missed the time limit in a game that skips them: their turn is played as if they had ended it without
+    orders (standing orders still act). Returns report events."""
+    return [{"type": "turn_skipped", "participants": _audience(game, pid), "player": pid, "turn": game.turn}]
+
+
 def leave(game: Game, pid: str, how: str) -> list[dict]:
     """A human leaves (how: "kicked" or "resigned"). Returns report events."""
     p = game.player(pid)

@@ -34,6 +34,9 @@
 - Sessions use an Authorization: Bearer header instead of a cookie (token in local storage, or in the URL fragment between pages when storage is blocked).
 - Sessions end after 15 idle minutes (each action extends; background checks do not) and 12 hours after sign-in; expired sessions are cleaned up; the sign-in page says why. 197 tests.
 
+## 2026-12-23
+
+- Items 8 (tutorial mode) and 9 (creators' star maps, more than 4 players, shared races) closed; details at the end of this file.
 
 ---
 
@@ -1618,3 +1621,34 @@ R42-8. **Real-galaxy maps (item 9).** Recommend: build them from a public catalo
 - **R42-6:** upload a JSON file, or generate a map from the number of stars and the maximum players: real density (0.14 stars per cubic parsec, about 5 light-years apart), flattened to 2D, scaled so the average gap between neighbours is the original map's (2.4 units) so speeds and ranges feel the same. The browser editor is only for painting clouds and marking entries, home stars and the guarded star, with an option to let the generator pick those.
 - **R42-7:** a game keeps its own copy of its map; a game may instead have its own one-off random map (number of stars from the creator), with catalogue-style names ("SFC 2381").
 - **R42-8:** as recommended.
+
+## Items 8 and 9 - closed 2026-12-23
+
+### Item 8. Tutorial mode
+
+- A scripted practice game: fixed map seed, one learner against a passive AI, no deadline, can restart. Available to every account, including join-only.
+- A step-by-step guide prompts each action: select a fleet, split it, move to a star, land colonists, plan production, end the turn.
+- Checked in two places:
+  - the screen checks each click at once (right fleet selected, right star tapped), highlights the next button, explains a wrong click on the spot, and covers steps that send nothing, such as opening a star card;
+  - the server checks the orders actually sent against the expected ones (the final word, the same check the real game uses).
+- Each step is written once as data (prompt, what to highlight, the screen check, the expected orders) and used by both.
+- Built: four lessons in `Server/data/tutorial.json` (the basics, battles, research, standing orders), each its own practice game with a fixed seed, optional setup (enemy fleets and colonies) and start turn; `Server/app/tutorial.py` (server checks; End turn refused until the turn's steps hold); `Client/src/lib/game/tutorial.ts` + `Tutorial.svelte` (coach, highlights, wrong-click hints that undo the click). Lobby: Learn to play box with one row per lesson; Help → Getting started → The tutorial.
+- The basics lesson now starts with reading the map (star types, clouds, range circles).
+- Closed 2026-12-23 (testing by the user continues; problems come back as new items).
+
+### Item 9. Allow Game Creators to submit star maps 
+
+Maps can be either private to them or public.  Public ones need approval.  Private ones can be used in private games they create (i.e. players are either AI or invited).
+
+What a map is (Round 42):
+- File: `id, name, author, description, max_players`, `stars: [{name, x, y, type}]` with type B, F, G, K or M (the random generator's star types; shown as blue, green, yellow, orange, red), `clouds: [{x, y, r}]`, `entries: [{x, y}]` (one per player), `home_stars` (one per entry, quick start) and an optional `guarded` star. Real coordinates: 1 unit is today's spacing. No limit on the number of stars. The original map is converted once; its hex file stays as the source.
+- Planets: maps other than the original always use the random generator (the card decks belong to the original map).
+- Checks on save: unique names (3-20 letters), stars at least 1 unit apart, no star inside a cloud, entries at the edge, every star reachable from every entry within command range. Warnings only: uneven starts (what each entry has within 8 and 16 units).
+- Making one: upload the JSON (preview shows the checks), or **generate** it: the creator gives the number of stars and the maximum players; stars are placed at real density (0.14 per cubic parsec), flattened onto a plane, and scaled so the average gap between neighbours matches the original map (2.4 units). Then, in the browser, the creator paints clouds and marks entries, home stars and the guarded star, or lets the generator pick them (an option).
+- A game keeps its own copy of its map. A game may also have its own one-off random map: the creator gives the number of stars, the rest is generated; stars get catalogue-style names (e.g. "SFC 2381").
+- More than 4 players: up to the map's `max_players`. The 1–4 limits go (seat count, entry numbers, default entries, quick-start home stars, capital names, create form); entries, home stars and the seat limit come from the map. The creator may give several players the same race; a repeated race keeps its rules but each player gets their own empire name and colour (and capital name in Capture the Flag).
+- Built:
+  - engine: format-2 maps (`engine/gamemap.py`; the original converted by `tools/convert_original_map.py` from `data/maps/source/original-hex.json`, same positions and clouds), disc clouds, checks (`engine/mapcheck.py`), up to 12 players, the creator option "players may share a race" (without it, seats past the four races play as Humans);
+  - server: `app/maps.py` (save, check, offer for review, admin approve or not, with an announcement to the creator), private maps only in invitation games, a game's own map copy, one-off random maps (made by the browser, checked by the server);
+  - client: generator in the browser (`lib/maps/mapgen.ts`: entries evenly along the perimeter, home stars, guarded star, clouds; keeps the fairest of 8 layouts; also "let the generator pick" in the editor), so it costs the server nothing; Maps page with the editor (paint and erase clouds, entry points, home stars, guarded star), admin map review, create form (map, up to 12 seats, shared races, random map), lobby entry points from the map, disc clouds on the game map; help section "Star maps".
+- Closed 2026-12-23 (testing by the user continues; problems come back as new items).

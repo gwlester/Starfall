@@ -11,7 +11,7 @@ test('a creator makes a game with a chosen look, starts it, and plays in that lo
 	await page.getByLabel('Seat 2 kind').selectOption('ai');
 	await page.getByLabel('Scenario').selectOption('space_gamer_2');
 	await page.getByLabel('Look (art set)').selectOption('parchment');
-	await page.getByLabel('Turn deadline').selectOption('');
+	await page.getByLabel('Turn time limit').selectOption('');
 	await page.getByRole('button', { name: 'Create' }).click();
 	await expect(page.getByRole('heading', { name: 'Parchment table' })).toBeVisible();
 	page.on('dialog', (d) => d.accept());

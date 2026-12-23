@@ -27,7 +27,7 @@
 	const entryNums = $derived(Array.from({ length: map === RANDOM ? n : M?.max_players || 4 }, (_, i) => i + 1));
 	$effect(() => { if (n > maxN) n = maxN; });
 	$effect(() => { if (M?.private) vis = 'invite'; });
-	let race = $state('pick'), side = $state('pick'), vis = $state('public'), dl = $state('3');
+	let race = $state('pick'), side = $state('pick'), vis = $state('public'), dl = $state('3'), missed = $state('kick'); // dl: '' none, '3' days, 'm5' minutes (real time)
 	let turns = $state(44), noLimit = $state(false), wins = $state<string[]>([]);
 	let scenario = $state('standard'), opening = $state(true), expanded = $state(false), ctf = $state(false), disasters = $state('off');
 	let stars = $state('cards'), kick = $state('ai'), takeover = $state('balanced'), rejoin = $state(0), rules = $state<string[]>([]);
@@ -54,7 +54,7 @@
 			name, creator_plays: play, side_choice: side, visibility: vis, art_set: artSet,
 			seats: seats.slice(0, n).map((s) => ({ kind: s.kind, invite: s.invite, ai_level: s.ai_level, entry: s.entry ? +s.entry : null, race: s.race || null })),
 			me: play && race === 'pick' ? me : null,
-			settings: { map_id: map === RANDOM ? 'original' : map, random_map: randomMap, shared_races: shared, deadline_days: dl ? +dl : null, turns: noLimit ? null : turns, win_conditions: wins, scenario, opening_purchase: opening,
+			settings: { map_id: map === RANDOM ? 'original' : map, random_map: randomMap, shared_races: shared, deadline_days: dl && !dl.startsWith('m') ? +dl : null, deadline_minutes: dl.startsWith('m') ? +dl.slice(1) : null, missed_turn: missed, turns: noLimit ? null : turns, win_conditions: wins, scenario, opening_purchase: opening,
 				expanded_tech: expanded, disasters, capture_the_flag: ctf, star_source: stars, kicked_policy: kick, race_choice: race, takeover_level: takeover,
 				rejoin_limit: rejoin, optional_rules: rules }
 		};
@@ -107,8 +107,12 @@
 			<select id="cSide" bind:value={side}><option value="pick">each player picks</option><option value="random">assigned at random at the start</option></select>
 			<label for="cVis">Who can join</label>
 			<select id="cVis" bind:value={vis}><option value="public" disabled={!!M?.private}>anyone (open seats)</option><option value="invite">invited users only</option></select>
-			<label for="cDl">Turn deadline</label>
-			<select id="cDl" bind:value={dl}><option value="">none (test game)</option>{#each [1, 2, 3, 5, 7, 10, 14, 21, 30] as d (d)}<option value={String(d)}>{d} day{d > 1 ? 's' : ''}</option>{/each}</select>
+			<label for="cDl">Turn time limit</label>
+			<select id="cDl" bind:value={dl}><option value="">none (test game)</option>
+				<optgroup label="days">{#each [1, 2, 3, 5, 7, 10, 14, 21, 30] as d (d)}<option value={String(d)}>{d} day{d > 1 ? 's' : ''}</option>{/each}</optgroup>
+				<optgroup label="real time (everyone plays at once)">{#each [1, 2, 3, 5, 10, 15] as d (d)}<option value={`m${d}`}>{d} minute{d > 1 ? 's' : ''}</option>{/each}</optgroup></select>
+			<label for="cMissed">A player who misses the time limit</label>
+			<select id="cMissed" bind:value={missed} disabled={!dl}><option value="kick">leaves the game (see "A player who leaves")</option><option value="skip">is skipped: their turn is played as if they ended it without orders</option></select>
 			<label for="cTurns">Game length</label>
 			<span><input id="cTurns" type="number" min="10" max="44" bind:value={turns} disabled={noLimit} style="width:5em" /> turns
 				<label class="inl"><input type="checkbox" bind:checked={noLimit} /> no turn limit</label></span>
@@ -135,7 +139,7 @@
 				{#if kick === 'ai'}<select aria-label="AI level that takes over" bind:value={takeover}>{#each O.ai_levels as l (l)}<option>{l}</option>{/each}</select>{/if}</span>
 			<label for="cRejoin">Times a player may be let back in</label>
 			<span><select id="cRejoin" bind:value={rejoin}>{#each [0, 1, 2, 3, 4, 5] as k (k)}<option value={k}>{k}</option>{/each}</select>
-				<span class="muted">(missed deadline or resigned; not after "empire removed")</span></span>
+				<span class="muted">(missed the time limit or resigned; not after "empire removed")</span></span>
 			<span class="lab">Optional rules</span>
 			<span>
 				{#each O.optional_rules.filter((r: Json) => r.id !== 'H_victory' && (!r.parent || r.parent === 'H_victory')) as r (r.id)}

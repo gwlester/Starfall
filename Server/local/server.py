@@ -350,7 +350,7 @@ def tls_context() -> ssl.SSLContext:
 
 def deadline_loop(svc: Service):
     while True:
-        time.sleep(60)
+        time.sleep(5)                     # real-time games have turns of a minute or more
         try:
             for gid in svc.check_deadlines():
                 log("deadline_resolved", game=gid)

@@ -27,6 +27,8 @@ class Settings:
     turns: Optional[int] = 44             # None = no turn limit (then win_conditions must name one way to win)
     win_conditions: list[str] = field(default_factory=list)   # rule H ways to win: "terran10", "pop500"
     deadline_days: Optional[int] = None   # None = no deadline (test games)
+    deadline_minutes: Optional[int] = None  # a real-time game: 1 to 15 minutes per turn (instead of days)
+    missed_turn: str = "kick"             # a player who misses the time limit: "kick" (leaves, kicked_policy) or "skip"
     visible_command_posts: bool = False
     alliances: bool = False
     alliance_victory: str = "individual"  # "individual" or "alliance"
@@ -41,6 +43,12 @@ class Settings:
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+    def turn_seconds(self) -> Optional[int]:
+        """The time limit for each turn, or None for none."""
+        if self.deadline_minutes:
+            return self.deadline_minutes * 60
+        return self.deadline_days * 86400 if self.deadline_days else None
 
     @classmethod
     def from_dict(cls, d: dict) -> "Settings":

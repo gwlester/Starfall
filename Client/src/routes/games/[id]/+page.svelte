@@ -6,7 +6,8 @@
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/app.svelte.ts';
 	import { api, errorText, type Json } from '#lib/api.ts';
-	import { RACE_MODES, settingsText, when, type Ident } from '#lib/lobby.ts';
+	import { RACE_MODES, when, type Ident } from '#lib/lobby.ts';
+	import GameSettings from '#lib/components/GameSettings.svelte';
 	import { ART_SETS } from '#lib/art/sets.js';
 	import IdentPicker from '#lib/components/IdentPicker.svelte';
 
@@ -54,7 +55,7 @@
 		<h2>{g.name}</h2>
 		<div class="card">
 			<span class="muted">Created by {g.creator} on {when(g.created)} · {g.visibility === 'invite' ? 'invitation only' : 'public'} · races: {RACE_MODES[g.race_choice]} · entry points: {g.side_choice === 'random' ? 'assigned at random at the start' : 'chosen by each player'}</span><br />
-			{settingsText(g.settings, g.map)}
+			<GameSettings settings={g.settings} map={g.map} />
 			{#if g.art_set}<br /><span class="muted">Look: {ART_SETS.find((a) => a.id === g.art_set)?.name ?? g.art_set} <a href={resolve('/art') + '?set=' + g.art_set}>samples</a></span>{/if}
 		</div>
 
@@ -110,7 +111,7 @@
 			{#if g.left?.length}
 				<h2>Players who left</h2>
 				{#each g.left as l (l.player)}
-					<div class="card"><b>{l.display || l.user}</b> {l.how === 'resigned' ? 'resigned' : 'was removed (missed deadline)'} on turn {l.turn}
+					<div class="card"><b>{l.display || l.user}</b> {l.how === 'resigned' ? 'resigned' : 'was removed (missed the time limit)'} on turn {l.turn}
 						{#if l.rejoin}<span class="muted"> · cannot come back: {l.rejoin}</span>
 						{:else}<button onclick={() => act('readmit', { player: l.player }, 'Let this player back in? They take over their empire again.')}>Let back in</button>{/if}
 					</div>

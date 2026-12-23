@@ -55,10 +55,10 @@ test('a game on a new random map for six players', async ({ page }) => {
 	await page.getByLabel('number of stars').fill('70');
 	await page.getByLabel('Players', { exact: true }).selectOption('6');
 	await page.getByLabel(/players may share a race/).check();
-	await page.getByLabel('Turn deadline').selectOption('');
+	await page.getByLabel('Turn time limit').selectOption('');
 	await page.getByRole('button', { name: 'Create' }).click();
 	await expect(page.getByRole('heading', { name: 'Random six' })).toBeVisible();
-	await expect(page.getByText(/map: Random map \(70 stars\)/)).toBeVisible();
+	await expect(page.getByTestId('game-settings').getByText(/Random map \(70 stars\)/)).toBeVisible();
 	page.on('dialog', (d) => d.accept());
 	await page.getByRole('button', { name: /Start/ }).click();
 	await page.getByRole('link', { name: /Play/ }).first().click();

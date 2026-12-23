@@ -14,7 +14,7 @@ export const TOPICS: Topic[] = [
 	// ---- Getting started ----
 	{ id: 'about', section: 'Getting started', title: 'What Starfall is', need: 'anyone', game: true, body: `
 <p>Starfall is a turn-based game of exploring, settling and conquering a star cluster, for 2 to 4 empires (people or AI) on the original map, and up to 12 on larger maps.
-Everyone gives orders for the same turn; when all have ended their turn (or the deadline passes) the server plays it out and shows what happened.</p>
+Everyone gives orders for the same turn; when all have ended their turn (or the turn's time limit runs out) the server plays it out and shows what happened.</p>
 <p>You score by holding good planets: <b>3 points</b> for each terran planet you control and <b>1</b> for each sub-terran one. The game ends after its last turn,
 or sooner if someone reaches a way to win the game's creator chose.</p>` },
 	{ id: 'tutorial', section: 'Getting started', title: 'The tutorial: learn by playing', need: 'join', game: true, body: `
@@ -43,7 +43,7 @@ When a lesson is done you can keep playing that game as long as you like.</p>` }
 	// ---- Games ----
 	{ id: 'lobby', section: 'Games', title: 'The games list', need: 'join', body: `
 <p>The <b>Games</b> page lists <b>your games</b> (with <span class="due">your move</span> when the turn waits for you) and <b>open games you can join</b>.
-<b>Play</b> opens a game; <b>Details</b> shows its seats and settings.</p>
+<b>Play</b> opens a game; <b>Details</b> shows its seats and settings, and <b>Settings</b> opens them right in the list. Each game shows its turn time limit and, once running, ⏱ the time left in the turn.</p>
 <p><b>Announcements</b> at the top tell you when a game starts, when it is your turn and when a game ends. <b>Dismiss</b> clears one.</p>` },
 	{ id: 'join', section: 'Games', title: 'Join a game', need: 'join', body: `
 <ol><li>Open the game's <b>Details</b>.</li>
@@ -62,8 +62,10 @@ The game's creator starts the game; you get an announcement when it does.</p>` }
 <li><b>Panels</b> (on a phone, drag the bar at the bottom up): Fleets, Colonies, Stars, Research, Chat, History, and More (score, standing orders, players, feedback, resign).</li></ul>` },
 	{ id: 'turn', section: 'Playing', title: 'Orders and ending your turn', need: 'join', game: true, body: `
 <p>Every order you give is <b>saved by itself</b> (the top bar says <i>Orders saved</i>); there is no send button. Change your mind as often as you like until the turn is played.</p>
-<p>When you are done, press <b>End turn</b>. The turn is played when everyone has ended it, or when the deadline passes.
-<b>If you miss a deadline you leave the game</b> and your empire is handled as the creator chose (an AI, frozen or removed).</p>
+<p>When you are done, press <b>End turn</b>. The turn is played when everyone has ended it, or when its time limit runs out.
+The ⏱ at the top shows the time left: minutes and seconds in a real-time game, days and hours in others (it is also on the Games page).
+<b>If you miss the time limit</b>, the creator chose what happens: either you leave the game and your empire is handled as they chose (an AI, frozen or removed),
+or your turn is just skipped (played as if you had ended it without orders; your standing orders still act). Press ⚙ to see this game's settings.</p>
 <p>A fleet keeps going toward its destination on later turns without new orders.</p>` },
 	{ id: 'move', section: 'Playing', title: 'Move a fleet', need: 'join', game: true, body: `
 <ol><li>Tap your fleet on the map, or in the <b>Fleets</b> panel.</li>
@@ -163,7 +165,8 @@ A private map can only be used in a game for invited users (players are AI or in
 <li><b>Players and seats:</b> 2 up to the map's number of entry points (4 on the original map, up to 12 on others); each seat is open, kept for an invited user, or an AI (with a level and race). Tick <i>I play in this game</i> to take the first open seat.</li>
 <li><b>Races and entry points:</b> chosen by each player, fixed, or random. Tick <i>players may share a race</i> to let several players have the same race; each copy plays by that race's rules with its own title and color. Without it, seats past the four races play as Humans.</li>
 <li><b>Who can join:</b> anyone, or invited users only.</li>
-<li><b>Turn deadline:</b> how long players have for each turn; <i>none</i> for test games.</li>
+<li><b>Turn time limit:</b> how long players have for each turn: 1 to 30 days, or 1 to 15 minutes for a <i>real-time</i> game where everyone plays at once; <i>none</i> for test games.</li>
+<li><b>A player who misses the time limit:</b> leaves the game (see <i>A player who leaves</i>), or is skipped (their turn is played as if they had ended it without orders).</li>
 <li><b>Game length</b> (10 to 44 turns, or no limit) and <b>ways to win</b>; a game with no turn limit needs at least one.</li>
 <li><b>Scenario:</b> standard (fleets enter from the edge, optional 25 IP opening purchase) or quick start (home colonies).</li>
 <li>Options: expanded technology, Capture the Flag, random disasters, star systems from cards or random (other maps always roll them at random), and the optional rules (hover one for a summary). The guarded-star rule (H2) needs a map with a guarded star.</li>
@@ -172,7 +175,7 @@ A private map can only be used in a game for invited users (players are AI or in
 	{ id: 'manage', section: 'Creating games', title: 'Run your game', need: 'creator', body: `
 <ul><li>On your game's <b>Details</b> page, press <b>Start the game</b> when you are ready; empty seats can go to AI players. Nobody can join after that.</li>
 <li><b>Delete</b> removes a game that has not started. Games nobody starts are deleted after 30 days.</li>
-<li><b>Players who left</b> lists who resigned or missed a deadline; <b>Let back in</b> returns their empire to them, if the game allows it.</li>
+<li><b>Players who left</b> lists who resigned or missed the time limit; <b>Let back in</b> returns their empire to them, if the game allows it.</li>
 <li>In your game's chat you can <b>remove</b> a message for everyone.</li></ul>` },
 
 	// ---- Star maps ----

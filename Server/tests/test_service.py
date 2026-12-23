@@ -165,6 +165,54 @@ def test_deadline_kicks_who_did_not_move(svc):
     assert v["turn"] >= 2 and run.game.player("p2").is_ai
 
 
+def test_real_time_turns_skip_who_did_not_move(svc):
+    import time
+    boss = svc.store.get_user("boss")
+    joe = user(svc, "joe")
+    bad = {"opening_purchase": False, "deadline_minutes": 20}
+    out = svc.create_game(boss, {"seats": [{"kind": "open"}, {"kind": "open"}], "settings": bad})[1]
+    assert any("1 to 15 minutes" in e for e in out["errors"])
+    out = svc.create_game(boss, {"seats": [{"kind": "open"}, {"kind": "open"}],
+                                 "settings": {"opening_purchase": False, "deadline_minutes": 2, "deadline_days": 1}})[1]
+    assert any("not both" in e for e in out["errors"])
+    gid = make_game(svc, boss, seats=[{"kind": "open"}, {"kind": "open"}],
+                    settings={"opening_purchase": False, "deadline_minutes": 2, "missed_turn": "skip"})
+    svc.join(joe, gid, 1, None)
+    svc.start(boss, gid)
+    m = svc.store.get_game(gid)["meta"]
+    assert 115 < m["deadline"] - time.time() <= 120                              # two minutes
+    lobby = next(g for g in svc.list_games(joe)[1]["mine"] if g["id"] == gid)
+    assert lobby["deadline_minutes"] == 2 and lobby["settings"]["missed_turn"] == "skip"
+    svc.play(boss, gid, "end_turn", {})
+    assert svc.check_deadlines(now=time.time() + 121) == [gid]
+    run, _m = svc._run(gid)
+    joe_p = run.game.player("p2")
+    assert run.game.turn == 2 and not joe_p.left and not joe_p.is_ai               # skipped, still playing
+    v = svc.play(joe, gid, "view", {})[1]
+    assert v["game"]["settings"]["deadline_minutes"] == 2 and v["game"]["map"]["name"]
+    assert any(e["type"] == "turn_skipped" for h in svc.play(joe, gid, "report", {})[1]["turns"] for e in h["events"])
+
+
+def test_an_overdue_turn_is_played_when_a_player_looks(svc, monkeypatch):
+    import app.service as service
+    boss = svc.store.get_user("boss")
+    joe = user(svc, "joe")
+    gid = make_game(svc, boss, seats=[{"kind": "open"}, {"kind": "open"}, {"kind": "open"}],
+                    settings={"opening_purchase": False, "deadline_minutes": 1})
+    kim = user(svc, "kim")
+    svc.join(joe, gid, 1, None)
+    svc.join(kim, gid, 2, None)
+    svc.start(boss, gid)
+    svc.play(boss, gid, "end_turn", {})
+    svc.play(kim, gid, "end_turn", {})
+    t = service._now() + 61
+    monkeypatch.setattr(service, "_now", lambda: t)
+    v = svc.play(boss, gid, "view", {})[1]                                       # no tick needed
+    assert v["turn"] == 2
+    run, _m = svc._run(gid)
+    assert not run.game.player("p1").left and run.game.player("p2").left == "kicked"   # kick is the default
+
+
 def test_optimistic_locking():
     st = SqliteStorage(":memory:")
     g = {"id": "a1", "meta": {}, "body": {}}

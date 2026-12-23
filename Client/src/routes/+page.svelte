@@ -5,7 +5,9 @@
 	import { goto } from '$app/navigation';
 	import { app } from '#lib/app.svelte.ts';
 	import { api, type Json } from '#lib/api.ts';
-	import { gameState, seatLabel, when } from '#lib/lobby.ts';
+	import { gameState, seatLabel, timeLeft, timeLimit, when } from '#lib/lobby.ts';
+	import { clock, tick } from '#lib/clock.svelte.ts';
+	import GameSettings from '#lib/components/GameSettings.svelte';
 
 	let L = $state<Json | null>(null), lessons = $state<Json[]>([]), notices = $state<Json[]>([]), error = $state('');
 
@@ -19,8 +21,17 @@
 			error = (e as Error).message;
 		}
 	}
-	onMount(load);
-	$effect(() => { void app.dev; load(); });      // another test user picked: reload
+	onMount(() => {
+		tick();
+		load();
+	});
+	$effect(() => { void app.dev; load(); });
+	let lastLoad = 0;
+	$effect(() => {        // a turn's time ran out: the server plays it within a few seconds; then show the new turn
+		const now = clock.now;
+		const over = L && [...L.mine, ...L.open, ...(L.others || [])].some((g: Json) => g.status === 'running' && g.deadline && g.deadline < now - 6);
+		if (over && now - lastLoad > 15) (lastLoad = now), load();
+	});      // another test user picked: reload
 
 	async function tutorial(lesson: string, restart: boolean) {
 		if (restart && !confirm('Start this lesson again from the beginning?')) return;
@@ -80,7 +91,8 @@
 		{#each s.list as g (g.id)}
 			<div class="card" data-game={g.name}>
 				<b>{g.name}</b>
-				<span class="muted">by {g.creator} · {gameState(g)}{g.visibility === 'invite' ? ' · invitation only' : ''}{g.deadline_days ? ` · ${g.deadline_days}-day turns` : ' · no deadline'}</span>
+				<span class="muted">by {g.creator} · {gameState(g)}{g.visibility === 'invite' ? ' · invitation only' : ''}{g.tutorial ? '' : ` · ${timeLimit(g.settings || g)}`}</span>
+				{#if g.status === 'running' && g.deadline}· <span class={["left", { due: g.deadline - clock.now < (g.deadline_minutes ? 30 : 3600) }]} title="time left in this turn">⏱ {timeLeft(g.deadline, !!g.deadline_minutes, clock.now)} left</span>{/if}
 				{#if g.status === 'running' && g.me}
 					· {#if g.my_move}<span class="due">your move</span>{:else}<span class="muted">waiting for others</span>{/if}
 				{/if}
@@ -94,6 +106,7 @@
 					{#if g.status !== 'lobby' && g.me}<a href={resolve('/play/[id]', { id: g.id })}>Play</a>{/if}
 					<a href={resolve('/games/[id]', { id: g.id })}>Details</a>
 				</div>
+				{#if g.settings}<details class="gs"><summary>Settings</summary><GameSettings settings={g.settings} map={g.map} /></details>{/if}
 			</div>
 		{:else}
 			<div class="muted">{s.empty}</div>
@@ -102,7 +115,8 @@
 </main>
 
 <style>
-	.learn summary { cursor: pointer; }
+	.learn summary, .gs summary { cursor: pointer; }
+	.left { font-variant-numeric: tabular-nums; }
 	.lesson { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--border); margin-top: 6px; }
 	.notice { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 	.grow { flex: 1; }

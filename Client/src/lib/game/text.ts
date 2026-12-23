@@ -82,8 +82,10 @@ export class Words {
 				case 'explored': lines.push(`Explored '${e.star}': ` + (e.planets.length ? e.planets.map(planetText).join('; ') : 'no planets')
 					+ (e.lost && Object.keys(e.lost).length ? ` (lost ${Object.entries(e.lost).map(([k, n]) => n + ' ' + k).join(', ')})` : '') + '.'); break;
 				case 'exploration_failed': lines.push(`The ships at ${placeStar(e.star)} were lost exploring; nothing was learned.`); break;
-				case 'player_left': lines.push(e.player === me ? `You ${e.how === 'resigned' ? 'resigned' : 'were removed for missing the deadline'}.`
-					: `${side(e.player)} ${e.how === 'resigned' ? 'resigned' : 'was removed for missing the deadline'}; ${({ ai: 'an AI now plays their empire', freeze: 'their empire is frozen', remove: 'their empire is gone' } as Json)[e.policy]}.`); break;
+				case 'player_left': lines.push(e.player === me ? `You ${e.how === 'resigned' ? 'resigned' : 'were removed for missing the time limit'}.`
+					: `${side(e.player)} ${e.how === 'resigned' ? 'resigned' : 'was removed for missing the time limit'}; ${({ ai: 'an AI now plays their empire', freeze: 'their empire is frozen', remove: 'their empire is gone' } as Json)[e.policy]}.`); break;
+				case 'turn_skipped': lines.push(e.player === me ? 'You missed the time limit: your turn was played without orders (your standing orders still acted).'
+					: `${side(e.player)} missed the time limit: their turn was played without orders.`); break;
 				case 'player_back': lines.push(e.player === me ? 'You are back in the game.' : `${side(e.player)} is back in the game.`); break;
 				case 'game_over': {
 					const T = this.v.result?.table || [];

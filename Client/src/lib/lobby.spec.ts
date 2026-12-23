@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gameState, seatLabel, settingsText } from './lobby.ts';
+import { gameState, seatLabel, settingsList, settingsText, timeLeft, timeLimit } from './lobby.ts';
 
 describe('lobby helpers', () => {
 	it('says where a game stands', () => {
@@ -14,13 +14,28 @@ describe('lobby helpers', () => {
 		expect(seatLabel({ kind: 'invite', invite: 'bob' })).toBe('invited: bob');
 		expect(seatLabel({ kind: 'open' })).toBe('open');
 	});
-	it('writes the settings as one line', () => {
-		const t = settingsText({ turns: null, deadline_days: 3, scenario: 'standard', star_source: 'cards', opening_purchase: true,
-			expanded_tech: true, capture_the_flag: true, disasters: 'rare', kicked_policy: 'freeze', rejoin_limit: 2, optional_rules: ['A_simple_growth'] });
-		expect(t).toContain('no turn limit');
-		expect(t).toContain('3-day turn deadline');
-		expect(t).toContain('expanded technology · Capture the Flag · disasters rare');
-		expect(t).toContain('leaving player: empire frozen');
-		expect(t).toContain('optional rules: A_simple_growth');
+	it('writes the settings as rows and as one line', () => {
+		const st = { turns: null, deadline_days: 3, scenario: 'standard', star_source: 'cards', opening_purchase: true,
+			expanded_tech: true, capture_the_flag: true, disasters: 'rare', kicked_policy: 'freeze', rejoin_limit: 2, optional_rules: ['A_simple_growth'] };
+		const rows = Object.fromEntries(settingsList(st, undefined, { A_simple_growth: 'A. Simple growth' }));
+		expect(rows['Game length']).toBe('no turn limit');
+		expect(rows['Turn time limit']).toBe('3 days per turn');
+		expect(rows['Missing the time limit']).toBe('the player leaves the game');
+		expect(rows['A player who leaves']).toBe('their empire is frozen');
+		expect(rows['Optional rules']).toBe('A. Simple growth');
+		const t = settingsText({ ...st, deadline_days: null, deadline_minutes: 5, missed_turn: 'skip' });
+		expect(t).toContain('Turn time limit: 5 minutes per turn (real time)');
+		expect(t).toContain('the turn is skipped');
+		expect(settingsText({ ...st, deadline_days: null })).not.toContain('Missing');
+	});
+	it('counts down the time left', () => {
+		expect(timeLeft(1000 + 247, true, 1000)).toBe('4:07');
+		expect(timeLeft(1000, true, 2000)).toBe('0:00');
+		expect(timeLeft(1000 + 2 * 86400 + 5 * 3600 + 59, false, 1000)).toBe('2 d 5 h');
+		expect(timeLeft(1000 + 3 * 3600, false, 1000)).toBe('3 h');
+		expect(timeLeft(1000 + 600, false, 1000)).toBe('under 1 h');
+		expect(timeLeft(null, false, 1000)).toBe('');
+		expect(timeLimit({ deadline_minutes: 1 })).toBe('1 minute per turn (real time)');
+		expect(timeLimit({})).toBe('no time limit');
 	});
 });

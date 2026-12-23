@@ -27,26 +27,52 @@ export function seatLabel(s: Json): string {
 	return 'open';
 }
 
+/** The turn time limit, in a few words. */
+export function timeLimit(st: Json): string {
+	if (st?.deadline_minutes) return `${st.deadline_minutes} minute${st.deadline_minutes > 1 ? 's' : ''} per turn (real time)`;
+	if (st?.deadline_days) return `${st.deadline_days} day${st.deadline_days > 1 ? 's' : ''} per turn`;
+	return 'no time limit';
+}
+
+/** Time left in the turn: minutes and seconds in a real-time game ("4:07"), else days and hours ("2 d 5 h"). */
+export function timeLeft(deadline: number | null | undefined, realTime: boolean, now: number): string {
+	if (!deadline) return '';
+	const s = Math.max(0, Math.floor(deadline - now));
+	if (realTime) return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+	const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600);
+	if (!d && !h) return s ? 'under 1 h' : '0 h';
+	return d ? `${d} d ${h} h` : `${h} h`;
+}
+
+/** Names for ids in the settings (optional rules, ways to win), from /api/options. */
+export type Names = Record<string, string>;
+
+const LEAVE: Record<string, string> = { remove: 'their empire is removed', freeze: 'their empire is frozen' };
+const SCENARIOS: Record<string, string> = { standard: 'standard (enter from the edge)', space_gamer_2: 'quick start (home colonies)' };
+
+/** The game's settings as [what, value] rows. */
+export function settingsList(st: Json, map?: Json, names: Names = {}): [string, string][] {
+	const rows: [string, string][] = [];
+	if (map) rows.push(['Map', `${map.name} (${map.stars} stars, up to ${map.max_players} players)`]);
+	rows.push(['Turn time limit', timeLimit(st)]);
+	if (st.deadline_days || st.deadline_minutes)
+		rows.push(['Missing the time limit', st.missed_turn === 'skip' ? 'the turn is skipped (played as if ended without orders)' : 'the player leaves the game']);
+	rows.push(['Game length', st.turns ? `${st.turns} turns` : 'no turn limit']);
+	if (st.win_conditions?.length) rows.push(['Ways to win', st.win_conditions.map((w: string) => names[w] || w).join('; ')]);
+	rows.push(['Scenario', SCENARIOS[st.scenario] || st.scenario]);
+	rows.push(['Opening purchase', st.opening_purchase ? 'on' : 'off']);
+	rows.push(['Star systems', st.star_source === 'cards' ? 'from the star cards' : 'rolled at random']);
+	rows.push(['Races', `${RACE_MODES[st.race_choice] || st.race_choice || 'each player picks'}${st.shared_races ? '; players may share a race' : ''}`]);
+	rows.push(['Technology', st.expanded_tech ? 'expanded variant' : 'standard']);
+	rows.push(['Capture the Flag', st.capture_the_flag ? 'on' : 'off']);
+	rows.push(['Random disasters', st.disasters || 'off']);
+	rows.push(['A player who leaves', LEAVE[st.kicked_policy] || `an AI (${st.takeover_level || 'balanced'}) takes over`]);
+	rows.push(['Times a player may be let back in', String(st.rejoin_limit || 0)]);
+	rows.push(['Optional rules', st.optional_rules?.length ? st.optional_rules.map((r: string) => names[r] || r).join('; ') : 'none']);
+	return rows;
+}
+
 /** The game's settings as one readable line. */
-export function settingsText(st: Json, map?: Json): string {
-	const bits = [
-		...(map ? [`map: ${map.name} (${map.stars} stars, up to ${map.max_players} players)`] : []),
-		st.turns ? `${st.turns} turns` : 'no turn limit',
-		st.deadline_days ? `${st.deadline_days}-day turn deadline` : 'no deadline',
-		`scenario ${st.scenario}`,
-		`stars from ${st.star_source}`,
-		`opening purchase ${st.opening_purchase ? 'on' : 'off'}`
-	];
-	if (st.shared_races) bits.push('players may share a race');
-	if (st.expanded_tech) bits.push('expanded technology');
-	if (st.capture_the_flag) bits.push('Capture the Flag');
-	if (st.disasters && st.disasters !== 'off') bits.push(`disasters ${st.disasters}`);
-	const leave: Record<string, string> = {
-		ai: `an AI (${st.takeover_level || 'balanced'}) takes over`,
-		remove: 'empire removed',
-		freeze: 'empire frozen'
-	};
-	bits.push(`leaving player: ${leave[st.kicked_policy] || st.kicked_policy}`, `rejoins allowed: ${st.rejoin_limit || 0}`);
-	if (st.optional_rules?.length) bits.push(`optional rules: ${st.optional_rules.join(', ')}`);
-	return bits.join(' · ');
+export function settingsText(st: Json, map?: Json, names: Names = {}): string {
+	return settingsList(st, map, names).map(([k, v]) => `${k}: ${v}`).join(' · ');
 }

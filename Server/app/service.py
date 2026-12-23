@@ -23,6 +23,7 @@ from .storage import Storage
 from .talk import Talk
 
 KICKED_POLICIES = ("ai", "remove", "freeze")
+MISSED_TURN = ("kick", "skip")            # what a missed time limit does to the player
 ART_SETS = ("minimal", "hitech", "retro", "parchment")   # the client's built-in looks; uploaded themes come later (ToDo 12)
 LOBBY_DAYS = 30                       # unstarted games are deleted after this (R25-3)
 SEAT_KINDS = ("open", "invite", "ai")
@@ -311,6 +312,11 @@ class Service(Talk, Maps):
         return int((m.get("map") or {}).get("entries") or 4)
 
     @staticmethod
+    def _map_summary(m: dict) -> dict:
+        return m.get("map") or {"id": m["settings"].get("map_id", "original"), "name": "Original map", "entries": 4,
+                                "max_players": 4, "stars": 54}
+
+    @staticmethod
     def _pid_of(meta: dict, user: str) -> str | None:
         for i, s in enumerate(meta["seats"]):
             if s.get("user") == user:
@@ -325,12 +331,12 @@ class Service(Talk, Maps):
                 "turns": m["settings"]["turns"], "seats": self._seats_out(m, u["name"]), "me": me,
                 "race_choice": m["settings"].get("race_choice", "pick"), "taken": self._taken(m, None if not me else int(me[1:]) - 1),
                 "my_move": bool(me and me in m.get("waiting", [])), "deadline": m.get("deadline"),
-                "deadline_days": m["settings"].get("deadline_days"), "side_choice": m.get("side_choice", "pick"),
+                "deadline_days": m["settings"].get("deadline_days"), "deadline_minutes": m["settings"].get("deadline_minutes"),
+                "settings": m["settings"], "side_choice": m.get("side_choice", "pick"),
                 "phase": m.get("phase"), "art_set": m.get("art_set", "minimal"), "can_manage": m["creator"] == u["name"] or has(u, "admin"),
                 "unread": self.chat_unread(u, rec["id"], me) if me and m["status"] != "lobby" else 0,
                 "tutorial": bool(m.get("tutorial")),
-                "map": m.get("map") or {"id": m["settings"].get("map_id", "original"), "name": "Original map", "entries": 4,
-                                        "max_players": 4, "stars": 54},
+                "map": self._map_summary(m),
                 "shared_races": bool(m["settings"].get("shared_races"))}
 
     def _seats_out(self, m: dict, viewer: str | None = None) -> list[dict]:
@@ -417,7 +423,7 @@ class Service(Talk, Maps):
                      "star_odds": star_odds(), "max_players": setup.MAX_PLAYERS,
                      "ai_levels": list(AI_LEVELS) + ["random"],
                      "sides": rules.sides(), "optional_rules": rules.optional_rules()["rules"],
-                     "kicked_policies": list(KICKED_POLICIES), "scenarios": ["standard", "space_gamer_2"],
+                     "kicked_policies": list(KICKED_POLICIES), "missed_turn": list(MISSED_TURN), "scenarios": ["standard", "space_gamer_2"],
                      "win_conditions": [{"id": k, "name": v["name"]} for k, v in scoring.WIN_CONDITIONS.items()],
                      "advantages": advantages.NAMES, "disasters": list(disasters.FREQUENCIES), "art_sets": list(ART_SETS)}
 
@@ -484,6 +490,8 @@ class Service(Talk, Maps):
                 turns=(None if st.get("turns", 44) in (None, "", "unlimited", 0) else int(st.get("turns", 44))),
                 win_conditions=[c for c in dict.fromkeys(st.get("win_conditions") or [])],
                 deadline_days=(int(st["deadline_days"]) if st.get("deadline_days") else None),
+                deadline_minutes=(int(st["deadline_minutes"]) if st.get("deadline_minutes") else None),
+                missed_turn=str(st.get("missed_turn") or "kick"),
                 scenario=st.get("scenario", "standard"), star_source=st.get("star_source", "cards"),
                 optional_rules=list(st.get("optional_rules", [])), kicked_policy=st.get("kicked_policy", "ai"),
                 opening_purchase=bool(st.get("opening_purchase", True)), expanded_tech=bool(st.get("expanded_tech", False)),
@@ -511,6 +519,12 @@ class Service(Talk, Maps):
             errors.append("a game with no turn limit needs at least one way to win")
         if settings.deadline_days is not None and not 1 <= settings.deadline_days <= 30:
             errors.append("turn deadline: 1 to 30 days, or none")
+        if settings.deadline_minutes is not None and not 1 <= settings.deadline_minutes <= 15:
+            errors.append("real-time turn time limit: 1 to 15 minutes")
+        if settings.deadline_days and settings.deadline_minutes:
+            errors.append("a turn time limit in days or in minutes, not both")
+        if settings.missed_turn not in MISSED_TURN:
+            errors.append("a missed time limit: kick or skip")
         if settings.takeover_level not in AI_LEVELS + ("random",):
             errors.append("unknown AI level for taking over")
         if not 0 <= settings.rejoin_limit <= 5:
@@ -731,7 +745,7 @@ class Service(Talk, Maps):
             m["started"] = _now()
             m["settings"] = settings.to_dict()
             rec["body"] = run.to_body()
-            m["deadline"] = _now() + settings.deadline_days * 86400 if settings.deadline_days else None
+            m["deadline"] = _now() + settings.turn_seconds() if settings.turn_seconds() else None
             self._after_change(m, run)
             run.new_events = []
             self.store.put_game(rec, expect_version=rec["version"])
@@ -788,8 +802,8 @@ class Service(Talk, Maps):
             n += 1
             force = False
             m["ready"] = []
-            d = run.game.settings.deadline_days
-            m["deadline"] = _now() + d * 86400 if d else None
+            d = run.game.settings.turn_seconds()
+            m["deadline"] = _now() + d if d else None
             if not run.humans():                       # all-AI game (or everyone kicked): stop after one turn per call
                 break
         self._after_change(m, run)
@@ -803,6 +817,9 @@ class Service(Talk, Maps):
         with self.lock:
             try:
                 run, m = self._run(gid)
+                if action in ("view", "end_turn") and m.get("deadline") and m["deadline"] <= _now():
+                    self._resolve_overdue(gid)
+                    run, m = self._run(gid)
             except KeyError:
                 return 404, {"error": "no such game, or it has not started"}
             pid = self._pid_of(m, u["name"])
@@ -819,7 +836,8 @@ class Service(Talk, Maps):
                     r["display"] = self.display_of(r.get("user"))
                 v["game"] = {"id": gid, "name": m["name"], "deadline": m.get("deadline"), "waiting": m.get("waiting", []),
                              "ready": pid in m.get("ready", []), "can_force": self.dev and (m["creator"] == u["name"] or has(u, "admin")),
-                             "status": m["status"], "kicked_policy": run.game.settings.kicked_policy, "art_set": m.get("art_set", "minimal"),
+                             "status": m["status"], "kicked_policy": run.game.settings.kicked_policy,
+                             "settings": run.game.settings.to_dict(), "map": self._map_summary(m), "art_set": m.get("art_set", "minimal"),
                              "notices": self.notice_count(u), "chat_unread": self.chat_unread(u, gid, pid),
                              "options": {"expanded_tech": run.game.settings.expanded_tech, "disasters": run.game.settings.disasters,
                                          "capture_the_flag": run.game.settings.capture_the_flag,
@@ -968,8 +986,8 @@ class Service(Talk, Maps):
 
     # -- deadlines -----------------------------------------------------------------------------------------
     def check_deadlines(self, now: float | None = None) -> list[str]:
-        """Resolve overdue turns: whoever could act and did not end their turn is kicked (with the game's policy).
-        Called every minute by the local server (EventBridge on AWS). Returns the games resolved."""
+        """Resolve overdue turns (see `_resolve_overdue`). Called every 5 seconds by the local server (on AWS by a
+        schedule; a player looking at the game also resolves an overdue turn). Returns the games resolved."""
         now = now or _now()
         done = []
         self.store.delete_expired_sessions(now)
@@ -982,16 +1000,34 @@ class Service(Talk, Maps):
             if m["status"] != "running" or not m.get("deadline") or m["deadline"] > now:
                 continue
             with self.lock:
-                run, m = self._run(rec["id"])
-                if run.game.phase == "opening":
-                    run.opening_defaults(pids=[p.id for p in run.game.players])
-                else:
-                    for pid in run.waiting_for(set(m.get("ready", []))):
-                        self._kick(run, pid)
-                self._advance(rec["id"], run, m, force=True)
-                self._save(rec["id"], run, m)
+                if not self._resolve_overdue(rec["id"], now):
+                    continue
             done.append(rec["id"])
         return done
+
+    def _resolve_overdue(self, gid: str, now: float | None = None) -> bool:
+        """Play a turn whose time limit has passed (call with the lock held). Whoever could act and did not end their
+        turn is kicked (with the game's policy) or, if the game says so, skipped: their turn is played as if they had
+        ended it without orders. Also run when a player looks at the game, so real-time games do not wait for the
+        minute tick. Returns whether a turn was played."""
+        now = now or _now()
+        run, m = self._run(gid)
+        if m["status"] != "running" or not m.get("deadline") or m["deadline"] > now:
+            return False
+        if run.game.phase == "opening":
+            run.opening_defaults(pids=[p.id for p in run.game.players])
+        else:
+            for pid in run.waiting_for(set(m.get("ready", []))):
+                if run.game.settings.missed_turn == "skip":
+                    run.pending.pop(pid, None)
+                    run.prod_pending.pop(pid, None)
+                    run._record(seatsmod.skip(run.game, pid), run.game.turn)
+                    self.log("turn_skipped", game=gid, player=pid, turn=run.game.turn)
+                else:
+                    self._kick(run, pid)
+        self._advance(gid, run, m, force=True)
+        self._save(gid, run, m)
+        return True
 
     def _kick(self, run: GameRun, pid: str, how: str = "kicked"):
         events = seatsmod.leave(run.game, pid, how)

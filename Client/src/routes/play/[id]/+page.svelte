@@ -23,6 +23,9 @@
 	import Standing from '#lib/game/Standing.svelte';
 	import Feedback from '#lib/game/Feedback.svelte';
 	import HelpDialog from '#lib/game/HelpDialog.svelte';
+	import SettingsDialog from '#lib/game/SettingsDialog.svelte';
+	import { clock, tick } from '#lib/clock.svelte.ts';
+	import { timeLeft } from '#lib/lobby.ts';
 	import Tutorial from '#lib/game/Tutorial.svelte';
 	import { api } from '#lib/api.ts';
 	import Banner from '#lib/components/Banner.svelte';
@@ -32,6 +35,7 @@
 
 	const g = new Game(page.params.id!);
 	onMount(() => {
+		tick();
 		g.start().then(() => {
 			const m = /star=([A-Za-z]+)/.exec(location.hash); // e.g. #star=Canis opens that card
 			if (m && g.star(m[1])) g.openStar(m[1]);
@@ -60,9 +64,20 @@
 	const status = $derived.by(() => {
 		if (!v || !g.words) return '';
 		const wait = G.ready ? ` · turn ended, waiting for ${(G.waiting || []).map((p: string) => g.words!.sideName(p)).join(', ') || 'the others'}` : '';
-		const dl = G.deadline ? ` · deadline ${new Date(G.deadline * 1000).toLocaleString()}` : '';
-		return `${g.words.sideName(v.me.id)} · Turn ${v.turn}${v.limits?.turns ? ' of ' + v.limits.turns : ''}${v.phase === 'finished' ? ' (game over)' : ''} · speed ${v.me.speed} · range ${v.me.range ?? 'unlimited'}${dl}${wait}`;
+		return `${g.words.sideName(v.me.id)} · Turn ${v.turn}${v.limits?.turns ? ' of ' + v.limits.turns : ''}${v.phase === 'finished' ? ' (game over)' : ''} · speed ${v.me.speed} · range ${v.me.range ?? 'unlimited'}${wait}`;
 	});
+	const realTime = $derived(!!G.settings?.deadline_minutes);
+	const left = $derived(G.deadline && v?.phase !== 'finished' ? timeLeft(G.deadline, realTime, clock.now) : '');
+	let reloadedFor = 0;
+	$effect(() => {        // the time ran out: the server plays the turn within a few seconds; then show the new turn
+		const d = G.deadline;
+		if (d && clock.now > d + 3 && reloadedFor !== d && v?.phase !== 'finished') {
+			reloadedFor = d;
+			const t = v?.turn;
+			g.load(true).then(() => { if (g.view && g.view.turn !== t) g.say(`Time is up. It is now turn ${g.view.turn}.`); });
+		}
+	});
+	let showSettings = $state(false);
 	const canEnd = $derived(!!v && !v.me.left && v.phase !== 'finished' && v.phase !== 'opening');
 
 	/** Right-click or long-press on the map: send the selected fleet there. */
@@ -129,6 +144,7 @@
 {#if v?.opening && !v.me.left}<Opening {g} />{/if}
 {#if feedback}<Feedback {g} onclose={() => (feedback = false)} />{/if}
 {#if help}<HelpDialog {g} onclose={() => (help = false)} />{/if}
+{#if showSettings}<SettingsDialog {g} onclose={() => (showSettings = false)} />{/if}
 <svelte:head><title>Starfall · {G.name || 'game'}</title></svelte:head>
 
 <div class={["game", { wide }]}>
@@ -136,7 +152,9 @@
 		<a href={resolve('/')} title="Back to your games">← Games</a>
 		<b class="name">{G.name || ''}</b>
 		<span class="muted status" data-testid="status">{status}</span>
+		{#if left}<span class={['left', { due: G.deadline - clock.now < (realTime ? 30 : 3600) }]} data-testid="time-left" title={`Time left in this turn (until ${new Date(G.deadline * 1000).toLocaleString()})`}>⏱ {left}</span>{/if}
 		<span class="sp"></span>
+		<button class="help" onclick={() => (showSettings = true)} title="Game settings" aria-label="Game settings">⚙</button>
 		<button class="help" onclick={() => (help = true)} title="How to play" aria-label="Help">?</button>
 		{#if G.notices}<a href={resolve('/')} title="Announcements waiting in the lobby">📣 {G.notices}</a>{/if}
 		{#if v && canEnd}<span class={['save', g.orders.status]} data-testid="save" title={g.orders.errors.join('; ')}>{SAVE[g.orders.status]}</span>{/if}
@@ -167,7 +185,7 @@
 				</div>
 				<div class="content" role="tabpanel">
 					{#if v.me.left}
-						<div class="box err">You {v.me.left === 'resigned' ? 'resigned from' : 'were removed from (missed deadline)'} this game.
+						<div class="box err">You {v.me.left === 'resigned' ? 'resigned from' : 'were removed from (missed the time limit)'} this game.
 							{v.me.ai_level ? `An AI (${v.me.ai_level}) plays your empire now.` : v.me.status === 'kicked' ? 'Your empire is frozen or removed.' : ''}
 							You can still look around; the game's creator may let you back in if the game allows it.</div>
 					{/if}
@@ -211,6 +229,7 @@
 	.game { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
 	.bar { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; background: var(--panel); }
 	.bar .status { font-size: 0.9em; }
+	.left { font-variant-numeric: tabular-nums; white-space: nowrap; }
 	.help { width: 2em; height: 2em; padding: 0; border-radius: 50%; font-weight: 700; }
 	.sp { flex: 1; }
 	.badge { background: var(--accent); color: var(--bg); border-radius: 9px; padding: 0 6px; font-size: 0.8em; }
