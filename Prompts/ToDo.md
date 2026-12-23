@@ -46,7 +46,7 @@ None right now.
 
 ## Planned: housekeeping and sharing
 
-### 1. Smaller game records (before item 6)
+### 1. Smaller game records, and no more star cards (before item 6)
 
 Measured 2026-12-23 on a local 4-player game at turn 12: 135 KB, of which the history (each player's turn reports) is 101 KB and grows about 8 KB a turn; fleet moves are half of the history. DynamoDB items are at most 400 KB (`Docs/dynamodb.md`).
 
@@ -54,6 +54,11 @@ Measured 2026-12-23 on a local 4-player game at turn 12: 135 KB, of which the hi
 2. Leave empty fields out of report events (`"from": null`, `"at": null`, empty `lost` and `contacts`); the client treats a missing field as empty.
 3. Drop the random-number log (decided 2026-12-23): every draw is SHA-256 of the game's secret seed and a counter, so any roll can be worked out again from the seed and the counter, which stay; the log (8 KB at turn 12, never trimmed) adds only a label per draw. This reverses the round 8 note "every roll logged for audit and replay".
 
+4. No more star cards (decided 2026-12-23, for consistency): every map, the original included, gets its planets from the random generator (`Server/data/random_star_systems.json`) the first time a star is explored, as every other map already does. This reverses R42-4 for the original map (cards there, the generator elsewhere).
+   - Goes: `Server/data/star_cards.json`, the decks in the game state, the card draw in exploration and at setup, the "star systems: cards / random" choice on the create form (`star_source`), card fields in reports (`card_id`, `card_drawn`), and the card mentions in `mapcheck`, `gamemap`, the map editor and help.
+   - The quick start's home stars (setup draws yellow cards today until one has a large enough terran planet): the generator makes the home star's planets instead, always with such a planet.
+   - The tutorial lessons use the original map with fixed seeds, and their steps and tests name what is found at certain stars: check each lesson again (and fix its setup or text) once the planets come from the generator.
+   - Saved games that still have decks: on loading, the decks are dropped and their unexplored stars use the generator from then on.
 - Old saved games keep working: reading ignores a stored log and accepts unrounded numbers.
 - Measure again after, and record the sizes here.
 
