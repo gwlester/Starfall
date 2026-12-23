@@ -65,8 +65,7 @@ test('a player joins an open game with a race and an entry point, then leaves', 
 	});
 	const { id } = await made.json();
 	await asDevUser(page, 'player2');
-	await page.getByRole('heading', { name: /Open games you can join \(1\)/ }).waitFor();
-	await page.getByRole('link', { name: 'Details' }).last().click();
+	await page.locator('#games-open [data-game="Open table"]').getByRole('link', { name: 'Details' }).click();
 	await expect(page.getByRole('heading', { name: 'Open table' })).toBeVisible();
 	await page.getByLabel('race').first().selectOption({ label: 'Alp' });
 	await page.getByLabel('entry point').first().selectOption('3');

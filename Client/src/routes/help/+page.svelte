@@ -12,7 +12,7 @@
 	const open = $derived(page.url.hash.startsWith('#help-') ? page.url.hash.slice(6) : null);
 </script>
 
-<main class="narrow">
+<main class="reading">
 	<h2>Help</h2>
 	{#if !app.me}
 		<TryTutorial />

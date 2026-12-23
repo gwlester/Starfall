@@ -5,7 +5,7 @@
 
 <svelte:head><title>License · Starfall</title></svelte:head>
 
-<main class="narrow prose">
+<main class="reading prose">
 	<h2>License and credits</h2>
 	<p>Starfall is an original game inspired by a classic 1970s board game of space exploration and conquest. Its code, art, rules text and names are its own.</p>
 

@@ -29,3 +29,10 @@ export async function openGame(page: Page, id: string, user = 'player1') {
 	await page.goto(`/play/${id}`);
 	await expect(page.getByTestId('status')).toContainText('Turn');
 }
+
+/** Open the Games page's "Learn to play" box (it starts closed for signed-in players). */
+export async function openLessons(page: Page) {
+	const box = page.locator('details.learn');
+	await box.waitFor();
+	if (!(await box.evaluate((d) => (d as HTMLDetailsElement).open))) await box.locator('summary').click();
+}

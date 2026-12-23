@@ -51,6 +51,8 @@
 - Smaller game records, no more star cards (closed): no random-number log, compact reports, planets always generated, a Sol-like home system for the quick start.
 - Keep finished games for 90 days (closed): deleted with their chat by the daily run; the game's page shows the date.
 - Show / Hide button on password fields (closed).
+- Games page (asked 2026-12-23): Learn to play starts folded (open for guests); Your games, Open games and Other games fold (remembered on the device); filters (name, turn time, creator, seats, open seats, state, waiting for my move, map) and sorting (created newest or oldest, name, creator, started, last turn played) (`Client/src/lib/gamefilter.ts`, `GameFilters.svelte`); the list summary gained `started` and `last_turn_at`. Game cards sit in columns on wide screens.
+- Wide screens (asked 2026-12-23): the Account page lays its sections out as panels side by side (one column on phones); Help, Privacy and License are widened from 380 px to a reading width (46rem).
 
 ---
 

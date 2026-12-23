@@ -341,6 +341,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts):
         me = self._pid_of(m, u["name"])
         return {"id": rec["id"], "name": m["name"], "creator": m["creator"], "status": m["status"],
                 "visibility": m["visibility"], "created": m["created"], "turn": m.get("turn"),
+                "started": m.get("started"), "last_turn_at": m.get("last_turn_at") or m.get("started"),
                 "turns": m["settings"]["turns"], "seats": self._seats_out(m, u["name"]), "me": me,
                 "race_choice": m["settings"].get("race_choice", "pick"), "taken": self._taken(m, None if not me else int(me[1:]) - 1),
                 "my_move": bool(me and me in m.get("waiting", [])), "deadline": m.get("deadline"),

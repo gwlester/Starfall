@@ -69,11 +69,14 @@
 	}
 </script>
 
-<main class="narrow">
+<main class="panels-page">
+	<div class="panels">
+	<section>
 	<h2>Your account</h2>
 	<div class="card">User name (to sign in) <b>{app.me.name}</b><br />
 		<span class="muted">{app.me.email || 'no email'} · roles: {(app.me.roles || []).join(', ') || 'none'}</span></div>
-
+	</section>
+	<section>
 	<h2>Display name</h2>
 	<form onsubmit={rename}>
 		<div class="row"><input bind:value={display} maxlength="32" aria-label="display name" />
@@ -81,7 +84,8 @@
 		<p class="muted">What other players see. You still sign in with your user name.</p>
 		{#if dMsg}<div class={dOk ? 'ok' : 'err'} role="status">{dMsg}</div>{/if}
 	</form>
-
+	</section>
+	<section>
 	<h2>Look</h2>
 	<div class="row">
 		<label for="art">Art set</label>
@@ -97,7 +101,8 @@
 		</select>
 	</div>
 	<p class="muted">These apply on this device only. <a href={resolve('/art')}>See the art sets</a>.</p>
-
+	</section>
+	<section>
 	{#if app.me.system_auth}
 		<p class="muted">You sign in with this computer's account password (PAM). Change it there.</p>
 	{:else}
@@ -109,6 +114,8 @@
 			{#if msg}<div class={ok ? 'ok' : 'err'} role="status">{msg}</div>{/if}
 		</form>
 	{/if}
+	</section>
+	<section>
 	<h2>Passkeys</h2>
 	<p class="muted">Sign in with your phone, fingerprint, face or security key instead of typing your password. Your password still works.</p>
 	{#each keys as k (k.id)}
@@ -123,7 +130,8 @@
 		<div class="row"><input bind:value={keyName} placeholder="name, like 'my phone'" maxlength="40" aria-label="passkey name" /><button onclick={addKey}>Add a passkey</button></div>
 	{/if}
 	{#if kMsg}<div class={kOk ? 'ok' : 'err'} role="status" data-testid="passkey-msg">{kMsg}</div>{/if}
-
+	</section>
+	<section>
 	<h2>Delete my account</h2>
 	<p class="muted">Removes your account, your private maps and themes, your lessons and the games you created that have not started.
 		In games in play your seat is given up (the game's rule for a player who leaves applies); in finished games, chat and public maps you appear as "former player".
@@ -133,10 +141,13 @@
 			<button class="danger" type="submit">Delete my account</button></div>
 		{#if delMsg}<div class="err" role="alert">{delMsg}</div>{/if}
 	</form>
-
+	</section>
+	</div>
 	<p><a href={resolve('/')}>← Games</a></p>
 </main>
 
 <style>
 	label { min-width: 90px; color: var(--muted); }
+	.panels-page { max-width: 1200px; }
+	.panels .row > input, .panels .row > select, .panels .row > :global(.pw) { flex: 1; min-width: 0; }
 </style>

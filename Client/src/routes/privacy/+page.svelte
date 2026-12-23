@@ -5,7 +5,7 @@
 
 <svelte:head><title>Privacy · Starfall</title></svelte:head>
 
-<main class="narrow prose">
+<main class="reading prose">
 	<h2>Privacy</h2>
 	<p class="muted">This page describes this Starfall server. Last changed 23 December 2026.</p>
 

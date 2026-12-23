@@ -30,6 +30,12 @@ h2 {
 .due { color: var(--accent); font-weight: 600; }
 .narrow { max-width: 380px; }
 .narrow input { width: 100%; }
+/* Reading pages (help, privacy, license): wide enough for comfortable lines, no wider. */
+.reading { max-width: 46rem; }
+/* Form pages (account): panels side by side as the screen allows, one column on phones. */
+.panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0 28px; align-items: start; }
+.panels > section { min-width: 0; }
+.panels > section input:not([type='checkbox']):not([type='radio']), .panels > section select { max-width: 100%; }
 main { max-width: 980px; margin: 0 auto; padding: 10px 12px 40px; }
 .seat { display: inline-block; border: 1px solid var(--border); border-radius: 6px; padding: 1px 8px; margin: 2px 4px 2px 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

@@ -357,3 +357,16 @@ def test_public_games_have_no_link_code(svc):
     gid = make_game(svc, boss)
     assert svc.get_lobby(boss, gid)[1]["invite_code"] is None
     assert not svc.invite_code(boss, gid, "new")[1]["ok"]
+
+
+def test_the_games_list_has_start_and_last_turn_times_for_sorting(svc):
+    boss = svc.store.get_user("boss")
+    gid = svc.create_game(boss, {"name": "T", "creator_plays": True,
+                                 "seats": [{"kind": "open"}, {"kind": "ai", "ai_level": "cowardly"}],
+                                 "settings": {"opening_purchase": False}})[1]["id"]
+    row = lambda: next(g for g in svc.list_games(boss)[1]["mine"] if g["id"] == gid)
+    assert row()["started"] is None and row()["last_turn_at"] is None
+    svc.start(boss, gid)
+    assert row()["started"] and row()["last_turn_at"] == row()["started"]
+    svc.play(boss, gid, "end_turn", {})
+    assert row()["turn"] == 2 and row()["last_turn_at"] >= row()["started"]

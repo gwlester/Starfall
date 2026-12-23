@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { asDevUser } from './util.ts';
+import { asDevUser, openLessons } from './util.ts';
 
 // Tutorial mode (ToDo 8): the coach says what to do, highlights it, checks each click, and moves on.
 
 test('the tutorial, played through by clicking', async ({ page }) => {
 	test.setTimeout(60_000);
 	await asDevUser(page, 'player3');
+	await openLessons(page);
 	await page.locator('[data-lesson="basics"]').getByRole('button', { name: 'Start' }).click();
 	const coach = page.getByRole('region', { name: 'Tutorial' });
 	const at = (id: string) => expect(coach).toHaveAttribute('data-step', id);
@@ -103,6 +104,7 @@ test('the tutorial, played through by clicking', async ({ page }) => {
 
 test('the battles lesson: merge warships, take the outpost, see it held', async ({ page }) => {
 	await asDevUser(page, 'player2');
+	await openLessons(page);
 	await page.locator('[data-lesson="battles"]').getByRole('button', { name: 'Start' }).click();
 	const coach = page.getByRole('region', { name: 'Tutorial' });
 	const at = (id: string) => expect(coach).toHaveAttribute('data-step', id);
@@ -134,6 +136,7 @@ test('the battles lesson: merge warships, take the outpost, see it held', async 
 
 test('the research lesson: pay for Speed 4 at production and move faster', async ({ page }) => {
 	await asDevUser(page, 'player2');
+	await openLessons(page);
 	await page.locator('[data-lesson="research"]').getByRole('button', { name: 'Start' }).click();
 	const coach = page.getByRole('region', { name: 'Tutorial' });
 	const at = (id: string) => expect(coach).toHaveAttribute('data-step', id);
@@ -160,6 +163,7 @@ test('the research lesson: pay for Speed 4 at production and move faster', async
 
 test('the standing orders lesson: empire and fleet orders, a probe that pulls back', async ({ page }) => {
 	await asDevUser(page, 'player2');
+	await openLessons(page);
 	await page.locator('[data-lesson="standing"]').getByRole('button', { name: 'Start' }).click();
 	const coach = page.getByRole('region', { name: 'Tutorial' });
 	const at = (id: string) => expect(coach).toHaveAttribute('data-step', id);

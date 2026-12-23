@@ -8,6 +8,8 @@
 	import { gameState, seatLabel, timeLeft, timeLimit, when } from '#lib/lobby.ts';
 	import { clock, tick } from '#lib/clock.svelte.ts';
 	import GameSettings from '#lib/components/GameSettings.svelte';
+	import GameFilters from '#lib/components/GameFilters.svelte';
+	import { NO_FILTER, applyFilter, filtering, type GameFilter } from '#lib/gamefilter.ts';
 	import SignIn from '#lib/components/SignIn.svelte';
 
 	let L = $state<Json | null>(null), lessons = $state<Json[]>([]), notices = $state<Json[]>([]), error = $state('');
@@ -44,14 +46,32 @@
 		await api('/api/notices/dismiss', { id });
 		notices = notices.filter((n) => n.id !== id);
 	}
-	const sections = $derived(L ? [
-		{ title: 'Your games', list: L.mine, empty: 'None yet.' },
-		{ title: 'Open games you can join', list: L.open, empty: 'None right now.' },
-		...(app.can('view') || app.can('admin') ? [{ title: 'Other games', list: L.others, empty: 'None.' }] : [])
-	] : []);
+	// Which boxes are closed, kept in this browser. "Learn to play" starts closed (except for guests: lessons are all
+	// they have); the games lists start open.
+	const CLOSED_KEY = 'starfall.lobby.closed';
+	function readClosed(): string[] {
+		try { return JSON.parse(localStorage.getItem(CLOSED_KEY) || 'null') ?? ['learn']; } catch { return ['learn']; }
+	}
+	let closed = $state<string[]>(readClosed());
+	function toggle(key: string) {
+		closed = closed.includes(key) ? closed.filter((k) => k !== key) : [...closed, key];
+		try { localStorage.setItem(CLOSED_KEY, JSON.stringify(closed)); } catch { /* storage blocked: this visit only */ }
+	}
+	const filters = $state<Record<string, GameFilter>>({ mine: { ...NO_FILTER }, open: { ...NO_FILTER }, others: { ...NO_FILTER } });
+
+	const sections = $derived((L ? [
+		{ key: 'mine', title: 'Your games', all: L.mine as Json[], empty: 'None yet.' },
+		{ key: 'open', title: 'Open games you can join', all: L.open as Json[], empty: 'None right now.' },
+		...(app.can('view') || app.can('admin') ? [{ key: 'others', title: 'Other games', all: L.others as Json[], empty: 'None.' }] : [])
+	] : []).map((s) => {
+		const f = filters[s.key];
+		const list = f ? applyFilter(s.all, f) : s.all;
+		return { ...s, list, open: !closed.includes(s.key), filtered: !!f && filtering(f),
+			count: f && filtering(f) ? `${list.length} of ${s.all.length}` : String(s.all.length) };
+	}));
 </script>
 
-<main>
+<main class="games-page">
 	{#if error}<p class="err">{error}</p>{/if}
 	{#if notices.length}
 		<h2>Announcements ({notices.length})</h2>
@@ -64,7 +84,8 @@
 		{/each}
 	{/if}
 	{#if lessons.length}
-		<details class="card learn" open={app.guest || !lessons.every((x) => x.done)}>
+		<details class="card learn" open={app.guest || !closed.includes('learn')}
+			ontoggle={(e) => { if (!app.guest && (e.currentTarget as HTMLDetailsElement).open === closed.includes('learn')) toggle('learn'); }}>
 			<summary><b>Learn to play</b> <span class="muted">short practice games that show you how, step by step</span></summary>
 			{#each lessons as x, i (x.id)}
 				<div class="lesson" data-lesson={x.id}>
@@ -90,8 +111,11 @@
 		{/if}
 	</div>
 	{#if !L && !error}<p class="muted">Loading games…</p>{/if}
-	{#each sections as s (s.title)}
-		<h2>{s.title} ({s.list.length})</h2>
+	{#each sections as s (s.key)}
+		<h2 class="sect"><button type="button" class="fold" aria-expanded={s.open} aria-controls={`games-${s.key}`} onclick={() => toggle(s.key)}><span class="tri" aria-hidden="true">{s.open ? '▾' : '▸'}</span> {s.title} ({s.count})</button></h2>
+		<div id={`games-${s.key}`} hidden={!s.open}>
+		{#if filters[s.key] && s.all.length > 1}<GameFilters bind:filter={filters[s.key]} list={s.all} label={s.title} kind={s.key as 'open' | 'mine' | 'others'} />{/if}
+		<div class="cards">
 		{#each s.list as g (g.id)}
 			<div class="card" data-game={g.name}>
 				<b>{g.name}</b>
@@ -113,14 +137,23 @@
 				{#if g.settings}<details class="gs"><summary>Settings</summary><GameSettings settings={g.settings} map={g.map} /></details>{/if}
 			</div>
 		{:else}
-			<div class="muted">{s.empty}</div>
+			<div class="muted">{s.all.length ? 'No games match these filters.' : s.empty}</div>
 		{/each}
+		</div>
+		</div>
 	{/each}
 	{/if}
 </main>
 
 <style>
 	.learn summary, .gs summary { cursor: pointer; }
+	.games-page { max-width: 1400px; }
+	/* game cards side by side on wide screens, one column on phones */
+	.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 0 12px; align-items: start; }
+	.sect { margin-bottom: 4px; }
+	.fold { all: unset; cursor: pointer; }
+	.fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.tri { display: inline-block; width: 1em; }
 	.left { font-variant-numeric: tabular-nums; }
 	.lesson { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--border); margin-top: 6px; }
 	.notice { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

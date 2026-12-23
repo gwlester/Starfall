@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openLessons } from './util.ts';
 
 // Someone without an account tries the tutorial as a guest, then registers and keeps the lesson.
 
@@ -20,5 +21,6 @@ test('a guest tries the tutorial from Help and keeps it by registering', async (
 	await page.getByLabel('new password', { exact: true }).fill('password123');
 	await page.getByRole('button', { name: 'Create account' }).click();
 	await expect(page.getByRole('link', { name: 'Games' })).toBeVisible();
+	await openLessons(page);
 	await expect(page.locator('[data-lesson="basics"]').getByRole('button', { name: 'Continue' })).toBeVisible();
 });
