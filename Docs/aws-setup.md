@@ -1,6 +1,6 @@
 # Putting Starfall on AWS (ToDo 6)
 
-Steps for the owner. Placeholders: `<kng-domain>` (the KnG domain at GoDaddy), `kng` (your AWS CLI profile: use `default` if you sign in with plain `aws login`).
+Steps for the owner. Placeholder: `<kng-domain>` (the KnG domain at GoDaddy). Every command uses your `default` AWS CLI profile.
 Run commands from the repo root unless a step says otherwise. Nothing here costs money by itself, except as noted
 in step 3.
 
@@ -21,21 +21,23 @@ Check: `terraform version` and `aws --version`.
 
 ## 2. Sign the CLI in to the KnG account
 
-Use your console IAM user (needs AWS CLI 2.32 or later; no access keys are stored):
+Use your console IAM user and the `default` profile (AWS CLI 2.32 or later; no access keys are stored):
 
 ```sh
-aws login --profile kng                 # opens the browser; sign in as usual; region us-east-1
-aws sts get-caller-identity --profile kng
+aws login                               # opens the browser; sign in as usual; region us-east-1
+aws sts get-caller-identity             # shows user/gwlester
 ```
 
-Plain `aws login` (the `default` profile) works too; then put `default` wherever this doc and the `.tfvars`/`backend.hcl` say `kng`.
+Sessions last up to 12 hours; run `aws login` again when a command says the session expired.
 
-If Terraform says it finds no credentials, give it the session for this shell:
-`eval "$(aws configure export-credentials --profile kng --format env)"`.
+If Terraform says it finds no credentials, give it the session for this terminal, then run the Terraform command again:
 
-Sessions last up to 12 hours; run `aws login --profile kng` again when commands say the session expired.
+```sh
+eval "$(aws configure export-credentials --format env)"
+```
 
-If `aws login` is not recognised, update the CLI (step 1). If it is refused with a permission error, attach the AWS managed policy `SignInLocalDevelopmentAccess` to your IAM user.
+If `aws login` is refused with a permission error, attach the AWS managed policy `SignInLocalDevelopmentAccess` to
+your IAM user.
 
 ## 3. Check what KnG already uses of the free allowances
 
@@ -45,8 +47,8 @@ The allowances are per account, so KnG's own use counts.
 2. DynamoDB provisioned capacity in use (each table and each index counts; the always-free limit is 25 read and 25
    write units in all):
    ```sh
-   for t in $(aws dynamodb list-tables --profile kng --query TableNames --output text); do
-     aws dynamodb describe-table --profile kng --table-name "$t" \
+   for t in $(aws dynamodb list-tables --query TableNames --output text); do
+     aws dynamodb describe-table --table-name "$t" \
        --query 'Table.[TableName,BillingModeSummary.BillingMode,ProvisionedThroughput.ReadCapacityUnits,ProvisionedThroughput.WriteCapacityUnits,length(GlobalSecondaryIndexes||`[]`)]' --output text
    done
    ```
@@ -63,7 +65,7 @@ Terraform sets up a $10 monthly budget alarm for the account, emailed to you.
 ```sh
 cd Infrastructure/bootstrap
 terraform init
-terraform apply -var profile=kng
+terraform apply
 ```
 
 Note the `state_bucket` output. Keep `Infrastructure/bootstrap/terraform.tfstate` (gitignored): it is the only record
@@ -113,7 +115,7 @@ Then, at GoDaddy (My Products → `<kng-domain>` → DNS → Add New Record), fo
 Wait until the certificate is issued (5–30 minutes):
 
 ```sh
-aws acm list-certificates --region us-east-1 --profile kng \
+aws acm list-certificates --region us-east-1 \
   --query "CertificateSummaryList[?DomainName=='starfall.<kng-domain>'].Status"
 ```
 
@@ -132,7 +134,7 @@ Check: `dig +short starfall.<kng-domain>` shows CloudFront addresses (a few minu
 ## 9. Upload the client
 
 ```sh
-Infrastructure/scripts/upload_client.sh kng
+Infrastructure/scripts/upload_client.sh
 ```
 
 Run it again after each client change. Open `https://starfall.<kng-domain>`: the Games page with **Sign in** shows.
@@ -189,7 +191,7 @@ Check: `dig +short auth.starfall.<kng-domain>`.
 cd Infrastructure/envs/prod
 curl -s "$(terraform output -raw function_url)api/me"      # {"error": "forbidden"}: only CloudFront gets in
 curl -s https://starfall.<kng-domain>/api/me               # {"user": null, ... "mode": "aws" ...}
-aws logs tail /aws/lambda/starfall --follow --profile kng  # the server log
+aws logs tail /aws/lambda/starfall --follow               # the server log
 ```
 
 - Make a second account (another email, or Google) and check: one new game a week, minute time limits missing,
@@ -200,13 +202,14 @@ aws logs tail /aws/lambda/starfall --follow --profile kng  # the server log
 ## Later
 
 - New server code: `Infrastructure/scripts/build_lambda.sh`, then `terraform apply` in `Infrastructure/envs/prod`.
-- New client: `Infrastructure/scripts/upload_client.sh kng`.
+- New client: `Infrastructure/scripts/upload_client.sh`.
 - Throttling: CloudWatch → DynamoDB → table `starfall` → `ThrottledRequests`. Not zero: see `Docs/dynamodb.md`,
   Capacity.
 - Trying the AWS screens locally: `STARFALL_MODE=aws ./run.sh dev` (dev users only; nothing is sent to AWS).
 
 ## If something goes wrong
 
+- Terraform finds no credentials, or the session expired: `aws login`, then the `eval` line in step 2.
 - `terraform apply` fails on `python3.14`: update the provider (`terraform init -upgrade`).
 - The site shows `{"error": "forbidden"}` for every `/api` call: the Lambda's `ORIGIN_SECRET` and CloudFront's
   header differ; run `terraform apply` again.

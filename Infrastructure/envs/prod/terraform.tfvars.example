@@ -1,5 +1,4 @@
 # Copy to terraform.tfvars (gitignored: it holds your email and the sign-in secrets) and fill in.
-profile        = "kng"                     # your AWS CLI profile
 domain         = "starfall.example.com"    # starfall.<KnG domain>
 owner_email    = "you@example.com"         # the first admin, and the budget alarm
 owner_username = "yourname"                # your Starfall user name
@@ -8,7 +7,7 @@ owner_username = "yourname"                # your Starfall user name
 certificate_ready = false
 site_dns_ready    = false
 
-# Optional: Google and Facebook sign-in (Docs/aws-setup.md, steps 9 and 10). Empty: off.
+# Optional: Google and Facebook sign-in (Docs/aws-setup.md, steps 12 and 13). Empty: off.
 google_client_id     = ""
 google_client_secret = ""
 facebook_app_id      = ""

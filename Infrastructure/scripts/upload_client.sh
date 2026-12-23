@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Build the client and put it in the site bucket, then tell CloudFront to fetch the new pages.
-# Usage: scripts/upload_client.sh <aws profile>   (run from anywhere; reads the bucket from Terraform's outputs)
+# Usage: scripts/upload_client.sh [aws profile, default "default"]   (run from anywhere; reads the bucket from Terraform's outputs)
 set -euo pipefail
-profile="${1:?usage: upload_client.sh <aws profile>}"
+profile="${1:-default}"
 here="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$here/envs/prod"
 bucket="$(terraform output -raw site_bucket)"
