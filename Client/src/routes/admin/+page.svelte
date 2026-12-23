@@ -5,10 +5,18 @@
 	import { api, errorText, type Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
 	import { when } from '#lib/lobby.ts';
+	import { pref } from '#lib/session.ts';
 	import { planQuickGames, QUICK_MAX, SOLO_AIS } from '#lib/quick.ts';
 
 	const ROLES = ['join', 'view', 'creator', 'admin'];
 	const ROLE_HELP: Record<string, string> = { join: 'join games that have not started', view: 'see games in play and finished games', creator: 'create games', admin: 'this screen' };
+	// sections fold; which ones are closed is remembered on this device
+	let closed = $state<string[]>((pref('adminClosed') || '').split(',').filter(Boolean));
+	function fold(id: string, open: boolean) {
+		if (open === !closed.includes(id)) return;
+		closed = open ? closed.filter((x) => x !== id) : [...closed, id];
+		pref('adminClosed', closed.join(',') || null);
+	}
 	let MP = $state<Json>({ pending: [], public: [] });
 	let TH = $state<Json>({ pending: [], public: [] });
 	let U = $state<Json | null>(null), G = $state<Json[]>([]), A = $state<Json[]>([]), F = $state<Json[]>([]);
@@ -127,7 +135,8 @@
 		<p class="err">This page is for admins.</p>
 	{:else}
 		{#if msg}<p class={bad ? 'err' : 'ok'} role="status">{msg}</p>{/if}
-		<h2>Users</h2>
+		<details class="sec" data-section="users" open={!closed.includes('users')} ontoggle={(e) => fold('users', e.currentTarget.open)}>
+		<summary>{@render head('Users', U?.users ? `${U.users.length}` : '')}</summary>
 		{#if U?.error}<p class="err">{U.error}</p>{:else if U}
 			{#if app.aws}<p class="muted">People sign in through Cognito. "Subscribed until": a date gives that account a subscription through the end of that day (UTC); clear it to end it.</p>
 			{:else}<p class="muted">"System password" users sign in with this computer's account password through PAM, from anywhere. The server runs as '{U.server_account}': {U.pam_note}</p>{/if}
@@ -151,8 +160,9 @@
 				</tbody>
 			</table></div>
 		{/if}
-
-		<h2>Quick games</h2>
+		</details>
+		<details class="sec" data-section="quick" open={!closed.includes('quick')} ontoggle={(e) => fold('quick', e.currentTarget.open)}>
+		<summary>{@render head('Quick games', '')}</summary>
 		<p class="muted">Public games for visitors to join, made by "Starfall": 2 to 8 open seats each, on a random map (built-in, approved, or made here), the turn time limit you pick (3 days unless you change it; minutes make real-time games), a missed turn is skipped. A quick game starts when its last seat is taken (only then); one that never fills goes after 30 days.
 			A <i>solo</i> game has one open seat and the AIs you choose, so it starts as soon as someone joins.</p>
 		<div class="row">
@@ -180,8 +190,9 @@
 			<button onclick={() => quickSettings(true)}>Save</button>
 			{#if qsMsg}<span class="muted" role="status" data-testid="qs-msg">{qsMsg}</span>{/if}
 		</div>
-
-		<h2>Running games</h2>
+		</details>
+		<details class="sec" data-section="games" open={!closed.includes('games')} ontoggle={(e) => fold('games', e.currentTarget.open)}>
+		<summary>{@render head('Running games', `${G.length}`)}</summary>
 		<p class="muted">End a game that runs too long: it is scored as it stands and every player is told.</p>
 		{#if G.length}
 			<div class="wrap"><table>
@@ -194,8 +205,9 @@
 				</tbody>
 			</table></div>
 		{:else}<p class="muted">No running games.</p>{/if}
-
-		<h2>Star maps</h2>
+		</details>
+		<details class="sec" data-section="maps" open={!closed.includes('maps')} ontoggle={(e) => fold('maps', e.currentTarget.open)}>
+		<summary>{@render head('Star maps', `${MP.pending?.length || 0} waiting`)}</summary>
 		<p class="muted">Creators offer their maps to everyone; approve them to make them public. Open one to look before you decide. Taking a public map back (not approved) leaves games already using it alone.</p>
 		{#each MP.pending || [] as m (m.id)}
 			<div class="note" data-review={m.id}>
@@ -211,8 +223,9 @@
 				{/each}
 			</details>
 		{/if}
-
-		<h2>Themes</h2>
+		</details>
+		<details class="sec" data-section="themes" open={!closed.includes('themes')} ontoggle={(e) => fold('themes', e.currentTarget.open)}>
+		<summary>{@render head('Themes', `${TH.pending?.length || 0} waiting`)}</summary>
 		<p class="muted">Creators offer their themes (their own look: colors, a font, SVG pictures cleaned by the server) to everyone; approve them to offer them in every game. Open the samples to look before you decide.</p>
 		{#each TH.pending || [] as t (t.id)}
 			<div class="note" data-review-theme={t.id}>
@@ -228,8 +241,9 @@
 				{/each}
 			</details>
 		{/if}
-
-		<h2>Announcements</h2>
+		</details>
+		<details class="sec" data-section="announcements" open={!closed.includes('announcements')} ontoggle={(e) => fold('announcements', e.currentTarget.open)}>
+		<summary>{@render head('Announcements', `${A.length}`)}</summary>
 		<p class="muted">Shown to every signed-in user as a banner on every page, between the start and end (leave either empty for "now" / "until deleted"), until they dismiss it.</p>
 		<textarea rows="2" maxlength="1000" aria-label="Announcement text" placeholder="e.g. Down for maintenance 22:00–23:00" bind:value={annText}></textarea>
 		<div class="row">
@@ -244,8 +258,9 @@
 				<div class="text">{n.text}</div>
 			</div>
 		{:else}<p class="muted">No announcements.</p>{/each}
-
-		<h2>Feedback</h2>
+		</details>
+		<details class="sec" data-section="feedback" open={!closed.includes('feedback')} ontoggle={(e) => fold('feedback', e.currentTarget.open)}>
+		<summary>{@render head('Feedback', `${F.filter((f) => !f.done).length} to do`)}</summary>
 		<label><input type="checkbox" bind:checked={showDone} /> show done</label>
 		{#each F.filter((f) => showDone || !f.done) as f (f.id)}
 			<div class={['note', { done: f.done }]}>
@@ -254,13 +269,20 @@
 				<div class="text">{f.text}</div>
 			</div>
 		{:else}<p class="muted">Nothing here.</p>{/each}
+		</details>
 	{/if}
 </main>
 
+{#snippet head(title: string, count: string)}<h2>{title}</h2>{#if count}<span class="muted">({count})</span>{/if}{/snippet}
+
 <style>
-	main { max-width: 1100px; margin: 0 auto; padding: 10px 14px 40px; }
+	main { max-width: none; padding: 10px 14px 40px; }        /* the whole window: the tables are wide */
 	h1 { font-size: 1.3em; }
-	h2 { font-size: 0.9em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin: 20px 0 6px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+	h2 { font-size: 0.9em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin: 0; border: 0; padding: 0; display: inline; }
+	.sec { margin: 14px 0; }
+	.sec > summary { cursor: pointer; border-bottom: 1px solid var(--border); padding: 6px 0; margin-bottom: 6px; }
+	.sec > summary span { margin-left: 8px; }
+	td button { white-space: nowrap; }
 	.wrap { overflow-x: auto; }
 	table { border-collapse: collapse; width: 100%; }
 	td, th { border-bottom: 1px solid var(--border); padding: 5px 6px; text-align: left; vertical-align: top; }

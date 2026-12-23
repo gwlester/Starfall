@@ -272,7 +272,7 @@ once one approves it, everyone can use it. If it is not approved you get an anno
 
 	// ---- Admin ----
 	{ id: 'admin-users', section: 'Admin', title: 'Users and permissions', need: 'admin', mode: 'local', body: `
-<p>The <b>Admin</b> page (top right) lists every user. Tick what each may do:</p>
+<p>The <b>Admin</b> page (top right) has a section for each job; press a section's title to fold or open it (remembered on this device). <b>Users</b> lists every user. Tick what each may do:</p>
 <ul><li><b>join</b>: join games (every new account has it);</li>
 <li><b>view</b>: see games in play they are not in;</li>
 <li><b>creator</b>: create games;</li>
@@ -280,7 +280,7 @@ once one approves it, everyone can use it. If it is not approved you get an anno
 <p><b>system password</b> makes a user sign in with this computer's account password. <b>Disabled</b> blocks sign-in and ends their sessions.
 <b>Reset password</b> shows a new temporary password to pass on. You cannot remove your own admin role or disable yourself.</p>` },
 	{ id: 'admin-users-aws', section: 'Admin', title: 'Users and permissions', need: 'admin', mode: 'aws', body: `
-<p>The <b>Admin</b> page (top right) lists every user. Tick what each may do:</p>
+<p>The <b>Admin</b> page (top right) has a section for each job; press a section's title to fold or open it (remembered on this device). <b>Users</b> lists every user. Tick what each may do:</p>
 <ul><li><b>join</b>: join games;</li>
 <li><b>view</b>: see games in play they are not in;</li>
 <li><b>creator</b>: create games (every new account has join and creator);</li>

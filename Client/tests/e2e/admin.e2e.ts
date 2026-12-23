@@ -69,3 +69,24 @@ test('the admin page links back to the games', async ({ page }) => {
 	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Games' }).click();
 	await expect(page.locator('[data-game="Demo"]')).toBeVisible();
 });
+
+test('admin sections fold, stay folded after a reload, and use the whole window', async ({ page }) => {
+	await page.setViewportSize({ width: 1864, height: 1052 });
+	await asDevUser(page, 'player3');
+	await page.goto('/admin');
+	const sections = page.locator('details.sec');
+	await expect(sections).toHaveCount(7);
+	for (const s of await sections.all()) await expect(s).toHaveAttribute('open', '');
+	expect((await page.locator('[data-section="users"] table').boundingBox())!.width).toBeGreaterThan(1800);
+	const quick = page.locator('[data-section="quick"]'), button = quick.getByRole('button', { name: 'Make quick games' });
+	await expect(button).toBeVisible();
+	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/admin-open.png` });
+	for (const id of ['quick', 'maps', 'themes']) await page.locator(`[data-section="${id}"] > summary`).click();
+	await expect(button).toBeHidden();
+	await page.reload();
+	await expect(page.locator('[data-section="users"] table')).toBeVisible();
+	await expect(button).toBeHidden();
+	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/admin-folded.png` });
+	await quick.locator(':scope > summary').click();
+	await expect(button).toBeVisible();
+});
