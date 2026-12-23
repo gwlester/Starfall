@@ -27,8 +27,9 @@ class AppState {
 	get limited(): boolean {
 		return this.aws && !!this.me && !this.guest && !this.plan?.subscribed;
 	}
-	/** The look: the game creator's choice for that game, unless the player picked one for their own screen (R40-6). */
+	/** The player's own look ('' = none picked): the whole site, and games whose creator asked for no particular look. */
 	artId = $state<string>(pref('art') || '');
+	/** The look the open game's creator picked: it wins in that game (null: no game open, or none picked). */
 	gameArtId = $state<string | null>(null);
 	/** Creators' themes in use, as art sets, by id ("theme:<id>"). */
 	themes = $state<Record<string, Json>>({});
@@ -43,9 +44,8 @@ class AppState {
 	}
 
 	get art(): ArtSet {
-		const want = this.artId || this.gameArtId || 'minimal';
-		if (want.startsWith('theme:')) return (this.themes[want] as ArtSet) || ART_SETS[0];
-		return ART_SETS.find((a) => a.id === want) || ART_SETS[0];
+		const find = (id: string | null) => (id ? (this.themes[id] as ArtSet) || ART_SETS.find((a) => a.id === id) : undefined);
+		return find(this.gameArtId) || find(this.artId) || ART_SETS[0];
 	}
 	can(role: string): boolean {
 		return !!this.me && (this.me.roles || []).includes(role);
@@ -87,7 +87,7 @@ class AppState {
 		pref('devUser', u || null);
 		await this.load();
 	}
-	/** '' = no choice of my own: use the game's (or the default). */
+	/** '' = no choice of my own: the default (Minimalistic). */
 	setArt(id: string): void {
 		this.artId = id;
 		pref('art', id || null);

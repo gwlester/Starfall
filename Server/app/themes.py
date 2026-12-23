@@ -5,7 +5,8 @@ approves it (public) or turns it down with a note. A private theme can be used o
 invitation-only games (players are AI or invited). Saving runs `themecheck` (errors stop it; dropped parts are
 warnings). Changing a public or offered theme makes it private again. A game keeps its own copy of its theme.
 
-A game's `art_set` is a built-in set id ("minimal" ...) or "theme:<id>".
+A game's `art_set` is a built-in set id ("minimal" ...), "theme:<id>", or "any": the creator asked for no particular
+look, so each player sees their own. A look the creator did pick is what every player sees in that game.
 
 Mixed into Service: needs self.store, self.log, self._notify, self.display_of.
 """
@@ -39,8 +40,8 @@ class Themes:
 
     def theme_for_game(self, u, art_set: str, visibility: str) -> tuple[str | None, str, dict | None]:
         """(error, art_set, theme copy) for a new game. A built-in set has no copy."""
-        if not art_set or art_set in BUILTIN:
-            return None, art_set or "minimal", None
+        if not art_set or art_set == "any" or art_set in BUILTIN:
+            return None, art_set or "any", None
         if not art_set.startswith("theme:"):
             return "unknown look", "minimal", None
         rec = self.store.get_theme(art_set[6:])

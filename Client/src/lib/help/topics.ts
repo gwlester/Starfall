@@ -211,7 +211,7 @@ A private map can only be used in a game for invited users (players are AI or in
 <li><b>Scenario:</b> standard (fleets enter from the edge, optional 25 IP opening purchase) or quick start (home colonies).</li>
 <li>Options: expanded technology, Capture the Flag, random disasters, and the optional rules (hover one for a summary). The guarded-star rule (H2) needs a map with a guarded star.</li>
 <li><b>A player who leaves</b>: taken over by an AI, frozen, or removed; and how many times you may let someone back in.</li>
-<li><b>Look:</b> the art set players see (each may pick their own on the Account page).</li></ul>
+<li><b>Look:</b> <i>Account look</i> (each player's own), or one you pick, which every player then sees in this game.</li></ul>
 <p><b>Quick solo game</b> (next to <b>Create a game</b> on the Games page) makes and starts a game for you alone against 1 to 7 AIs in one press:
 AIs of random levels, races assigned at random, a map made for the game, standard rules and no turn time limit. It is named with the date and time you made it, and is invitation only, so nobody else can join.</p>` },
 	{ id: 'manage', section: 'Creating games', title: 'Run your game', need: 'creator', body: `
@@ -292,7 +292,7 @@ once one approves it, everyone can use it. If it is not approved you get an anno
 Admins can also remove messages in any game's chat.</p>` },
 	{ id: 'themes', section: 'Themes', title: 'Looks and themes', need: 'join', body: `
 <p>A game's look (its colors, font and pictures) is chosen by its creator: one of the four built-in sets (<a href="/art" target="_blank">samples</a>) or a <b>theme</b> a creator made.
-You may pick another built-in look for your own screen under <i>Account</i>. The <b>Themes</b> page (top) lists the themes everyone can use; <b>View</b> shows one with a preview.</p>
+If the creator picked none, you play in your <b>Account look</b>, which you choose on the <i>Account</i> page; it is also the look of all other pages. The <b>Themes</b> page (top) lists the themes everyone can use; <b>View</b> shows one with a preview.</p>
 <p>A game keeps its own copy of its theme, so a theme that changes later never changes a game.</p>` },
 	{ id: 'themes-make', section: 'Themes', title: 'Make a theme', need: 'creator', body: `
 <ol><li>On the <b>Themes</b> page press <b>New theme</b> (or upload a theme file, or <b>Copy to my themes</b>).</li>

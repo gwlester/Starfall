@@ -156,9 +156,9 @@
 	<section>
 	<h2>Look</h2>
 	<div class="row">
-		<label for="art">Art set</label>
+		<label for="art">Account look</label>
 		<select id="art" value={app.artId} onchange={(e) => app.setArt(e.currentTarget.value)}>
-			<option value="">as each game's creator chose (default: Minimalistic)</option>
+			<option value="">default (Minimalistic)</option>
 			{#each ART_SETS as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
 		</select>
 	</div>
@@ -168,7 +168,7 @@
 			<option value="1">normal</option><option value="1.2">large</option>
 		</select>
 	</div>
-	<p class="muted">These apply on this device only. <a href={resolve('/art')}>See the art sets</a>.</p>
+	<p class="muted">Your Account look is used on every page and in games, except a game whose creator picked a look for it. These settings apply on this device only. <a href={resolve('/art')}>See the art sets</a>.</p>
 	</section>
 	<section>
 	{#if viaOther}

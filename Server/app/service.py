@@ -408,6 +408,13 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans):
         return int((m.get("map") or {}).get("entries") or 4)
 
     @staticmethod
+    def _look(m: dict) -> str:
+        """The look the creator picked for the game, or "any" (each player's own). Games made before "any" existed
+        say "minimal" when nobody picked: that was the create form's default."""
+        a = m.get("art_set") or "any"
+        return "any" if a == "minimal" and not m.get("art_fixed") else a
+
+    @staticmethod
     def _map_summary(m: dict) -> dict:
         return m.get("map") or {"id": m["settings"].get("map_id", "original"), "name": "Original map", "entries": 4,
                                 "max_players": 4, "stars": 54}
@@ -430,7 +437,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans):
                 "my_move": bool(me and me in m.get("waiting", [])), "deadline": m.get("deadline"),
                 "deadline_days": m["settings"].get("deadline_days"), "deadline_minutes": m["settings"].get("deadline_minutes"),
                 "settings": m["settings"], "side_choice": m.get("side_choice", "pick"),
-                "phase": m.get("phase"), "art_set": m.get("art_set", "minimal"), "art_name": m.get("art_name"), "can_manage": m["creator"] == u["name"] or has(u, "admin"),
+                "phase": m.get("phase"), "art_set": self._look(m), "art_name": m.get("art_name"), "can_manage": m["creator"] == u["name"] or has(u, "admin"),
                 "unread": self.chat_unread(u, rec["id"], me) if me and m["status"] != "lobby" else 0,
                 "tutorial": bool(m.get("tutorial")),
                 "map": self._map_summary(m),
@@ -642,7 +649,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans):
         n_ent = len(map_dict["entries"])
         if len(entries) != len(set(entries)) or not set(entries) <= set(range(1, n_ent + 1)):
             errors.append(f"each side (entry point 1-{n_ent}) can be taken once")
-        theme_err, art_set, theme = self.theme_for_game(u, str(body.get("art_set") or "minimal"), visibility)
+        theme_err, art_set, theme = self.theme_for_game(u, str(body.get("art_set") or "any"), visibility)
         if theme_err:
             errors.append(f"look: {theme_err}")
         guarded = "H2_draconis_guards" in settings.optional_rules or "guarded_system" in settings.win_conditions
@@ -668,7 +675,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans):
                 "map": {"id": map_dict["id"], "name": map_dict["name"], "entries": n_ent,
                         "max_players": map_dict["max_players"], "stars": len(map_dict["stars"])},
                 "side_choice": "random" if body.get("side_choice") == "random" else "pick",
-                "art_set": art_set, "art_name": theme["name"] if theme else None,
+                "art_set": art_set, "art_fixed": art_set != "any", "art_name": theme["name"] if theme else None,
                 "settings": settings.to_dict(), "seats": seats, "turn": None, "deadline": None, "waiting": [],
                 "ready": [], "phase": None, "auto_start": bool(body.get("auto_start"))} | (extra_meta or {})
         if visibility == "invite":                          # the code in a copied invitation link (R44-5)
@@ -990,7 +997,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans):
                 v["game"] = {"id": gid, "name": m["name"], "deadline": m.get("deadline"), "waiting": m.get("waiting", []),
                              "ready": pid in m.get("ready", []), "can_force": self.dev and (m["creator"] == u["name"] or has(u, "admin")),
                              "status": m["status"], "kicked_policy": run.game.settings.kicked_policy,
-                             "settings": run.game.settings.to_dict(), "map": self._map_summary(m), "art_set": m.get("art_set", "minimal"),
+                             "settings": run.game.settings.to_dict(), "map": self._map_summary(m), "art_set": self._look(m),
                              "notices": self.notice_count(u), "chat_unread": self.chat_unread(u, gid, pid),
                              "options": {"expanded_tech": run.game.settings.expanded_tech, "disasters": run.game.settings.disasters,
                                          "capture_the_flag": run.game.settings.capture_the_flag,
@@ -1109,7 +1116,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans):
             while game.turn < sc.get("start_turn", 1):           # a lesson that begins later (production is due)
                 run.resolve_one()
             m = {"name": f"Tutorial: {sc['name']}", "creator": u["name"], "created": _now(), "status": "running", "visibility": "invite",
-                 "side_choice": "pick", "art_set": "minimal", "settings": settings.to_dict(), "seats": seats,
+                 "side_choice": "pick", "art_set": "any", "settings": settings.to_dict(), "seats": seats,
                  "turn": None, "deadline": None, "waiting": [], "ready": [], "phase": None, "started": _now(),
                  "tutorial": {"step": 0, "lesson": sc["id"]}}
             self._after_change(m, run)

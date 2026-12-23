@@ -81,7 +81,7 @@ test('a player joins an open game with a race and an entry point, then leaves', 
 test('the art set and text size can be changed for this device', async ({ page }) => {
 	await asDevUser(page, 'player1');
 	await page.goto('/account');
-	await page.getByLabel('Art set').selectOption('parchment');
+	await page.getByLabel('Account look').selectOption('parchment');
 	const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 	expect(bg).toBe('rgb(239, 226, 196)');
 	await page.getByLabel('Text size').selectOption('1.2');

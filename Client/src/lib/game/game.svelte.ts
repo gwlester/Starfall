@@ -77,7 +77,7 @@ export class Game {
 	private setView(v: Json): void {
 		this.error = '';
 		this.view = v;
-		app.gameArtId = v.game?.art_set || null;
+		app.gameArtId = v.game?.art_set && v.game.art_set !== 'any' ? v.game.art_set : null;
 		const art = v.game?.art_set;
 		if (art?.startsWith('theme:') && !app.themes[art])                   // a creator's theme: the game's own copy
 			this.call('theme', undefined, true).then((r: Json) => r.theme && app.addTheme({ ...r.theme, id: art.slice(6) }));

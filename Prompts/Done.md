@@ -56,6 +56,7 @@
 - Solo quick games against N AIs (closed); Filter… buttons and more filters on the Games page.
 - Quick solo game (asked 2026-12-23): a button on the Games page for creators makes and starts a game against 1 to 7 AIs (random levels, races at random, generated map, standard rules, no time limit, invitation only, named with the date and time, e.g. "Solo game against 3 AIs, 2026-12-23 10:25") and opens it (`Client/src/lib/quick.ts` `soloGameBody`).
 - Items 6 and 7 built 2026-12-23 (AWS backend; subscription rules with subscriptions set by hand); not deployed: Docs/aws-setup.md is the owner's step list. 7a (the sale) stays open.
+- Looks (decided 2026-12-23, replaces R40-6's "each player may switch for their own screen"): a look the creator picks for a game is what every player sees in it; a game without one ("Account look", the default) uses each player's own look from their Account page, as all other pages do.
 - Starfall is live on AWS at https://starfall.kng-consulting.com (deployed by the owner, 2026-12-23).
 
 ---

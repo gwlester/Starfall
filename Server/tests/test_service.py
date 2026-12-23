@@ -304,6 +304,20 @@ def test_resign_readmit_and_game_end(svc):
     assert any(e["type"] == "game_over" for t in svc.play(boss, gid, "report", {})[1]["turns"] for e in t["events"])
 
 
+def test_a_game_without_a_chosen_look_leaves_it_to_each_player(svc):
+    boss = svc.store.get_user("boss")
+    look = lambda gid: svc.get_lobby(boss, gid)[1]["art_set"]   # noqa: E731
+    gid = make_game(svc, boss)
+    assert look(gid) == "any"
+    assert look(make_game(svc, boss, art_set="any")) == "any"
+    assert look(make_game(svc, boss, art_set="minimal")) == "minimal"          # picked on purpose
+    rec = svc.store.get_game(gid)                                               # made before "any": the form's default
+    rec["meta"]["art_set"] = "minimal"
+    del rec["meta"]["art_fixed"]
+    svc.store.put_game(rec)
+    assert look(gid) == "any"
+
+
 def test_creator_chooses_the_art_set_players_see(svc):
     boss = svc.store.get_user("boss")
     assert "parchment" in svc.creation_options(boss)[1]["art_sets"]

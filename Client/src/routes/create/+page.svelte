@@ -33,7 +33,7 @@
 	let turns = $state(44), noLimit = $state(false), wins = $state<string[]>([]);
 	let scenario = $state('standard'), opening = $state(true), expanded = $state(false), ctf = $state(false), disasters = $state('off');
 	let kick = $state('ai'), takeover = $state('balanced'), rejoin = $state(0), rules = $state<string[]>([]);
-	let artSet = $state('minimal');
+	let artSet = $state('any');
 	let me = $state<Ident>({ race: null });
 
 	const subRules = (parent: string) => (O?.optional_rules || []).filter((r: Json) => r.parent === parent);
@@ -157,11 +157,11 @@
 				{/each}
 			</fieldset>
 			<label for="cArt">Look (art set)</label>
-			<span><select id="cArt" bind:value={artSet}>{#each ART_SETS.filter((a) => (O.art_sets || ['minimal']).includes(a.id)) as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
+			<span><select id="cArt" bind:value={artSet}><option value="any">Account look (each player's own)</option>{#each ART_SETS.filter((a) => (O.art_sets || ['minimal']).includes(a.id)) as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
 				{#if O.themes?.length}<optgroup label="creators' themes">{#each O.themes as t (t.id)}<option value={t.id}>{t.name}{t.private ? ' (yours, private)' : ` (by ${t.author})`}</option>{/each}</optgroup>{/if}</select>
-				<a href={resolve('/art') + '?set=' + artSet} target="_blank">see samples</a>
+				<a href={resolve('/art') + (artSet === 'any' ? '' : '?set=' + artSet)} target="_blank">see samples</a>
 				<a href={resolve('/themes')}>make a theme</a>
-				<span class="muted">what players see in this game; each player may pick another for their own screen{privateLook ? '; a private theme: only for a game by invitation' : ''}</span></span>
+				<span class="muted">pick one to give this game a look of its own: every player then sees it while playing{privateLook ? '; a private theme: only for a game by invitation' : ''}</span></span>
 		</div>
 		{#if err}<p class="err" role="alert">{err}</p>{/if}
 		<p><button class="primary" disabled={busy} onclick={create}>Create</button></p>
