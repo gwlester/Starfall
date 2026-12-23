@@ -8,7 +8,7 @@ from . import rules, space, travel
 from .gamemap import GameMap, Star
 from .orders import DissolveOrder, MergeOrder, MoveOrder, OrderSet, SplitOrder
 from .space import EPS, Point, dist
-from .state import Fleet, Game
+from .state import NEUTRAL, Fleet, Game
 
 TASK_FORCE_LIMIT = 15
 BASE_RANGE = 8.0
@@ -28,6 +28,8 @@ def speed_of(game: Game, pid: str) -> int:
 
 
 def range_limit(game: Game, pid: str) -> float | None:
+    if pid == NEUTRAL:
+        return None                                       # neutral ships are not tied to command posts
     t = _techs(game, pid)
     if "unlimited_ship_range" in t:
         return ADVANCED_RANGE if rules.opt(game, "E_range_12") else None   # rule E: range 12 instead of unlimited

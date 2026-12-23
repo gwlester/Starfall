@@ -6,7 +6,7 @@ where they have a fleet or a colony; enemy colonies only as "owner + shield" in 
 """
 from __future__ import annotations
 
-from . import advantages, identity, movement, production, rules, scoring
+from . import advantages, identity, movement, neutral, production, rules, scoring
 from .gamemap import GameMap
 from .state import Game
 
@@ -95,6 +95,7 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
         "phase": game.phase,
         "me": {"id": pid, "name": me.name, "entry": me.entry, "techs": list(me.techs), "left": me.left,
                "advantage": me.advantage, "advantage_text": advantages.NAMES.get(me.advantage),
+               "target": me.target,                                    # rule H4: your secret target (only you see it)
                "status": me.status, "ai_level": me.ai_level if me.left else None,
                "speed": movement.speed_of(game, pid), "range": movement.range_limit(game, pid),
                "entry": _pt(gmap.entries[me.entry])},
@@ -103,6 +104,8 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
         "systems": systems,
         "research": production.research_overview(game, pid),
         "colonies": colonies_of(game, pid),
+        "guards": ({"star": neutral.GUARD_STAR, "state": game.extras.get("guards")}
+                   if game.extras.get("guards") else None),               # rule H2: public knowledge
         "score": scoring.score(game, pid),                 # your own only, during the game (R30-3)
         "limits": {"turns": game.settings.turns, "win_conditions": [
             {"id": c, "name": scoring.WIN_CONDITIONS[c]["name"]} for c in game.settings.win_conditions
@@ -129,7 +132,7 @@ def report_for(events: list[dict], pid: str) -> list[dict]:
             out.append(e)
         elif t in ("player_left", "player_back", "player_eliminated", "game_over") and pid in e.get("participants", []):
             out.append(e)
-        elif t == "ravaged" and pid in e.get("participants", []):
+        elif t in ("ravaged", "guards_replenished", "guards_defeated") and pid in e.get("participants", []):
             out.append(e)
         elif t in ("debarked", "debark_failed", "ravage_failed", "contact") and e.get("player") == pid:
             out.append(e)

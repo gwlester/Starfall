@@ -1,7 +1,7 @@
 """Turn orchestration: runs the resolution phases in order."""
 from __future__ import annotations
 
-from . import colony, combat, exploration, fleets, identity, movement, production, scoring, seats
+from . import colony, combat, exploration, fleets, identity, movement, neutral, production, scoring, seats
 from .gamemap import GameMap
 from .orders import OrderSet
 from .state import Game
@@ -41,6 +41,7 @@ def resolve_turn(game: Game, gmap: GameMap, order_sets: dict[str, OrderSet]) -> 
     events += colony.ravage(game, order_sets)
     events += colony.debark(game, gmap, order_sets)
     events += colony.end_of_turn(game, gmap)
+    events += neutral.end_of_turn(game, gmap)              # rule H2: the Draconis guards come back, or fall for good
     events += production.resolve_due(game, gmap, order_sets)
     events += identity.update_contacts(game, events)
     events += seats.eliminate(game)

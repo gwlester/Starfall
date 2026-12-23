@@ -421,6 +421,10 @@ class Service(Talk):
             errors.append("game length: 10 to 44 turns, or no turn limit")
         if any(c not in scoring.WIN_CONDITIONS for c in settings.win_conditions):
             errors.append("unknown way to win")
+        for c in settings.win_conditions:
+            need = scoring.WIN_CONDITIONS.get(c, {}).get("requires")
+            if need and need not in settings.optional_rules:
+                errors.append(f"{scoring.WIN_CONDITIONS[c]['name'].split(' (')[0]}: needs optional rule {need[0]}")
         if settings.turns is None and not settings.win_conditions:
             errors.append("a game with no turn limit needs at least one way to win")
         if settings.deadline_days is not None and not 1 <= settings.deadline_days <= 30:

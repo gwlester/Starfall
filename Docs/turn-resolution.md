@@ -221,6 +221,8 @@ Nothing else leaves the server. AI players get the same view.
 - **D, weaker shields:** a shield moves attacking ships one row down the attack table (corvette as scout, so it cannot hit; cruiser as corvette; dreadnought as cruiser) instead of blocking; defending fire is unchanged; the shield falls when the last base does (at once if there are none).
 - **E:** Unlimited Ship Range gives range 12.
 - **F:** a colony may put at most 1 IP per million people into research each production.
+- **H2, Draconis guards** (`engine/neutral.py`): 5 neutral dreadnoughts at Draconis that never move, never withdraw and fight anyone who arrives. At the end of each turn they come back to 5, unless all were destroyed and some player has a warship there: then they are gone for good. Neutrals use the owner id `neutral` (not a player: no production, no contact, no score).
+- **Ways to win added:** "guarded system" (turns the guards on): the player holding Draconis with a warship when the guards fall wins; "secret target" (needs rule D): each player is secretly given another player at the start and wins when that player is eliminated.
 
 ## 10c. Optional rule G: racial advantages (`engine/advantages.py`)
 

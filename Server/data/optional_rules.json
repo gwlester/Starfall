@@ -65,6 +65,12 @@
    "name": "G. Racial advantages"
   },
   {
+   "id": "H2_draconis_guards",
+   "name": "H2. Draconis guards",
+   "parent": "H_victory",
+   "summary": "Five neutral dreadnoughts guard Draconis; they never move, fight anyone who arrives, and come back to five unless all are destroyed and someone holds the star with a warship."
+  },
+  {
    "id": "H_victory",
    "summary": "Alternative victory: (1) first to control 10 terran planets; (2) conquer a central system guarded by 5 neutral dreadnoughts that regenerate; (3) first to 500 million own population; (4) secret target colour drawn at start, requires rule D.",
    "name": "H. Other ways to win"

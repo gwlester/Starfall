@@ -255,7 +255,7 @@ const placeStar = n => `'${n}'`;
 const placeOf = f => f.at ? placeStar(f.at) : coord(f.pos || VIEW.me.entry);
 // a destination may be a star name or a point
 const placeDest = d => !d ? "?" : typeof d === "string" ? placeStar(d) : coord(d);
-const sideName = pid => (VIEW.players.find(p => p.id === pid) || {}).side_name || pid;
+const sideName = pid => pid === "neutral" ? "Neutral" : (VIEW.players.find(p => p.id === pid) || {}).side_name || pid;
 const fleetOf = id => VIEW.fleets.find(f => f.id === id);
 const nameOf = id => { const f = fleetOf(id); return f ? f.name : id; };
 const shipsText = ships => Object.entries(ships).map(([t, n]) => `${n} ${t.replace("_cet", "").replace("transport", "transport")}`).join(", ");
@@ -350,7 +350,8 @@ function ravageBox(star, idx, m) {
 function starCard(name) {
   if (!name) return "";
   const st = starByName(name), sys = VIEW.systems.find(x => x.name === name), col = COLORS[st.color];
-  let h = `<div class="card" style="border-color:${col}"><div class="cardHead" style="background:${col}22"><b style="color:${col}">${esc(name)}</b> <span class="muted">${esc(st.color)} star · ${coord(st.pos)}</span> <a href="#" id="cardX" class="muted" style="float:right">close</a></div>`;
+  let h = `<div class="card" style="border-color:${col}"><div class="cardHead" style="background:${col}22"><b style="color:${col}">${esc(name)}</b> <span class="muted">${esc(st.color)} star · ${coord(st.pos)}</span> <a href="#" id="cardX" class="muted" style="float:right">close</a></div>`
+    + (VIEW.guards && VIEW.guards.star === name && VIEW.guards.state === "standing" ? `<div class="err">Guarded by 5 neutral dreadnoughts (they fight anyone who arrives).</div>` : "");
   if (!sys) h += `<div class="muted">Not explored yet. Send ships here to find out what is there.</div>`;
   else {
     sys.planets.forEach(p => {
@@ -675,7 +676,7 @@ const closedSecs = new Set(JSON.parse(SF.pref("closedSecs") || "[]"));
 const sec = (id, title, body) => `<details class="sec" data-sec="${id}" ${closedSecs.has(id) ? "" : "open"}><summary>${title}</summary>${body}</details>`;
 
 function render() {
-  if (VIEW) for (const p of VIEW.players) OWNER_COLORS[p.id] = p.color;
+  if (VIEW) { for (const p of VIEW.players) OWNER_COLORS[p.id] = p.color; OWNER_COLORS.neutral = "#b9b9b9"; }
   draw();
   if (!VIEW) return;
   const G = VIEW.game || {};
@@ -773,6 +774,8 @@ function reportLines(events) {
         lines.push(`The game is over: ${WHY[e.reason] || "it ended"}${w.length ? `; ${w.map(esc).join(" and ")} ${w.length > 1 ? "share the win" : "won"}` : ""}. See the standings at the top.`); break;
       }
       case "player_eliminated": lines.push(e.player === VIEW.me.id ? "Your empire was eliminated: no fleets and no colonies are left." : `${esc(sideName(e.player))} was eliminated.`); break;
+      case "guards_replenished": lines.push(`The Draconis guards are back to full strength (${e.restored} restored).`); break;
+      case "guards_defeated": lines.push(`The Draconis guards have fallen to ${e.by.map(x => esc(x === VIEW.me.id ? "you" : sideName(x))).join(" and ")}.`); break;
       case "contact": lines.push(`First contact with ${esc(sideName(e.other))}${e.star ? ` at '${esc(e.star)}'` : ""}. Their name and color now show; you can rename them for yourself in Players.`); break;
       case "sighting": lines.push(`Ships of ${esc(sideName(e.fleet_owner))} (${esc(shipsText(e.ships))}) were seen at '${esc(e.star)}'.`); break;
       case "production": lines.push(`Production at '${esc(e.star)}' planet ${e.planet + 1}: growth +${e.growth}, ${e.ip} IP, spent ${e.spent}` + (e.emigrated ? `, ${e.emigrated} million emigrated (+${e.bonus} bonus)` : "") + (Object.keys(e.built).length ? `, built ${Object.entries(e.built).map(([k, n]) => n + " " + k.replace("_cet", "")).join(", ")}` : "") + (Object.keys(e.installed).length ? `, installed ${Object.entries(e.installed).map(([k, n]) => n + " " + k.replace(/_/g, " ")).join(", ")}` : "") + (e.lost_ip ? `, ${e.lost_ip} IP lost` : "") + (e.died ? `, ${e.died} million died of overcrowding` : "") + `.`); break;
@@ -815,7 +818,9 @@ const WHY = { turns: "the last turn has been played", victory: "a way to win was
 function scoreSection() {
   const s = VIEW.score; if (!s) return "";
   const L = VIEW.limits || {};
-  const wins = (L.win_conditions || []).map(w => `<div class="muted">· ${esc(w.name)}: first to reach it wins${w.id === "terran10" ? ` (you control ${s.terran})` : w.id === "pop500" ? ` (you have ${s.population} million)` : ""}</div>`).join("");
+  const tgt = VIEW.me.target ? `<div>Your secret target: <b>${esc(sideName(VIEW.me.target))}</b> (you win when they are eliminated; nobody else knows)</div>` : "";
+  const grd = VIEW.guards ? `<div class="muted">Draconis guards: ${VIEW.guards.state === "standing" ? "5 neutral dreadnoughts hold Draconis; they come back to full strength unless all fall and someone holds the star with a warship" : "fallen"}.</div>` : "";
+  const wins = tgt + grd + (L.win_conditions || []).map(w => `<div class="muted">· ${esc(w.name)}: first to reach it wins${w.id === "terran10" ? ` (you control ${s.terran})` : w.id === "pop500" ? ` (you have ${s.population} million)` : ""}</div>`).join("");
   return sec("score", `Your score: ${s.points} point${s.points === 1 ? "" : "s"}`,
     `<div>${s.terran} terran × 3 + ${s.sub_terran} sub-terran × 1 · population ${s.population} million</div>
      <div class="muted">${L.turns ? `The game ends after turn ${L.turns}` : "No turn limit"}; most points wins, population breaks ties. You control a planet with your colony on it; a conquered one with a warship there; an empty one with any ship there, or with your colony elsewhere at that star and no enemy ships. Others' scores show at the end.</div>${wins}`);

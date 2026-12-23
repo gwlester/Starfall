@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 
 from . import rules
-from .state import Game, Player
+from .state import NEUTRAL, Game, Player
 
 GRAY = "#8a8f99"
 HUMAN_PALETTE = ["#e8b4a0", "#b48cff", "#4dd0e1", "#ffd54f", "#ff7ab6", "#5c8dff", "#9ccc65", "#ff9e40"]
@@ -134,7 +134,7 @@ def assign(game: Game, picks: list[dict]) -> None:
 # -- contact ---------------------------------------------------------------------------------------------
 
 def _meet(game: Game, a: str, b: str, star: str | None, out: list[dict]) -> None:
-    if a == b:
+    if a == b or NEUTRAL in (a, b):
         return
     pa, pb = game.player(a), game.player(b)
     for x, y in ((pa, pb), (pb, pa)):

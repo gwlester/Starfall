@@ -5,7 +5,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Optional
 
-from . import advantages, identity, fleets as fleetnames
+from . import advantages, identity, neutral, fleets as fleetnames
 from . import gamemap, rules, space
 from .rng import GameRng, new_seed
 from .state import AI_LEVELS, Colony, Fleet, Game, Planet, Player, Settings, StarSystem
@@ -91,6 +91,17 @@ def create_game(settings: Settings, seats: list[Seat], seed: Optional[str] = Non
     except ValueError as e:
         raise SetupError(str(e)) from e
     advantages.start(game)                                  # rule G: Beavers start with Industrial Technology
+    neutral.place_guards(game, gmap)                        # rule H2: five neutral dreadnoughts at Draconis
+    if "secret_target" in settings.win_conditions:          # rule H4: everyone secretly gets another player
+        ids = [p.id for p in game.players]
+        for _ in range(100):
+            order = game.rng.shuffle(list(ids), "secret targets")
+            if all(a != b for a, b in zip(ids, order)):
+                break
+        else:
+            order = ids[1:] + ids[:1]
+        for p, t in zip(game.players, order):
+            p.target = t
 
     scen = rules.scenarios()[settings.scenario]
     for p in players:

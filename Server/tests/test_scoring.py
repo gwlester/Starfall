@@ -155,7 +155,8 @@ def test_creating_a_game_with_no_turn_limit(svc):
     v = svc.play(boss, out["id"], "view", {})[1]
     assert v["limits"]["turns"] is None and [w["id"] for w in v["limits"]["win_conditions"]] == ["pop500", "terran10"]
     assert v["score"]["points"] == 0 and v["result"] is None
-    assert [w["id"] for w in svc.creation_options(boss)[1]["win_conditions"]] == ["terran10", "pop500"]
+    assert [w["id"] for w in svc.creation_options(boss)[1]["win_conditions"]] == ["terran10", "pop500", "guarded_system",
+                                                                                  "secret_target"]
 
 
 def test_admin_ends_a_running_game(svc):

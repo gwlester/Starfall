@@ -54,6 +54,17 @@ def default_standing() -> dict:
     }
 
 
+NEUTRAL = "neutral"     # owner of neutral fleets and colonies (Draconis guards, a fallen capital's empire); not a player
+
+
+def neutral_player() -> "Player":
+    """Stands in for the neutral owner wherever a player record is asked for: no techs, never withdraws, never
+    attacks colonies, never destroys factories. Not in game.players, never saved."""
+    return Player(NEUTRAL, "Neutral", -1, 0, status="neutral",
+                  standing={"targeting": "spread", "withdraw": {"mode": "never"},
+                            "colony_attack": {"attack": False, "stop_after": None}, "destroy_factories": False})
+
+
 @dataclass
 class Player:
     id: str
@@ -77,6 +88,7 @@ class Player:
     left: Optional[str] = None             # "kicked" or "resigned" once a human leaves; None while they play
     left_turn: Optional[int] = None
     labels: dict = field(default_factory=dict)            # private names/colors for others: pid -> {"name", "color"}
+    target: Optional[str] = None           # rule H4: the player whose elimination wins the game for this one (secret)
     standing: dict = field(default_factory=default_standing)
 
     @property
@@ -156,12 +168,15 @@ class Game:
     phase: str = "opening"                  # opening | orders | production | finished
     next_fleet_no: int = 1
     result: Optional[dict] = None           # once finished: {"reason", "winners", "turn"}
+    extras: dict = field(default_factory=dict)   # small mode state: Draconis guards, capitals ...
 
     # -- lookups ---------------------------------------------------------
     def player(self, pid: str) -> Player:
         for p in self.players:
             if p.id == pid:
                 return p
+        if pid == NEUTRAL:
+            return neutral_player()
         raise KeyError(pid)
 
     def system_at(self, star_name: Optional[str]) -> Optional[StarSystem]:
@@ -213,4 +228,5 @@ class Game:
             phase=d["phase"],
             next_fleet_no=d["next_fleet_no"],
             result=d.get("result"),
+            extras=d.get("extras") or {},
         )

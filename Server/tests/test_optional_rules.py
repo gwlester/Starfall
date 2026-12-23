@@ -113,3 +113,72 @@ def test_ai_keeps_groups_of_five():
         if isinstance(o, orders.SplitOrder):
             for t in ("transport", "transport_cet"):
                 assert o.ships.get(t, 0) % 5 == 0
+
+
+# -- rule H2: Draconis guards; rule H4: secret target --------------------------------------------------
+
+from engine import neutral, scoring, turn, view  # noqa: E402
+from engine.state import NEUTRAL  # noqa: E402
+
+
+def test_guards_are_placed_fight_and_come_back(monkeypatch):
+    g = game("H2_draconis_guards")
+    f = g.fleets[neutral.GUARD_FLEET]
+    assert f.owner == NEUTRAL and f.at == "Draconis" and f.ships == {"dreadnought": 5}
+    assert neutral.GUARD_FLEET not in game().fleets
+    f.ships = {"dreadnought": 2}
+    ev = neutral.end_of_turn(g, M)
+    assert ev[0]["type"] == "guards_replenished" and f.ships == {"dreadnought": 5}
+    del g.fleets[neutral.GUARD_FLEET]                                  # all destroyed, nobody holds the star
+    assert neutral.end_of_turn(g, M)[0]["restored"] == 5 and neutral.GUARD_FLEET in g.fleets
+    del g.fleets[neutral.GUARD_FLEET]
+    g.fleets["w"] = Fleet("w", "p1", {"cruiser": 1}, M.star_by_name("Draconis").pos, "Draconis")
+    ev = neutral.end_of_turn(g, M)
+    assert ev[0]["type"] == "guards_defeated" and g.extras["guards"] == "defeated"
+    assert neutral.end_of_turn(g, M) == []                             # gone for good
+    assert view.player_view(g, M, "p1")["guards"] == {"star": "Draconis", "state": "defeated"}
+
+
+def test_guards_fight_arrivals():
+    g = game("H2_draconis_guards")
+    g.fleets["w"] = Fleet("w", "p1", {"corvette": 2}, M.star_by_name("Draconis").pos, "Draconis",
+                          arrived_turn=g.turn)
+    ev = combat.resolve_combat(g, M, {})
+    assert any(e["type"] == "battle" for e in ev)
+    assert NEUTRAL not in g.player("p1").met
+
+
+def test_guarded_system_way_to_win():
+    g = game(win_conditions=["guarded_system"])
+    assert neutral.GUARD_FLEET in g.fleets                             # the way to win turns the guards on
+    del g.fleets[neutral.GUARD_FLEET]
+    g.fleets["w"] = Fleet("w", "p2", {"cruiser": 1}, M.star_by_name("Draconis").pos, "Draconis")
+    neutral.end_of_turn(g, M)
+    ev = scoring.check_wins(g)
+    assert ev and ev[0]["winners"] == ["p2"] and ev[0]["reached"] == {"p2": ["guarded_system"]}
+
+
+def test_secret_targets():
+    seats = [setup.Seat(x, user_id=x) for x in "abcd"]
+    g = setup.create_game(Settings(optional_rules=["D_weaker_shields"], win_conditions=["secret_target"]),
+                          seats, seed="tg", game_id="g")
+    targets = {p.id: p.target for p in g.players}
+    assert all(t and t != pid for pid, t in targets.items()) and len(set(targets.values())) == 4
+    v = view.player_view(g, M, "p1")
+    assert v["me"]["target"] == targets["p1"]
+    hunter = next(pid for pid, t in targets.items() if t == "p3")
+    g.player("p3").status = "eliminated"
+    ev = scoring.check_wins(g)
+    assert ev[0]["winners"] == [hunter]
+
+
+def test_secret_target_needs_rule_d():
+    from app.service import Service
+    from app.storage import SqliteStorage
+    svc = Service(SqliteStorage(":memory:"))
+    svc.bootstrap("boss")
+    boss = svc.store.get_user("boss")
+    body = {"seats": [{"kind": "open"}, {"kind": "ai"}], "settings": {"win_conditions": ["secret_target"]}}
+    assert "needs optional rule D" in svc.create_game(boss, body)[1]["errors"][0]
+    body["settings"]["optional_rules"] = ["D_weaker_shields"]
+    assert svc.create_game(boss, body)[1]["ok"]

@@ -24,8 +24,10 @@ WARSHIPS = ("corvette", "cruiser", "dreadnought")
 WIN_CONDITIONS = {
     "terran10": {"name": "Control 10 terran planets", "terran": 10},
     "pop500": {"name": "500 million of your own people", "population": 500},
+    "guarded_system": {"name": "Take Draconis from its 5 neutral guards (turns the guards on)"},
+    "secret_target": {"name": "Secret target: win when the player you were given is eliminated (needs rule D)",
+                      "requires": "D_weaker_shields"},
 }
-BUILT_LATER = {"guarded_system": "needs the Draconis guards (rule H2)", "secret_color": "needs rule D"}
 
 
 def last_turn(game: Game) -> int | None:
@@ -144,6 +146,7 @@ def check_wins(game: Game) -> list[dict]:
     """End-of-turn check of the creator's ways to win. Returns the game_over event, if any."""
     conds = [c for c in game.settings.win_conditions if c in WIN_CONDITIONS]
     if not conds or game.phase == "finished":
+        game.extras.pop("guards_just_defeated", None)
         return []
     reached: dict[str, list[str]] = {}
     for p in game.players:
@@ -154,6 +157,12 @@ def check_wins(game: Game) -> list[dict]:
             need = WIN_CONDITIONS[c]
             if sc["terran"] >= need.get("terran", 10 ** 9) or sc["population"] >= need.get("population", 10 ** 9):
                 reached.setdefault(p.id, []).append(c)
+        if ("guarded_system" in conds and game.extras.get("guards") == "defeated"
+                and game.extras.get("guards_just_defeated") and p.id in game.extras.get("guards_defeated_by", [])):
+            reached.setdefault(p.id, []).append("guarded_system")
+        if "secret_target" in conds and p.target and game.player(p.target).status == "eliminated":
+            reached.setdefault(p.id, []).append("secret_target")
+    game.extras.pop("guards_just_defeated", None)
     if not reached:
         return []
     ev = finish(game, "victory", best_of(game, list(reached)))
