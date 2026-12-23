@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { app } from '#lib/app.svelte.ts';
 	import { api, errorText } from '#lib/api.ts';
 	import { setToken } from '#lib/session.ts';
@@ -62,4 +63,5 @@
 	</form>
 	<p class="muted">A new account can join games that have not started. An admin can give you more (see games in play, create games).</p>
 	{#if app.devUsers.length}<p class="muted">Dev server: or pick a test user at the top right.</p>{/if}
+	<p class="muted"><a href={resolve('/privacy')}>Privacy</a> · <a href={resolve('/license')}>License and credits</a> · <a href={resolve('/help')}>Help</a></p>
 </div>

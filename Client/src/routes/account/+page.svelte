@@ -126,7 +126,7 @@
 	<h2>Delete my account</h2>
 	<p class="muted">Removes your account, your private maps and themes, your lessons and the games you created that have not started.
 		In games in play your seat is given up (the game's rule for a player who leaves applies); in finished games, chat and public maps you appear as "former player".
-		Accounts with no sign-in for 6 months are deleted the same way.</p>
+		Accounts with no sign-in for 6 months are deleted the same way. <a href={resolve('/privacy')}>Privacy</a></p>
 	<form onsubmit={deleteAccount}>
 		<div class="row"><input type="password" bind:value={delPw} placeholder={app.me.system_auth ? "this computer's password" : 'your password'} autocomplete="current-password" aria-label="password to delete the account" />
 			<button class="danger" type="submit">Delete my account</button></div>

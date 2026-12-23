@@ -46,10 +46,6 @@ None right now.
 
 ## Planned: housekeeping and sharing
 
-### 5. Privacy and licence pages
-
-- Two pages, linked from Help (and the sign-in page). Details: R44-6 (in Done.md).
-
 ## Planned: platform
 
 ### 6. Real backend on AWS (at the stable gate)

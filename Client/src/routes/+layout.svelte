@@ -35,8 +35,8 @@
 		document.documentElement.style.colorScheme = ((app.art as Json).light ?? app.art.id === 'parchment') ? 'light' : 'dark';
 	});
 	const inGame = $derived(page.route.id?.startsWith('/play') ?? false);
-	const guestOk = $derived(['/', '/help', '/art', '/play/[id]'].includes(page.route.id ?? ''));      // pages a guest may use
-	const open = $derived(page.route.id === '/art' || page.route.id === '/help');      // pages anyone may see without signing in
+	const guestOk = $derived(['/', '/help', '/art', '/privacy', '/license', '/play/[id]'].includes(page.route.id ?? ''));      // pages a guest may use
+	const open = $derived(['/art', '/help', '/privacy', '/license'].includes(page.route.id ?? ''));      // pages anyone may see without signing in
 </script>
 
 <svelte:head>

@@ -19,6 +19,6 @@
 		<p class="muted"><a href={resolve('/')}>Sign in</a> to see help on playing.</p>
 	{/if}
 	<HelpTopics {topics} {open} />
-	<p><a href={resolve('/')}>← Games</a></p>
+	<p><a href={resolve('/')}>← Games</a> · <a href={resolve('/privacy')}>Privacy</a> · <a href={resolve('/license')}>License and credits</a></p>
 	<p class="muted ver" data-testid="version">Starfall version {version}</p>
 </main>

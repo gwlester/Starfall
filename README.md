@@ -44,3 +44,7 @@ In VS Code: Terminal > Run Build Task (Ctrl+Shift+B) builds, Terminal > Run Test
 ## Requirements
 
 Python 3.14, Node 26. Terraform and the AWS CLI are needed only for deployment.
+
+## License
+
+Code: MIT. Real-star maps: CC BY-SA 4.0. Art and game text: all rights reserved. Details in [LICENSE](LICENSE).
