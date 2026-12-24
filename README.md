@@ -24,10 +24,6 @@ Live on AWS at <https://starfall.kng-consulting.com> since 2026-12-23. It also r
 | `Prompts/` | Working notes: `ToDo.md`, `Done.md` |
 | `Tools/` | Helper scripts |
 
-## Local-only directories (gitignored)
-
-`Original Game Specs/` and `Docs-private/` hold copyrighted source material and working notes derived from it. They are not part of the repository.
-
 ## Build and run
 
 ```
