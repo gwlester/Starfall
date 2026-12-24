@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { openLessons } from './util.ts';
 
 // Someone without an account tries the tutorial as a guest, then registers and keeps the lesson.

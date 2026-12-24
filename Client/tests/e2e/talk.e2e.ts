@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { newGame, openDemo, openGame } from './util.ts';
 
 // Step 5 of the new client (R40-2): chat, standing orders, feedback, resigning.

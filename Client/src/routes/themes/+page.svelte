@@ -71,10 +71,10 @@
 		recheck();
 	}
 	async function pictureFile(k: string, ev: Event) {
-		const f = (ev.currentTarget as HTMLInputElement).files?.[0];
+		const input = ev.currentTarget as HTMLInputElement, f = input.files?.[0];        // the event forgets it while the file is read
 		if (!f || !draft) return;
 		draft.pictures[k] = await f.text();
-		(ev.currentTarget as HTMLInputElement).value = '';
+		input.value = '';
 		recheck();
 	}
 	function dropPicture(k: string) {

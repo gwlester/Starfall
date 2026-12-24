@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { asDevUser } from './util.ts';
 
 // Quick games (R44-4): the admin makes some; another player sees them in the open games.

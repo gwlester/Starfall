@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { newGame, openGame } from './util.ts';
 
 // Step 4 of the new client (R40-2): production and the opening purchase.

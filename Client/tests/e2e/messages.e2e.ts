@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { asDevUser } from './util.ts';
 
 // Admins write to one user: a warning, and an answer to feedback.

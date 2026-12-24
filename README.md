@@ -32,14 +32,21 @@ Live on AWS at <https://starfall.kng-consulting.com> since 2026-12-23. It also r
 
 ```
 ./run.sh setup    # create Server/.venv, install dependencies
-./run.sh test     # setup + run all tests
+./run.sh test     # setup + run all tests; fails below 90% coverage
 ./run.sh build    # setup + build
 ./run.sh run      # setup + start local server and client dev server
 ./run.sh all      # setup, build, test, run
 ./run.sh status   # what exists so far
 ```
 
-In VS Code: Terminal > Run Build Task (Ctrl+Shift+B) builds, Terminal > Run Test Task runs the tests, and Terminal > Run Task lists "Starfall: Run" and the rest. "Starfall: Debug tests" is in Run and Debug. The local server and client don't exist yet, so `run` currently reports that nothing is there to start.
+In VS Code: Terminal > Run Build Task (Ctrl+Shift+B) builds, Terminal > Run Test Task runs the tests, and Terminal > Run Task lists "Starfall: Run" and the rest. "Starfall: Debug tests" is in Run and Debug.
+
+### Test coverage
+
+`./run.sh test` fails unless the tests cover more than 90% of the lines, branches and functions, of the server and of the client each.
+
+- Server: `pytest-cov`, checked by `Server/tools/check_coverage.py`.
+- Client: `npm run test:coverage` in `Client/` runs the unit tests and the click-through tests (Playwright, needs Chrome) and adds them up; the report is `Client/coverage/report/index.html`. Branches that Svelte itself adds around `{values}` and drop-down options are left out of the check (`Client/scripts/svelte-branches.js`); both figures are printed. The service worker is tested but not measured.
 
 ## Requirements
 

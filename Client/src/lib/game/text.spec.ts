@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Words, coord, placeDest, planetText, shipsText, shipCount } from './text.ts';
+import { Words, attackText, coord, plural, standingSummary, withdrawText, placeDest, planetText, shipsText, shipCount } from './text.ts';
 
 const view = {
 	turn: 5,
@@ -53,5 +53,104 @@ describe('words', () => {
 		expect(lines).toContain('Research speed 3: 15/15 IP - acquired!');
 		expect(lines).toContain("Meteor impact at 'Vega' planet 1 (Alp): 3 million died, 1 factories destroyed.");
 		expect(lines).toHaveLength(6);
+	});
+});
+
+describe('every kind of report line', () => {
+	const v = { ...view, result: { table: [{ player: 'p2', name: 'Alp (Bob)' }] } };
+	const say = (e: Record<string, unknown>) => new Words(v).reportLines([{ star: 'Vega', planet: 0, name: 'Scouts', ...e } as never])[0];
+	const cases: [string, Record<string, unknown>][] = [
+		["Fleet 'Scouts' arrived at 'Vega'.", { type: 'arrived', fleet: 'f' }],
+		["Fleet 'Scouts' stopped at 'Vega': enemy ships are there.", { type: 'stopped', fleet: 'f', reason: 'enemy' }],
+		["Fleet 'Scouts' stopped: it would leave command range.", { type: 'stopped', fleet: 'f', star: null, reason: 'range' }],
+		["Fleet 'Scouts' stopped at 'Vega'.", { type: 'stopped', fleet: 'f' }],
+		["Explored 'Vega': no planets (lost 1 scout).", { type: 'explored', planets: [], lost: { scout: 1 } }],
+		["The ships at 'Vega' were lost exploring; nothing was learned.", { type: 'exploration_failed' }],
+		['You resigned.', { type: 'player_left', player: 'p1', how: 'resigned' }],
+		['You were removed for missing the time limit.', { type: 'player_left', player: 'p1', how: 'kicked' }],
+		['Alp resigned; their empire is frozen.', { type: 'player_left', player: 'p2', how: 'resigned', policy: 'freeze' }],
+		['Alp was removed for missing the time limit; an AI now plays their empire.', { type: 'player_left', player: 'p2', how: 'kicked', policy: 'ai' }],
+		['You missed the time limit: your turn was played without orders (your standing orders still acted).', { type: 'turn_skipped', player: 'p1' }],
+		['Alp missed the time limit: their turn was played without orders.', { type: 'turn_skipped', player: 'p2' }],
+		['You are back in the game.', { type: 'player_back', player: 'p1' }],
+		['Alp is back in the game.', { type: 'player_back', player: 'p2' }],
+		['The game is over: it ended. See the standings at the top.', { type: 'game_over', reason: 'odd' }],
+		['The game is over: it ended; Alp (Bob) won. See the standings at the top.', { type: 'game_over', reason: 'odd', winners: ['p2'] }],
+		['The game is over: it ended; Alp (Bob) and Bwbach share the win. See the standings at the top.', { type: 'game_over', reason: 'odd', winners: ['p2', 'p1'] }],
+		['Your capital was conquered by Alp. Your empire has fallen; its colonies and ships are neutral now.', { type: 'player_eliminated', player: 'p1', how: 'capital', why: 'conquered', by: 'p2' }],
+		["Alp's capital was conquered; that empire has fallen and its colonies and ships are neutral.", { type: 'player_eliminated', player: 'p2', how: 'capital', why: 'conquered' }],
+		["Alp's capital fell; that empire has fallen and its colonies and ships are neutral.", { type: 'player_eliminated', player: 'p2', how: 'capital' }],
+		['Your empire was eliminated: no fleets and no colonies are left.', { type: 'player_eliminated', player: 'p1' }],
+		['Alp was eliminated.', { type: 'player_eliminated', player: 'p2' }],
+		["Your capital left 'Vega' on fleet 'Scouts'.", { type: 'capital_loaded' }],
+		["Your capital is now at 'Vega' planet 1.", { type: 'capital_landed' }],
+		['The capital did not land: no room.', { type: 'capital_failed', reason: 'no room' }],
+		['The Vega guards are back to full strength (2 restored).', { type: 'guards_replenished', restored: 2 }],
+		['The Vega guards have fallen to you and Alp.', { type: 'guards_defeated', by: ['p1', 'p2'] }],
+		["First contact with Alp at 'Vega'. Their name and color now show; you can rename them for yourself in Players.", { type: 'contact', other: 'p2' }],
+		['First contact with Alp. Their name and color now show; you can rename them for yourself in Players.', { type: 'contact', other: 'p2', star: null }],
+		["Ships of Alp (3 corvette) were seen at 'Vega'.", { type: 'sighting', fleet_owner: 'p2', ships: { corvette: 3 } }],
+		["Production at 'Vega' planet 1: growth +5, 9 IP, spent 7.", { type: 'production', growth: 5, ip: 9, spent: 7 }],
+		["Production at 'Vega' planet 1: growth +5, 9 IP, spent 7, 2 million emigrated (+1 bonus), built 1 transport, installed 1 missile base, 2 IP lost, 3 million died of overcrowding.",
+			{ type: 'production', growth: 5, ip: 9, spent: 7, emigrated: 2, bonus: 1, built: { transport_cet: 1 }, installed: { missile_base: 1 }, lost_ip: 2, died: 3 }],
+		['Research speed 4: 5/9 IP.', { type: 'research', tech: 'speed_4', paid: 5, cost: 9 }],
+		['Research speed 4: 9/9 IP - acquired!', { type: 'research', tech: 'speed_4', paid: 9, cost: 9, acquired: true }],
+		['Order rejected: no fuel.', { type: 'order_rejected', reason: 'no fuel' }],
+		["Your ships killed 3 million people at 'Vega' planet 1 (you asked for 5); 7 million left.", { type: 'ravaged', by: 'p1', killed: 3, asked: 5, population: 7 }],
+		["Your ships killed 5 million people at 'Vega' planet 1; 7 million left.", { type: 'ravaged', by: 'p1', killed: 5, asked: 5, population: 7 }],
+		["Alp killed 3 million of your people at 'Vega' planet 1; 7 million left.", { type: 'ravaged', by: 'p2', killed: 3, population: 7 }],
+		["Your ships destroyed 2 factories at 'Vega' planet 1; 1 left.", { type: 'factories_destroyed', by: 'p1', destroyed: 2, factories: 1 }],
+		["Alp destroyed 2 of your factories at 'Vega' planet 1; 1 left.", { type: 'factories_destroyed', by: 'p2', destroyed: 2, factories: 1 }],
+		["Factory destruction at 'Vega' planet 1 did not happen: no warships.", { type: 'factories_failed', reason: 'no warships' }],
+		["Ravage at 'Vega' planet 1 did not happen: no warships.", { type: 'ravage_failed', reason: 'no warships' }],
+		["Fleet 'Scouts' landed 4 million colonists at 'Vega' (planet 1); new colony 4 million.", { type: 'debarked', count: 4, population: 4, new_colony: true }],
+		["Fleet 'Scouts' landed 4 million colonists at 'Vega' (planet 1); colony now 9 million.", { type: 'debarked', count: 4, population: 9 }],
+		["Fleet 'Scouts' could not colonize: no room.", { type: 'debark_failed', reason: 'no room' }],
+		["Colony attack at 'Vega': Alp against Bwbach - called off.", { type: 'colony_attack', attacker: 'p2', owner: 'p1', outcome: 'called_off' }],
+		["Battle at 'Vega': 0 round(s). no losses.", { type: 'battle', rounds: [], withdrew: [] }],
+		["Battle at 'Vega': 2 round(s). Alp lost 3 scout. Bwbach withdrew to (1.0, 2.0).",
+			{ type: 'battle', rounds: [{ destroyed: { p2: { scout: 1 } } }, { destroyed: { p2: { scout: 2 } } }], withdrew: [{ player: 'p1', to: [1, 2] }] }],
+		["colony conquered at 'Vega'.", { type: 'colony_conquered' }],
+		["colony abandoned at 'Vega': 3 million died (the plague killed everyone).", { type: 'colony_abandoned', lost: 3, cause: 'plague' }],
+		["Plague (level 2) at 'Vega' planet 1: 3 million died, 4 left; 2 more turn(s).", { type: 'plague', level: 2, owner: 'p1', killed: 3, population: 4, left: 2 }],
+		["Plague (level 2) at 'Vega' planet 1 (Alp): 3 million died, 4 left; it is over.", { type: 'plague', level: 2, owner: 'p2', killed: 3, population: 4, cured: true }],
+		["Plague (level 2) at 'Vega' planet 1: 3 million died, 0 left.", { type: 'plague', level: 2, owner: 'p1', killed: 3, population: 0 }],
+		["A level 1 plague came with ships at 'Vega' planet 1; it lasts 2 turn(s).", { type: 'disaster', kind: 'plague', level: 1, how: 'ships', turns: 2, owner: 'p1' }],
+		["A level 1 plague broke out at 'Vega' planet 1 (Alp); it lasts 2 turn(s).", { type: 'disaster', kind: 'plague', level: 1, turns: 2, owner: 'p2' }],
+		["A massive solar flare struck 'Vega': no harm done.", { type: 'disaster', kind: 'flare', planet: null, colonies: [{ planet: 0, killed: 0 }], ships: {} }],
+		["A massive solar flare struck 'Vega': planet 1 lost 3 million; Alp lost 1 scout.", { type: 'disaster', kind: 'flare', planet: null, colonies: [{ planet: 0, killed: 3 }], ships: { p2: { scout: 1 } } }],
+		["Meteor impact at 'Vega' planet 1 stopped by the warships.", { type: 'disaster', kind: 'meteor', stopped_by: 'warships' }],
+		["Asteroid impact at 'Vega' planet 1: 3 million died, 1 factories destroyed.", { type: 'disaster', kind: 'asteroid', killed: 3, factories: 1 }],
+		["Asteroid impact at 'Vega' planet 1: 3 million died, 1 factories, 2 missile bases destroyed (the shield halved it).", { type: 'disaster', kind: 'asteroid', killed: 3, factories: 1, bases: 2, shield_halved: true }]
+	];
+	it.each(cases)('%s', (line, event) => {
+		expect(say(event)).toBe(line);
+	});
+	it('says where fleets are and how colonies do', () => {
+		const words = new Words(v);
+		expect(words.fleetName('gone')).toBe('gone');
+		expect(words.placeOf({ at: 'Vega' })).toBe("'Vega'");
+		expect(words.placeOf({ pos: [1, 2] })).toBe('(1.0, 2.0)');
+		expect(words.placeOf({})).toContain('(13.0');
+		expect(words.fleetStatus({ name: 'A', pos: null, destination: 'Mira' })).toContain("for 'Mira'");
+		expect(words.fleetStatus({ name: 'A', pos: [1, 1] })).toBe("Fleet 'A' at (1.0, 1.0)");
+		expect(words.fleetStatus({ name: 'A', pos: [1, 1], at: 'Vega' })).toBe("Fleet 'A' at 'Vega'");
+		expect(words.fleetStatus({ name: 'A', pos: [1, 1], destination: 'Mira' })).toContain("in transit to 'Mira'");
+		const c = { population: 4, capacity: 40, factories: 1, missile_bases: 1, adv_missile_bases: 1 };
+		expect(words.colonyLine(c)).toBe('4 of 40 million · 1 factories · 2 missile bases');
+		expect(words.colonyLine({ ...c, mega_missile_bases: 1, shield: true })).toContain('3 missile bases · shielded');
+		expect(planetText({ type: 'barren', capacity: 10, settle_as: 'terran' })).toContain('counts as');
+		expect(plural(1, 'ship')).toBe('1 ship');
+		expect(plural(2, 'ship')).toBe('2 ships');
+	});
+	it('describes standing orders', () => {
+		expect(standingSummary({ targeting: 'weakest', withdraw: { mode: 'rounds', n: 2 }, attack_colonies: { attack: true, stop_after: 1 }, destroy_factories: true }))
+			.toBe('aim at their weakest ships; withdraw after 2 rounds; attack colonies, call it off after 1 round');
+		expect(withdrawText({ mode: 'never' })).toBe('never withdraw');
+		expect(withdrawText({ mode: 'rounds', n: 1 })).toBe('withdraw after 1 round');
+		expect(withdrawText({ mode: 'odds', ratio: 3 })).toBe('withdraw when outgunned 3 to 1');
+		expect(attackText({ attack: false })).toBe('do not attack colonies');
+		expect(attackText({ attack: true })).toBe('attack colonies until they fall');
+		expect(attackText({ attack: true, stop_after: 2 })).toContain('2 rounds');
 	});
 });

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { asDevUser, openLessons } from './util.ts';
 
 // Tutorial mode (ToDo 8): the coach says what to do, highlights it, checks each click, and moves on.

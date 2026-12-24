@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 // Privacy and license pages (R44-6): anyone can read them, from Help and the sign-in page.
 

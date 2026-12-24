@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures.ts';
 import { TERMS_VERSION } from '../../src/lib/terms.ts';
 
 // The AWS screens (ToDo 6, 7) on a dev server started with STARFALL_MODE=aws: subscription rules apply, Cognito is

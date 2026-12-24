@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { asDevUser } from './util.ts';
 
 // How long games are kept (ToDo 2): a game's page shows when the clean-up deletes it.

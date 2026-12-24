@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { coverageOptions } from './coverage.config.js';
 import { execSync } from 'node:child_process';
 
 // Where the client is served from: the site's root. SF_BASE=/x serves it under /x.
@@ -33,8 +34,11 @@ export default defineConfig({
 			version: { name: appVersion(), pollInterval: 300_000 }
 		})
 	],
+	// To measure test coverage: source maps, and not minified, so that places in the sources match those of the unit tests.
+	...(process.env.SF_COVERAGE ? { build: { sourcemap: true, minify: false as const } } : {}),
 	server: { proxy: { '/api': api } },
 	test: {
+		coverage: { reportsDirectory: 'coverage/unit', provider: 'custom', customProviderModule: 'vitest-monocart-coverage', coverageReportOptions: { ...coverageOptions, outputDir: process.env.SF_COVERAGE, reports: ['raw'] } } as never,
 		expect: { requireAssertions: true },
 		projects: [
 			{

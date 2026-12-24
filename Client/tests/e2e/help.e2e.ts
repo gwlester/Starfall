@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { asDevUser, openDemo } from './util.ts';
 
 test('help shows each reader only what they may do', async ({ page }) => {

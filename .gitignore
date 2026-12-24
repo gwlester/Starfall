@@ -38,6 +38,7 @@ Server/local/tls/
 
 # test coverage data
 .coverage
+.coverage.*
 htmlcov/
 
 # Star catalogues downloaded by Server/tools/real_maps.mts

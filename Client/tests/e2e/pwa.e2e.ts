@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 
 // The installable app (R40-10): a manifest, icons, and a service worker that opens the client without a connection.
 

@@ -5,8 +5,15 @@ requires-python = ">=3.14"
 dependencies = ["webauthn>=2.5"]       # passkeys on the local server (ToDo 3)
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-cov", "boto3", "moto[dynamodb,scheduler,cognitoidp]"]
+dev = ["pytest", "pytest-cov", "pytest-xdist", "boto3", "moto[dynamodb,scheduler,cognitoidp]"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.coverage.run]
+branch = true
+source = ["engine", "app", "local", "aws"]
+
+[tool.coverage.report]
+exclude_also = ["raise NotImplementedError", 'if __name__ == "__main__":']

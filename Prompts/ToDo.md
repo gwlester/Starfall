@@ -79,15 +79,6 @@ Split out of item 7 on 2026-12-23: the actual sale, built after item 7's rules w
 - The Subscribe button and its wording gain "no ads" once this is done.
 - Check before building: the privacy page rewritten for ads and cookies (the ad company's data use, consent), and checked.
 
-### 9. Raise test coverage
-
-Target: more than 90% line, branch and function coverage, for the server (`engine/`, `app/`, the local server) and the Svelte client.
-
-- Server measured with `pytest-cov` (`--cov-branch` for branches); function coverage from coverage.py's per-function report.
-- Client measured with Vitest's coverage (lines, branches, functions), plus Playwright click-through tests.
-- Known gaps now (2026-12-22, 87% lines overall): `local/server.py` HTTP routes 0%, `app/play.py` 55%, `app/auth.py` 62% (the system password check needs a mock).
-- Once reached, a test run fails if coverage drops below the target.
-
 ---
 
 New items go at the end of the matching section unless you say otherwise. The full question-and-answer history (rounds 1–40 and every "Decisions Added" note) is in `Prompts/Done.md`, section "Decision history".

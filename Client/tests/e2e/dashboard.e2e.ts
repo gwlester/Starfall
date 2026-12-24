@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { asDevUser } from './util.ts';
 
 // The Games page: Learn to play starts closed, each list folds (remembered), and the lists filter and sort.

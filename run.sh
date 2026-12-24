@@ -15,8 +15,8 @@ setup() {
   if [ ! -x "$PY" ]; then
     python3 -m venv --without-pip "$VENV"
   fi
-  if ! "$PY" -c 'import pytest' 2>/dev/null; then
-    pip --python "$PY" install -q pytest
+  if ! "$PY" -c 'import pytest, pytest_cov, xdist, boto3, moto' 2>/dev/null; then
+    pip --python "$PY" install -q pytest pytest-cov pytest-xdist boto3 'moto[dynamodb,scheduler,cognitoidp]'
   fi
   if [ -f "$SERVER/requirements.txt" ]; then
     pip --python "$PY" install -q -r "$SERVER/requirements.txt"
@@ -29,12 +29,13 @@ setup() {
   fi
 }
 
+# All tests; also fails when the tests cover 90% or less of the lines, branches or functions (server and client).
 test_all() {
   say "Server tests"
-  (cd "$SERVER" && "$PY" -m pytest -q)
+  (cd "$SERVER" && "$PY" -m pytest -q -n auto --cov --cov-report=json:.coverage.json && "$PY" tools/check_coverage.py .coverage.json)
   if [ -f "$CLIENT/package.json" ] && grep -q '"test"' "$CLIENT/package.json"; then
     say "Client tests"
-    (cd "$CLIENT" && npm test --silent)
+    (cd "$CLIENT" && npm run --silent test:coverage)
   fi
 }
 

@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Page } from './fixtures.ts';
 
 export async function asDevUser(page: Page, user: string) {
 	await page.goto('/');

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { asDevUser } from './util.ts';
 
 // Step 1 of the new client (R40-2): sign-in and the lobby.

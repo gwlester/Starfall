@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { newGame, openGame } from './util.ts';
 
 // Ship and planet pictures of the game's look, beside the words, in the game itself.

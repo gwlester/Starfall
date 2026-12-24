@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { asDevUser } from './util.ts';
 
 // Passkeys (ToDo 3), with Chrome's virtual authenticator standing in for a phone or fingerprint reader.

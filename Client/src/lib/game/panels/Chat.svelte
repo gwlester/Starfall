@@ -60,7 +60,7 @@
 				<div class="cm ev">Turn {m.turn} · {m.text}</div>
 			{:else}
 				<div class={['cm', { priv: m.to }]} data-msg={m.id}>
-					<span class="muted">Turn {m.turn}</span> <b style="color:{m.from.color}">{m.from.name}</b>{#if m.to} → <b style="color:{m.to.color}">{m.to.name}</b> <span class="muted">(private)</span>{/if}:
+					<span class="muted">Turn {m.turn}</span> <b style="color:{m.from.color}">{m.from.name}</b>{#if m.to}{" "}→ <b style="color:{m.to.color}">{m.to.name}</b> <span class="muted">(private)</span>{/if}:
 					{#if m.deleted}<span class="muted">(comment removed)</span>{:else}{m.text}{/if}
 					{#if !m.from.me && !m.deleted}<button class="tool" title="Hide their comments (only for you)" onclick={() => mute(m.from.id, true)}>mute</button>{/if}
 					{#if C.can_moderate && !m.deleted}<button class="tool" title="Remove this comment for everyone" onclick={() => remove(m.id)}>remove</button>{/if}

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { openDemo } from './util.ts';
 
 // Step 2 of the new client (R40-2): the game screen, looking only.

@@ -59,6 +59,7 @@
 - Looks (decided 2026-12-23, replaces R40-6's "each player may switch for their own screen"): a look the creator picks for a game is what every player sees in it; a game without one ("Account look", the default) uses each player's own look from their Account page, as all other pages do.
 - Daily feedback email to all admins (2026-12-23): `Server/app/digest.py`; Amazon SES on AWS (13:00 UTC; admins verify their address once), any SMTP account on a server (skipped without its settings; an error is logged only).
 - Starfall is live on AWS at https://starfall.kng-consulting.com (deployed by the owner, 2026-12-23).
+- Test coverage (item 9, 2026-12-23): more than 90% of lines, branches and functions, for the server and for the client; `./run.sh test` fails below that. Server: `pytest-cov`, `Server/tools/check_coverage.py`. Client: unit and Playwright tests added up (`Client/scripts/coverage.sh`); branches that Svelte's compiler adds are left out of the check, and the figure with them is printed beside it; the service worker is tested but not measured. Found and fixed on the way: a picture uploaded on the Themes page did not refresh the preview and the checks.
 
 ---
 

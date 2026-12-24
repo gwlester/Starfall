@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { asDevUser } from './util.ts';
 
 // ToDo 11: creators' themes: make one, upload a picture (cleaned by the server), use it in a game; admin review.

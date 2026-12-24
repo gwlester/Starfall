@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { asDevUser } from './util.ts';
 
 // Copy an invitation link (R44-5): a friend opens it and takes an open seat in an invitation-only game.

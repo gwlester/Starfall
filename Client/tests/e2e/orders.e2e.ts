@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { openDemo } from './util.ts';
 
 // Step 3 of the new client (R40-2, R40-4): fleet orders. Every change saves itself; there is no "Send orders" button.

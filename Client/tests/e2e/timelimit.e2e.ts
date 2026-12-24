@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { asDevUser } from './util.ts';
 
 // Turn time limits: real-time games (minutes), what a missed limit does, and the settings in the list and the game.
