@@ -29,6 +29,10 @@ class AppState {
 	get onSale(): boolean {
 		return this.cloud.subscriptions === 'live' || !!this.plan?.billing;
 	}
+	/** They bought a subscription that has not ended (a gift from an admin is not one: they may buy early). */
+	get bought(): boolean {
+		return !!this.plan?.bought && this.plan.bought !== 'deactivated';
+	}
 	/** " (coming soon)" after the word subscription, until they are on sale. */
 	get soon(): string {
 		return this.onSale ? '' : ' (coming soon)';

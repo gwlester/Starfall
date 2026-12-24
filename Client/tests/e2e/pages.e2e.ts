@@ -307,6 +307,28 @@ test('buying a subscription: the checkout, the claim, and the account page', asy
 	await expect(page.locator('.links')).toHaveText('← Help · License · Terms of service');
 });
 
+test('buying a subscription early, with a gift from the admins still running', async ({ page }) => {
+	const w = await onAws(page, { roles: ['join'] });
+	w.me.cloud.subscriptions = 'live';
+	w.me.plan = { ...w.me.plan, subscribed: true, subscribed_until: now + 9e6, bought: null, renews: false, billing: SALE };
+	Object.assign(w.answers, { '/api/me/passkeys': {} });
+	await pretendShop(page, 'order_1', [200]);
+	await page.goto('/account');
+	await expect(page.getByTestId('gift')).toContainText('A gift from the admins');
+	await expect(page.getByTestId('renews')).toHaveCount(0);
+	await page.getByTestId('gift').getByRole('link', { name: 'buy a subscription' }).click();
+	await expect(page.getByTestId('gift')).toContainText('its year starts on the day you pay');
+	w.me.plan = { ...w.me.plan, bought: 'active', renews: true };
+	await page.getByRole('button', { name: 'Subscribe', exact: true }).click();
+	await expect(page.getByTestId('buy-msg')).toHaveText('Thank you! Your subscription is on.');
+	await expect(page.getByTestId('gift')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Subscribe', exact: true })).toHaveCount(0);
+	w.me.plan = { ...w.me.plan, bought: 'deactivated', renews: false };                // the bought one ended, the gift goes on
+	await page.goto('/subscribe');
+	await expect(page.getByRole('button', { name: 'Subscribe', exact: true })).toBeVisible();
+	await expect(page.getByTestId('renews')).toHaveCount(0);
+});
+
 test('buying a subscription: closed, blocked, and not confirmed yet', async ({ page }) => {
 	const w = await onAws(page, {});
 	w.me.cloud.subscriptions = 'live';

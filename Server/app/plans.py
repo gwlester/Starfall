@@ -175,7 +175,7 @@ def _on(t: float, days: int) -> str:
 def _up_text(end: float, days: int, bought: bool) -> str:
     return (f"Your Starfall subscription is up {_on(end, days)}. It does not renew by itself: "
             + ("to keep it, pay for the next year with \"Manage your subscription\" on your Account page." if bought
-               else "the Subscribe page says what comes next."))
+               else "to go on after that, buy one on the Subscribe page."))
 
 
 def _when(t: float) -> str:
