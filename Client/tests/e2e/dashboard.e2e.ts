@@ -1,21 +1,7 @@
 import { expect, test } from './fixtures.ts';
 import { asDevUser } from './util.ts';
 
-// The Games page: Learn to play starts closed, each list folds (remembered), and the lists filter and sort.
-
-test('lists fold and are remembered; Learn to play starts closed', async ({ page }) => {
-	await asDevUser(page, 'player1');
-	await expect(page.locator('details.learn')).not.toHaveAttribute('open', '');
-	const fold = page.getByRole('button', { name: /Your games \(/ });
-	await expect(fold).toHaveAttribute('aria-expanded', 'true');
-	await fold.click();
-	await expect(fold).toHaveAttribute('aria-expanded', 'false');
-	await expect(page.locator('#games-mine')).toBeHidden();
-	await page.reload();
-	await expect(page.getByRole('button', { name: /Your games \(/ })).toHaveAttribute('aria-expanded', 'false');
-	await page.getByRole('button', { name: /Your games \(/ }).click();
-	await expect(page.locator('#games-mine')).toBeVisible();
-});
+// The Games page: the lists filter and sort (folding: folded.e2e.ts).
 
 test('open games filter by time limit, open seats and seats, and sort by name', async ({ page, request }) => {
 	const tag = 'F' + Date.now().toString(36);

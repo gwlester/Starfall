@@ -69,19 +69,19 @@
 		await api('/api/notices/dismiss', { id });
 		notices = notices.filter((n) => n.id !== id);
 	}
-	// Which boxes are closed, kept in this browser. "Learn to play" starts closed (except for guests: lessons are all
-	// they have); the games lists start open.
-	const CLOSED_KEY = 'starfall.lobby.closed';
-	function readClosed(): string[] {
-		try { return JSON.parse(localStorage.getItem(CLOSED_KEY) || 'null') ?? ['learn']; } catch { return ['learn']; }
+	// Every box starts closed (but a guest's lessons: they are all a guest has); the ones this player opened stay open, kept in this browser.
+	const OPEN_KEY = 'starfall.lobby.open';
+	function readOpen(): string[] {
+		try { return JSON.parse(localStorage.getItem(OPEN_KEY) || '[]'); } catch { return []; }
 	}
-	let closed = $state<string[]>(readClosed());
+	let opened = $state<string[]>(readOpen());
 	function toggle(key: string) {
-		closed = closed.includes(key) ? closed.filter((k) => k !== key) : [...closed, key];
-		try { localStorage.setItem(CLOSED_KEY, JSON.stringify(closed)); } catch { /* storage blocked: this visit only */ }
+		opened = opened.includes(key) ? opened.filter((k) => k !== key) : [...opened, key];
+		try { localStorage.setItem(OPEN_KEY, JSON.stringify(opened)); } catch { /* storage blocked: this visit only */ }
 	}
 	const filters = $state<Record<string, GameFilter>>({ mine: { ...NO_FILTER }, open: { ...NO_FILTER }, needsub: { ...NO_FILTER }, others: { ...NO_FILTER } });
 
+	const myMoves = $derived(((L?.mine || []) as Json[]).filter((g) => g.status === 'running' && g.my_move).length);
 	const locked = (g: Json) => app.limited && !!g.needs_subscription;      // AWS: real-time games
 	const sections = $derived((L ? [
 		...(app.limited ? [{ key: 'needsub', title: 'Games you need a subscription to join', all: (L.open as Json[]).filter(locked), empty: 'None right now.' }] : []),
@@ -91,7 +91,7 @@
 	] : []).map((s) => {
 		const f = filters[s.key];
 		const list = f ? applyFilter(s.all, f) : s.all;
-		return { ...s, list, open: !closed.includes(s.key), filtered: !!f && filtering(f),
+		return { ...s, list, open: opened.includes(s.key), filtered: !!f && filtering(f),
 			count: f && filtering(f) ? `${list.length} of ${s.all.length}` : String(s.all.length) };
 	}));
 </script>
@@ -109,8 +109,8 @@
 		{/each}
 	{/if}
 	{#if lessons.length}
-		<details class="card learn" open={app.guest || !closed.includes('learn')}
-			ontoggle={(e) => { if (!app.guest && (e.currentTarget as HTMLDetailsElement).open === closed.includes('learn')) toggle('learn'); }}>
+		<details class="card learn" open={app.guest || opened.includes('learn')}
+			ontoggle={(e) => { if (!app.guest && (e.currentTarget as HTMLDetailsElement).open !== opened.includes('learn')) toggle('learn'); }}>
 			<summary><b>Learn to play</b> <span class="muted">short practice games that show you how, step by step</span></summary>
 			{#each lessons as x, i (x.id)}
 				<div class="lesson" data-lesson={x.id}>
@@ -144,7 +144,7 @@
 	</div>
 	{#if !L && !error}<p class="muted">Loading games…</p>{/if}
 	{#each sections as s (s.key)}
-		<h2 class="sect"><button type="button" class="fold" aria-expanded={s.open} aria-controls={`games-${s.key}`} onclick={() => toggle(s.key)}><span class="tri" aria-hidden="true">{s.open ? '▾' : '▸'}</span> {s.title} ({s.count})</button></h2>
+		<h2 class="sect"><button type="button" class="fold" aria-expanded={s.open} aria-controls={`games-${s.key}`} onclick={() => toggle(s.key)}><span class="tri" aria-hidden="true">{s.open ? '▾' : '▸'}</span> {s.title} ({s.count})</button>{#if s.key === 'mine' && myMoves}{' '}<span class="due moves" data-testid="my-moves">{myMoves} game{myMoves === 1 ? '' : 's'} waiting on your move</span>{/if}</h2>
 		<div id={`games-${s.key}`} hidden={!s.open}>
 		{#if s.key === 'needsub'}<p class="muted">Real-time games: everyone plays at once, with a few minutes for each turn. <a href={resolve('/subscribe')}>See subscriptions</a>{app.soon}</p>{/if}
 		{#if filters[s.key] && s.all.length > 1}<GameFilters bind:filter={filters[s.key]} list={s.all} label={s.title} kind={s.key as 'open' | 'needsub' | 'mine' | 'others'} />{/if}
@@ -181,6 +181,7 @@
 <style>
 	.learn summary, .gs summary { cursor: pointer; }
 	.sect { margin-bottom: 4px; }
+	.moves { margin-left: 8px; font-weight: 600; letter-spacing: normal; text-transform: none; }
 	.fold { all: unset; cursor: pointer; }
 	.fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 	.tri { display: inline-block; width: 1em; }

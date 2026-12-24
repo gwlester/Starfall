@@ -70,7 +70,7 @@ Payments go through FastSpring. It renews by itself each year only if you ticked
 	{ id: 'lobby', section: 'Games', title: 'The games list', need: 'join', body: `
 <p>The <b>Games</b> page lists <b>your games</b> (with <span class="due">your move</span> when the turn waits for you) and <b>open games you can join</b>. On the web site, a player without a subscription finds the real-time games in a list of their own above the others, <b>games you need a subscription to join</b>.
 <b>Play</b> opens a game; <b>Details</b> shows its seats and settings, and <b>Settings</b> opens them right in the list. Each game shows its turn time limit and, once running, ⏱ the time left in the turn.</p>
-<p>Press a list's heading to fold it away or open it again; the page remembers this on this device. <b>Learn to play</b> starts folded once you have an account.
+<p>The lists and <b>Learn to play</b> start folded, with the number of games in the heading: press a heading to open or fold it. The page remembers what you opened on this device. The heading of <b>your games</b> also says how many are waiting on your move.
 Each list with more than one game has a <b>Filter…</b> button (it shows how many filters are set) and a <b>Sort</b> choice.
 The filters: name, turn time (real time, multi-day or none), creator, made by (quick games by Starfall, solo games against AIs, or a player),
 seats, <i>open seats</i> (open games), <i>state</i> (your and other games), <i>waiting for my move</i> (your games), AI players or people only,
@@ -138,7 +138,7 @@ Drop them on <b>+ New fleet</b> to split some off. Press <b>Apply now</b>: the c
 <p>The <b>Colonies</b> panel lists each colony: population, factories, defenses, and when it next produces.
 A colony shown <span class="err">held by</span> someone has been conquered; take it back by bringing warships to its star.</p>` },
 	{ id: 'history', section: 'Playing', title: 'What happened last turn', need: 'join', game: true, body: `
-<p>The <b>History</b> panel shows each turn's report: moves, exploring, battles, landings, production and news of other players.</p>` },
+<p>The <b>History</b> panel shows each turn's report (press a turn to open it): moves, exploring, battles, landings, production and news of other players.</p>` },
 	{ id: 'score', section: 'Playing', title: 'Score and winning', need: 'join', game: true, body: `
 <p><b>More → Score</b> shows your own points. You control a planet when your colony is on it, when you hold it conquered with a warship at its star,
 or when it is empty and you have ships there (and no enemy is there, if you only have a colony on another planet of that star).</p>
@@ -275,7 +275,7 @@ once one approves it, everyone can use it. If it is not approved you get an anno
 
 	// ---- Admin ----
 	{ id: 'admin-users', section: 'Admin', title: 'Users and permissions', need: 'admin', mode: 'local', body: `
-<p>The <b>Admin</b> page (top right) has a section for each job; press a section's title to fold or open it (remembered on this device). <b>Users</b> lists every user. Tick what each may do:</p>
+<p>The <b>Admin</b> page (top right) has a section for each job; they start folded, and a press on a section's title opens or folds it (remembered on this device). <b>Users</b> lists every user. Tick what each may do:</p>
 <ul><li><b>join</b>: join games (every new account has it);</li>
 <li><b>view</b>: see games in play they are not in;</li>
 <li><b>creator</b>: create games;</li>
@@ -283,7 +283,7 @@ once one approves it, everyone can use it. If it is not approved you get an anno
 <p><b>system password</b> makes a user sign in with this computer's account password. <b>Disabled</b> blocks sign-in and ends their sessions.
 <b>Reset password</b> shows a new temporary password to pass on. You cannot remove your own admin role or disable yourself.</p>` },
 	{ id: 'admin-users-aws', section: 'Admin', title: 'Users and permissions', need: 'admin', mode: 'aws', body: `
-<p>The <b>Admin</b> page (top right) has a section for each job; press a section's title to fold or open it (remembered on this device). <b>Users</b> lists every user. Tick what each may do:</p>
+<p>The <b>Admin</b> page (top right) has a section for each job; they start folded, and a press on a section's title opens or folds it (remembered on this device). <b>Users</b> lists every user. Tick what each may do:</p>
 <ul><li><b>join</b>: join games;</li>
 <li><b>view</b>: see games in play they are not in;</li>
 <li><b>creator</b>: create games (every new account has join and creator);</li>

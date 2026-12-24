@@ -1,10 +1,32 @@
 import { addCoverageReport } from './coverage.ts';
-import { test as base, type Page } from '@playwright/test';
+import { test as base, type BrowserContext, type Page } from '@playwright/test';
 export { expect } from '@playwright/test';
 export type { APIRequestContext, Page } from '@playwright/test';
 
 /** With SF_COVERAGE set, every page a test opens records which of the client's code it ran (see scripts/coverage.sh). */
-export const test = base.extend<{ record: void }>({
+/** Folding sections start closed. Most tests are not about that, so they begin with the lists and the Admin sections opened,
+ * as by a player who opened them before; `test.use({ folded: true })` for a first visit. */
+const openSections = (c: BrowserContext) => c.addInitScript(() => {
+	try {
+		if (localStorage.getItem('starfall.lobby.open') === null) localStorage.setItem('starfall.lobby.open', '["needsub","mine","open","others"]');
+		if (localStorage.getItem('adminOpen') === null) localStorage.setItem('adminOpen', 'users,quick,games,maps,themes,announcements,feedback,messages');
+	} catch { /* no storage on this page */ }
+});
+
+export const test = base.extend<{ record: void; folded: boolean; opened: void }>({
+	folded: [false, { option: true }],
+	opened: [async ({ browser, context, folded }, use) => {
+		if (folded) return void (await use());
+		await openSections(context);
+		const newContext = browser.newContext;
+		browser.newContext = async (o) => {
+			const c = await newContext.call(browser, o);
+			await openSections(c);
+			return c;
+		};
+		await use();
+		browser.newContext = newContext;
+	}, { auto: true }],
 	record: [async ({ browser, context }, use) => {
 		if (!process.env.SF_COVERAGE) return void (await use());
 		const pages: Page[] = [];

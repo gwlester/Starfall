@@ -12,12 +12,12 @@
 
 	const ROLES = ['join', 'view', 'creator', 'admin'];
 	const ROLE_HELP: Record<string, string> = { join: 'join games that have not started', view: 'see games in play and finished games', creator: 'create games', admin: 'this screen' };
-	// sections fold; which ones are closed is remembered on this device
-	let closed = $state<string[]>((pref('adminClosed') || '').split(',').filter(Boolean));
+	// sections fold; all start closed, and the ones opened are remembered on this device
+	let opened = $state<string[]>((pref('adminOpen') || '').split(',').filter(Boolean));
 	function fold(id: string, open: boolean) {
-		if (open === !closed.includes(id)) return;
-		closed = open ? closed.filter((x) => x !== id) : [...closed, id];
-		pref('adminClosed', closed.join(',') || null);
+		if (open === opened.includes(id)) return;
+		opened = open ? [...opened, id] : opened.filter((x) => x !== id);
+		pref('adminOpen', opened.join(',') || null);
 	}
 	let MP = $state<Json>({ pending: [], public: [] });
 	let TH = $state<Json>({ pending: [], public: [] });
@@ -156,7 +156,7 @@
 		<p class="err">This page is for admins.</p>
 	{:else}
 		{#if msg}<p class={bad ? 'err' : 'ok'} role="status">{msg}</p>{/if}
-		<details class="sec" data-section="users" open={!closed.includes('users')} ontoggle={(e) => fold('users', e.currentTarget.open)}>
+		<details class="sec" data-section="users" open={opened.includes('users')} ontoggle={(e) => fold('users', e.currentTarget.open)}>
 		<summary>{@render head('Users', U?.users ? `${U.users.length}` : '')}</summary>
 		{#if U?.error}<p class="err">{U.error}</p>{:else if U}
 			{#if app.aws}<p class="muted">People sign in through Cognito. "Subscribed until": a date gives that account a subscription through the end of that day (UTC); clear it to end it.</p>
@@ -183,7 +183,7 @@
 			</table></div>
 		{/if}
 		</details>
-		<details class="sec" data-section="quick" open={!closed.includes('quick')} ontoggle={(e) => fold('quick', e.currentTarget.open)}>
+		<details class="sec" data-section="quick" open={opened.includes('quick')} ontoggle={(e) => fold('quick', e.currentTarget.open)}>
 		<summary>{@render head('Quick games', '')}</summary>
 		<p class="muted">Public games for visitors to join, made by "Starfall": 2 to 8 open seats each, on a random map (built-in, approved, or made here), the turn time limit you pick (3 days unless you change it; minutes make real-time games), a missed turn is skipped. A quick game starts when its last seat is taken (only then); in a real-time game, players who are not on the site at that moment lose their seats and it waits for others. One that never fills goes after 30 days.
 			A <i>solo</i> game has one open seat and the AIs you choose, so it starts as soon as someone joins.</p>
@@ -224,7 +224,7 @@
 			{#if keepMsg}<span class="muted" role="status" data-testid="keep-msg">{keepMsg}</span>{/if}
 		</div>
 		</details>
-		<details class="sec" data-section="games" open={!closed.includes('games')} ontoggle={(e) => fold('games', e.currentTarget.open)}>
+		<details class="sec" data-section="games" open={opened.includes('games')} ontoggle={(e) => fold('games', e.currentTarget.open)}>
 		<summary>{@render head('Running games', `${G.length}`)}</summary>
 		<p class="muted">End a game that runs too long: it is scored as it stands and every player is told.</p>
 		{#if G.length}
@@ -239,7 +239,7 @@
 			</table></div>
 		{:else}<p class="muted">No running games.</p>{/if}
 		</details>
-		<details class="sec" data-section="maps" open={!closed.includes('maps')} ontoggle={(e) => fold('maps', e.currentTarget.open)}>
+		<details class="sec" data-section="maps" open={opened.includes('maps')} ontoggle={(e) => fold('maps', e.currentTarget.open)}>
 		<summary>{@render head('Star maps', `${MP.pending?.length || 0} waiting`)}</summary>
 		<p class="muted">Creators offer their maps to everyone; approve them to make them public. Open one to look before you decide. Taking a public map back (not approved) leaves games already using it alone.</p>
 		{#each MP.pending || [] as m (m.id)}
@@ -257,7 +257,7 @@
 			</details>
 		{/if}
 		</details>
-		<details class="sec" data-section="themes" open={!closed.includes('themes')} ontoggle={(e) => fold('themes', e.currentTarget.open)}>
+		<details class="sec" data-section="themes" open={opened.includes('themes')} ontoggle={(e) => fold('themes', e.currentTarget.open)}>
 		<summary>{@render head('Themes', `${TH.pending?.length || 0} waiting`)}</summary>
 		<p class="muted">Creators offer their themes (their own look: colors, a font, SVG pictures cleaned by the server) to everyone; approve them to offer them in every game. Open the samples to look before you decide.</p>
 		{#each TH.pending || [] as t (t.id)}
@@ -275,7 +275,7 @@
 			</details>
 		{/if}
 		</details>
-		<details class="sec" data-section="announcements" open={!closed.includes('announcements')} ontoggle={(e) => fold('announcements', e.currentTarget.open)}>
+		<details class="sec" data-section="announcements" open={opened.includes('announcements')} ontoggle={(e) => fold('announcements', e.currentTarget.open)}>
 		<summary>{@render head('Announcements', `${A.length}`)}</summary>
 		<p class="muted">Shown to every signed-in user as a banner on every page, between the start and end (leave either empty for "now" / "until deleted"), until they dismiss it.</p>
 		<textarea rows="2" maxlength="1000" aria-label="Announcement text" placeholder="e.g. Down for maintenance 22:00–23:00" bind:value={annText}></textarea>
@@ -292,7 +292,7 @@
 			</div>
 		{:else}<p class="muted">No announcements.</p>{/each}
 		</details>
-		<details class="sec" data-section="feedback" open={!closed.includes('feedback')} ontoggle={(e) => fold('feedback', e.currentTarget.open)}>
+		<details class="sec" data-section="feedback" open={opened.includes('feedback')} ontoggle={(e) => fold('feedback', e.currentTarget.open)}>
 		<summary>{@render head('Feedback', `${F.filter((f) => !f.done).length} to do`)}</summary>
 		<div class="row">
 			<label>Done <select aria-label="feedback done or not" bind:value={fbDoneIs}><option value="no">not done</option><option value="yes">done</option><option value="all">all</option></select></label>
@@ -312,7 +312,7 @@
 			</div>
 		{:else}<p class="muted">{fbFiltered ? 'None match.' : 'Nothing to do.'}</p>{/each}
 		</details>
-		<details class="sec" data-section="messages" open={!closed.includes('messages')} ontoggle={(e) => fold('messages', e.currentTarget.open)}>
+		<details class="sec" data-section="messages" open={opened.includes('messages')} ontoggle={(e) => fold('messages', e.currentTarget.open)}>
 		<summary>{@render head('Messages sent', `${S.length}`)}</summary>
 		<p class="muted">What admins wrote to one user: <i>Message…</i> in the Users table, <i>Reply…</i> under feedback. Players cannot write back except with Feedback.</p>
 		<div class="row">

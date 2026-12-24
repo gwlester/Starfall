@@ -615,7 +615,7 @@ test('the games page without a server, and lessons that will not start', async (
 	a['/api/games/n1/start'] = { errors: ['no map'] };
 	await page.getByRole('button', { name: 'Quick solo game' }).click();
 	await expect(page.getByText('Quick solo game: no map')).toBeVisible();
-	await page.evaluate(() => localStorage.setItem('starfall.lobby.closed', '{bad'));
+	await page.evaluate(() => localStorage.setItem('starfall.lobby.open', '{bad'));
 	a['/api/games'] = null;
 	await page.reload();
 	await expect(page.locator('main p.err')).toContainText('cannot be reached');
