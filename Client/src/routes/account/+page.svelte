@@ -138,7 +138,8 @@
 	{#if app.plan?.subscribed}
 		<div class="card" data-testid="plan">Subscribed until <b>{when(app.plan.subscribed_until)}</b></div>
 		{#if app.plan.bought && app.plan.billing}<p><a href={accountPage(app.plan.billing)} target="_blank" rel="noopener">Manage your subscription</a>
-			<span class="muted">(cancel, change the card, receipts; FastSpring's page). {app.plan.renews ? 'It renews by itself.' : 'It does not renew by itself.'}</span></p>{/if}
+			<span class="muted">(cancel, change the card, receipts; FastSpring's page). {app.plan.bought === 'canceled' ? '' : app.plan.renews ? 'It renews by itself.' : 'It does not renew by itself.'}</span></p>
+			{#if app.plan.bought === 'canceled'}<p data-testid="cancelled">You cancelled it. You keep your subscription until {when(app.plan.subscribed_until)}, and you won't be charged again.</p>{/if}{/if}
 	{:else}
 		<div class="card" data-testid="plan">Free account
 			<span class="muted">· {app.plan?.next_free_game ? `your next free game: ${when(app.plan.next_free_game)}` : 'you can create a game now'}</span></div>

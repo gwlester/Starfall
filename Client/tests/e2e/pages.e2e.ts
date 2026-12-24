@@ -291,6 +291,13 @@ test('buying a subscription: the checkout, the claim, and the account page', asy
 	await expect(page.getByTestId('still-paying')).toHaveCount(0);
 	await page.goto('/subscribe');
 	await expect(page.getByTestId('renews')).toContainText('does not renew');
+	w.me.plan.bought = 'canceled';                                                // cancelled: kept to the end, no reminders promised
+	await page.goto('/subscribe');
+	await expect(page.getByTestId('renews')).toContainText("won't be charged again");
+	await expect(page.getByTestId('renews')).not.toContainText('30, 15 and 7');
+	await page.goto('/account');
+	await expect(page.getByTestId('cancelled')).toContainText('You cancelled it. You keep your subscription until');
+	await expect(page.getByText('It does not renew by itself.')).toHaveCount(0);
 	await page.goto('/privacy');
 	await expect(page.getByText('Payments:')).toBeVisible();
 });
