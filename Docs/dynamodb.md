@@ -34,7 +34,7 @@ Terraform makes the table (`Infrastructure/modules/starfall/data.tf`); the tests
 
 | `pk` | `kind` / `k2` | Holds | `expires` |
 |---|---|---|---|
-| `user#<name>` | `user` / name | the account (`subscribed_until`: a subscription set by an admin; `bought_until`: a copy of the bought one's end) | last sign-in (or a bought subscription's end) + 6 months; none for admins, the first user and the system user |
+| `user#<name>` | `user` / name | the account (`subscribed_until`: a subscription set by an admin; `bought_until`: a copy of the bought one's end, `bought_id`: its number, `sale_told`: the number the admins were emailed about) | last sign-in (or a bought subscription's end) + 6 months; none for admins, the first user and the system user |
 | `session#<token>` | `session` / `<user>#<token>` | a guest's or local session | its end |
 | `game#<id>` | `game` / id | the lobby record (meta): seats, status, deadline, `timer_at` | not started: created + 30 days; finished: ended + 90 days |
 | `gamebody#<id>` | (none) | gz: state and history | the same as its game |

@@ -431,3 +431,43 @@ def test_quick_games_are_topped_up_to_the_threshold(aws):
     call(aws, "POST", f"/api/games/{gid}/delete", boss)                         # deleting one tops up again
     assert aws.open_game_count() == 3
     assert call(aws, "POST", "/api/admin/quick_settings", boss, {"threshold": 99})[1]["ok"] is False
+
+
+class Box:
+    def __init__(self):
+        self.sent, self.fail = [], None
+
+    def deliverable(self, addresses):
+        return addresses
+
+    def send(self, to, subject, text):
+        if self.fail:
+            raise self.fail
+        self.sent.append((to, subject, text))
+
+
+def test_the_admins_get_an_email_about_each_new_subscription(aws):
+    aws.mailer, aws.site_url = Box(), "https://s.example"
+    plan(aws, "ann")
+    bought(aws, "ann", 365, paid_to=1829606400)
+    plan(aws, "ann")
+    assert not aws.mailer.sent                                                    # no admin yet: kept for the daily run
+    plan(aws, "boss", groups=["admin"])
+    boss = aws.store.get_user("boss")
+    aws.store.put_user(boss | {"email": "boss@x.org"})
+    aws.mailer.fail = RuntimeError("SES is down")
+    assert aws.remind_subscribers()["sent"] == 0 and not aws.mailer.sent
+    aws.mailer.fail = None
+    aws.remind_subscribers(), aws.remind_subscribers(), plan(aws, "ann")
+    (to, subject, text), = aws.mailer.sent
+    assert to == ["boss@x.org"] and subject == "Starfall: new subscription, ann"
+    assert "ann" in text and "Paid to December 24, 2027. It renews by itself." in text and "s1" in text and "https://s.example/admin" in text
+    bought(aws, "ann", 400, renews=False)                                         # changes to the same one: no email
+    plan(aws, "ann")
+    assert len(aws.mailer.sent) == 1
+    plan(aws, "bob")
+    bought(aws, "bob", 365, "canceled")
+    plan(aws, "bob")
+    assert len(aws.mailer.sent) == 2 and "cancelled already" in aws.mailer.sent[1][2]                 # at once, when the buyer's page asks
+    aws.mailer = None
+    assert not aws.email_admins("x", "y", "sale_email")

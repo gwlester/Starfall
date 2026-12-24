@@ -22,6 +22,8 @@ class AppState {
 	plan = $state<Json | null>(null);
 	/** AWS: they must agree to the terms of service before anything else. */
 	needTerms = $state(false);
+	/** Goes up when a message is read or an announcement dismissed at the top of a page, so that the Messages page follows. */
+	noticesRead = $state(0);
 	get aws(): boolean {
 		return this.cloud.mode === 'aws';
 	}

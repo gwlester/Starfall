@@ -2,6 +2,7 @@
 	// Admin announcements (R28-2) and the admins' messages to this user: a strip at the top of every page until dismissed.
 	import { onMount } from 'svelte';
 	import { api, type Json } from '#lib/api.ts';
+	import { app } from '#lib/app.svelte.ts';
 	import { when } from '#lib/lobby.ts';
 
 	let system = $state<Json[]>([]), mine = $state<Json[]>([]);
@@ -15,10 +16,12 @@
 	async function dismiss(id: number) {
 		system = system.filter((n) => n.id !== id);
 		await api('/api/notices/dismiss', { system_id: id });
+		app.noticesRead++;
 	}
 	async function read(id: number) {
 		mine = mine.filter((n) => n.id !== id);
 		await api('/api/notices/dismiss', { id });
+		app.noticesRead++;
 	}
 </script>
 

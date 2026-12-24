@@ -138,6 +138,8 @@ def _get(svc, req: Request):
         return svc.admin_quick_settings(u)
     if p == "/api/notices":
         return svc.notices(u)
+    if p == "/api/messages":
+        return svc.my_messages(u)
     m = LOBBY_RE.match(p)
     if m and not m.group(2):
         return svc.get_lobby(u, m.group(1))

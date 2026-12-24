@@ -78,7 +78,7 @@ scenario, length, kind of map (original, real stars, generated, a player's), map
 A filter shows only when the list has something to choose between. <b>Sort</b> orders by creation date, name or creator, and for games under way
 by when they started, when their last turn was played, or the time left in the turn. <b>Clear filters</b> keeps the order.</p>
 <p>Finished games stay in the list for 90 days after they end, then are deleted with their chat (the game's <b>Details</b> page shows the date).</p>
-<p><b>Announcements</b> at the top tell you when a game starts, when it is your turn and when a game ends. <b>Dismiss</b> clears one. A message or warning from the admins, or their answer to your feedback, shows at the top of every page until you press <b>Got it</b>.</p>` },
+<p><b>Announcements</b> at the top tell you when a game starts, when it is your turn and when a game ends. <b>Dismiss</b> clears one. A message or warning from the admins, or their answer to your feedback, shows at the top of every page until you press <b>Got it</b>. The <b>Messages</b> page (link at the top right) keeps what the admins wrote to you, and the current announcements for everyone, with filters by type, new or read, and date.</p>` },
 	{ id: 'join', section: 'Games', title: 'Join a game', need: 'join', body: `
 <ol><li>Open the game's <b>Details</b>. <b>Show the map</b> there shows its stars, clouds and numbered entry points.</li>
 <li>At a free seat, pick your race (or play as Humans with your own name and color) and entry point, if the game lets you choose.</li>

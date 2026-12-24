@@ -32,10 +32,10 @@ test('wide screens: the pages of a player', async ({ page }) => {
 	await asDevUser(page, 'player1');
 	const game = await page.locator('[data-game="Demo"]').first().getByRole('link', { name: 'Details' }).getAttribute('href');
 	for (const [name, path, seen] of [['games', '/', '[data-game="Demo"]'], ['create', '/create', '#cName'], ['maps', '/maps', '[data-map]'], ['themes', '/themes', 'h3'],
-		['account', '/account', '#delete'], ['details', game!, '[data-testid="game-settings"] dt'], ['help', '/help', 'details.section']]) {
+		['account', '/account', '#delete'], ['details', game!, '[data-testid="game-settings"] dt'], ['help', '/help', 'details.section'], ['messages', '/messages', 'main select']]) {
 		await page.goto(path);
 		await expect(page.locator(seen).first()).toBeVisible();
-		await check(page, name, name === 'games' ? 0.4 : 0.7);                                   // games: as many cards as there are games
+		await check(page, name, ['games', 'messages'].includes(name) ? 0.4 : 0.7);                                   // as many cards as there are
 	}
 });
 

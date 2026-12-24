@@ -100,3 +100,23 @@ def test_a_server_of_your_own_has_no_terms():
 def test_the_page_players_agree_to_has_the_servers_version():
     page = Path(__file__).parents[2] / "Client/src/lib/terms.ts"
     assert f"TERMS_VERSION = '{VERSION}'" in page.read_text()
+
+
+def test_a_player_finds_read_messages_and_dismissed_announcements_again(three):
+    svc, ann, bob, boss = three
+    for kind, text in (("message", "One"), ("warning", "Two")):
+        call(svc, "POST", "/api/admin/messages", boss, {"to": "bob", "text": text, "kind": kind})
+    call(svc, "POST", "/api/admin/announcements", boss, {"text": "Welcome"})
+    call(svc, "POST", "/api/admin/announcements", boss, {"text": "Over", "start": 1, "end": 2})
+    gone = svc._send_message("bob", "starfall", "message", "Replaced before it was read")
+    svc._withdraw_message("bob", gone)
+    two, one = call(svc, "GET", "/api/notices", bob)[1]["notices"]
+    call(svc, "POST", "/api/notices/dismiss", bob, {"id": one["id"]})
+    call(svc, "POST", "/api/notices/dismiss", bob, {"system_id": call(svc, "GET", "/api/notices", bob)[1]["system"][0]["id"]})
+    out = call(svc, "GET", "/api/messages", bob)[1]
+    assert {(m["text"], m["kind"], bool(m["read"])) for m in out["messages"]} == {("One", "message", True), ("Two", "warning", False)}
+    assert [(n["text"], n["dismissed"]) for n in out["announcements"]] == [("Welcome", True)]
+    assert not any("by" in m for m in out["messages"] + out["announcements"])
+    other = call(svc, "GET", "/api/messages", ann)[1]
+    assert other["messages"] == [] and [n["dismissed"] for n in other["announcements"]] == [False]
+    assert route(svc, Request("GET", "/api/messages"))[0] == 401

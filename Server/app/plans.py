@@ -78,9 +78,28 @@ class Plans:
         """Keep the bought subscription's end in the user record too: a paying account is not deleted for inactivity
         (retention.py), and the admins see the date."""
         b = self.bought(u)
-        if b and b["until"] != u.get("bought_until"):
-            u["bought_until"] = b["until"]
+        if not b:
+            return
+        new = b["id"] and b["id"] != u.get("bought_id")
+        if new or b["until"] != u.get("bought_until"):
+            u["bought_until"], u["bought_id"] = b["until"], b["id"]
             self.store.put_user(u)
+        if new:
+            self._tell_sale(u, b)
+
+    def _tell_sale(self, u: dict, b: dict) -> None:
+        """Email the admins about a new subscription. If that fails, the daily run tries again: `sale_told` is set only
+        once it went out."""
+        if self.email_admins(f"Starfall: new subscription, {u['name']}", self._sale_text(u, b), "sale_email"):
+            u["sale_told"] = b["id"]
+            self.store.put_user(u)
+
+    def _sale_text(self, u: dict, b: dict) -> str:
+        who = " ".join((self.display_of(u["name"]) or u["name"]).split())
+        renews = "It renews by itself." if b["renews"] else "It was cancelled already." if not b["manual"] else "It does not renew by itself."
+        return "\n".join([f"{who}{'' if who == u['name'] else ' (' + u['name'] + ')'} has subscribed to Starfall.", "",
+                          f"Paid to {_date(b['paid_to'] or b['until'])}. {renews}", f"FastSpring's subscription number: {b['id']}", "",
+                          f"All users: {self.site_url}/admin" if self.site_url else "All users: the Admin page."]) + "\n"
 
     def remind_subscribers(self, now: float | None = None) -> dict:
         """Once a day on AWS (an EventBridge schedule): messages from the admins (messages.py) to subscribers. If the
@@ -91,7 +110,12 @@ class Plans:
         sent = []
         for name in [u["name"] for u in self.store.list_users() if u.get("sub")]:
             try:
-                if self._remind(self.store.get_user(name), now):
+                u = self.store.get_user(name)
+                self.note_bought(u)                      # a purchase whose player has not been back since
+                b = self.bought(u)
+                if b and b["id"] and u.get("sale_told") != b["id"]:
+                    self._tell_sale(u, b)
+                if self._remind(u, now):
                     sent.append(name)
             except Exception as e:                       # noqa: BLE001  (one player's trouble must not stop the rest)
                 self.log("subscription_reminder_failed", "error", user=name, error=str(e))
@@ -168,8 +192,11 @@ def _day(t: float) -> int:
 
 
 def _on(t: float, days: int) -> str:
-    date = time.strftime("%B ", time.gmtime(t)) + time.strftime("%d, %Y", time.gmtime(t)).lstrip("0")
-    return f"today, {date}" if days == 0 else f"on {date}"
+    return f"today, {_date(t)}" if days == 0 else f"on {_date(t)}"
+
+
+def _date(t: float) -> str:
+    return time.strftime("%B ", time.gmtime(t)) + time.strftime("%d, %Y", time.gmtime(t)).lstrip("0")
 
 
 def _up_text(end: float, days: int, bought: bool) -> str:

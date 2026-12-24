@@ -62,6 +62,7 @@
 		{/if}
 		{#if app.me}
 			<span class="muted" title="signs in as {app.me.name}">{app.me.display || app.me.name}{app.dev ? ' (dev)' : ''}</span>
+			{#if !app.guest}<a href={resolve('/messages')} aria-current={page.route.id === '/messages' ? 'page' : undefined}>Messages</a>{/if}
 			{#if app.can('admin')}<a href={resolve('/admin')}>Admin</a>{/if}
 			{#if app.guest}<button onclick={() => confirm('Leave? As a guest you cannot come back to your lessons.') && app.signOut()}>Leave</button>
 			{:else if !app.dev}<a href={resolve('/account')}>Account</a>

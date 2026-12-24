@@ -1,4 +1,4 @@
-"""One email a day to all admins with the new feedback (nothing new: no email).
+"""Emails to all admins: one a day with the new feedback (nothing new: no email), and one for each new subscription.
 
 The service gets a `mailer`: SesMailer on AWS (woken by a daily EventBridge schedule), SmtpMailer on a server whose
 STARFALL_SMTP_* variables are set, or None: no emails. A failed send is logged and nothing else stops; its feedback
@@ -113,6 +113,22 @@ class Digest:
             if "admin" in u.get("roles", []) and not u.get("disabled") and ADDRESS.match(mail) and not mail.endswith(".invalid"):
                 out.setdefault(mail.lower(), mail)
         return sorted(out.values(), key=str.lower)
+
+    def email_admins(self, subject: str, text: str, what: str) -> bool:
+        """One email to all admins, now. Never raises: False (and a line in the log) if it did not go out."""
+        if self.mailer is None:
+            return False
+        try:
+            to = self.mailer.deliverable(self._admin_addresses())
+            if not to:
+                self.log(what + "_not_sent", "warning", why="no admin has a usable email address")
+                return False
+            self.mailer.send(to, _one_line(subject), _clean(text, MAX_TEXT))
+            self.log(what, admins=len(to))
+            return True
+        except Exception as e:                            # noqa: BLE001 - email trouble must not stop the server
+            self.log(what + "_failed", "error", error=f"{type(e).__name__}: {e}")
+            return False
 
     def _digest_text(self, items: list[dict], left_out: list[str]) -> str:
         lines = [f"New feedback in Starfall: {len(items)}.", ""]

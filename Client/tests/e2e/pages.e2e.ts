@@ -960,3 +960,48 @@ test("a game's map that cannot be shown", async ({ page }) => {
 	await show.click();
 	await expect(dlg.getByRole('alert')).toContainText('cannot be reached');
 });
+
+test('messages: read ones and dismissed announcements can be found again', async ({ page }) => {
+	const w = await onAws(page, {});
+	const msg = (id: number, kind: string, text: string, days: number, read: boolean, about: string | null = null) => ({ id, kind, text, about, time: now - days * 86400, read: read ? now : null });
+	w.answers['/api/notices'] = { notices: [{ id: 9, kind: 'admin_message', text: 'Be kind.', time: now, warning: true }], system: [] };
+	w.answers['/api/notices/dismiss'] = { ok: true };
+	w.answers['/api/messages'] = { messages: [msg(1, 'message', 'Hello Ann', 10, true), msg(2, 'reply', 'Good idea', 3, true, 'More stars'), msg(3, 'warning', 'Be kind.', 0, false)],
+		announcements: [{ id: 1, text: 'Welcome to Starfall', time: now - 20 * 86400, end: null, dismissed: true }, { id: 2, text: 'Down on Sunday', time: now - 86400, end: now + 86400, dismissed: false }] };
+	await page.goto('/account');
+	await page.getByRole('link', { name: 'Messages' }).click();
+	const cards = page.locator('.msg'), type = page.getByLabel('type', { exact: true }), show = page.getByLabel('show', { exact: true });
+	await expect(cards).toHaveCount(5);
+	await expect(cards.first()).toContainText('Be kind.');                                   // the newest first
+	await expect(cards.nth(2)).toContainText('About your feedback: “More stars”');
+	await expect(cards.nth(1)).toContainText('shown until');
+	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/mymessages.png` });
+	await show.selectOption('read');
+	await expect(cards).toHaveCount(3);
+	await type.selectOption('announcement');
+	await expect(cards).toHaveText([/Welcome to Starfall/]);
+	await expect(cards).toContainText('dismissed');
+	await show.selectOption('new');
+	await expect(cards).toHaveText([/Down on Sunday/]);
+	await type.selectOption('reply');
+	await expect(page.getByText('None match.')).toBeVisible();
+	await page.getByRole('button', { name: 'Clear filters' }).click();
+	const day = (d: number) => new Date((now + d * 86400) * 1000).toLocaleDateString('sv');
+	await page.getByLabel('From date', { exact: true }).fill(day(-12));
+	await page.getByLabel('To date', { exact: true }).fill(day(-2));
+	await expect(cards).toHaveCount(2);
+	await expect(page.getByRole('status')).toHaveText('2 of 5');
+	await page.getByRole('button', { name: 'Clear filters' }).click();
+	(w.answers['/api/messages'] as { messages: { read: number }[] }).messages[2].read = now;
+	await page.getByRole('button', { name: 'Got it' }).click();                              // the page follows
+	await expect(cards.first()).toContainText('· read');
+	w.answers['/api/messages'] = { messages: [], announcements: [] };
+	await page.reload();
+	await expect(page.getByText('None yet.')).toBeVisible();
+	w.answers['/api/messages'] = { error: 'not now' };
+	await page.reload();
+	await expect(page.getByRole('alert')).toHaveText('not now');
+	w.answers['/api/messages'] = null;
+	await page.reload();
+	await expect(page.getByRole('alert')).toContainText('cannot be reached');
+});

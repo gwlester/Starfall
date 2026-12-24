@@ -1,8 +1,8 @@
 """Messages from the admins to one user: an answer to their feedback, a message, or a warning.
 
 The user sees it at the top of every page, from "the admins", until they press "Got it". The admins keep a list of what
-was sent, by whom, and when it was read; it goes when the user's account is deleted. One way: players answer with
-Feedback.
+was sent, by whom, and when it was read; it goes when the user's account is deleted. The user finds theirs again on the
+Messages page. One way: players answer with Feedback.
 
 Mixed into Service: needs self.store, self.log, self.display_of.
 """
@@ -56,6 +56,19 @@ class Messages:
         if not (u and "admin" in u.get("roles", []) and not u.get("disabled")):
             return 403, {"error": "admin only"}
         return 200, {"messages": self.store.list_messages()}
+
+    def my_messages(self, u):
+        """For the player's Messages page: what the admins wrote to them, read or not, and the current announcements,
+        dismissed or not. A reminder withdrawn before it was read is left out, and never which admin wrote."""
+        if not u:
+            return 401, {"error": "sign in first"}
+        waiting = {n.get("message") for n in self.store.list_notices(u["name"])}
+        mine = [{k: m.get(k) for k in ("id", "kind", "text", "about", "time", "read")} for m in self.store.list_messages()
+                if m["to"] == u["name"] and (m.get("read") or m["id"] in waiting)]
+        now, gone = time.time(), set(u.get("dismissed_system", []))
+        news = [{"id": n["id"], "text": n["text"], "time": n.get("start") or n["time"], "end": n.get("end"), "dismissed": n["id"] in gone}
+                for n in self.store.list_system_notices() if self._active(n, now)]
+        return 200, {"messages": mine, "announcements": news}
 
     def _message_read(self, notice: dict) -> None:
         for m in self.store.list_messages():

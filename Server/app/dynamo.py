@@ -105,7 +105,7 @@ class DynamoStorage(Storage):
         if not it:
             return None
         state = it.get("state", "")
-        return {"until": int(it["subscribed_until"]), "state": state,
+        return {"until": int(it["subscribed_until"]), "state": state, "id": it.get("fastspring_subscription"),
                 "renews": bool(it.get("auto_renew", True)) and state not in ENDED,
                 "manual": not it.get("auto_renew", True) and state not in ENDED,
                 "paid_to": int(it["paid_to"]) if it.get("paid_to") else None}
