@@ -72,7 +72,7 @@
 	<p><a href={resolve('/')}>← Games</a></p>
 	<h2>Create a game</h2>
 	{#if app.limited}<p class="muted" data-testid="free-limits">Free account: real-time games, more than {app.plan?.big_players} players, maps of {app.plan?.big_stars} stars or more
-		and more than {app.plan?.free_ai_seats} AI players need a <a href={resolve('/subscribe')}>subscription</a> (coming soon). Anyone can join your games.</p>{/if}
+		and more than {app.plan?.free_ai_seats} AI players need a <a href={resolve('/subscribe')}>subscription</a>{app.soon}. Anyone can join your games.</p>{/if}
 	{#if !app.can('creator')}
 		<p class="muted">Ask an admin for the creator role to create games.</p>
 	{:else if !O}

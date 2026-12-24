@@ -97,6 +97,13 @@ class DynamoStorage(Storage):
     def delete_user(self, name):
         self._delete(f"user#{name.lower()}")
 
+    def get_subscription(self, sub):
+        it = self._get(f"subscription#{sub}")
+        return {"until": int(it["subscribed_until"]), "state": it.get("state", "")} if it else None
+
+    def delete_subscription(self, sub):
+        self._delete(f"subscription#{sub}")
+
     # -- sessions (guests' only on AWS; everyone signs in through Cognito) ---------------------------------
     def get_session(self, token):
         it = self._get(f"session#{token}")

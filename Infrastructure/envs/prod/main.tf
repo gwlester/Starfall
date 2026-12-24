@@ -57,6 +57,14 @@ variable "billing_mode" {
   type    = string
   default = "PROVISIONED"
 }
+variable "subscriptions" {
+  type    = string
+  default = "soon"
+}
+variable "billing" {
+  type    = object({ url = string, store = string, product = string, price = string })
+  default = null
+}
 variable "budget_usd" {
   type    = number
   default = 10
@@ -91,6 +99,8 @@ module "starfall" {
   facebook_app_secret  = var.facebook_app_secret
   budget_usd           = var.budget_usd
   billing_mode         = var.billing_mode
+  subscriptions        = var.subscriptions
+  billing              = var.billing
 }
 
 output "certificate_dns" { value = module.starfall.certificate_dns }

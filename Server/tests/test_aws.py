@@ -16,7 +16,7 @@ moto = pytest.importorskip("moto")
 from cryptography.hazmat.primitives import hashes  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import padding, rsa  # noqa: E402
 
-from app import auth  # noqa: E402
+from app import auth, retention  # noqa: E402
 from app.cloud import Cloud, Cognito, TimedStorage, Timers  # noqa: E402
 from app.dynamo import DynamoStorage, create_table  # noqa: E402
 from app.router import Request, route  # noqa: E402
@@ -287,6 +287,58 @@ def test_an_admin_sets_a_subscription_by_hand_and_the_system_user_needs_none(aws
     assert not call(aws, "GET", "/api/me", token("ann"))[1]["plan"]["subscribed"]
     out = aws.admin_quick_games(aws.store.get_user("boss"), [{"players": 2, "map_id": "original"}], "m5")[1]
     assert out["ok"]                                                              # real-time quick games by Starfall
+
+
+def bought(svc, name, days, state="active"):
+    """What the billing Lambda (in another, private repo) writes."""
+    svc.store.t.put_item(Item={"pk": f"subscription#sub-{name}", "subscribed_until": int(time.time() + days * 86400),
+                               "state": state, "fastspring_subscription": "s1", "live": True, "changed": 1})
+
+
+def plan(svc, name, **more):
+    return call(svc, "GET", "/api/me", token(name, **more))[1]["plan"]
+
+
+def test_a_bought_subscription_counts_until_it_ends(aws):
+    assert not plan(aws, "ann")["subscribed"] and plan(aws, "ann")["bought"] is None
+    bought(aws, "ann", 30)
+    p = plan(aws, "ann")
+    assert p["subscribed"] and p["bought"] == "active" and p["free_ai_seats"] is None
+    make_game(aws, token("ann")), make_game(aws, token("ann"))
+    subscribe(aws, "ann", 90)                                                      # the later of the two dates counts
+    assert plan(aws, "ann")["subscribed_until"] > time.time() + 89 * 86400
+    subscribe(aws, "ann", -1)
+    assert plan(aws, "ann")["subscribed"]
+    bought(aws, "ann", -1, "deactivated")
+    p = plan(aws, "ann")
+    assert not p["subscribed"] and p["bought"] == "deactivated" and p["next_free_game"]
+    assert not plan(aws, "bob")["subscribed"]
+
+
+def test_a_paying_account_is_kept_while_its_subscription_runs(aws):
+    plan(aws, "ann")
+    before = retention.user_delete_at(aws.store.get_user("ann"))
+    bought(aws, "ann", 365)
+    plan(aws, "ann")
+    u = aws.store.get_user("ann")
+    assert retention.user_delete_at(u) > before + 364 * 86400
+    boss = token("boss", groups=["admin"])
+    row = [x for x in call(aws, "GET", "/api/admin/users", boss)[1]["users"] if x["name"] == "ann"][0]
+    assert row["bought_until"] == u["bought_until"] and not row["subscribed_until"]
+    aws.delete_user("ann", "test")
+    assert aws.store.get_subscription("sub-ann") is None
+
+
+def test_who_is_offered_the_sale(aws):
+    sale = {"url": "https://b.example/?claim=1", "store": "s.example/popup", "product": "p", "price": "US$12 a year"}
+    aws.cloud.billing = sale
+    cloud = lambda: call(aws, "GET", "/api/me")[1]["cloud"]["subscriptions"]
+    assert plan(aws, "ann")["billing"] is None and cloud() == "soon"
+    aws.cloud.subscriptions = "test"
+    assert plan(aws, "ann")["billing"] is None and cloud() == "soon"
+    assert plan(aws, "boss", groups=["admin"])["billing"] == sale | {"player": "sub-boss"}
+    aws.cloud.subscriptions = "live"
+    assert plan(aws, "ann")["billing"] == sale | {"player": "sub-ann"} and cloud() == "live"
 
 
 def test_the_local_server_keeps_everything_free():

@@ -80,6 +80,9 @@ class Accounts:
                 if f.get("user") == name:
                     self.store.put_feedback(f | {"user": FORMER})
             self.store.delete_sessions_of(name)
+            u = self.store.get_user(name)
+            if u and u.get("sub"):
+                self.store.delete_subscription(u["sub"])
             self.store.delete_user(name)
         self.log("account_deleted", user=name, why=why)
 

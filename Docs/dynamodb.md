@@ -34,7 +34,7 @@ Terraform makes the table (`Infrastructure/modules/starfall/data.tf`); the tests
 
 | `pk` | `kind` / `k2` | Holds | `expires` |
 |---|---|---|---|
-| `user#<name>` | `user` / name | the account (`subscribed_until` for ToDo 7) | last sign-in + 6 months; none for admins, the first user and the system user |
+| `user#<name>` | `user` / name | the account (`subscribed_until`: a subscription set by an admin; `bought_until`: a copy of the bought one's end) | last sign-in (or a bought subscription's end) + 6 months; none for admins, the first user and the system user |
 | `session#<token>` | `session` / `<user>#<token>` | a guest's or local session | its end |
 | `game#<id>` | `game` / id | the lobby record (meta): seats, status, deadline, `timer_at` | not started: created + 30 days; finished: ended + 90 days |
 | `gamebody#<id>` | (none) | gz: state and history | the same as its game |
@@ -92,5 +92,6 @@ largest games (the 733 KB history above compressed to 62 KB).
 - Passwords, passkeys and emails for sign-in: Cognito (the user record keeps the email Cognito verified, for the
   admin page).
 - The server log: CloudWatch Logs, 30 days.
-- Payments (ToDo 7a): FastSpring, and the billing Lambda in the private KnG repo, which may update only
-  `subscribed_until` and `fastspring_subscription` in user records.
+- Payments (ToDo 7a): FastSpring. The billing Lambda (in a private repo) writes two kinds of items here and may touch
+  no others: `subscription#<Cognito sub>` (`subscribed_until`, `state`), which the server reads, and
+  `fssub#<FastSpring id>`, its own note of whose subscription that is.

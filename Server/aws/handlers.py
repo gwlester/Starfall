@@ -41,7 +41,7 @@ def service(function_arn: str = "") -> Service:
         store = DynamoStorage(env["STARFALL_TABLE"])
         timers = Timers(env["SCHEDULER_GROUP"], env["SCHEDULER_ROLE_ARN"], function_arn, region=region)
         cognito = Cognito(region, env["COGNITO_POOL_ID"], env["COGNITO_CLIENT_ID"], env["COGNITO_DOMAIN"])
-        cloud = Cloud(cognito, timers, env.get("SUBSCRIPTIONS", "soon"))
+        cloud = Cloud(cognito, timers, env.get("SUBSCRIPTIONS", "soon"), json.loads(env.get("BILLING") or "null"))
         _svc = Service(TimedStorage(store, timers, log), log=log, cloud=cloud)
         _svc.system_user()
         if env.get("MAIL_FROM"):

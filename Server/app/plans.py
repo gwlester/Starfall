@@ -1,7 +1,8 @@
 """The subscription's rules (ToDo 7): what needs one on AWS. The local server keeps everything free.
 
-Subscribed: the user record's `subscribed_until` (Unix seconds) is in the future. Item 7a's billing Lambda writes it;
-until then an admin sets it by hand (Admin -> Users). The system user "starfall" (quick games) needs none.
+Subscribed until the later of two dates (Unix seconds): the user record's `subscribed_until`, which an admin sets by
+hand (Admin -> Users), and that of a bought subscription (ToDo 7a), which the billing Lambda writes to an item of its
+own (`subscription#<Cognito sub>`). The system user "starfall" (quick games) needs none.
 
 Needs a subscription on AWS:
 - real-time games (turns of minutes): every player, the creator included, to create or join one;
@@ -28,24 +29,54 @@ class Plans:
         if not self.cloud or (u and u.get("system")):
             return True
         now = time.time() if now is None else now
-        return bool(u) and (u.get("subscribed_until") or 0) > now
+        return bool(u) and (self._until(u, self.bought(u)) or 0) > now
+
+    def bought(self, u: dict) -> dict | None:
+        """The subscription this player bought: {"until", "state"} (FastSpring's state), else None."""
+        return self.store.get_subscription(u["sub"]) if self.cloud and u.get("sub") else None
+
+    @staticmethod
+    def _until(u: dict, bought: dict | None) -> float | None:
+        return max(u.get("subscribed_until") or 0, bought["until"] if bought else 0) or None
+
+    def billing(self, u: dict) -> dict | None:
+        """What the browser needs to sell this player a subscription; None: not on sale (to them). While the sale is
+        being tested, with FastSpring's test store, only admins see it."""
+        c = self.cloud
+        if not c or not c.billing or not u.get("sub"):
+            return None
+        if c.subscriptions == "live" or (c.subscriptions == "test" and "admin" in u.get("roles", [])):
+            return c.billing | {"player": u["sub"]}
+        return None
 
     def next_free_game(self, u: dict, now: float | None = None) -> float | None:
         """When an unsubscribed player may create their next game; None if they may now."""
         if self.subscribed(u, now):
             return None
-        now = time.time() if now is None else now
+        return self._next_free(u, time.time() if now is None else now)
+
+    @staticmethod
+    def _next_free(u: dict, now: float) -> float | None:
         recent = [t for t in u.get("games_created", []) if t > now - WEEK]
         return max(recent) + WEEK if recent else None
 
     def plan(self, u: dict) -> dict:
         """For the browser: what this player may do, so it can say so before they try."""
-        free = not self.cloud
-        return {"free": free, "subscribed": self.subscribed(u), "subscribed_until": u.get("subscribed_until"),
-                "next_free_game": self.next_free_game(u), "free_ai_seats": None if self.subscribed(u) else FREE_AI_SEATS,
-                "big_players": None if self.subscribed(u) else BIG_PLAYERS,
-                "big_stars": None if self.subscribed(u) else BIG_STARS,
-                "subscriptions": self.cloud.subscriptions if self.cloud else None}
+        bought = self.bought(u)
+        until, now = self._until(u, bought), time.time()
+        sub = not self.cloud or bool(u.get("system")) or (until or 0) > now
+        return {"free": not self.cloud, "subscribed": sub, "subscribed_until": until,
+                "next_free_game": None if sub else self._next_free(u, now), "free_ai_seats": None if sub else FREE_AI_SEATS,
+                "big_players": None if sub else BIG_PLAYERS, "big_stars": None if sub else BIG_STARS,
+                "bought": bought["state"] if bought else None, "billing": self.billing(u)}
+
+    def note_bought(self, u: dict) -> None:
+        """Keep the bought subscription's end in the user record too: a paying account is not deleted for inactivity
+        (retention.py), and the admins see the date."""
+        b = self.bought(u)
+        if b and b["until"] != u.get("bought_until"):
+            u["bought_until"] = b["until"]
+            self.store.put_user(u)
 
     def check_create(self, u: dict, settings, seats: list[dict], n_stars: int, counted: bool) -> str | None:
         """Why this player may not create this game, or None. `counted`: it counts toward the weekly limit."""

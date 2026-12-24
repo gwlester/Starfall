@@ -152,7 +152,7 @@ test('admin on AWS: subscriptions, agreed terms and people from Google', async (
 	const w = await onAws(page, { name: 'ann', roles: ['join', 'admin'] });
 	const u = (name: string, more = {}) => ({ name, display: name, email: 'x@example.invalid', roles: ['join'], disabled: false, system_auth: false, created: now, last_seen: null, subscribed_until: null, terms: null, via: 'cognito', ...more });
 	Object.assign(w.answers, {
-		'/api/admin/users': { users: [u('ann', { display: 'Ann', terms: { at: now, ip: null, version: '1' } }), u('gus', { via: 'google', terms: { at: now, ip: '192.0.2.1', version: '1' }, subscribed_until: now + 9e6 }), u('off', { disabled: true })] },
+		'/api/admin/users': { users: [u('ann', { display: 'Ann', terms: { at: now, ip: null, version: '1' } }), u('gus', { via: 'google', terms: { at: now, ip: '192.0.2.1', version: '1' }, subscribed_until: now + 9e6, bought_until: now + 8e6 }), u('off', { disabled: true })] },
 		'/api/admin/users/gus': { ok: true }, '/api/admin/users/ann/reset': { ok: true, emailed: true },
 		'/api/admin/quick_settings': { error: 'no' }
 	});
@@ -164,6 +164,7 @@ test('admin on AWS: subscriptions, agreed terms and people from Google', async (
 	await page.locator('[data-user="ann"]').getByRole('button', { name: 'Reset password' }).click();
 	await expect(page.getByText('Cognito has emailed ann a code')).toBeVisible();
 	expect(said[0]).toContain('Cognito emails them a code');
+	await expect(page.locator('[data-user="gus"]')).toContainText('paid until');
 	const field = page.getByLabel('gus: subscribed until', { exact: true });
 	await field.fill('2027-05-01');
 	await field.blur();
@@ -251,6 +252,71 @@ test('creating a game with every choice', async ({ page }) => {
 	await answer(page, { '/api/me': async (_b: object, real: () => Promise<Record<string, { roles: string[] }>>) => { const r = await real(); r.user.roles = ['join']; return r; } } as never);
 	await page.goto('/create');
 	await expect(page.getByText('Ask an admin for the creator role to create games.')).toBeVisible();
+});
+
+const SALE = { url: 'https://billing.example/?claim=1', store: 'shop.example/popup-x', product: 'year', price: 'US$12 a year', player: 'sub-ann' };
+/** A stand-in for FastSpring's script: its checkout closes at once with this order (null: closed without buying). */
+async function pretendShop(page: Page, order: string | null, claims: number[]) {
+	const asked: string[] = [];
+	await page.route('https://sbl.onfastspring.com/**', (r) => r.fulfill({ contentType: 'text/javascript',
+		body: `window.fastspring = { builder: { push: (x) => { window.pushed = x; setTimeout(() => window[document.getElementById('fsc-api').getAttribute('data-popup-closed')](${order ? JSON.stringify({ id: order }) : null})); } } };` }));
+	await page.route('https://billing.example/**', (r) => {
+		if (r.request().method() === 'POST') asked.push(r.request().postData()!);
+		return r.fulfill({ status: r.request().method() === 'POST' ? claims.shift() ?? 500 : 200, json: {}, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type' } });
+	});
+	return asked;
+}
+
+test('buying a subscription: the checkout, the claim, and the account page', async ({ page }) => {
+	const w = await onAws(page, { roles: ['join', 'admin'] });
+	w.me.plan.billing = SALE;
+	Object.assign(w.answers, { '/api/me/passkeys': {} });
+	const claims = await pretendShop(page, 'order_1', [409, 200]);
+	await page.goto('/subscribe');
+	await expect(page.getByTestId('sale')).toContainText('only admins see this');
+	await expect(page.getByTestId('sale')).toContainText('US$12 a year');
+	w.me.plan = { ...w.me.plan, subscribed: true, subscribed_until: now + 9e6, bought: 'active' };
+	await page.getByRole('button', { name: 'Subscribe', exact: true }).click();
+	await expect(page.getByTestId('buy-msg')).toHaveText('Thank you! Your subscription is on.');
+	expect(claims).toEqual(['{"order":"order_1"}', '{"order":"order_1"}']);
+	expect(await page.evaluate(() => (window as never as { pushed: object }).pushed)).toMatchObject({ products: [{ path: 'year', quantity: 1 }], tags: { starfall_user: 'sub-ann' }, checkout: true });
+	await expect(page.getByRole('link', { name: 'Manage your subscription' })).toHaveAttribute('href', 'https://shop.example/account');
+	await expect(page.getByRole('button', { name: 'Subscribe', exact: true })).toHaveCount(0);
+	await page.goto('/account');
+	await expect(page.getByRole('link', { name: 'Manage your subscription' })).toBeVisible();
+	await expect(page.getByTestId('still-paying')).toBeVisible();
+	await page.goto('/privacy');
+	await expect(page.getByText('Payments:')).toBeVisible();
+});
+
+test('buying a subscription: closed, blocked, and not confirmed yet', async ({ page }) => {
+	const w = await onAws(page, {});
+	w.me.cloud.subscriptions = 'live';
+	w.me.plan.billing = SALE;
+	await page.route('https://sbl.onfastspring.com/**', (r) => r.abort());
+	await page.goto('/subscribe');
+	const buy = page.getByRole('button', { name: 'Subscribe', exact: true }), msg = page.getByTestId('buy-msg');
+	await expect(page.getByTestId('sale')).not.toContainText('only admins');
+	await buy.click();
+	await expect(msg).toContainText('could not be loaded');
+	await page.unroute('https://sbl.onfastspring.com/**');
+	await page.route('https://sbl.onfastspring.com/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
+	await buy.click();
+	await expect(msg).toContainText('could not be loaded');
+	await page.unroute('https://sbl.onfastspring.com/**');
+	await pretendShop(page, null, []);
+	await buy.click();
+	await expect(msg).toHaveCount(0);
+	await expect(buy).toBeEnabled();
+	await page.reload();
+	await pretendShop(page, 'order_2', []);
+	await buy.click();
+	await expect(msg).toContainText('order number: order_2', { timeout: 12_000 });
+	const out = await onAws(page, null);
+	out.me.cloud.subscriptions = 'live';
+	await page.goto('/subscribe');
+	await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+	await expect(buy).toHaveCount(0);
 });
 
 test('AWS: the free account sees its limits', async ({ page }) => {

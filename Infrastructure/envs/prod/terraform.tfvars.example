@@ -15,3 +15,12 @@ facebook_app_secret  = ""
 
 # DynamoDB: PROVISIONED (free allowance) or PAY_PER_REQUEST (Docs/dynamodb.md, Capacity).
 billing_mode = "PROVISIONED"
+
+# Subscriptions (ToDo 7a): "soon", "test" (only admins see the sale, on FastSpring's test store) or "live".
+# subscriptions = "test"
+# billing = {
+#   url     = "https://<billing lambda>.lambda-url.us-east-1.on.aws/?claim=1"
+#   store   = "<store>.test.onfastspring.com/<popup checkout>"
+#   product = "<product path>"
+#   price   = "US$12 a year"
+# }

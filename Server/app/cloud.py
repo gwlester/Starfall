@@ -130,13 +130,15 @@ class Timers:
 
 
 class Cloud:
-    """Everything AWS-only the service uses. `subscriptions`: "soon" until item 7a sells them, then "live"."""
+    """Everything AWS-only the service uses. `subscriptions`: "soon" (not on sale), "test" (FastSpring's
+    test store, only for admins) or "live". `billing`: {"url", "store", "product", "price"} of the sale (ToDo 7a)."""
 
-    def __init__(self, cognito: Cognito, timers: Timers | None, subscriptions: str = "soon"):
-        self.cognito, self.timers, self.subscriptions = cognito, timers, subscriptions
+    def __init__(self, cognito: Cognito, timers: Timers | None, subscriptions: str = "soon",
+                 billing: dict | None = None):
+        self.cognito, self.timers, self.subscriptions, self.billing = cognito, timers, subscriptions, billing
 
     def public(self) -> dict:
-        return {"mode": "aws", "cognito": self.cognito.public(), "subscriptions": self.subscriptions}
+        return {"mode": "aws", "cognito": self.cognito.public(), "subscriptions": "live" if self.subscriptions == "live" else "soon"}
 
 
 class TimedStorage:

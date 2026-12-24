@@ -30,6 +30,9 @@ class Storage:
     def list_users(self) -> list[dict]: raise NotImplementedError
     def count_users(self) -> int: raise NotImplementedError
     def delete_user(self, name: str) -> None: raise NotImplementedError
+    # a bought subscription (AWS only: the billing Lambda writes it, the server reads and deletes it), by Cognito sub
+    def get_subscription(self, sub: str) -> dict | None: return None
+    def delete_subscription(self, sub: str) -> None: pass
     # sessions
     def get_session(self, token: str) -> dict | None: raise NotImplementedError
     def put_session(self, s: dict) -> None: raise NotImplementedError

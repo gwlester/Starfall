@@ -135,7 +135,7 @@
 				<label>against <select aria-label="AIs in a quick solo game" bind:value={soloAis}>{#each [1, 2, 3, 4, 5, 6, 7].filter((k) => k <= maxAis) as k (k)}<option value={k}>{k}</option>{/each}</select> AI{soloAis > 1 ? 's' : ''}</label>
 			</span>
 			{#if nextFree}<span class="muted" data-testid="next-free">Your next free game: {when(nextFree)} · <a href={resolve('/subscribe')}>subscriptions</a></span>
-			{:else if app.limited}<span class="muted">Free account: one new game a week, up to {maxAis} AIs · <a href={resolve('/subscribe')}>subscriptions</a> coming soon</span>{/if}
+			{:else if app.limited}<span class="muted">Free account: one new game a week, up to {maxAis} AIs · <a href={resolve('/subscribe')}>subscriptions</a>{app.soon}</span>{/if}
 		{:else}
 			<span class="muted">Ask an admin for the creator role to create games.</span>
 		{/if}

@@ -16,7 +16,7 @@
 <dialog bind:this={dlg} onclose={close} aria-labelledby="need-sub-title">
 	<h2 id="need-sub-title">A subscription is needed</h2>
 	<p>{app.needSub.charAt(0).toUpperCase() + app.needSub.slice(1)}.</p>
-	<p class="muted">Subscriptions are coming soon.</p>
+	{#if !app.onSale}<p class="muted">Subscriptions are coming soon.</p>{/if}
 	<div class="row">
 		<button class="primary" onclick={() => { close(); goto(resolve('/subscribe')); }}>About subscriptions</button>
 		<button onclick={close}>Close</button>

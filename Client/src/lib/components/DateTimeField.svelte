@@ -20,10 +20,10 @@
 	const now = new Date(), today = dayKey(now.getFullYear(), now.getMonth(), now.getDate());
 
 	function show() {
-		// fixed to the window, so a scrolling table does not cut it off; above the field when there is no room below
+		// fixed to the window, so a scrolling table does not cut it off; above the field when there is no room below, over it in a low window
 		const b = root!.getBoundingClientRect();
 		at = `left:${Math.max(4, Math.min(b.left, innerWidth - W - 4))}px;`
-			+ (b.bottom + 4 + H > innerHeight && b.top > H ? `bottom:${document.documentElement.clientHeight - b.top + 4}px` : `top:${b.bottom + 4}px`);
+			+ (b.bottom + 4 + H > innerHeight && b.top > H ? `bottom:${document.documentElement.clientHeight - b.top + 4}px` : `top:${Math.max(4, Math.min(b.bottom + 4, innerHeight - H - 4))}px`);
 		const d = value ? new Date(value.slice(0, 10) + 'T00:00') : new Date();
 		shown = { y: d.getFullYear(), m: d.getMonth() };
 		open = !open;

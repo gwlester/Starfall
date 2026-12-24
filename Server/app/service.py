@@ -56,7 +56,7 @@ def public_user(u: dict) -> dict:
     return {"name": u["name"], "display": u.get("display") or u["name"], "email": u.get("email", ""), "roles": list(u.get("roles", [])),
             "disabled": bool(u.get("disabled")), "system_auth": bool(u.get("system_auth")),
             "has_password": bool(u.get("pw_hash")), "guest": bool(u.get("guest")), "passkeys": len(u.get("passkeys", [])), "created": u.get("created"), "last_seen": u.get("last_seen"),
-            "subscribed_until": u.get("subscribed_until"), "via": u.get("via")}
+            "subscribed_until": u.get("subscribed_until"), "bought_until": u.get("bought_until"), "via": u.get("via")}
 
 
 def cognito_via(claims: dict) -> str:
@@ -238,6 +238,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans, Dige
         out = {"user": None, "dev": self.dev, "session_minutes": auth.SESSION_IDLE_MINUTES,
                "cloud": self.cloud.public() if self.cloud else {"mode": "local"}}
         if u:
+            self.note_bought(u)
             out["user"] = public_user(u)
             out["plan"] = self.plan(u)
             out["terms_needed"] = self.terms_version if self.needs_terms(u) else None
@@ -297,7 +298,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans, Dige
             t["disabled"] = bool(disabled)
             if t["disabled"]:
                 self.store.delete_sessions_of(t["name"])
-        if subscribed_until is not None:                 # by hand until item 7a sells subscriptions; 0 ends one
+        if subscribed_until is not None:                 # by hand, beside a bought one; 0 ends it
             t["subscribed_until"] = float(subscribed_until) if subscribed_until else None
             self.log("admin_subscription", by=u["name"], user=t["name"], until=t["subscribed_until"])
         if system_auth is not None:
@@ -1195,6 +1196,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans, Dige
         elif kind == "user":                  # six months without a sign-in
             self.delete_user(key, "inactive")
             if self.cloud and record.get("sub"):
+                self.store.delete_subscription(record["sub"])
                 try:
                     self.cloud.cognito.delete_user(record.get("cognito_user") or key)
                 except Exception as e:        # noqa: BLE001  (already gone from Cognito)

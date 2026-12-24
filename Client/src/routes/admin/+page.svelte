@@ -51,7 +51,7 @@
 		qsMsg = save ? (r.ok ? 'Saved.' : errorText(r)) : '';
 	}
 
-	// Subscriptions by hand until the sale is built (ToDo 7): a date (YYYY-MM-DD, through the end of that day UTC) or none.
+	// Subscriptions by hand, beside the bought ones (ToDo 7): a date (YYYY-MM-DD, through the end of that day UTC) or none.
 	const day = (t?: number | null) => (t ? new Date(t * 1000).toISOString().slice(0, 10) : '');
 	const until = (d: string) => (d ? Date.parse(d + 'T23:59:59Z') / 1000 : 0);
 
@@ -170,7 +170,7 @@
 								<td><input type="checkbox" aria-label="{u.name}: {x}" checked={u.roles.includes(x)}
 									onchange={(e) => setUser(u.name, { roles: e.currentTarget.checked ? [...u.roles, x] : u.roles.filter((r: string) => r !== x) })} /></td>
 							{/each}
-							{#if app.aws}<td><DateTimeField quiet dateOnly label="{u.name}: subscribed until" value={day(u.subscribed_until)} onchange={(d) => setUser(u.name, { subscribed_until: until(d) })} /></td>
+							{#if app.aws}<td><DateTimeField quiet dateOnly label="{u.name}: subscribed until" value={day(u.subscribed_until)} onchange={(d) => setUser(u.name, { subscribed_until: until(d) })} />{#if u.bought_until}<br /><span class="muted">paid until {when(u.bought_until)}</span>{/if}</td>
 								<td title={u.terms ? 'version ' + u.terms.version : undefined}>{#if u.terms}{when(u.terms.at)}<br /><span class="muted">{u.terms.ip || 'address not recorded'}</span>{:else}not yet{/if}</td>
 							{:else}<td><input type="checkbox" aria-label="{u.name}: system password" checked={u.system_auth} onchange={(e) => setUser(u.name, { system_auth: e.currentTarget.checked })} /></td>{/if}
 							<td><input type="checkbox" aria-label="{u.name}: disabled" checked={u.disabled} onchange={(e) => setUser(u.name, { disabled: e.currentTarget.checked })} /></td>

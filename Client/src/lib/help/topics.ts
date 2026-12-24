@@ -49,15 +49,16 @@ until a week after you last play. <b>Create an account</b> from the Lessons page
 <li>A new account can join games and create them (free accounts: one new game a week; see "Subscriptions").</li>
 <li><b>Delete my account</b> (Account page) removes your account at once; if you signed in more than 15 minutes ago, you sign in once more first. Your games in play are given up and you appear as "former player" in finished games, chat and public maps. An account with no sign-in for 6 months is deleted the same way. A game that has not started within 30 days is deleted, and so is a finished game 90 days after it ends (with its chat); a game's Details page shows the date.</li>
 </ul>` },
-	{ id: 'subscription', section: 'Getting started', title: 'Subscriptions (coming soon)', need: 'join', mode: 'aws', body: `
-<p>Playing is free. A subscription will give:</p>
+	{ id: 'subscription', section: 'Getting started', title: 'Subscriptions', need: 'join', mode: 'aws', body: `
+<p>Playing is free. A subscription gives:</p>
 <ul><li><b>real-time games</b> (turns of 1 to 15 minutes): every player in one needs it, to create or to join;</li>
 <li><b>more games:</b> free accounts create one new game a week (counted from the last one; a deleted game still counts; lessons do not). The Games page shows <i>Your next free game</i> and waits until then;</li>
 <li><b>your own star maps and themes</b> (save, upload, share);</li>
 <li><b>big games:</b> more than 6 players, or maps of 200 stars or more;</li>
 <li><b>more AI players</b> than 3 in a game.</li></ul>
 <p>Only a game's creator needs it for these: anyone can join their games. Something that needs it opens a box saying so.
-The <b>Subscribe</b> page (link on the Games and Account pages) says more; there is no price or date yet.</p>` },
+The <b>Subscribe</b> page (link on the Games and Account pages) says more, and has the price once they are on sale.
+Payments go through FastSpring; cancel at any time on its page (link on the Account page), and you keep the subscription to the end of the year you paid for.</p>` },
 	{ id: 'install', section: 'Getting started', title: 'Put it on your phone or tablet', need: 'anyone', body: `
 <p>Starfall works in the browser, and can also be installed like an app:</p>
 <ul><li><b>iPhone or iPad (Safari):</b> Share → <i>Add to Home Screen</i>.</li>
@@ -285,7 +286,7 @@ once one approves it, everyone can use it. If it is not approved you get an anno
 <li><b>view</b>: see games in play they are not in;</li>
 <li><b>creator</b>: create games (every new account has join and creator);</li>
 <li><b>admin</b>: this page. Members of the Cognito group "admin" get every role at sign-in.</li></ul>
-<p><b>Subscribed until</b>: a date gives that account a subscription through the end of that day (UTC); clear it to end it. (Until subscriptions are sold.)
+<p><b>Subscribed until</b>: a date gives that account a subscription through the end of that day (UTC); clear it to end it. A bought subscription is shown below it as "paid until", and counts by itself: the later date wins.
 <b>Disabled</b> blocks sign-in. <b>Reset password</b> makes Cognito email them a code to choose a new one. You cannot remove your own admin role or disable yourself.</p>` },
 	{ id: 'admin-games', section: 'Admin', title: 'Running games', need: 'admin', body: `
 <p>The Admin page lists running games with their last turn. <b>End now</b> finishes a game; it is scored as it stands.

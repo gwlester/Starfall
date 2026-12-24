@@ -53,7 +53,7 @@
 	<div class="row"><button class="primary" onclick={() => cognito.signIn()}>Sign in</button>
 		<button onclick={() => cognito.signIn({ signup: true })}>Create an account</button></div>
 	<p class="muted">A new account can join games and create its own. Free accounts create one new game a week;
-		<a href={resolve('/subscribe')}>subscriptions</a> are coming soon. You are asked to agree to the <a href={resolve('/terms')}>terms of service</a> when you first sign in.</p>
+		<a href={resolve('/subscribe')}>subscriptions</a> {app.onSale ? 'remove the limits' : 'are coming soon'}. You are asked to agree to the <a href={resolve('/terms')}>terms of service</a> when you first sign in.</p>
 	{:else}
 	<h2>Sign in{#if app.guest} <span class="muted">(if you already have an account: your guest lessons are not moved to it)</span>{/if}</h2>
 	<form onsubmit={signIn}>

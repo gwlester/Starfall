@@ -52,6 +52,16 @@ None right now.
 
 Split out of item 7 on 2026-12-23: the actual sale, built after item 7's rules work.
 
+**Status 2026-12-24:** built, in test mode: only admins see the Subscribe button, on FastSpring's test store.
+- The billing Lambda is live. Its code is in the private VirtualChurchMusician repo (`starfall_billing/`), not in KnG, which is public. It writes items of its own (`subscription#<sub>`), not the user record.
+- Only a yearly product exists (`starfall-annual-subscription`).
+
+Left:
+1. Test together: webhook set up in FastSpring for test orders, a test purchase on the Subscribe page, a cancellation.
+2. Go live: FastSpring's live store and live webhook; `subscriptions = "live"` and the live store name; billing Lambda with `accept_test_orders` off, and the test subscriptions removed.
+3. With it: the terms ("Subscriptions are not on sale yet" goes; everyone agrees again) and the privacy page's payments part, both checked by Gerald.
+4. FastSpring's fee for subscriptions in KnG's terms; quantity turned off on the product.
+
 - The Subscribe page replaces "coming soon": the Subscribe button with FastSpring's popup checkout (monthly or yearly), and a link to FastSpring's own account page to cancel or change the card.
 - Payments (decided 2026-12-23, after looking at how KnG sells the VCM Server and MIDI Player): FastSpring through KnG's existing store, not Stripe. FastSpring is the seller of record (it collects and pays sales tax and VAT); KnG's flow is tested in the sandbox (`~/Projects/KnG/Prompts/FastSpring_implementation.md`).
   - In the KnG store: a Starfall subscription product (monthly, yearly) and its own Popup Checkout.

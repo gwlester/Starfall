@@ -81,6 +81,7 @@ resource "aws_lambda_function" "api" {
       COGNITO_CLIENT_ID  = aws_cognito_user_pool_client.web.id
       COGNITO_DOMAIN     = local.login_domain
       SUBSCRIPTIONS      = var.subscriptions
+      BILLING            = var.billing == null ? "" : jsonencode(var.billing)
       ORIGIN_SECRET      = random_password.origin.result
       MAIL_FROM          = local.mail_from
       SITE_URL           = "https://${var.domain}"

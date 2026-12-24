@@ -25,7 +25,15 @@ class AppState {
 	get aws(): boolean {
 		return this.cloud.mode === 'aws';
 	}
-	/** AWS: a subscription would let them do more (subscriptions shown as "coming soon" until ToDo 7a). */
+	/** Subscriptions can be bought (while the sale is being tested: only by admins); else they are "coming soon". */
+	get onSale(): boolean {
+		return this.cloud.subscriptions === 'live' || !!this.plan?.billing;
+	}
+	/** " (coming soon)" after the word subscription, until they are on sale. */
+	get soon(): string {
+		return this.onSale ? '' : ' (coming soon)';
+	}
+	/** AWS: a subscription would let them do more. */
 	get limited(): boolean {
 		return this.aws && !!this.me && !this.guest && !this.plan?.subscribed;
 	}

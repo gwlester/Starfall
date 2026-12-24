@@ -27,7 +27,8 @@ def keeps_account(u: dict) -> bool:
 def user_delete_at(u: dict) -> float | None:
     if keeps_account(u):
         return None
-    return (u.get("last_seen") or u.get("created") or 0) + INACTIVE_DAYS * DAY
+    seen = u.get("last_seen") or u.get("created") or 0
+    return max(seen, u.get("bought_until") or 0) + INACTIVE_DAYS * DAY      # never while a bought subscription runs
 
 
 def session_delete_at(s: dict) -> float:

@@ -26,6 +26,9 @@
 		{#if app.aws}
 		<li><b>Terms of service:</b> which version you last agreed to, when, and from which internet (IP) address. Only the admins see it, and it is deleted with your account.</li>
 		<li><b>Subscription:</b> whether, and until when, your account is subscribed.</li>
+		{#if app.onSale}<li><b>Payments:</b> FastSpring sells the subscription and handles the payment, under its own <a href="https://fastspring.com/privacy/" rel="noopener" target="_blank">privacy policy</a>.
+			It gets your name, email address and card or other payment details from you, and from us only a code that stands for your account. We never see your card.
+			We keep the subscription's number, its state and its end date, and can see your order in FastSpring. Its checkout is loaded only on the Subscribe page, when you press Subscribe, and may use its own cookies.</li>{/if}
 		<li><b>The server log:</b> each request (what was asked, when, by which user name), kept 30 days. AWS's own network services see your address to deliver the pages.</li>
 		{:else}
 		<li><b>The server log:</b> each request (what was asked, when, by which user name). It does not record your address and is emptied each time the server starts.</li>

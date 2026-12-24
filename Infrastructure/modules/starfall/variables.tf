@@ -91,9 +91,19 @@ variable "lambda_memory" {
 }
 
 variable "subscriptions" {
-  description = "\"soon\" until ToDo 7a sells them."
+  description = "\"soon\": not on sale. \"test\": FastSpring's test store, only admins see the sale. \"live\": on sale."
   type        = string
   default     = "soon"
+  validation {
+    condition     = contains(["soon", "test", "live"], var.subscriptions)
+    error_message = "subscriptions: soon, test or live."
+  }
+}
+
+variable "billing" {
+  description = "The sale (ToDo 7a), all public: the billing Lambda's claim URL, FastSpring's storefront, the product's path and its price in words."
+  type        = object({ url = string, store = string, product = string, price = string })
+  default     = null
 }
 
 variable "budget_usd" {
