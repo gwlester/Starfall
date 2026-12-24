@@ -146,6 +146,7 @@
 				<span class="muted">(missed the time limit or resigned; not after "empire removed")</span></span>
 			<fieldset class="group">
 				<legend>Optional rules</legend>
+				<div class="rules">
 				{#each O.optional_rules.filter((r: Json) => r.id !== 'H_victory' && (!r.parent || r.parent === 'H_victory')) as r (r.id)}
 					<label class="blk" title={r.summary}><input type="checkbox" checked={rules.includes(r.id)} onchange={(e) => toggleRule(r.id, e.currentTarget.checked)} /> {r.name || r.id}</label>
 					{#each subRules(r.id) as sr (sr.id)}
@@ -155,6 +156,7 @@
 						<div class="muted sub">{#each Object.entries(O.advantages) as [k, t] (k)}<div><b>{(O.sides.find((s: Json) => s.id === k) || {}).name || k}:</b> {t}</div>{/each}<div>Humans have no advantage.</div></div>
 					{/if}
 				{/each}
+				</div>
 			</fieldset>
 			<label for="cArt">Look (art set)</label>
 			<span><select id="cArt" bind:value={artSet}><option value="any">Account look (each player's own)</option>{#each ART_SETS.filter((a) => (O.art_sets || ['minimal']).includes(a.id)) as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
@@ -169,8 +171,8 @@
 </main>
 
 <style>
-	main { max-width: 980px; margin: 0 auto; padding: 10px 14px 40px; }
 	.form { display: grid; grid-template-columns: minmax(120px, 210px) 1fr; gap: 8px 12px; align-items: center; }
+	@media (min-width: 1200px) { .form { grid-template-columns: repeat(2, minmax(120px, 210px) 1fr); column-gap: 20px; } }       /* two settings side by side */
 	.form > label, .lab { color: var(--muted); }
 	.form > * { min-width: 0; }
 	.seat { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -178,6 +180,9 @@
 	.blk { display: block; color: var(--text); }
 	.sub { margin-left: 22px; }
 	.group { grid-column: 1 / -1; margin: 4px 0; padding: 6px 12px 10px; border: 1px solid var(--border); border-radius: 8px; }
+	.rules { columns: 28rem; column-gap: 28px; }
+	.rules > * { break-inside: avoid; }
+	.rules > .sub { break-before: avoid; }
 	.group legend { padding: 0 6px; color: var(--muted); }
 	select, input:not([type='checkbox']) { max-width: 100%; min-width: 0; }
 	@media (max-width: 600px) { .form { grid-template-columns: minmax(0, 1fr); } .inl { display: flex; } }

@@ -296,7 +296,7 @@ test('buying a subscription: the checkout, the claim, and the account page', asy
 	await expect(page.getByTestId('renews')).toContainText("won't be charged again");
 	await expect(page.getByTestId('renews')).not.toContainText('30, 15 and 7');
 	await page.goto('/account');
-	await expect(page.getByTestId('cancelled')).toContainText('You cancelled it. You keep your subscription until');
+	await expect(page.getByTestId('renews')).toContainText('You cancelled it. You keep your subscription until');
 	await expect(page.getByText('It does not renew by itself.')).toHaveCount(0);
 	await page.goto('/privacy');
 	await expect(page.getByText('Payments:')).toBeVisible();

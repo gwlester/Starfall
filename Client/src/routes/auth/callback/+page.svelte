@@ -19,7 +19,7 @@
 	});
 </script>
 
-<main class="narrow">
+<main>
 	{#if error}
 		<h2>Not signed in</h2>
 		<p class="err" role="alert">{error}</p>

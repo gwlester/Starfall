@@ -198,6 +198,7 @@
 		{/if}
 
 		<h3>Your themes</h3>
+		<div class="cards wide">
 		{#each L.mine as t (t.id)}
 			<div class="card line" data-theme={t.name}>
 				<span class="grow"><b>{t.name}</b> <span class="muted">· {STATUS[t.status]}{t.note ? ` (${t.note})` : ''} · from {ART_SETS.find((a) => a.id === t.base)?.name} · {t.pictures} pictures</span></span>
@@ -207,6 +208,7 @@
 				<button onclick={() => del(t)}>Delete</button>
 			</div>
 		{:else}<p class="muted">None yet{L.can_make ? ': make one below.' : '.'}</p>{/each}
+		</div>
 
 		{#if L.can_make}
 			<h3>New theme</h3>
@@ -219,6 +221,7 @@
 
 		<h3>Themes everyone can use</h3>
 		<p class="muted">Besides the four built-in looks (<a href={resolve('/art')} target="_blank">samples</a>):</p>
+		<div class="cards wide">
 		{#each L.public as t (t.id)}
 			<div class="card line" data-theme={t.name}>
 				<span class="grow"><b>{t.name}</b> <span class="muted">· {t.author_display}</span></span>
@@ -226,11 +229,11 @@
 				{#if L.can_make}<button onclick={() => open(t.id, true)}>Copy to my themes</button>{/if}
 			</div>
 		{:else}<p class="muted">None yet.</p>{/each}
+		</div>
 	{/if}
 </main>
 
 <style>
-	main { max-width: 1100px; margin: 0 auto; padding: 10px 14px 40px; }
 	.row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 6px 0; }
 	.line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 	.grow { flex: 1; min-width: 0; }

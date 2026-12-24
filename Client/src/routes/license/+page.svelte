@@ -5,7 +5,7 @@
 
 <svelte:head><title>License · Starfall</title></svelte:head>
 
-<main class="reading prose">
+<main class="prose">
 	<h2>License and credits</h2>
 	<p>Starfall is an original game inspired by a classic 1970s board game of space exploration and conquest. Its code, art, rules text and names are its own.</p>
 
@@ -33,10 +33,5 @@
 		<li>On AWS: Python on AWS Lambda with <code>boto3</code> (Apache 2.0) and <code>cryptography</code> (Apache 2.0 or BSD), which uses <code>cffi</code> (MIT) and <code>pycparser</code> (BSD); sign-in by Amazon Cognito.</li>
 	</ul>
 
-	<p><a href={resolve('/help')}>← Help</a> · <a href={resolve('/privacy')}>Privacy</a></p>
+	<p class="links"><a href={resolve('/help')}>← Help</a> · <a href={resolve('/privacy')}>Privacy</a></p>
 </main>
-
-<style>
-	.prose li { margin: 4px 0; }
-	h3 { margin-top: 1.2em; }
-</style>

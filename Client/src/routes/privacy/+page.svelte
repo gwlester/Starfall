@@ -6,7 +6,7 @@
 
 <svelte:head><title>Privacy · Starfall</title></svelte:head>
 
-<main class="reading prose">
+<main class="prose">
 	<h2>Privacy</h2>
 	<p class="muted">This page describes this Starfall server. Last changed 23 December 2026.</p>
 
@@ -62,10 +62,5 @@
 		that stops the sign-in but does not delete your Starfall data, so delete the account here first.</p>
 	{/if}
 
-	<p><a href={resolve('/help')}>← Help</a> · <a href={resolve('/license')}>License</a>{#if app.aws} · <a href={resolve('/terms')}>Terms of service</a>{/if}</p>
+	<p class="links"><a href={resolve('/help')}>← Help</a> · <a href={resolve('/license')}>License</a>{#if app.aws} · <a href={resolve('/terms')}>Terms of service</a>{/if}</p>
 </main>
-
-<style>
-	.prose li { margin: 4px 0; }
-	h3 { margin-top: 1.2em; }
-</style>

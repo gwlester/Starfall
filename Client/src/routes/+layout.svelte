@@ -79,7 +79,7 @@
 {:else if !app.me && !open}
 	<main><SignIn /></main>
 {:else if app.guest && !guestOk}
-	<main class="narrow"><p class="due">As a guest you can do the lessons only. <a href={resolve('/')}>Back to the lessons</a>.</p><SignIn /></main>
+	<main><p class="due">As a guest you can do the lessons only. <a href={resolve('/')}>Back to the lessons</a>.</p><SignIn /></main>
 {:else if app.needTerms && !open && page.route.id !== '/account'}
 	<AgreeTerms />
 {:else}

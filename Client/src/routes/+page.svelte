@@ -94,7 +94,7 @@
 	}));
 </script>
 
-<main class="games-page">
+<main>
 	{#if error}<p class="err">{error}</p>{/if}
 	{#if notices.length}
 		<h2>Announcements ({notices.length})</h2>
@@ -177,9 +177,6 @@
 
 <style>
 	.learn summary, .gs summary { cursor: pointer; }
-	.games-page { max-width: 1400px; }
-	/* game cards side by side on wide screens, one column on phones */
-	.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 0 12px; align-items: start; }
 	.sect { margin-bottom: 4px; }
 	.fold { all: unset; cursor: pointer; }
 	.fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -79,6 +79,7 @@
 		</div>
 
 		<h2>Seats</h2>
+		<div class="cards">
 		{#each g.seats as s (s.seat)}
 			<div class="card">
 				Seat {s.seat + 1}: {#if s.user}<b>{seatWho(s)}</b>{isMine(s) ? ' (you)' : ''}{:else}{seatWho(s)}{/if}
@@ -112,6 +113,7 @@
 				{/if}
 			</div>
 		{/each}
+		</div>
 
 		{#if g.status === 'lobby' && g.me && freeSeats && (g.visibility === 'public' || g.invite_code)}
 			<div class="card invite" data-testid="invite">

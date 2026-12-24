@@ -7,8 +7,8 @@
 
 <svelte:head><title>Terms of service · Starfall</title></svelte:head>
 
-<main class="reading prose">
+<main class="prose">
 	<h2>Terms of service</h2>
 	{#if app.aws}<TermsText />{:else}<p>This server has no terms of service in the app. Ask whoever runs it about its rules.</p>{/if}
-	<p><a href={resolve('/help')}>← Help</a> · <a href={resolve('/privacy')}>Privacy</a> · <a href={resolve('/license')}>License</a></p>
+	<p class="links"><a href={resolve('/help')}>← Help</a> · <a href={resolve('/privacy')}>Privacy</a> · <a href={resolve('/license')}>License</a></p>
 </main>

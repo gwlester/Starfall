@@ -15,7 +15,7 @@ button, select, input, textarea {
 input, select, textarea { color: var(--text); background: var(--panel); }
 button { cursor: pointer; }
 button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
-button.danger { border-color: var(--err); color: var(--err); }
+button.danger { border-color: var(--err); color: var(--err); background: var(--panel); }       /* red reads on the panel color, not on every theme's button color */
 button:disabled { opacity: 0.45; cursor: default; }
 input[type='checkbox'], input[type='radio'] { padding: 0; }
 h2 {
@@ -28,15 +28,20 @@ h2 {
 .ok { color: var(--ok); }
 .err { color: var(--err); }
 .due { color: var(--accent); font-weight: 600; }
-.narrow { max-width: 380px; }
-.narrow input { width: 100%; }
-/* Reading pages (help, privacy, license): wide enough for comfortable lines, no wider. */
-.reading { max-width: 46rem; }
-/* Form pages (account): panels side by side as the screen allows, one column on phones. */
-.panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0 28px; align-items: start; }
+/* Every page uses the whole window. Wide screens get more columns, not longer lines; phones get one column. */
+main { max-width: none; margin: 0; padding: 10px 14px 40px; }
+/* Text to read from top to bottom (terms, privacy, license): newspaper columns. */
+.prose { columns: 30rem; column-gap: 36px; }
+.prose > h2, .prose > .links { column-span: all; }
+.prose h3 { break-after: avoid; margin-top: 1.2em; }
+.prose p, .prose li { break-inside: avoid; }
+.prose li { margin: 4px 0; }
+/* Panels (account, subscriptions, sign-in, help) and cards (games, seats, maps, themes) side by side. */
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0 28px; align-items: start; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 0 12px; align-items: start; }
+.cards.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 38rem), 1fr)); }
 .panels > section { min-width: 0; }
 .panels > section input:not([type='checkbox']):not([type='radio']), .panels > section select { max-width: 100%; }
-main { max-width: 980px; margin: 0 auto; padding: 10px 12px 40px; }
 .seat { display: inline-block; border: 1px solid var(--border); border-radius: 6px; padding: 1px 8px; margin: 2px 4px 2px 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 

@@ -11,6 +11,7 @@
 </script>
 
 <input class="q" type="search" bind:value={q} placeholder="Search help" aria-label="Search help" />
+<div class="groups">
 {#each groups as { s, list } (s)}
 	<details class="section" data-section={s} open={!!q || list.some((t) => t.id === open)}>
 		<summary><h3>{s}</h3> <span class="muted">({list.length})</span></summary>
@@ -22,10 +23,12 @@
 		{/each}
 	</details>
 {:else}<p class="muted">Nothing matches "{q}".</p>{/each}
+</div>
 
 <style>
 	.q { width: 100%; max-width: 420px; margin: 4px 0 6px; }
-	.section { margin-top: 6px; }
+	.groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); gap: 0 32px; align-items: start; }
+	.section { margin-top: 6px; min-width: 0; }
 	.section > summary { cursor: pointer; padding: 8px 0 4px; }
 	.section > summary h3 { display: inline; margin: 0; }
 	.section[open] > summary { border-bottom: 1px solid var(--border); }

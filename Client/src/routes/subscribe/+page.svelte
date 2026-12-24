@@ -30,11 +30,13 @@
 	}
 </script>
 
-<main class="narrow">
+<main>
 	<h2>{app.onSale || !app.aws ? 'Subscriptions' : 'Subscriptions are coming soon'}</h2>
 	{#if !app.aws}
 		<p>On this server everything is free: there are no subscriptions here.</p>
 	{:else}
+		<div class="panels">
+		<section>
 		{#if p?.subscribed}<p class="ok" data-testid="subscribed">You are subscribed until {when(p.subscribed_until)}.</p>{/if}
 		{#if msg}<p class={bad ? 'err' : 'ok'} role={bad ? 'alert' : 'status'} data-testid="buy-msg">{msg}</p>{/if}
 		{#if sale}
@@ -45,7 +47,7 @@
 						otherwise it ends after a year unless you pay again.</p>
 					<p><button class="primary" disabled={busy} onclick={() => buy(sale)}>{busy ? 'Checkout is open…' : 'Subscribe'}</button></p>
 				{/if}
-				{#if p?.bought && p.subscribed}<p data-testid="renews">{p.bought === 'canceled' ? `You cancelled it. You keep your subscription until ${when(p.subscribed_until)}, and you won't be charged again.` : p.renews ? 'It renews by itself each year until you cancel.' : 'It does not renew by itself: to go on, pay for the next year on FastSpring\'s page. You get a message in Starfall 30, 15 and 7 days before it is up, and on the day.'}</p>{/if}
+				{#if p?.bought && p.subscribed}<p class="due" data-testid="renews">{p.bought === 'canceled' ? `You cancelled it. You keep your subscription until ${when(p.subscribed_until)}, and you won't be charged again.` : p.renews ? 'It renews by itself each year until you cancel.' : 'It does not renew by itself: to go on, pay for the next year on FastSpring\'s page. You get a message in Starfall 30, 15 and 7 days before it is up, and on the day.'}</p>{/if}
 				{#if p?.bought}<p><a href={accountPage(sale)} target="_blank" rel="noopener">Manage your subscription</a>: cancel, change the card or see receipts, on FastSpring's page.</p>{/if}
 				<p class="muted">Payments are handled by FastSpring, which sells the subscription; Starfall never sees your card.
 					Cancel at any time: you keep the subscription to the end of the year you paid for.</p>
@@ -53,7 +55,9 @@
 		{:else if app.onSale && !app.me}
 			<p><a href={resolve('/')}>Sign in</a> to subscribe.</p>
 		{/if}
-		<p>A subscription {app.onSale ? 'gives' : 'will give'} you:</p>
+		</section>
+		<section>
+		<h3>A subscription {app.onSale ? 'gives' : 'will give'} you</h3>
 		<ul>
 			<li><b>Real-time games</b>: turns of 1 to 15 minutes, played in one sitting. Every player in one needs a subscription.</li>
 			<li><b>More games</b>: create as many as you like (free accounts create one new game a week).</li>
@@ -62,11 +66,15 @@
 			<li><b>More AI players</b>: up to the map's limit (free: 3 in a game).</li>
 		</ul>
 		<p>Only the creator needs a subscription for the creators' extras: anyone can join and play their games.</p>
+		</section>
+		<section>
 		<h3>Free for everyone, always</h3>
 		<p>Joining and playing multi-day games, the tutorial (also as a guest), every rules option, the built-in looks,
 			chat, invitation links and invitation-only games, quick games, help and accessibility settings, passkeys, playing on
 			any public map or in any theme, a one-off random map when you create a game, and deleting your account.</p>
 		{#if !app.onSale}<p class="muted">No price or date yet. Nothing to do now: this page will have the Subscribe button when it is ready.</p>{/if}
+		</section>
+		</div>
 	{/if}
 	<p><a href={resolve('/')}>← Games</a> · <a href={resolve('/help')}>Help</a></p>
 </main>

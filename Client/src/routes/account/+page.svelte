@@ -125,7 +125,7 @@
 	}
 </script>
 
-<main class="panels-page">
+<main>
 	<div class="panels">
 	<section>
 	<h2>Your account</h2>
@@ -136,10 +136,10 @@
 	<section>
 	<h2>Plan</h2>
 	{#if app.plan?.subscribed}
-		<div class="card" data-testid="plan">Subscribed until <b>{when(app.plan.subscribed_until)}</b></div>
+		<div class="card" data-testid="plan">Subscribed until <b>{when(app.plan.subscribed_until)}</b>
+			{#if app.plan.bought}<br /><b class="renews" data-testid="renews">{app.plan.bought === 'canceled' ? `You cancelled it. You keep your subscription until ${when(app.plan.subscribed_until)}, and you won't be charged again.` : app.plan.renews ? 'It renews by itself.' : 'It does not renew by itself.'}</b>{/if}</div>
 		{#if app.plan.bought && app.plan.billing}<p><a href={accountPage(app.plan.billing)} target="_blank" rel="noopener">Manage your subscription</a>
-			<span class="muted">(cancel, change the card, receipts; FastSpring's page). {app.plan.bought === 'canceled' ? '' : app.plan.renews ? 'It renews by itself.' : 'It does not renew by itself.'}</span></p>
-			{#if app.plan.bought === 'canceled'}<p data-testid="cancelled">You cancelled it. You keep your subscription until {when(app.plan.subscribed_until)}, and you won't be charged again.</p>{/if}{/if}
+			<span class="muted">(cancel, change the card, receipts; FastSpring's page)</span></p>{/if}
 	{:else}
 		<div class="card" data-testid="plan">Free account
 			<span class="muted">· {app.plan?.next_free_game ? `your next free game: ${when(app.plan.next_free_game)}` : 'you can create a game now'}</span></div>
@@ -227,6 +227,5 @@
 
 <style>
 	label { min-width: 90px; color: var(--muted); }
-	.panels-page { max-width: 1200px; }
 	.panels .row > input, .panels .row > select, .panels .row > :global(.pw) { flex: 1; min-width: 0; }
 </style>

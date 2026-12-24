@@ -34,13 +34,17 @@
 			<circle cx="4" cy="16" r="2.4" fill="currentColor" /><circle cx="9" cy="6" r="2" fill="currentColor" /><circle cx="14" cy="12" r="2.6" fill="currentColor" /><circle cx="18" cy="4" r="1.8" fill="currentColor" /></svg>
 		Show the map</button>
 {/if}
+<div class="fit">
 <dl class="settings" data-testid="game-settings">
 	{#each rows as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}
 </dl>
+</div>
 {#if showMap && gid}<MapDialog {gid} {map} onclose={() => (showMap = false)} />{/if}
 
 <style>
 	.settings { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; margin: 6px 0; }
+	.fit { container-type: inline-size; }
+	@container (min-width: 900px) { .settings { grid-template-columns: repeat(2, max-content 1fr); } }       /* two settings side by side where there is room */
 	dt { color: var(--muted); }
 	dd { margin: 0; }
 	.show { display: flex; gap: 8px; align-items: center; margin: 10px 0; padding: 8px 16px; font-weight: 600; color: var(--accent); background: none; border: 2px solid var(--accent); }

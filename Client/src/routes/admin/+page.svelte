@@ -326,7 +326,6 @@
 {#snippet head(title: string, count: string)}<h2>{title}</h2>{#if count}<span class="muted">({count})</span>{/if}{/snippet}
 
 <style>
-	main { max-width: none; padding: 10px 14px 40px; }        /* the whole window: the tables are wide */
 	h1 { font-size: 1.3em; }
 	h2 { font-size: 0.9em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin: 0; border: 0; padding: 0; display: inline; }
 	.sec { margin: 14px 0; }

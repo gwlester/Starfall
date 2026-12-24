@@ -22,10 +22,10 @@
 	}
 </script>
 
-<main class="reading prose">
+<main>
 	<h2>Please agree to the terms of service</h2>
 	<p>You need to agree before you can play. You are asked once, and again only if the terms change.</p>
-	<div class="terms" role="region" aria-label="Terms of service"><TermsText /></div>
+	<div class="terms prose" role="region" aria-label="Terms of service"><TermsText /></div>
 	<form onsubmit={agree}>
 		<label><input type="checkbox" bind:checked={agreed} /> I am at least 13 years old, and I have read and agree to the terms of service.</label>
 		<div class="row"><button class="primary" type="submit" disabled={!agreed || busy}>Continue</button></div>

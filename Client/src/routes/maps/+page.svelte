@@ -163,6 +163,7 @@
 		{#if L.can_make}
 			<h3>Your maps</h3>
 			{#if !L.mine.length}<p class="muted">None yet: generate one or upload a file below.</p>{/if}
+			<div class="cards wide">
 			{#each L.mine as m (m.id)}
 				<div class="card row" data-map={m.id}>
 					<span class="grow"><b>{m.name}</b> <span class="muted">· {m.stars} stars · up to {m.max_players} players · {STATUS[m.status]}{m.note ? `: ${m.note}` : ''} · changed {when(m.updated)}</span></span>
@@ -173,6 +174,7 @@
 					<button onclick={() => del(m)}>Delete</button>
 				</div>
 			{/each}
+			</div>
 
 			<h3>New map</h3>
 			<div class="card">
@@ -192,6 +194,7 @@
 		{/if}
 
 		<h3>Maps everyone can use</h3>
+		<div class="cards wide">
 		{#each L.public as m (m.id)}
 			<div class="card row" data-map={m.id}>
 				<span class="grow"><b>{m.name}</b> <span class="muted">· {m.author_display || 'Starfall'} · {m.stars} stars · up to {m.max_players} players</span></span>
@@ -200,12 +203,12 @@
 				{#if L.can_make}<button onclick={() => open(m.id, true)}>Copy to my maps</button>{/if}
 			</div>
 		{/each}
+		</div>
 
 	{/if}
 </main>
 
 <style>
-	main { max-width: 1100px; margin: 0 auto; padding: 10px 14px 40px; }
 	.row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 6px 0; }
 	.grow { flex: 1 1 260px; }
 	label { display: inline-flex; gap: 6px; align-items: center; }
