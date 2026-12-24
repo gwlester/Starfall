@@ -1,4 +1,4 @@
-# Once a day: a message from the admins to players whose subscription does not renew by itself, 30, 15 and 7 days before it is
+# Once a day: a message from the admins 45 and 15 days before a subscription renews by itself; if it does not, 30, 15 and 7 days before it is
 # up and on the day (Server/app/plans.py, remind_subscribers).
 resource "aws_scheduler_schedule" "subscription_reminders" {
   name                = "${local.name}-subscription-reminders"

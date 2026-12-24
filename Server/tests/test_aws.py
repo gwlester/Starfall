@@ -329,12 +329,12 @@ def test_reminders_before_a_subscription_is_up(aws):
     for name in ("ann", "bob", "cat", "dan"):
         plan(aws, name)
     bought(aws, "ann", 0, renews=False, paid_to=end)
-    bought(aws, "bob", 0, renews=True, paid_to=end)                              # renews by itself
+    bought(aws, "bob", 0, renews=True, paid_to=end)                              # renews by itself: another text
     bought(aws, "cat", 0, "canceled", renews=False, paid_to=end)                 # they know
-    assert [run(d) for d in (40, 31, 30, 29, 16, 15, 14, 8, 7, 6, 1)] == [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0]
+    assert [run(d) for d in (60, 46, 31, 30, 29, 16, 15, 14, 8, 7, 6, 1)] == [0, 0, 1, 1, 0, 0, 2, 0, 0, 1, 0, 0]
     assert len(said()) == 1 and "up on December 24, 2027." in said()[0]     # the newest replaces the last
     assert run(0) == 1 and run(0) == 0 and "up today, December 24, 2027" in said()[0]
-    assert run(-1) == 0 and not said("bob") and not said("cat")
+    assert run(-1) == 0 and "renews by itself" in said("bob")[0] and not said("cat")
     bought(aws, "ann", 0, renews=False, paid_to=end + 365 * day)                 # paid for the next year
     assert run(-2) == 0 and said() == [] and "sub_reminded" not in aws.store.get_user("ann")
     assert run(-365 + 12) == 1 and "December 23, 2028" in said()[0]              # the 30- and 15-day runs were missed
@@ -351,8 +351,28 @@ def test_reminders_for_a_subscription_set_by_hand(aws):
     assert aws.remind_subscribers(now + 45000)["sent"] == 1 and "up on December 31, 2027." in said()[0] and "Subscribe page" in said()[0]
     aws.store.put_user(aws.store.get_user("ann") | {"subscribed_until": now + 86399})     # the admin moves the date
     assert aws.remind_subscribers(now + 45001)["sent"] == 1 and len(said()) == 1 and "today, December 24" in said()[0]
-    bought(aws, "ann", 0, paid_to=now)                                            # one that renews by itself takes over
+    bought(aws, "ann", 0, paid_to=now + 300 * 86400)                              # one that renews by itself takes over
     assert aws.remind_subscribers(now + 45002)["sent"] == 0 and said() == []
+
+
+def test_reminders_before_a_subscription_renews_by_itself(aws, monkeypatch):
+    day, end = 86400, 1829606400                                                # renews on 24 December 2027
+    said = lambda: [n["text"] for n in aws.store.list_notices("ann")]
+    run = lambda before: aws.remind_subscribers(end - before * day + 45000)["sent"]
+    plan(aws, "ann")
+    bought(aws, "ann", 0, paid_to=end)
+    assert [run(d) for d in (60, 46, 45, 44, 30, 16)] == [0, 0, 1, 0, 0, 0]
+    assert len(said()) == 1 and "renews by itself on December 24, 2027." in said()[0] and "cancel before then" in said()[0] and "(" not in said()[0]
+    monkeypatch.setattr(aws.cloud, "billing", {"price": "US$12 a year"})
+    assert [run(d) for d in (15, 14, 7, 1, 0, -1)] == [1, 0, 0, 0, 0, 0]
+    assert len(said()) == 1 and "(US$12 a year, plus tax where it applies)" in said()[0]
+    bought(aws, "ann", 0, paid_to=end + 365 * day)                               # it renewed
+    assert run(-2) == 0 and said() == []
+    assert run(-365 + 45) == 1 and "December 23, 2028" in said()[0]
+    bought(aws, "ann", 0, renews=False, paid_to=end + 365 * day)                 # the same date, but it no longer renews
+    assert run(-365 + 30) == 1 and len(said()) == 1 and "does not renew by itself" in said()[0]
+    bought(aws, "ann", 0, "canceled", paid_to=end + 365 * day)
+    assert run(-365 + 15) == 0 and said() == []
 
 
 def test_one_players_trouble_does_not_stop_the_reminders(aws, monkeypatch):

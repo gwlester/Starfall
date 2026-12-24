@@ -275,6 +275,7 @@ test('buying a subscription: the checkout, the claim, and the account page', asy
 	await page.goto('/subscribe');
 	await expect(page.getByTestId('sale')).toContainText('only admins see this');
 	await expect(page.getByTestId('sale')).toContainText('US$12 a year');
+	await expect(page.getByTestId('sale')).toContainText('FastSpring reminds you by email, and we remind you in Starfall');
 	w.me.plan = { ...w.me.plan, subscribed: true, subscribed_until: now + 9e6, bought: 'active', renews: true };
 	await page.getByRole('button', { name: 'Subscribe', exact: true }).click();
 	await expect(page.getByTestId('buy-msg')).toHaveText('Thank you! Your subscription is on.');
@@ -282,6 +283,7 @@ test('buying a subscription: the checkout, the claim, and the account page', asy
 	expect(await page.evaluate(() => (window as never as { pushed: object }).pushed)).toMatchObject({ products: [{ path: 'year', quantity: 1 }], tags: { starfall_user: 'sub-ann' }, checkout: true });
 	await expect(page.getByRole('link', { name: 'Manage your subscription' })).toHaveAttribute('href', 'https://shop.example/account');
 	await expect(page.getByRole('button', { name: 'Subscribe', exact: true })).toHaveCount(0);
+	await expect(page.getByTestId('renews')).toContainText('a reminder by email from FastSpring, and a message in Starfall');
 	await page.goto('/account');
 	await expect(page.getByRole('link', { name: 'Manage your subscription' })).toBeVisible();
 	await expect(page.getByTestId('still-paying')).toBeVisible();

@@ -59,9 +59,22 @@ Split out of item 7 on 2026-12-23: the actual sale, built after item 7's rules w
 Left:
 1. Tested on the test store on 2026-12-24 with made-up players: purchase, declined card, update, cancel, un-cancel, end. Not tried: a pause that takes effect, a real renewal, a failed renewal. Left: a purchase by a signed-in player on the Subscribe page.
 2. Go live: FastSpring's live store and live webhook; `subscriptions = "live"` and the live store name; billing Lambda with `accept_test_orders` off, and the test subscriptions removed.
-3. With it: the terms ("Subscriptions are not on sale yet" goes; everyone agrees again) and the privacy page's payments part, both checked by Gerald.
-4. Renewal is opt-in in the checkout (Gerald's choice): a daily EventBridge schedule sends a message from the admins 30, 15 and 7 days before such a subscription is up and on the day (not to players who cancelled).
+3. With it: the terms (approved text below; the line "Subscriptions are not on sale yet" in section 6 goes; change `VERSION` and the date, so everyone agrees again) and the privacy page's payments part, checked by Gerald.
+4. Renewal is opt-in in the checkout (Gerald's choice): a daily EventBridge schedule sends a message from the admins 30, 15 and 7 days before such a subscription is up and on the day (not to players who cancelled), and 45 and 15 days before one that renews by itself renews (California's law: 15 to 45 days). FastSpring also sends its own reminders.
 5. FastSpring's fee for subscriptions in KnG's terms; quantity turned off on the product.
+
+New section 7 of the terms, drafted and corrected with Gerald on 2026-12-24 (the later sections move down by one):
+
+> **7. Subscriptions**
+> - **What it is:** playing Starfall is free. A subscription adds the extras listed on the Subscribe page, for one year at a time. The price is shown there and at the checkout, before you pay.
+> - **Who sells it:** FastSpring sells the subscription and takes the payment, so its own terms also apply to your purchase. If you are under 18, a parent or guardian must buy it.
+> - **Renewal: it renews by itself only if you choose that at the checkout.** Then you are charged the current price every year until you cancel. Before each renewal you get a reminder by email from FastSpring and one in Starfall from us. Otherwise it ends after the year you paid for.
+> - **Cancelling:** you can cancel at any time with **Manage your subscription** on the Account page, or by writing to us. You keep the subscription until the end of the year you paid for, and you are not charged again.
+> - **Price changes:** a new price never affects a year you have already paid for. If your subscription renews by itself, we tell you the new price at least 30 days before you are charged.
+> - **Refunds:** you can have your money back within 14 days of your payment. After that there are no refunds, except as described below or where the law requires one.
+> - **If we end it:** if we shut Starfall down, or close your account when you have not broken these terms, we refund the part of the year you have not used. If we close your account because you broke these terms, there is no refund.
+> - **Changes to the extras:** we may change what a subscription includes. If we take away a main part of it during a year you paid for, you may cancel and be refunded for the rest of that year.
+> - **Deleting your account does not cancel a subscription that renews by itself.** Cancel it first.
 
 - The Subscribe page replaces "coming soon": the Subscribe button with FastSpring's popup checkout (monthly or yearly), and a link to FastSpring's own account page to cancel or change the card.
 - Payments (decided 2026-12-23, after looking at how KnG sells the VCM Server and MIDI Player): FastSpring through KnG's existing store, not Stripe. FastSpring is the seller of record (it collects and pays sales tax and VAT); KnG's flow is tested in the sandbox (`~/Projects/KnG/Prompts/FastSpring_implementation.md`).

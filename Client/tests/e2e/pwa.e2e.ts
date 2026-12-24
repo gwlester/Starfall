@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures.ts';
 
 // The installable app (R40-10): a manifest, icons, and a service worker that opens the client without a connection.
+test.use({ serviceWorkers: 'allow' });
 
 test('the app can be installed and opens offline', async ({ page, context, request }) => {
 	const m = await (await request.get('/manifest.webmanifest')).json();

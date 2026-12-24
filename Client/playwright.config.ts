@@ -15,7 +15,8 @@ export default defineConfig({
 	testMatch: '**/*.e2e.ts',
 	fullyParallel: false,
 	workers: 1,
-	use: { baseURL: `http://localhost:${port}`, channel: 'chrome', headless: true },
+	// The service worker is off: now and then a request went past the answers a test makes up (page.route). pwa.e2e.ts has it on.
+	use: { baseURL: `http://localhost:${port}`, channel: 'chrome', headless: true, serviceWorkers: 'block' },
 	webServer: [server(port, db, ''), server(port + 1, awsDb, 'STARFALL_MODE=aws')]
 });
 
