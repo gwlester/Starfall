@@ -31,6 +31,9 @@ def _pad(n: int) -> str:
     return f"{n:012d}"
 
 
+ENDED = ("canceled", "deactivated")          # FastSpring's states of a subscription that will not go on
+
+
 class DynamoStorage(Storage):
     def __init__(self, table_name: str, resource=None):
         import boto3
@@ -99,7 +102,13 @@ class DynamoStorage(Storage):
 
     def get_subscription(self, sub):
         it = self._get(f"subscription#{sub}")
-        return {"until": int(it["subscribed_until"]), "state": it.get("state", "")} if it else None
+        if not it:
+            return None
+        state = it.get("state", "")
+        return {"until": int(it["subscribed_until"]), "state": state,
+                "renews": bool(it.get("auto_renew", True)) and state not in ENDED,
+                "manual": not it.get("auto_renew", True) and state not in ENDED,
+                "paid_to": int(it["paid_to"]) if it.get("paid_to") else None}
 
     def delete_subscription(self, sub):
         self._delete(f"subscription#{sub}")

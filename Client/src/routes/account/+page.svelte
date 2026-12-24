@@ -17,8 +17,6 @@
 	const viaOther = $derived(app.aws && app.me?.via && app.me.via !== 'cognito');
 	const provider = $derived(app.me?.via === 'facebook' ? 'Facebook' : 'Google');
 	let reauth = $state(false);
-	/** A bought subscription that will renew: deleting the account does not stop the payments. */
-	const paying = $derived(!!app.plan?.bought && !['canceled', 'deactivated'].includes(app.plan.bought));
 
 	let delPw = $state(''), delMsg = $state('');
 	async function deleteAccount(e: Event) {
@@ -140,7 +138,7 @@
 	{#if app.plan?.subscribed}
 		<div class="card" data-testid="plan">Subscribed until <b>{when(app.plan.subscribed_until)}</b></div>
 		{#if app.plan.bought && app.plan.billing}<p><a href={accountPage(app.plan.billing)} target="_blank" rel="noopener">Manage your subscription</a>
-			<span class="muted">(cancel, change the card, receipts; FastSpring's page)</span></p>{/if}
+			<span class="muted">(cancel, change the card, receipts; FastSpring's page). {app.plan.renews ? 'It renews by itself.' : 'It does not renew by itself.'}</span></p>{/if}
 	{:else}
 		<div class="card" data-testid="plan">Free account
 			<span class="muted">· {app.plan?.next_free_game ? `your next free game: ${when(app.plan.next_free_game)}` : 'you can create a game now'}</span></div>
@@ -214,7 +212,7 @@
 	<p class="muted">Removes your account, your private maps and themes, your lessons and the games you created that have not started.
 		In games in play your seat is given up (the game's rule for a player who leaves applies); in finished games, chat and public maps you appear as "former player".
 		Accounts with no sign-in for 6 months are deleted the same way. <a href={resolve('/privacy')}>Privacy</a></p>
-	{#if paying}<p class="due" data-testid="still-paying">Your subscription renews by itself: cancel it first (Manage your subscription, above), or FastSpring goes on charging you.</p>{/if}
+	{#if app.plan?.renews}<p class="due" data-testid="still-paying">Your subscription renews by itself: cancel it first (Manage your subscription, above), or FastSpring goes on charging you.</p>{/if}
 	<form onsubmit={deleteAccount} id="delete">
 		<div class="row">{#if !app.aws}<PasswordInput bind:value={delPw} placeholder={app.me.system_auth ? "this computer's password" : 'your password'} label="password to delete the account" />{/if}
 			<button class="danger" type="submit">Delete my account</button></div>

@@ -93,5 +93,5 @@ largest games (the 733 KB history above compressed to 62 KB).
   admin page).
 - The server log: CloudWatch Logs, 30 days.
 - Payments (ToDo 7a): FastSpring. The billing Lambda (in a private repo) writes two kinds of items here and may touch
-  no others: `subscription#<Cognito sub>` (`subscribed_until`, `state`), which the server reads, and
+  no others: `subscription#<Cognito sub>` (`subscribed_until`, `paid_to`, `state`, `auto_renew`), which the server reads, and
   `fssub#<FastSpring id>`, its own note of whose subscription that is.

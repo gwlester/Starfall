@@ -57,10 +57,11 @@ Split out of item 7 on 2026-12-23: the actual sale, built after item 7's rules w
 - Only a yearly product exists (`starfall-annual-subscription`).
 
 Left:
-1. Test together: webhook set up in FastSpring for test orders, a test purchase on the Subscribe page, a cancellation.
+1. Tested on the test store on 2026-12-24 with made-up players: purchase, declined card, update, cancel, un-cancel, end. Not tried: a pause that takes effect, a real renewal, a failed renewal. Left: a purchase by a signed-in player on the Subscribe page.
 2. Go live: FastSpring's live store and live webhook; `subscriptions = "live"` and the live store name; billing Lambda with `accept_test_orders` off, and the test subscriptions removed.
 3. With it: the terms ("Subscriptions are not on sale yet" goes; everyone agrees again) and the privacy page's payments part, both checked by Gerald.
-4. FastSpring's fee for subscriptions in KnG's terms; quantity turned off on the product.
+4. Renewal is opt-in in the checkout (Gerald's choice): a daily EventBridge schedule sends a message from the admins 30, 15 and 7 days before such a subscription is up and on the day (not to players who cancelled).
+5. FastSpring's fee for subscriptions in KnG's terms; quantity turned off on the product.
 
 - The Subscribe page replaces "coming soon": the Subscribe button with FastSpring's popup checkout (monthly or yearly), and a link to FastSpring's own account page to cancel or change the card.
 - Payments (decided 2026-12-23, after looking at how KnG sells the VCM Server and MIDI Player): FastSpring through KnG's existing store, not Stripe. FastSpring is the seller of record (it collects and pays sales tax and VAT); KnG's flow is tested in the sandbox (`~/Projects/KnG/Prompts/FastSpring_implementation.md`).

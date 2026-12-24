@@ -58,7 +58,7 @@ until a week after you last play. <b>Create an account</b> from the Lessons page
 <li><b>more AI players</b> than 3 in a game.</li></ul>
 <p>Only a game's creator needs it for these: anyone can join their games. Something that needs it opens a box saying so.
 The <b>Subscribe</b> page (link on the Games and Account pages) says more, and has the price once they are on sale.
-Payments go through FastSpring; cancel at any time on its page (link on the Account page), and you keep the subscription to the end of the year you paid for.</p>` },
+Payments go through FastSpring. It renews by itself each year only if you ticked <i>Securely save payment details</i> in the checkout; if not, a message from the admins tells you 30, 15 and 7 days before it is up, and on the day. Cancel at any time on its page (link on the Account page), and you keep the subscription to the end of the year you paid for.</p>` },
 	{ id: 'install', section: 'Getting started', title: 'Put it on your phone or tablet', need: 'anyone', body: `
 <p>Starfall works in the browser, and can also be installed like an app:</p>
 <ul><li><b>iPhone or iPad (Safari):</b> Share → <i>Add to Home Screen</i>.</li>

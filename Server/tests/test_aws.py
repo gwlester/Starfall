@@ -289,10 +289,10 @@ def test_an_admin_sets_a_subscription_by_hand_and_the_system_user_needs_none(aws
     assert out["ok"]                                                              # real-time quick games by Starfall
 
 
-def bought(svc, name, days, state="active"):
+def bought(svc, name, days, state="active", renews=True, paid_to=None):
     """What the billing Lambda (in another, private repo) writes."""
     svc.store.t.put_item(Item={"pk": f"subscription#sub-{name}", "subscribed_until": int(time.time() + days * 86400),
-                               "state": state, "fastspring_subscription": "s1", "live": True, "changed": 1})
+                               "state": state, "auto_renew": renews, "paid_to": int(paid_to or time.time() + days * 86400), "fastspring_subscription": "s1", "live": True, "changed": 1})
 
 
 def plan(svc, name, **more):
@@ -313,6 +313,55 @@ def test_a_bought_subscription_counts_until_it_ends(aws):
     p = plan(aws, "ann")
     assert not p["subscribed"] and p["bought"] == "deactivated" and p["next_free_game"]
     assert not plan(aws, "bob")["subscribed"]
+
+
+def test_whether_a_bought_subscription_renews_by_itself(aws):
+    assert not plan(aws, "ann")["renews"]
+    for state, auto, want in (("active", True, True), ("overdue", True, True), ("active", False, False), ("canceled", True, False)):
+        bought(aws, "ann", 30, state, auto)
+        assert plan(aws, "ann")["renews"] is want
+
+
+def test_reminders_before_a_subscription_is_up(aws):
+    day, end = 86400, 1829606400                                                # up on 24 December 2027
+    said = lambda name="ann": [n["text"] for n in aws.store.list_notices(name) if n["kind"] == "admin_message"]
+    run = lambda before: aws.remind_subscribers(end - before * day + 45000)["sent"]
+    for name in ("ann", "bob", "cat", "dan"):
+        plan(aws, name)
+    bought(aws, "ann", 0, renews=False, paid_to=end)
+    bought(aws, "bob", 0, renews=True, paid_to=end)                              # renews by itself
+    bought(aws, "cat", 0, "canceled", renews=False, paid_to=end)                 # they know
+    assert [run(d) for d in (40, 31, 30, 29, 16, 15, 14, 8, 7, 6, 1)] == [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0]
+    assert len(said()) == 1 and "up on December 24, 2027." in said()[0]     # the newest replaces the last
+    assert run(0) == 1 and run(0) == 0 and "up today, December 24, 2027" in said()[0]
+    assert run(-1) == 0 and not said("bob") and not said("cat")
+    bought(aws, "ann", 0, renews=False, paid_to=end + 365 * day)                 # paid for the next year
+    assert run(-2) == 0 and said() == [] and "sub_reminded" not in aws.store.get_user("ann")
+    assert run(-365 + 12) == 1 and "December 23, 2028" in said()[0]              # the 30- and 15-day runs were missed
+    sent = [m for m in aws.store.list_messages() if m["to"] == "ann"]             # the admins see all of them in their list
+    assert len(sent) == 5 and {(m["by"], m["kind"]) for m in sent} == {("starfall", "message")}
+
+
+def test_reminders_for_a_subscription_set_by_hand(aws):
+    now = 1829606400
+    plan(aws, "ann")
+    u = aws.store.get_user("ann")
+    said = lambda: [n["text"] for n in aws.store.list_notices("ann")]
+    aws.store.put_user(u | {"subscribed_until": now + 7 * 86400 + 86399})
+    assert aws.remind_subscribers(now + 45000)["sent"] == 1 and "up on December 31, 2027." in said()[0] and "Subscribe page" in said()[0]
+    aws.store.put_user(aws.store.get_user("ann") | {"subscribed_until": now + 86399})     # the admin moves the date
+    assert aws.remind_subscribers(now + 45001)["sent"] == 1 and len(said()) == 1 and "today, December 24" in said()[0]
+    bought(aws, "ann", 0, paid_to=now)                                            # one that renews by itself takes over
+    assert aws.remind_subscribers(now + 45002)["sent"] == 0 and said() == []
+
+
+def test_one_players_trouble_does_not_stop_the_reminders(aws, monkeypatch):
+    for name in ("ann", "bob"):
+        plan(aws, name)
+        bought(aws, name, 5, renews=False)
+    real = aws.store.get_subscription
+    monkeypatch.setattr(aws.store._store, "get_subscription", lambda s: 1 / 0 if s == "sub-ann" else real(s))
+    assert aws.remind_subscribers() == {"sent": 1}
 
 
 def test_a_paying_account_is_kept_while_its_subscription_runs(aws):

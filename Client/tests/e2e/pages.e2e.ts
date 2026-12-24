@@ -275,7 +275,7 @@ test('buying a subscription: the checkout, the claim, and the account page', asy
 	await page.goto('/subscribe');
 	await expect(page.getByTestId('sale')).toContainText('only admins see this');
 	await expect(page.getByTestId('sale')).toContainText('US$12 a year');
-	w.me.plan = { ...w.me.plan, subscribed: true, subscribed_until: now + 9e6, bought: 'active' };
+	w.me.plan = { ...w.me.plan, subscribed: true, subscribed_until: now + 9e6, bought: 'active', renews: true };
 	await page.getByRole('button', { name: 'Subscribe', exact: true }).click();
 	await expect(page.getByTestId('buy-msg')).toHaveText('Thank you! Your subscription is on.');
 	expect(claims).toEqual(['{"order":"order_1"}', '{"order":"order_1"}']);
@@ -285,6 +285,12 @@ test('buying a subscription: the checkout, the claim, and the account page', asy
 	await page.goto('/account');
 	await expect(page.getByRole('link', { name: 'Manage your subscription' })).toBeVisible();
 	await expect(page.getByTestId('still-paying')).toBeVisible();
+	w.me.plan.renews = false;
+	await page.goto('/account');
+	await expect(page.getByText('It does not renew by itself.')).toBeVisible();
+	await expect(page.getByTestId('still-paying')).toHaveCount(0);
+	await page.goto('/subscribe');
+	await expect(page.getByTestId('renews')).toContainText('does not renew');
 	await page.goto('/privacy');
 	await expect(page.getByText('Payments:')).toBeVisible();
 });
@@ -412,8 +418,8 @@ test('AWS: signing in through Cognito and coming back', async ({ page }) => {
 	await page.goto('/');
 	await page.evaluate(() => localStorage.setItem('sfToken', 'guest-token'));
 	w.me.user = { name: 'guest1', roles: ['join'], guest: true };
+	await page.goto('/help');                                                    // from another page: '/#expired' is then a full load
 	await page.goto('/#expired');
-	await page.reload();
 	await expect(page.getByText('You were signed out.')).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Keep your lessons', exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Create an account' }).click();

@@ -4,6 +4,7 @@
   adds a secret header (X-Origin-Verify); requests without it (someone calling the function URL directly) are refused;
 - {"starfall": "deadline", "game": id} from a game's EventBridge Scheduler job: play its overdue turn;
 - {"starfall": "feedback_digest"} from a daily schedule: email the admins the new feedback (app/digest.py);
+- {"starfall": "subscription_reminders"} from a daily schedule: tell players whose subscription is up soon (app/plans.py);
 - DynamoDB stream records: items TTL deleted (old image), for the follow-up work (`Service.ttl_removed`).
 
 Settings come from environment variables that Terraform sets (see `Infrastructure/modules/starfall/lambda.tf`).
@@ -100,6 +101,8 @@ def handler(event: dict, context=None):
         return {"played": played}
     if event.get("starfall") == "feedback_digest":
         return svc.feedback_digest()
+    if event.get("starfall") == "subscription_reminders":
+        return svc.remind_subscribers()
     if "Records" in event:
         return _stream(event, svc)
     if "requestContext" in event:

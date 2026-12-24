@@ -33,15 +33,24 @@ class Messages:
         to = self.store.get_user(fb["user"] if fb else str(body.get("to") or ""))
         if not to or to.get("guest") or to.get("system"):
             return 200, {"ok": False, "errors": ["no such user (the account may have been deleted)"]}
-        now = time.time()
-        rec = {"to": to["name"], "by": u["name"], "kind": kind, "text": text, "about": fb["text"][:200] if fb else None, "time": now, "read": None}
-        mid = self.store.add_message(rec)
-        self.store.add_notice({"user": to["name"], "kind": "admin_message", "game": None, "text": text, "time": now, "message": mid,
-                               "warning": kind == "warning", "about": rec["about"]})
+        mid = self._send_message(to["name"], u["name"], kind, text, fb["text"][:200] if fb else None)
         if fb:
-            self.store.put_feedback(fb | {"replied": now, "done": bool(fb.get("done") or body.get("done"))})
+            self.store.put_feedback(fb | {"replied": time.time(), "done": bool(fb.get("done") or body.get("done"))})
         self.log("admin_message", by=u["name"], to=to["name"], kind=kind)
         return 200, {"ok": True, "id": mid}
+
+    def _send_message(self, to: str, by: str, kind: str, text: str, about: str | None = None) -> int:
+        now = time.time()
+        mid = self.store.add_message({"to": to, "by": by, "kind": kind, "text": text, "about": about, "time": now, "read": None})
+        self.store.add_notice({"user": to, "kind": "admin_message", "game": None, "text": text, "time": now, "message": mid,
+                               "warning": kind == "warning", "about": about})
+        return mid
+
+    def _withdraw_message(self, to: str, mid: int) -> None:
+        """Take it off the user's screen if they have not read it; the admins' list keeps it."""
+        for n in self.store.list_notices(to):
+            if n.get("message") == mid:
+                self.store.delete_notice(n["id"])
 
     def admin_messages(self, u):
         if not (u and "admin" in u.get("roles", []) and not u.get("disabled")):
