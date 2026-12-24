@@ -178,7 +178,7 @@
 			<div class="card">
 				<div class="row">
 					<label>Name <input maxlength="40" bind:value={genName} placeholder="Random map" /></label>
-					<label>Stars <input type="number" min="10" max="2000" bind:value={genStars} style="width:5.5em" /></label>
+					<label>Stars <input type="number" min={mapgen.MIN_STARS} max={mapgen.MAX_STARS} bind:value={genStars} style="width:5.5em" /></label>
 					<label>Players <select aria-label="Players" bind:value={genPlayers}>{#each Array.from({ length: 11 }, (_, i) => i + 2) as k (k)}<option value={k}>{k}</option>{/each}</select></label>
 					<label><input type="checkbox" bind:checked={genAuto} /> let the generator pick entry points, home stars, the guarded star and clouds</label>
 					<button class="primary" onclick={generate}>Generate</button>

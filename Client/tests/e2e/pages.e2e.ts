@@ -603,6 +603,7 @@ test('maps: refusals, uploads and the generator', async ({ page }) => {
 	await row('pub').getByRole('button', { name: 'Copy to my maps' }).click();
 	await expect(check).toContainText('All checks pass.');
 	await page.getByLabel('Name', { exact: true }).last().fill('Big');
+	await expect(page.getByLabel('Stars', { exact: true })).toHaveAttribute('max', '500');
 	await page.getByLabel('Stars', { exact: true }).fill('3');
 	await page.getByRole('button', { name: 'Generate' }).click();
 	await expect(note).toHaveClass(/^err/);
