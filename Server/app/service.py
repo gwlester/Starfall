@@ -19,6 +19,7 @@ from engine.state import AI_LEVELS, Settings
 
 from . import auth, retention, tutorial
 from .guests import Guests, is_guest
+from .presence import Presence
 from .quick import Quick
 from .plans import Plans
 from .passkeys import Passkeys
@@ -85,7 +86,7 @@ def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans, Digest, Messages, Terms):
+class Service(Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, Plans, Digest, Messages, Terms):
     def __init__(self, store: Storage, log=None, dev: bool = False, cloud=None):
         self.store = store
         self.cloud = cloud                                    # app.cloud.Cloud on AWS, None on the local server
@@ -525,7 +526,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans, Dige
                 mine.append(self._summary(rec, u))
             elif m["status"] == "lobby" and has(u, "join") and (
                     m["visibility"] == "public" or any(s.get("invite") == u["name"] for s in m["seats"])):
-                open_.append(self._summary(rec, u))
+                open_.append(self._summary(rec, u) | {"needs_subscription": bool(self.check_join(u, m))})
             elif m["status"] != "lobby" and not m.get("tutorial") and (has(u, "view") or has(u, "admin")):
                 others.append(self._summary(rec, u))
         return 200, {"mine": mine, "open": open_, "others": others}
@@ -699,6 +700,8 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans, Dige
         if not rec:
             return 404, {"error": "no such game"}
         out = self._summary(rec, u) | {"settings": rec["meta"]["settings"]}
+        if rec["meta"]["status"] == "lobby" and rec["meta"]["settings"].get("deadline_minutes"):
+            out["here"] = self._here_count(rec["meta"], _now())
         if rec["meta"]["status"] != "lobby" and out["can_manage"]:
             try:
                 run, _m = self._run(gid)
@@ -752,10 +755,14 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans, Dige
                 return 200, {"ok": False, "errors": [err]}
             s.update(fields)
             s["user"] = u["name"]
+            if m["settings"].get("deadline_minutes"):
+                self.store.note_here(u["name"], _now())
+            away = self._give_up_away_seats(m, u["name"])
             self.store.put_game(rec, expect_version=rec["version"])
             self.log("game_joined", game=gid, user=u["name"], seat=seat)
+            self._tell_away(gid, m, away)
             self._start_if_full(gid)
-        return 200, {"ok": True}
+        return 200, {"ok": True, "away": len(away)}
 
     def invite_code(self, u, gid, action: str):
         """The creator (or an admin) turns an invitation-only game's link code off, or makes a new one (old links stop working)."""
@@ -828,10 +835,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans, Dige
                 return 200, {"ok": False, "errors": ["the game has started"]}
             for s in m["seats"]:
                 if s.get("user") == u["name"]:
-                    s["user"] = None
-                    s["race"] = s["human_name"] = s["human_color"] = None
-                    if m.get("side_choice") == "pick" and s["kind"] != "ai":
-                        s["entry"] = None
+                    self._free_seat(m, s)
             self.store.put_game(rec, expect_version=rec["version"])
         return 200, {"ok": True}
 

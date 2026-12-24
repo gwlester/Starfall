@@ -12,7 +12,7 @@
 
 	<h3>What is kept</h3>
 	<ul>
-		<li><b>Your account:</b> user name, display name, email address, roles, when it was made and when you last signed in.</li>
+		<li><b>Your account:</b> user name, display name, email address, roles, when it was made and when you last signed in. While you wait for a real-time game to start: when you were last on the site (kept for a day).</li>
 		{#if app.aws}
 		<li><b>Sign-in:</b> handled by Amazon Cognito (part of Amazon Web Services, AWS), which keeps your password (as a hash it cannot read back) or your passkey's public key.
 			If you sign in with Google or Facebook, they tell Starfall your account id, name and email address, and nothing else; Starfall never sees your password there.

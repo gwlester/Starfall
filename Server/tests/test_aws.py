@@ -236,7 +236,12 @@ def test_real_time_games_need_a_subscription_to_create_and_to_join(aws):
     aws.store.put_game(rec)
     out = call(aws, "POST", f"/api/games/{gid}/join", bob, {"seat": 1})[1]
     assert not out["ok"] and out["subscription"]
+    listed = lambda: [g["needs_subscription"] for g in call(aws, "GET", "/api/games", bob)[1]["open"]]
+    assert listed() == [True]
     subscribe(aws, "bob")
+    assert listed() == [False]
+    assert call(aws, "POST", "/api/here", ann)[1]["waiting"][0]["id"] == gid          # ann is there
+    assert aws.store.last_here("ann") > time.time() - 5 and aws.store.last_here("bob") is None
     assert call(aws, "POST", f"/api/games/{gid}/join", bob, {"seat": 1})[1]["ok"]
 
 

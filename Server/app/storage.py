@@ -33,6 +33,9 @@ class Storage:
     # a bought subscription (AWS only: the billing Lambda writes it, the server reads and deletes it), by Cognito sub
     def get_subscription(self, sub: str) -> dict | None: return None
     def delete_subscription(self, sub: str) -> None: pass
+    # when a player waiting for a real-time game was last on the site
+    def note_here(self, user: str, now: float) -> None: raise NotImplementedError
+    def last_here(self, user: str) -> float | None: raise NotImplementedError
     # sessions
     def get_session(self, token: str) -> dict | None: raise NotImplementedError
     def put_session(self, s: dict) -> None: raise NotImplementedError
@@ -111,6 +114,13 @@ class SqliteStorage(Storage):
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(_SCHEMA)
         self.lock = threading.Lock()
+        self._here: dict[str, float] = {}                # one process: no need to write it down
+
+    def note_here(self, user, now):
+        self._here[user] = now
+
+    def last_here(self, user):
+        return self._here.get(user)
 
     def _one(self, sql, args):
         with self.lock:

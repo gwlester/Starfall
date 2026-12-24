@@ -89,7 +89,7 @@ export async function onAws(page: Page, user: Json | null, more: Json = {}, idp:
 		actions.push(action);
 		return r.fulfill({ headers: cors, status: a.__type ? 400 : 200, json: a });
 	});
-	const answers: Record<string, Answer> = { '/api/me': () => me, '/api/dev/users': { users: [] }, '/api/notices': {} };
+	const answers: Record<string, Answer> = { '/api/me': () => me, '/api/dev/users': { users: [] }, '/api/notices': {}, '/api/here': { waiting: [], started: [] } };
 	const asked = await answer(page, answers);
 	return { me, answers, asked, actions, idp, went };
 }

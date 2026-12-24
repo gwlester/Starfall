@@ -12,7 +12,7 @@
 	import IdentPicker from '#lib/components/IdentPicker.svelte';
 
 	const gid = $derived(page.params.id as string);
-	let g = $state<Json | null>(null), opts = $state<Json | null>(null), msg = $state(''), error = $state('');
+	let g = $state<Json | null>(null), opts = $state<Json | null>(null), msg = $state(''), info = $state(''), error = $state('');
 	let joins = $state<Record<number, { ident: Ident; entry: string }>>({});
 	let mine = $state<{ ident: Ident; entry: string }>({ ident: { race: null }, entry: '' });
 	let empty = $state('ai');
@@ -46,6 +46,13 @@
 		if (me) mine = { ident: { race: me.race || null, name: me.human_name || '', color: me.color || '#e8b4a0' }, entry: me.entry ? String(me.entry) : '' };
 	}
 	$effect(() => { void gid; void app.dev; load(); });
+	// Waiting in a real-time game: who came, left, or that it started. Only the game: what is being picked stays.
+	let seen = app.waitChanged;
+	$effect(() => {
+		if (app.waitChanged === seen) return;
+		seen = app.waitChanged;
+		api(`/api/games/${gid}`, undefined, { background: true }).then((r) => { if (!r.error) g = r; }, () => {});
+	});
 
 	const pickRace = $derived(g?.race_choice === 'pick');
 	const pickEntry = $derived(g?.side_choice === 'pick');
@@ -56,7 +63,9 @@
 		if (confirmText && !confirm(confirmText)) return;
 		const r = await api(`/api/games/${gid}/${path}`, body);
 		if (!r.ok) { msg = errorText(r); return; }
-		msg = '';
+		msg = info = '';
+		if (r.away) info = `${r.away === 1 ? 'One player was' : `${r.away} players were`} not on the site and lost their seat${r.away === 1 ? '' : 's'}. The game waits for others to join.`;
+		if (path === 'join' || path === 'leave') app.joined++;
 		if (path === 'delete') await goto(resolve('/'));
 		else await load();
 	}
@@ -79,6 +88,9 @@
 		</div>
 
 		<h2>Seats</h2>
+		{#if g.status === 'lobby' && g.deadline_minutes && g.auto_start}
+			<p class="muted" data-testid="stay">A real-time game: it starts the moment its last seat is taken, so stay on the site after you join. Whoever is not here then loses their seat, and the game waits for someone else.{#if g.here}{' '}On the site now: {g.here} of the {g.seats.filter((s: Json) => s.user).length} who joined.{/if}</p>
+		{/if}
 		<div class="cards">
 		{#each g.seats as s (s.seat)}
 			<div class="card">
@@ -158,6 +170,7 @@
 			{/if}
 			{#if g.can_manage}<div class="row"><button onclick={() => act('delete', {}, 'Delete this game for everyone?')}>Delete</button></div>{/if}
 		{/if}
+		{#if info}<div class="due" role="status">{info}</div>{/if}
 		{#if msg}<div class="err" role="alert">{msg}</div>{/if}
 	{:else}
 		<p class="muted">Loading…</p>

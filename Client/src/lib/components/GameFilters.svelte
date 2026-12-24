@@ -3,13 +3,14 @@
 	import type { Json } from '#lib/api.ts';
 	import { LENGTHS, MAKERS, MAP_KINDS, NO_FILTER, SORTS, activeCount, choices, type GameFilter } from '#lib/gamefilter.ts';
 
-	// kind: 'open' (games not started: open seats count), 'mine' (yours: waiting for my move), 'others' (in play or over)
+	// kind: 'open' and 'needsub' (games not started: open seats count), 'mine' (yours: waiting for my move), 'others' (in play or over)
 	let { filter = $bindable(), list, label, kind }: {
-		filter: GameFilter; list: Json[]; label: string; kind: 'open' | 'mine' | 'others';
+		filter: GameFilter; list: Json[]; label: string; kind: 'open' | 'needsub' | 'mine' | 'others';
 	} = $props();
 	let shown = $state(false);
 	const id = $derived(`filters-${kind}`);
-	const sorts = $derived(SORTS.filter((x) => !x.started || kind !== 'open'));
+	const lobby = $derived(kind === 'open' || kind === 'needsub');
+	const sorts = $derived(SORTS.filter((x) => !x.started || !lobby));
 	const c = $derived(choices(list));
 	const n = $derived(activeCount(filter));
 	const PACE: Record<string, string> = { realtime: 'real time (minutes)', days: 'multi-day', none: 'no time limit' };
@@ -21,8 +22,8 @@
 		pick('creator', 'Creator', c.creators.map((x): Opt => [x, x]), 'anyone'),
 		pick('maker', 'Made by', c.makers.map((m): Opt => [m, MAKERS[m]]), 'anyone'),
 		pick('seats', 'Seats', c.seats.map((x): Opt => [x, String(x)])),
-		...(kind === 'open' ? [pick('openSeats', 'Open seats', Array.from({ length: c.maxOpen }, (_, i): Opt => [i + 1, `${i + 1} or more`]))] : []),
-		...(kind !== 'open' ? [pick('status', 'State', [...(kind === 'mine' ? [['lobby', 'not started'] as Opt] : []), ['running', 'in play'], ['finished', 'finished']])] : []),
+		...(lobby ? [pick('openSeats', 'Open seats', Array.from({ length: c.maxOpen }, (_, i): Opt => [i + 1, `${i + 1} or more`]))] : []),
+		...(!lobby ? [pick('status', 'State', [...(kind === 'mine' ? [['lobby', 'not started'] as Opt] : []), ['running', 'in play'], ['finished', 'finished']])] : []),
 		pick('ai', 'AI players', [['with', 'with AIs'], ['without', 'people only']]),
 		pick('scenario', 'Scenario', [['standard', 'standard'], ['space_gamer_2', 'quick start']]),
 		pick('length', 'Length', c.lengths.map((l): Opt => [l, LENGTHS[l]])),

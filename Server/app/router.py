@@ -232,6 +232,8 @@ def _post(svc, req: Request):
         return svc.start_tutorial(u, bool(body.get("restart")), body.get("lesson"))
     if p == "/api/feedback":
         return svc.feedback(u, body.get("game"), body)
+    if p == "/api/here":
+        return svc.here(u)
     if p == "/api/notices/dismiss":
         return svc.dismiss(u, body.get("id"), body.get("system_id"))
     if p == "/api/admin/announcements":

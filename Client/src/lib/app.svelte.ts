@@ -24,6 +24,12 @@ class AppState {
 	needTerms = $state(false);
 	/** Goes up when a message is read or an announcement dismissed at the top of a page, so that the Messages page follows. */
 	noticesRead = $state(0);
+	/** Took or left a seat: ask again which real-time games I wait in (components/Waiting.svelte). */
+	joined = $state(0);
+	/** Something changed in a real-time game I wait in: the lists and the game's details load again. */
+	waitChanged = $state(0);
+	/** A real-time game of mine that has just started and is not opened yet: its name, for the tab's title. */
+	startedGame = $state('');
 	get aws(): boolean {
 		return this.cloud.mode === 'aws';
 	}

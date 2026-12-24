@@ -29,7 +29,7 @@
 		tick();
 		load();
 	});
-	$effect(() => { void app.dev; load(); });
+	$effect(() => { void app.dev; void app.waitChanged; load(); });
 	let lastLoad = 0;
 	$effect(() => {        // a turn's time ran out: the server plays it within a few seconds; then show the new turn
 		const now = clock.now;
@@ -80,11 +80,13 @@
 		closed = closed.includes(key) ? closed.filter((k) => k !== key) : [...closed, key];
 		try { localStorage.setItem(CLOSED_KEY, JSON.stringify(closed)); } catch { /* storage blocked: this visit only */ }
 	}
-	const filters = $state<Record<string, GameFilter>>({ mine: { ...NO_FILTER }, open: { ...NO_FILTER }, others: { ...NO_FILTER } });
+	const filters = $state<Record<string, GameFilter>>({ mine: { ...NO_FILTER }, open: { ...NO_FILTER }, needsub: { ...NO_FILTER }, others: { ...NO_FILTER } });
 
+	const locked = (g: Json) => app.limited && !!g.needs_subscription;      // AWS: real-time games
 	const sections = $derived((L ? [
+		...(app.limited ? [{ key: 'needsub', title: 'Games you need a subscription to join', all: (L.open as Json[]).filter(locked), empty: 'None right now.' }] : []),
 		{ key: 'mine', title: 'Your games', all: L.mine as Json[], empty: 'None yet.' },
-		{ key: 'open', title: 'Open games you can join', all: L.open as Json[], empty: 'None right now.' },
+		{ key: 'open', title: 'Open games you can join', all: (L.open as Json[]).filter((g) => !locked(g)), empty: 'None right now.' },
 		...(app.can('view') || app.can('admin') ? [{ key: 'others', title: 'Other games', all: L.others as Json[], empty: 'None.' }] : [])
 	] : []).map((s) => {
 		const f = filters[s.key];
@@ -144,7 +146,8 @@
 	{#each sections as s (s.key)}
 		<h2 class="sect"><button type="button" class="fold" aria-expanded={s.open} aria-controls={`games-${s.key}`} onclick={() => toggle(s.key)}><span class="tri" aria-hidden="true">{s.open ? '▾' : '▸'}</span> {s.title} ({s.count})</button></h2>
 		<div id={`games-${s.key}`} hidden={!s.open}>
-		{#if filters[s.key] && s.all.length > 1}<GameFilters bind:filter={filters[s.key]} list={s.all} label={s.title} kind={s.key as 'open' | 'mine' | 'others'} />{/if}
+		{#if s.key === 'needsub'}<p class="muted">Real-time games: everyone plays at once, with a few minutes for each turn. <a href={resolve('/subscribe')}>See subscriptions</a>{app.soon}</p>{/if}
+		{#if filters[s.key] && s.all.length > 1}<GameFilters bind:filter={filters[s.key]} list={s.all} label={s.title} kind={s.key as 'open' | 'needsub' | 'mine' | 'others'} />{/if}
 		<div class="cards">
 		{#each s.list as g (g.id)}
 			<div class="card" data-game={g.name}>

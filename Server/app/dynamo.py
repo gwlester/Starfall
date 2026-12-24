@@ -110,6 +110,13 @@ class DynamoStorage(Storage):
                 "manual": not it.get("auto_renew", True) and state not in ENDED,
                 "paid_to": int(it["paid_to"]) if it.get("paid_to") else None}
 
+    def note_here(self, user, now):
+        self._put(f"here#{user}", {"t": now}, expires=now + 86400)
+
+    def last_here(self, user):
+        it = self._get(f"here#{user}")
+        return self._j(it)["t"] if it else None
+
     def delete_subscription(self, sub):
         self._delete(f"subscription#{sub}")
 

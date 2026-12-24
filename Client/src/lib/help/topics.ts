@@ -68,7 +68,7 @@ Payments go through FastSpring. It renews by itself each year only if you ticked
 
 	// ---- Games ----
 	{ id: 'lobby', section: 'Games', title: 'The games list', need: 'join', body: `
-<p>The <b>Games</b> page lists <b>your games</b> (with <span class="due">your move</span> when the turn waits for you) and <b>open games you can join</b>.
+<p>The <b>Games</b> page lists <b>your games</b> (with <span class="due">your move</span> when the turn waits for you) and <b>open games you can join</b>. On the web site, a player without a subscription finds the real-time games in a list of their own above the others, <b>games you need a subscription to join</b>.
 <b>Play</b> opens a game; <b>Details</b> shows its seats and settings, and <b>Settings</b> opens them right in the list. Each game shows its turn time limit and, once running, ⏱ the time left in the turn.</p>
 <p>Press a list's heading to fold it away or open it again; the page remembers this on this device. <b>Learn to play</b> starts folded once you have an account.
 Each list with more than one game has a <b>Filter…</b> button (it shows how many filters are set) and a <b>Sort</b> choice.
@@ -85,7 +85,9 @@ by when they started, when their last turn was played, or the time left in the t
 <li>Press <b>Take this seat</b>. You can change your choice (<b>Save my choice</b>) or <b>Leave this game</b> until it starts.</li></ol>
 <p>In a game where <i>players may share a race</i>, a race someone has already picked is still open to you; you then play by its rules under your own title and color.
 Seats marked <i>invite</i> are kept for one user. Your race and entry point stay hidden from the others until you meet in the game.
-The game's creator starts the game, or it starts by itself when every seat is taken if the creator chose that; you get an announcement when it does.</p>` },
+The game's creator starts the game, or it starts by itself when every seat is taken if the creator chose that; you get an announcement when it does.</p>
+<p><b>Real-time games</b> (turns of minutes) that start by themselves need everyone there. After you take a seat, keep Starfall open, on any page: a strip at the top shows how many seats are taken,
+and a box (and the browser tab's title) tells you when the game starts. Whoever is not on the site when the last seat is taken, or has not touched the page for half an hour, loses their seat and gets an announcement; the game waits for someone else.</p>` },
 	{ id: 'invite-link', section: 'Games', title: 'Invite a friend', need: 'join', body: `
 <p>Once you have a seat in a game that has not started and still has open seats, its <b>Details</b> page has <b>Invite a friend</b>:
 <b>Copy invitation link</b> (then paste it into an email or message), <b>Share…</b> on phones and tablets, or <b>Email…</b>.
@@ -316,7 +318,7 @@ Ids are renamed so pictures cannot clash. Limits: 24 kB per picture (6 kB for th
 <p><b>Admin → Quick games</b> makes public games so that visitors find games to join. Pick how many (1 to 10) and press <b>Make quick games</b>.
 Each has 2 to 8 open seats at random, on a random map that seats them (a built-in map, an approved creator map, or one made on the spot),
 the turn time limit you pick (3 days unless you change it; 1 to 15 minutes makes them real-time games), and a missed turn is skipped. They are made by "Starfall", who does not play. A quick game starts as soon as its last seat is taken, and only then;
-one that never fills goes after 30 days, like any game that has not started.</p>
+in a real-time game, players who are not on the site at that moment lose their seats and it waits for others. One that never fills goes after 30 days, like any game that has not started.</p>
 <p>Set <b>Kind</b> to <i>solo against AIs</i> for games with one open seat and the number of AIs you choose (1 to 11, at the level you choose, or random),
 named "Solo game against N AIs". The map is picked to seat them all, and the game starts as soon as one player joins.</p>
 <p><b>Games kept open</b> is a list of kinds of game: players, turn time, and how many of them should always be open to join. The server makes the missing ones when you save the list,

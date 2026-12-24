@@ -8,6 +8,7 @@
 	import Banner from '#lib/components/Banner.svelte';
 	import Feedback from '#lib/game/Feedback.svelte';
 	import NeedSubscription from '#lib/components/NeedSubscription.svelte';
+	import Waiting from '#lib/components/Waiting.svelte';
 	import SignIn from '#lib/components/SignIn.svelte';
 	import type { LayoutProps } from './$types';
 	import type { Json } from '#lib/api.ts';
@@ -43,7 +44,7 @@
 </script>
 
 <svelte:head>
-	<title>Starfall</title>
+	<title>{app.startedGame ? `▶ ${app.startedGame} has started!` : 'Starfall'}</title>
 </svelte:head>
 
 {#if updated.current || swNew}
@@ -72,6 +73,7 @@
 {/if}
 
 <NeedSubscription />
+{#if app.me && !app.guest && !app.needTerms}<Waiting />{/if}
 {#if feedback && !inGame}<Feedback onclose={() => (feedback = false)} />{/if}
 {#if error}
 	<main><p class="err">{error}</p></main>

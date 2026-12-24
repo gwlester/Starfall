@@ -175,14 +175,16 @@ class Quick:
             return {"deadline_days": None, "deadline_minutes": n}, None
         return {}, "time limit: 1 to 30 days, or 1 to 15 minutes"
 
+    @staticmethod
+    def _full_and_auto(m: dict) -> bool:
+        return bool(m.get("auto_start") or m.get("quick")) and all(s.get("user") or s["kind"] == "ai" for s in m["seats"])
+
     def _start_if_full(self, gid: str) -> None:
         """After a join: a game set to start when full (the creator's choice; every quick game) whose last seat is
         now taken starts, as if its creator had pressed Start."""
         rec = self.store.get_game(gid)
         m = rec["meta"] if rec else {}
-        if not (m.get("auto_start") or m.get("quick")) or m.get("status") != "lobby":
-            return
-        if all(s.get("user") or s["kind"] == "ai" for s in m["seats"]):
+        if m.get("status") == "lobby" and self._full_and_auto(m):
             who = self.system_user() if m.get("quick") else self.store.get_user(m["creator"])
             if who:
                 self.start(who, gid)
