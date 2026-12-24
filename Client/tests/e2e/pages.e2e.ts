@@ -70,7 +70,7 @@ test('admin: users, quick games, announcements and feedback, refused or empty', 
 	const a: Record<string, object | null> = {
 		'/api/admin/users/player2': { error: 'the last admin' },
 		'/api/admin/quick': { ok: true, made: ['q1'], at: [0] },
-		'/api/admin/quick_settings': { ok: true, threshold: 2, realtime_share: 0.25 },
+		'/api/admin/quick_settings': { ok: true, keep: [{ players: 2, time_limit: 'd3', games: 3 }, { players: 4, time_limit: 'm5', games: 1 }] },
 		'/api/admin/announcements': { announcements: [{ id: 1, text: 'Old', active: false, start: null, end: now - 99, by: 'x' }, { id: 2, text: 'Soon', active: false, start: now + 9999, end: null, by: 'x' }, { id: 3, text: 'Now', active: true, start: null, end: now + 999, by: 'x' }] },
 		'/api/admin/feedback': { feedback: [{ id: 1, kind: 'bug', user: 'player2', time: now, text: 'It broke', game: 'g', turn: 4, context: 'star Vega', done: false, replied: null }, { id: 2, kind: 'idea', user: 'gone', time: null, text: 'Hm', game: 'g', turn: null, context: '', done: true, replied: now }] },
 		'/api/admin/messages': { messages: [{ id: 1, kind: 'reply', to: 'player2', time: now, by: 'x', read: now, about: 'It broke', text: 'Fixed' }, { id: 2, kind: 'warning', to: 'player2', time: now, by: 'x', read: null, about: null, text: 'Be nice' }] }
@@ -98,14 +98,26 @@ test('admin: users, quick games, announcements and feedback, refused or empty', 
 	a['/api/admin/quick'] = null;
 	await quick.click();
 	await expect(quickMsg).toContainText('cannot be reached');
-	await page.getByLabel('open games to keep').fill('4');
-	await page.getByLabel('real-time share in percent').fill('50');
+	const kept = page.getByTestId('keep').locator('tbody tr'), keepMsg = page.getByTestId('keep-msg');
+	await expect(kept).toHaveCount(2);
+	await expect(page.getByLabel('turn time, row 2')).toHaveValue('m5');
+	await page.getByLabel('players, row 2').selectOption('6');                                // change one, add one, delete one
+	await page.getByLabel('games to keep open, row 2').fill('4');
+	await expect(keepMsg).toHaveText('Not saved yet.');
+	await page.getByRole('button', { name: 'Add a row' }).click();
+	await page.getByLabel('turn time, row 3').selectOption('d7');
+	await page.getByRole('button', { name: 'Delete row 1' }).click();
+	await expect(kept).toHaveCount(2);
+	const sentKeep = page.waitForRequest((r) => r.url().endsWith('/quick_settings') && r.method() === 'POST');
+	a['/api/admin/quick_settings'] = { ok: true, made: 7, keep: [] };
 	const save = page.locator('[data-section="quick"]').getByRole('button', { name: 'Save' });
 	await save.click();
-	await expect(page.getByTestId('qs-msg')).toHaveText('Saved.');
+	expect((await sentKeep).postDataJSON()).toEqual({ keep: [{ players: 6, time_limit: 'm5', games: 4 }, { players: 2, time_limit: 'd7', games: 3 }] });
+	await expect(keepMsg).toHaveText('Saved. Made 7 games.');
+	await expect(page.getByText('no games are made by themselves')).toBeVisible();
 	a['/api/admin/quick_settings'] = { error: 'too many' };
 	await save.click();
-	await expect(page.getByTestId('qs-msg')).toHaveText('too many');
+	await expect(keepMsg).toHaveText('too many');
 
 	const ann = page.locator('[data-section="announcements"]');
 	for (const t of ['ended', 'waiting', 'showing', 'until deleted', 'from the start']) await expect(ann).toContainText(t);

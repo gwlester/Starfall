@@ -418,19 +418,51 @@ def test_the_local_server_keeps_everything_free():
     assert svc.check_making(u, "themes") is None
 
 
-# -- topping up quick games ------------------------------------------------------------------------------------------
-def test_quick_games_are_topped_up_to_the_threshold(aws):
-    import random
+# -- games kept open ---------------------------------------------------------------------------------------------------
+KEEP = [{"players": n, "time_limit": t, "games": 3} for n, t in ((2, "d3"), (4, "d3"), (6, "d3"), (2, "m5"), (4, "m5"))]
+
+
+def test_the_list_of_games_to_keep_open_is_checked(aws):
+    boss = token("boss", groups=["admin"])
+    row = KEEP[0]
+    for bad in (None, "x", [row] * 2, [row | {"players": 9}], [row | {"games": 11}], [row | {"games": "many"}], [row | {"time_limit": "m16"}],
+                [{}], ["x"], [row] * 13):
+        assert call(aws, "POST", "/api/admin/quick_settings", boss, {"keep": bad})[1]["ok"] is False, bad
+    assert call(aws, "GET", "/api/admin/quick_settings", boss)[1]["keep"] == [] and aws.keep_games_open() == {"made": 0}
+    assert not aws._open_games()
+
+
+def test_trouble_making_games_does_not_undo_a_deletion(aws, monkeypatch):
+    boss = token("boss", groups=["admin"])
+    call(aws, "POST", "/api/admin/quick_settings", boss, {"keep": [KEEP[0] | {"games": 1}]})
+    gid = aws.store.list_games()[0]["meta"].get("id") or aws.store.list_games()[0]["id"]
+    monkeypatch.setattr(aws, "keep_games_open", lambda: 1 / 0)
+    assert call(aws, "POST", f"/api/games/{gid}/delete", boss)[1]["ok"] and not aws._open_games()
+
+
+def test_games_are_kept_open(aws):
+    import collections
     boss = token("boss", groups=["admin"])
     call(aws, "GET", "/api/me", boss)
-    assert call(aws, "POST", "/api/admin/quick_settings", boss, {"threshold": 3, "realtime_share": 0})[1]["threshold"] == 3
-    made = aws.top_up_quick(random.Random(1))
-    assert len(made) == 3 and aws.open_game_count() == 3
-    assert aws.top_up_quick() == []                                              # already there
-    gid = made[0]
-    call(aws, "POST", f"/api/games/{gid}/delete", boss)                         # deleting one tops up again
-    assert aws.open_game_count() == 3
-    assert call(aws, "POST", "/api/admin/quick_settings", boss, {"threshold": 99})[1]["ok"] is False
+    kinds = lambda: collections.Counter((len(m["seats"]), m["settings"].get("deadline_days"), m["settings"].get("deadline_minutes")) for m in aws._open_games())
+    want = {(2, 3, None): 3, (4, 3, None): 3, (6, 3, None): 3, (2, None, 5): 3, (4, None, 5): 3}
+    out = call(aws, "POST", "/api/admin/quick_settings", boss, {"keep": KEEP})[1]                      # saving the list makes them
+    assert out["made"] == 15 and out["keep"] == KEEP and kinds() == want
+    for n, top in ((2, 4), (6, 6)):                                                # small maps, all different
+        ids = [m["settings"]["map_id"] for m in aws._open_games() if len(m["seats"]) == n and m["settings"].get("deadline_days")]
+        assert len(set(ids)) == 3 and all(m["max_players"] == top for m in aws._builtin_maps() if m["id"] in ids)
+    assert aws.keep_games_open() == {"made": 0}
+    two = [r for r in aws.store.list_games() if len(r["meta"]["seats"]) == 2 and r["meta"]["settings"].get("deadline_days")]
+    call(aws, "POST", f"/api/games/{two[0]['id']}/delete", boss)
+    assert kinds() == want                                                         # made again at once
+    for name in ("ann", "bob"):                                                    # filled: it starts, and another takes its place
+        plan(aws, name)
+        assert call(aws, "POST", f"/api/games/{two[1]['id']}/join", token(name), {"seat": 0 if name == "ann" else 1})[1]["ok"]
+    assert call(aws, "POST", f"/api/games/{two[2]['id']}/join", token("ann"), {"seat": 0})[1]["ok"]
+    assert kinds() == want and aws.keep_games_open() == {"made": 0}                # one half full still counts
+    aws.admin_quick_games(aws.store.get_user("boss"), [{"ais": 3}, {"players": 4}], "d7")                 # other kinds do not count
+    assert aws.keep_games_open() == {"made": 0}
+    assert aws.keep_games_open(now=time.time() + 31 * 86400)["made"] == 15           # old ones are about to be deleted
 
 
 class Box:

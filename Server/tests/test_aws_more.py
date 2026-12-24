@@ -131,6 +131,9 @@ def test_the_lambdas_other_events(monkeypatch):
         def remind_subscribers(self):
             return {"sent": 2}
 
+        def keep_games_open(self):
+            return {"made": 3}
+
         def feedback_digest(self):
             return {"sent": 0}
     monkeypatch.setattr(handlers, "service", lambda arn: (seen.append(arn), Svc())[1])
@@ -138,7 +141,13 @@ def test_the_lambdas_other_events(monkeypatch):
     monkeypatch.delenv("ORIGIN_SECRET", raising=False)
     fn = "arn:aws:lambda:us-east-1:123456789012:function:starfall"
     ctx = type("C", (), {"invoked_function_arn": fn + ":live"})()
-    assert handlers.handler({"starfall": "subscription_reminders"}, ctx) == {"sent": 2}
+    assert handlers.handler({"starfall": "subscription_reminders"}, ctx) == {"sent": 2, "made": 3}
+    def broken(self):
+        raise RuntimeError("no")
+    with monkeypatch.context() as m:                                                    # one failing does not stop the other
+        m.setattr(Svc, "remind_subscribers", broken)
+        assert handlers.handler({"starfall": "subscription_reminders"}, ctx) == {"made": 3}
+        assert lines[-1][0] == "daily_job_failed" and lines[-1][1]["job"] == "broken"
     seen.clear()
     assert handlers.handler({"starfall": "feedback_digest"}, ctx) == {"sent": 0} and seen == [fn]           # without the alias
     assert handlers.handler({"what": 1}) == {"error": "unknown event"} and lines[-1][0] == "unknown_event"

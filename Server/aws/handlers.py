@@ -90,6 +90,18 @@ def _stream(event: dict, svc: Service) -> dict:
     return {"handled": done}
 
 
+def _daily(svc: Service) -> dict:
+    """The daily job: subscription reminders, and games for people to join. One failing does not stop the other."""
+    out = {}
+    for job in (svc.remind_subscribers, svc.keep_games_open):
+        try:
+            out |= job()
+        except Exception:
+            import traceback
+            log("daily_job_failed", "error", job=job.__name__, traceback=traceback.format_exc())
+    return out
+
+
 def handler(event: dict, context=None):
     arn = getattr(context, "invoked_function_arn", "") or ""
     if arn.count(":") > 6:                              # an alias or version: the scheduler targets the function itself
@@ -102,7 +114,7 @@ def handler(event: dict, context=None):
     if event.get("starfall") == "feedback_digest":
         return svc.feedback_digest()
     if event.get("starfall") == "subscription_reminders":
-        return svc.remind_subscribers()
+        return _daily(svc)
     if "Records" in event:
         return _stream(event, svc)
     if "requestContext" in event:

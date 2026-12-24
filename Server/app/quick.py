@@ -20,6 +20,7 @@ SYSTEM_USER = "starfall"
 QUICK_MAX = 10
 QUICK_PLAYERS = (2, 8)
 SOLO_AIS = (1, 11)                       # AIs in a solo quick game; the map's entry points limit it further
+KEEP_ROWS, KEEP_EACH = 12, 10                # the admin's list of games to keep open: at most so many kinds, and games of each
 QUICK_SETTINGS = {"deadline_days": 3, "missed_turn": "skip", "turns": 44, "scenario": "standard"}
 
 
@@ -84,52 +85,82 @@ class Quick:
         self.log("quick_games", by=by, made=made, errors=len(errors))
         return 200, {"ok": not errors, "made": made, "at": at, "errors": errors}
 
-    # -- topping up (ToDo 6): keep at least `threshold` open games for visitors -------------------------------
+    # -- games kept open for visitors: as many of each kind as the admin's list says ------------------------------
     def quick_settings(self) -> dict:
-        return {"threshold": int(self.store.get_setting("quick_threshold", 0) or 0),
-                "realtime_share": float(self.store.get_setting("quick_realtime_share", 0) or 0)}
+        """`keep`: [{"players", "time_limit" ("d3", "m5"), "games"}], as set on the Admin page; empty: none are made."""
+        return {"keep": self.store.get_setting("quick_keep", []) or []}
 
     def admin_quick_settings(self, u, body: dict | None = None):
-        """GET (body None) or set: the open-game threshold (0: off) and the share of real-time games it makes."""
+        """GET (body None), or set the list and make the games missing from it."""
         from .service import has
         if not has(u, "admin"):
             return 403, {"error": "admin only"}
+        made = 0
         if body is not None:
-            try:
-                th, share = int(body.get("threshold", 0)), float(body.get("realtime_share", 0))
-            except (TypeError, ValueError):
-                return 200, {"ok": False, "errors": ["numbers, please"]}
-            if not (0 <= th <= QUICK_MAX and 0 <= share <= 1):
-                return 200, {"ok": False, "errors": [f"threshold 0 to {QUICK_MAX}; real-time share 0 to 1"]}
-            self.store.put_setting("quick_threshold", th)
-            self.store.put_setting("quick_realtime_share", share)
-            self.log("quick_settings", by=u["name"], threshold=th, realtime_share=share)
-        return 200, {"ok": True} | self.quick_settings()
+            rows = body.get("keep")
+            if not isinstance(rows, list) or len(rows) > KEEP_ROWS:
+                return 200, {"ok": False, "errors": [f"a list of at most {KEEP_ROWS} kinds of game"]}
+            keep = []
+            for i, r in enumerate(rows):
+                try:
+                    n, limit, games = int(r["players"]), str(r["time_limit"]), int(r["games"])
+                except (KeyError, TypeError, ValueError):
+                    return 200, {"ok": False, "errors": [f"row {i + 1}: numbers, please"]}
+                err = self._quick_limit(limit)[1]
+                if err or not (QUICK_PLAYERS[0] <= n <= QUICK_PLAYERS[1] and 0 <= games <= KEEP_EACH):
+                    return 200, {"ok": False, "errors": [f"row {i + 1}: " + (err or f"{QUICK_PLAYERS[0]} to {QUICK_PLAYERS[1]} players, 0 to {KEEP_EACH} games")]}
+                if any((k["players"], k["time_limit"]) == (n, limit) for k in keep):
+                    return 200, {"ok": False, "errors": [f"row {i + 1}: the same players and turn time as an earlier row"]}
+                keep.append({"players": n, "time_limit": limit, "games": games})
+            self.store.put_setting("quick_keep", keep)
+            self.log("quick_settings", by=u["name"], keep=keep)
+            made = self.keep_games_open()["made"]
+        return 200, {"ok": True, "made": made} | self.quick_settings()
 
-    def open_game_count(self, now: float | None = None) -> int:
+    def _open_games(self, now: float | None = None) -> list[dict]:
+        """The games anyone can still join (their metas): public, not started, with a free seat."""
         now = now or time.time()
-        return sum(1 for r in self.store.list_games()
-                   if r["meta"]["status"] == "lobby" and r["meta"]["visibility"] == "public"
-                   and not self._expired_lobby(r["meta"], now)
-                   and any(s["kind"] == "open" and not s.get("user") for s in r["meta"]["seats"]))
+        return [r["meta"] for r in self.store.list_games()
+                if r["meta"]["status"] == "lobby" and r["meta"]["visibility"] == "public"
+                and not self._expired_lobby(r["meta"], now)
+                and any(s["kind"] == "open" and not s.get("user") for s in r["meta"]["seats"])]
 
-    def top_up_quick(self, rnd: random.Random | None = None) -> list[str]:
-        """Called when a game starts or is deleted (the moments the open count can drop): makes quick games on
-        built-in maps until there are `threshold` open games again."""
-        cfg = self.quick_settings()
-        missing = cfg["threshold"] - self.open_game_count() if cfg["threshold"] else 0
-        if missing <= 0:
-            return []
+    def keep_games_open(self, rnd: random.Random | None = None, now: float | None = None) -> dict:
+        """Make the quick games missing from the admin's list: when it is saved, when a game starts or is deleted, and
+        once a day on AWS (old unstarted games are deleted by the database itself). A game counts whoever made it, if it
+        has that many seats, none of them an AI's, and that time limit. New ones go on the smallest built-in maps that
+        seat the players, other maps than the open ones of the same kind where there are enough."""
+        keep = self.quick_settings()["keep"]
+        if not keep:
+            return {"made": 0}
         rnd = rnd or random.Random()
-        made = []
-        for _ in range(missing):
-            n = rnd.randint(*QUICK_PLAYERS)
-            fit = [m for m in self._builtin_maps() if m["max_players"] >= n]
-            limit = "m5" if rnd.random() < cfg["realtime_share"] else "d3"
-            out = self._make_quick([{"players": n, "map_id": rnd.choice(fit)["id"] if fit else "original"}], limit,
-                                   by="top-up")[1]
-            made += out.get("made", [])
-        return made
+        games, maps, made, errors = self._open_games(now), self._builtin_maps(), [], []
+        for row in keep:
+            n, limit = row["players"], row["time_limit"]
+            t = self._quick_limit(limit)[0]
+            have = [m for m in games if len(m["seats"]) == n and not any(s["kind"] == "ai" for s in m["seats"])
+                    and all(m["settings"].get(k) == v for k, v in t.items())]
+            size = min(m["max_players"] for m in maps if m["max_players"] >= n)
+            fit = [m["id"] for m in maps if m["max_players"] == size]
+            used = [m["settings"].get("map_id") for m in have]
+            for _ in range(row["games"] - len(have)):
+                least = min(used.count(i) for i in fit)
+                pick = rnd.choice([i for i in fit if used.count(i) == least])
+                used.append(pick)
+                out = self._make_quick([{"players": n, "map_id": pick}], limit, by="kept open")[1]
+                made += out.get("made", [])
+                errors += out["errors"]
+        if made or errors:
+            self.log("games_kept_open", "error" if errors else "info", made=len(made), errors=errors[:3])
+        return {"made": len(made)}
+
+    def refill_games(self) -> None:
+        """After a game started or was deleted. That is done and saved: trouble here is only logged (the daily run
+        tries again)."""
+        try:
+            self.keep_games_open()
+        except Exception as e:                            # noqa: BLE001
+            self.log("refill_failed", "error", error=f"{type(e).__name__}: {e}")
 
     @staticmethod
     def _quick_limit(spec: str | None) -> tuple[dict, str | None]:

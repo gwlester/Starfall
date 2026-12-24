@@ -846,7 +846,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans, Dige
         self.runs.pop(gid, None)
         self.game_maps.pop(gid, None)
         self.log("game_deleted", game=gid, by=u["name"])
-        self.top_up_quick()
+        self.refill_games()
         return 200, {"ok": True}
 
     def start(self, u, gid, empty: str = "ai"):
@@ -916,7 +916,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Passkeys, Accounts, Plans, Dige
             self.runs[gid] = (rec["version"], run)
             self._game_started(gid, run, m)
         self.log("game_started", game=gid, by=u["name"], seats=len(seats))
-        self.top_up_quick()
+        self.refill_games()
         return 200, {"ok": True}
 
     # -- playing ------------------------------------------------------------------------------------------

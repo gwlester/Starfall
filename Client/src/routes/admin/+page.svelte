@@ -43,12 +43,13 @@
 	}
 	const never = (t?: number | null) => when(t) || 'never';
 
-	// Quick games made by themselves (ToDo 6): keep this many open games; 0 = off.
-	let QS = $state<Json>({ threshold: 0, realtime_share: 0 }), qsMsg = $state('');
+	// Games kept open (Admin -> Quick games): how many of each kind the server keeps for visitors.
+	let keep = $state<Json[]>([]), keepMsg = $state('');
+	const edited = () => (keepMsg = 'Not saved yet.');
 	async function quickSettings(save = false) {
-		const r = await api('/api/admin/quick_settings', save ? { threshold: +QS.threshold, realtime_share: +QS.realtime_share / 100 } : undefined);
-		if (r.ok) QS = { threshold: r.threshold, realtime_share: Math.round(r.realtime_share * 100) };
-		qsMsg = save ? (r.ok ? 'Saved.' : errorText(r)) : '';
+		const r = await api('/api/admin/quick_settings', save ? { keep: keep.map((k) => ({ ...k, games: +k.games })) } : undefined);
+		if (r.ok) keep = r.keep || [];
+		keepMsg = save ? (r.ok ? 'Saved.' + (r.made ? ` Made ${r.made} game${r.made === 1 ? '' : 's'}.` : '') : errorText(r)) : '';
 	}
 
 	// Subscriptions by hand, beside the bought ones (ToDo 7): a date (YYYY-MM-DD, through the end of that day UTC) or none.
@@ -196,20 +197,31 @@
 			{/if}
 			<label>How many <select aria-label="how many quick games" bind:value={quickN}>{#each Array.from({ length: QUICK_MAX }, (_, i) => i + 1) as n (n)}<option value={n}>{n}</option>{/each}</select></label>
 			<label>Turn time limit <select aria-label="quick game time limit" bind:value={quickLimit}>
-				<optgroup label="days">{#each [1, 2, 3, 5, 7] as d (d)}<option value={'d' + d}>{d} day{d > 1 ? 's' : ''}</option>{/each}</optgroup>
-				<optgroup label="real time (minutes)">{#each [1, 2, 3, 5, 10, 15] as m (m)}<option value={'m' + m}>{m} minute{m > 1 ? 's' : ''}</option>{/each}</optgroup>
+				{@render limits()}
 			</select></label>
 			<button class="primary" onclick={quickGames} disabled={quickBusy}>Make quick games</button>
 		</div>
 		{#if quickMsg}<p class="muted" role="status" data-testid="quick-msg">{quickMsg}</p>{/if}
 		{#if quickMade.length}<ul>{#each quickMade as q (q.id)}<li><a href={resolve('/games/[id]', { id: q.id })}>Quick game</a>: {q.label}</li>{/each}</ul>{/if}
-		<h3>Made by themselves</h3>
-		<p class="muted">When a game starts or is deleted and fewer open games are left (public, not started, a free seat) than this, the server makes quick games (built-in and approved maps, 3-day or 5-minute turns) until there are this many again. 0: off.</p>
+		<h3>Games kept open</h3>
+		<p class="muted">The server keeps at least this many public games of each kind open to join. It makes the missing ones when you save, when a game starts or is deleted, and every morning, on the smallest built-in maps that seat the players. Players' own public games count too, if every seat is for a person. To get rid of a kind, delete its row and save first, then delete its games.</p>
+		{#if keep.length}
+			<div class="wrap"><table data-testid="keep">
+				<thead><tr><th>Players</th><th>Turn time</th><th>Keep open</th><th></th></tr></thead>
+				<tbody>
+					{#each keep as k, i (k)}
+						<tr><td><select aria-label="players, row {i + 1}" bind:value={k.players} onchange={edited}>{#each [2, 3, 4, 5, 6, 7, 8] as n (n)}<option value={n}>{n}</option>{/each}</select></td>
+							<td><select aria-label="turn time, row {i + 1}" bind:value={k.time_limit} onchange={edited}>{@render limits()}</select></td>
+							<td><input type="number" min="0" max="10" aria-label="games to keep open, row {i + 1}" bind:value={k.games} oninput={edited} style="width:4.5em" /></td>
+							<td><button onclick={() => { keep = keep.filter((x) => x !== k); edited(); }} aria-label="Delete row {i + 1}">Delete</button></td></tr>
+					{/each}
+				</tbody>
+			</table></div>
+		{:else}<p class="muted">None: no games are made by themselves.</p>{/if}
 		<div class="row">
-			<label>Keep <input type="number" min="0" max={QUICK_MAX} aria-label="open games to keep" bind:value={QS.threshold} style="width:5em" /> open games</label>
-			<label><input type="number" min="0" max="100" aria-label="real-time share in percent" bind:value={QS.realtime_share} style="width:5em" /> % of them real-time</label>
-			<button onclick={() => quickSettings(true)}>Save</button>
-			{#if qsMsg}<span class="muted" role="status" data-testid="qs-msg">{qsMsg}</span>{/if}
+			<button onclick={() => { keep = [...keep, { players: 2, time_limit: 'd3', games: 3 }]; edited(); }} disabled={keep.length >= 12}>Add a row</button>
+			<button class="primary" onclick={() => quickSettings(true)}>Save</button>
+			{#if keepMsg}<span class="muted" role="status" data-testid="keep-msg">{keepMsg}</span>{/if}
 		</div>
 		</details>
 		<details class="sec" data-section="games" open={!closed.includes('games')} ontoggle={(e) => fold('games', e.currentTarget.open)}>
@@ -322,6 +334,11 @@
 		{#if writing}<MessageDialog to={writing.to} feedback={writing.feedback} onclose={() => (writing = null)} onsent={sent} />{/if}
 	{/if}
 </main>
+
+{#snippet limits()}
+	<optgroup label="days">{#each [1, 2, 3, 5, 7] as d (d)}<option value={'d' + d}>{d} day{d > 1 ? 's' : ''}</option>{/each}</optgroup>
+	<optgroup label="real time (minutes)">{#each [1, 2, 3, 5, 10, 15] as m (m)}<option value={'m' + m}>{m} minute{m > 1 ? 's' : ''}</option>{/each}</optgroup>
+{/snippet}
 
 {#snippet head(title: string, count: string)}<h2>{title}</h2>{#if count}<span class="muted">({count})</span>{/if}{/snippet}
 

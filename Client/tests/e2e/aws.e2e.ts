@@ -91,7 +91,7 @@ test('an admin gives a subscription by hand, and the limits go', async ({ page }
 	await page.getByLabel('player2: subscribed until', { exact: true }).fill(d);
 	await page.getByLabel('player2: subscribed until', { exact: true }).dispatchEvent('change');
 	await expect(page.getByRole('status').first()).toContainText('Saved player2');
-	await expect(page.getByLabel('open games to keep')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Games kept open' })).toBeVisible();
 	await as(page, 'player2');
 	await expect(page.getByLabel('AIs in a quick solo game').locator('option')).toHaveCount(7);
 	await page.goto('/account');

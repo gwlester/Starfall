@@ -241,7 +241,7 @@ def test_a_message_to_a_player(api):
 
 
 def test_quick_settings_need_numbers(api):
-    api.refused("/api/admin/quick_settings", "boss", {"threshold": "many", "realtime_share": 0}, "numbers")
+    api.refused("/api/admin/quick_settings", "boss", {"keep": [{"players": "many"}]}, "numbers")
 
 
 # -- maps and themes ---------------------------------------------------------------------------------------------

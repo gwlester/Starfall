@@ -68,9 +68,9 @@ def test_numbered_records_chat_notices_feedback_and_settings(store):
     store.delete_notice(n1)
     fid = store.add_feedback({"text": "idea"})
     assert store.set_feedback_done(fid, True) and store.list_feedback()[0]["done"]
-    assert store.get_setting("quick_threshold", 0) == 0
-    store.put_setting("quick_threshold", 5)
-    assert store.get_setting("quick_threshold") == 5
+    assert store.get_setting("quick_keep", 0) == 0
+    store.put_setting("quick_keep", 5)
+    assert store.get_setting("quick_keep") == 5
 
 
 def test_maps_and_themes_keep_their_body_apart(store):

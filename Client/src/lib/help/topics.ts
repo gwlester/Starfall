@@ -318,7 +318,9 @@ Each has 2 to 8 open seats at random, on a random map that seats them (a built-i
 the turn time limit you pick (3 days unless you change it; 1 to 15 minutes makes them real-time games), and a missed turn is skipped. They are made by "Starfall", who does not play. A quick game starts as soon as its last seat is taken, and only then;
 one that never fills goes after 30 days, like any game that has not started.</p>
 <p>Set <b>Kind</b> to <i>solo against AIs</i> for games with one open seat and the number of AIs you choose (1 to 11, at the level you choose, or random),
-named "Solo game against N AIs". The map is picked to seat them all, and the game starts as soon as one player joins.</p>` },
+named "Solo game against N AIs". The map is picked to seat them all, and the game starts as soon as one player joins.</p>
+<p><b>Games kept open</b> is a list of kinds of game: players, turn time, and how many of them should always be open to join. The server makes the missing ones when you save the list,
+when a game starts or is deleted, and (on AWS) every morning. Players' own public games count too, if every seat is for a person.</p>` },
 	{ id: 'admin-themes', section: 'Admin', title: 'Approving themes', need: 'admin', body: `
 <p>Themes that creators offer to everyone wait under <b>Themes</b> on the Admin page. <b>samples</b> shows the theme;
 <b>Approve</b> offers it in every game; <b>Not approved</b> asks for a reason, which the creator gets as an announcement. <b>Take back</b> withdraws an approved theme; games already using it keep their copy.</p>` },

@@ -49,3 +49,26 @@ test('an admin makes solo quick games; a player finds them with the filter and j
 	await expect(page.getByText(/\(you\)/)).toBeVisible();                       // player2's display name may differ
 	await expect(page.getByRole('link', { name: 'Play →' })).toBeVisible();           // full: started at once
 });
+
+test('an admin lists the games to keep open, and the server makes them', async ({ page }) => {
+	await asDevUser(page, 'player3');
+	await page.goto('/admin');
+	const add = page.getByRole('button', { name: 'Add a row' }), save = page.locator('[data-section="quick"]').getByRole('button', { name: 'Save' }), msg = page.getByTestId('keep-msg');
+	await add.click();
+	await add.click();
+	await save.click();
+	await expect(msg).toHaveText('row 2: the same players and turn time as an earlier row');
+	await page.getByLabel('players, row 2').selectOption('7');
+	await page.getByLabel('games to keep open, row 2').fill('1');
+	await save.click();
+	await expect(msg).toHaveText(/^Saved\. Made [1-4] games?\.$/);
+	await page.reload();
+	await expect(page.getByLabel('players, row 2')).toHaveValue('7');                          // kept
+	if (process.env.SF_SHOTS) await page.locator('[data-section="quick"]').screenshot({ path: `${process.env.SF_SHOTS}/keep.png` });
+	await page.getByRole('button', { name: 'Delete row 2' }).click();
+	await page.getByRole('button', { name: 'Delete row 1' }).click();
+	await save.click();
+	await expect(msg).toHaveText('Saved.');
+	await page.reload();
+	await expect(page.getByText('no games are made by themselves')).toBeVisible();
+});

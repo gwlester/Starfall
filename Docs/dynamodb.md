@@ -44,7 +44,7 @@ Terraform makes the table (`Infrastructure/modules/starfall/data.tf`); the tests
 | `feedback#<n>` | `feedback` / n | feedback (the admin page) | |
 | `map#<id>`, `theme#<id>` | `map` / id, `theme` / id | the list entry | |
 | `mapbody#<id>`, `themebody#<id>` | (none) | gz: the map or theme | |
-| `setting#<key>` | (none) | an admin setting (quick-game threshold...) | |
+| `setting#<key>` | (none) | an admin setting (`quick_keep`: the games to keep open...) | |
 | `counter#<name>` | (none) | the next number id (atomic ADD) | |
 
 - A game save is one transaction: the lobby record (conditional on `version`) and the body.
