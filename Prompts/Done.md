@@ -60,6 +60,7 @@
 - Daily feedback email to all admins (2026-12-23): `Server/app/digest.py`; Amazon SES on AWS (13:00 UTC; admins verify their address once), any SMTP account on a server (skipped without its settings; an error is logged only).
 - Starfall is live on AWS at https://starfall.kng-consulting.com (deployed by the owner, 2026-12-23).
 - Test coverage (item 9, 2026-12-23): more than 90% of lines, branches and functions, for the server and for the client; `./run.sh test` fails below that. Server: `pytest-cov`, `Server/tools/check_coverage.py`. Client: unit and Playwright tests added up (`Client/scripts/coverage.sh`); branches that Svelte's compiler adds are left out of the check, and the figure with them is printed beside it; the service worker is tested but not measured. Found and fixed on the way: a picture uploaded on the Themes page did not refresh the preview and the checks.
+- Item 7a closed 2026-12-24: the subscription sale is live on FastSpring (US$12 a year).
 
 ---
 
@@ -1926,3 +1927,33 @@ Measured 2026-12-23 on a local 4-player game at turn 12: 135 KB, of which the hi
 - Who is subscribed: the user record's `subscribed_until` (Unix seconds) is in the future. Item 7a's billing Lambda writes it; until then only the admin does.
 - Built: 2026-12-23. Server/app/plans.py: the rules on AWS only (real-time games for every player; one counted game a rolling week, deleted games count; maps and themes; more than 6 players or 200+ stars; more than 3 AI seats; the system user Starfall exempt); refusals carry subscription: true and the client shows a 'subscription is needed' popup with a link to the Subscribe page ('coming soon': what it will give and what stays free). Games page: 'Your next free game' with Create a game and Quick solo game disabled until then, quick solo capped at 3 AIs; the create form offers minute limits only to subscribers; notes on the Maps, Themes, Account (Plan) and Help pages. Admin -> Users: Subscribed until (a date, through the end of that day UTC). Tests: Server/tests/test_aws.py, Client/tests/e2e/aws.e2e.ts (a second test server with STARFALL_MODE=aws).
 - Closed 2026-12-23 (testing by the user continues; problems come back as new items).
+
+## Subscription sale (FastSpring) - closed 2026-12-24
+
+Split out of item 7 on 2026-12-23: the actual sale, built after item 7's rules work.
+
+**Status 2026-12-24:** on sale to everyone, on FastSpring's live store (US$12 a year), with the terms of 2026-12-24.
+- The billing Lambda's code is in the private VirtualChurchMusician repo (`starfall_billing/`), not in KnG, which is public. It writes items of its own (`subscription#<sub>`), not the user record. It takes live orders only (`accept_test_orders` off).
+- Only a yearly product exists (`starfall-annual-subscription`), its quantity locked to one.
+- Tested on the test store: purchase (also by a signed-in player on the Subscribe page), declined card, update, cancel, un-cancel, end. The reminders of 30, 15 and 7 days and of the day itself were tested on the live site.
+- Renewal is opt-in in the checkout (Gerald's choice). A daily EventBridge schedule sends messages from the admins: 30, 15 and 7 days before a subscription that does not renew is up, and on the day; 45 and 15 days before one that renews by itself (California's law: 15 to 45 days). None to players who cancelled. FastSpring also sends its own reminders.
+- Terms, section 7: a new price has to be set here (`billing.price`) more than 45 days before the first renewal at that price, so that the reminder tells it in time.
+
+Left:
+1. A first real purchase, to see FastSpring's live webhook arrive.
+2. Not tried: a pause that takes effect, a real renewal, a failed renewal.
+3. FastSpring's fee for subscriptions in KnG's terms.
+
+- The Subscribe page replaces "coming soon": the Subscribe button with FastSpring's popup checkout (monthly or yearly), and a link to FastSpring's own account page to cancel or change the card.
+- Payments (decided 2026-12-23, after looking at how KnG sells the VCM Server and MIDI Player): FastSpring through KnG's existing store, not Stripe. FastSpring is the seller of record (it collects and pays sales tax and VAT); KnG's flow is tested in the sandbox (`~/Projects/KnG/Prompts/FastSpring_implementation.md`).
+  - In the KnG store: a Starfall subscription product (monthly, yearly) and its own Popup Checkout.
+  - The billing code and its Terraform live in the private KnG repo (e.g. `src/starfall_billing/`, `terraform/starfall_billing.tf`), never in this public repo; it reuses the FastSpring API credentials and webhook secret KnG already keeps in SSM. Written fresh on KnG's pattern, not copied into this repo.
+  - A billing Lambda of its own (function URL):
+    - after the checkout popup closes, the browser sends it the order reference with the player's Cognito token; it checks the token, confirms the order with FastSpring's Orders API, and marks that account subscribed;
+    - FastSpring webhooks (signature checked, as KnG's) for renewal, failed payment and cancellation mark it subscribed or not (check the exact subscription event names in FastSpring's docs). A separate webhook from VCM's; each ignores the other's products.
+  - The billing Lambda updates the player's own record in Starfall's users table directly (fields such as `subscribed_until` and `fastspring_subscription`), so the change shows at once. Its IAM role may update only those fields of that table (a `dynamodb:Attributes` condition). Starfall's Terraform puts the table's name and ARN in SSM for the KnG Terraform to read. Fallback if that is not workable: a Cognito group "subscriber".
+  - Cancelling and card changes: FastSpring's own customer account page (a link from Account), no billing pages of ours.
+  - This public repo has only the Subscribe button with FastSpring's popup script (the store name is public), the billing URL, and code that reads `subscribed_until`.
+- Check before building: FastSpring's fee for subscriptions in KnG's terms; the privacy page updated for payments (FastSpring as seller), and checked.
+- Built: 2026-12-24: on sale on FastSpring's live store (US$12 a year); billing Lambda in the private VCM repo (starfall_billing/). The open checks in Left (first real purchase, pause, real and failed renewal, FastSpring's fee) are left to the owner.
+- Closed 2026-12-24 (testing by the user continues; problems come back as new items).
