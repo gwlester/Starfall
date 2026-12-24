@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 </script>
 
-<p class="muted">Last changed 23 December 2026.</p>
+<p class="muted">Last changed 24 December 2026.</p>
 <p>These terms are an agreement between you and Gerald W. Lester ("we", "us"), who runs Starfall at this address. By creating an account you agree to them. If you do not agree, do not use Starfall.</p>
 
 <h3>1. Your account</h3>
@@ -45,20 +45,32 @@
 <h3>6. The service</h3>
 <ul>
 	<li>We may change Starfall, pause it or shut it down at any time. Games, maps and other data may be lost; how long things are normally kept is on the <a href={resolve('/privacy')}>Privacy</a> page.</li>
-	<li>Subscriptions are not on sale yet. If they are offered, the price, renewal and refund terms will be shown before you buy.</li>
 </ul>
 
-<h3>7. No warranty, and limited liability</h3>
+<h3>7. Subscriptions</h3>
+<ul>
+	<li><b>What it is:</b> playing Starfall is free. A subscription adds the extras listed on the <a href={resolve('/subscribe')}>Subscribe</a> page, for one year at a time. The price is shown there and at the checkout, before you pay.</li>
+	<li><b>Who sells it:</b> FastSpring sells the subscription and takes the payment, so its own terms also apply to your purchase. If you are under 18, a parent or guardian must buy it.</li>
+	<li><b>Renewal: it renews by itself only if you choose that at the checkout.</b> Then you are charged the current price every year until you cancel. Before each renewal you get a reminder by email from FastSpring and one in Starfall from us. Otherwise it ends after the year you paid for.</li>
+	<li><b>Cancelling:</b> you can cancel at any time with <b>Manage your subscription</b> on the Account page, or by writing to us. You keep the subscription until the end of the year you paid for, and you are not charged again.</li>
+	<li><b>Price changes:</b> a new price never affects a year you have already paid for. If your subscription renews by itself, we tell you the new price at least 30 days before you are charged.</li>
+	<li><b>Refunds:</b> you can have your money back within 14 days of your payment. After that there are no refunds, except as described below or where the law requires one.</li>
+	<li><b>If we end it:</b> if we shut Starfall down, or close your account when you have not broken these terms, we refund the part of the year you have not used. If we close your account because you broke these terms, there is no refund.</li>
+	<li><b>Changes to the extras:</b> we may change what a subscription includes. If we take away a main part of it during a year you paid for, you may cancel and be refunded for the rest of that year.</li>
+	<li><b>Deleting your account does not cancel a subscription that renews by itself.</b> Cancel it first.</li>
+</ul>
+
+<h3>8. No warranty, and limited liability</h3>
 <p>Starfall is provided "as is" and "as available". To the extent the law allows, we make no warranties of any kind, express or implied, including merchantability, fitness for a particular purpose and non-infringement.</p>
 <p>To the extent the law allows, we are not liable for indirect or consequential damages, for lost data, or for what other players do, and our total liability to you is limited to what you paid us for Starfall in the 12 months before the claim arose.</p>
 
-<h3>8. Law</h3>
+<h3>9. Law</h3>
 <p>These terms are governed by the laws of Louisiana, USA. The courts located in Jefferson Parish, Louisiana have exclusive jurisdiction over disputes arising from them. If part of these terms cannot be enforced, the rest still applies. Rights the law gives you that cannot be waived are not affected.</p>
 
-<h3>9. Changes</h3>
+<h3>10. Changes</h3>
 <p>We may change these terms. When we do, you are asked to agree to the new ones before you go on playing.</p>
 
-<h3>10. Contact</h3>
+<h3>11. Contact</h3>
 <p>Questions about these terms: <a href="mailto:inquiries@kng-consulting.com">inquiries@kng-consulting.com</a>.</p>
 
 <style>

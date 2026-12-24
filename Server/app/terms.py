@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import time
 
-VERSION = "2026-12-23"
+VERSION = "2026-12-24"
 ALLOWED = {"/api/me", "/api/dev/users", "/api/me/terms", "/api/me/claim_guest", "/api/me/delete"}   # before agreeing
 
 

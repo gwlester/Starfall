@@ -302,6 +302,9 @@ test('buying a subscription: the checkout, the claim, and the account page', asy
 	await expect(page.getByText('It does not renew by itself.')).toHaveCount(0);
 	await page.goto('/privacy');
 	await expect(page.getByText('Payments:')).toBeVisible();
+	await expect(page.locator('main')).toContainText('Starfall sends no email (Cognito sends the codes to check your address or reset your password, and FastSpring sends receipts');
+	await expect(page.locator('main')).toContainText('except what FastSpring needs for a purchase (see Payments). There are no ads');
+	await expect(page.locator('.links')).toHaveText('← Help · License · Terms of service');
 });
 
 test('buying a subscription: closed, blocked, and not confirmed yet', async ({ page }) => {

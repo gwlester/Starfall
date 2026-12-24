@@ -8,7 +8,7 @@
 
 <main class="prose">
 	<h2>Privacy</h2>
-	<p class="muted">This page describes this Starfall server. Last changed 23 December 2026.</p>
+	<p class="muted">This page describes this Starfall server. Last changed 24 December 2026.</p>
 
 	<h3>What is kept</h3>
 	<ul>
@@ -38,10 +38,9 @@
 
 	<h3>What it is used for</h3>
 	<ul>
-		<li>Running the games and showing you what you are allowed to see. Your email is visible only to the server's admins; Starfall sends no email{#if app.aws}
-			(Cognito sends the codes to check your address or reset your password){/if}.</li>
+		<li>Running the games and showing you what you are allowed to see. Your email is visible only to the server's admins; Starfall sends no email{app.aws ? ` (Cognito sends the codes to check your address or reset your password${app.onSale ? ', and FastSpring sends receipts and renewal reminders to subscribers' : ''})` : ''}.</li>
 		{#if app.aws}<li>Everything is stored with AWS in the United States, which runs the service for Starfall and may not use it for anything else.</li>{/if}
-		<li>Nothing is sold or shared with anyone else, and there are no ads or trackers.</li>
+		<li>{app.onSale ? 'Nothing is sold, and nothing is shared with anyone else, except what FastSpring needs for a purchase (see Payments). There are' : 'Nothing is sold or shared with anyone else, and there are'} no ads or trackers.</li>
 		<li>Admins can see accounts, games, chat and feedback, to look after the server. New feedback may also be emailed to them, with your user name.</li>
 	</ul>
 
@@ -62,5 +61,5 @@
 		that stops the sign-in but does not delete your Starfall data, so delete the account here first.</p>
 	{/if}
 
-	<p class="links"><a href={resolve('/help')}>← Help</a> · <a href={resolve('/license')}>License</a>{#if app.aws} · <a href={resolve('/terms')}>Terms of service</a>{/if}</p>
+	<p class="links"><a href={resolve('/help')}>← Help</a> · <a href={resolve('/license')}>License</a>{#if app.aws}{' · '}<a href={resolve('/terms')}>Terms of service</a>{/if}</p>
 </main>
