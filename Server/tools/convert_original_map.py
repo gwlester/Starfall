@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from engine import gamemap  # noqa: E402
+from board import gamemap  # noqa: E402
 
 src = json.loads((ROOT / "data/maps/source/original-hex.json").read_text())
 homes = json.loads((ROOT / "data/scenarios.json").read_text())["space_gamer_2"]["home_stars"]

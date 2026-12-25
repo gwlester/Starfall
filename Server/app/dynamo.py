@@ -177,7 +177,14 @@ class DynamoStorage(Storage):
                       key=lambda r: r["id"])
 
     def delete_game(self, gid):
-        self._delete(f"game#{gid}", f"gamebody#{gid}")
+        self._delete(f"game#{gid}", f"gamebody#{gid}", f"oldgame#{gid}")
+
+    def keep_old_game(self, rec, until):
+        self.t.put_item(Item={"pk": f"oldgame#{rec['id']}", "b": _gz(rec), "expires": int(until)})
+
+    def old_game(self, gid):
+        it = self._get(f"oldgame#{gid}")
+        return _ungz(it["b"]) if it else None
 
     # -- feedback ------------------------------------------------------------------------------------------
     def add_feedback(self, f):

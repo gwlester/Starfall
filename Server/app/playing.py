@@ -9,6 +9,7 @@ engine where the game stands and what happened since the last time, and saves bo
 """
 from __future__ import annotations
 
+import copy
 import secrets
 import time
 
@@ -20,6 +21,7 @@ from .engine import EngineError
 from .storage import ConflictError
 
 TRIES = 6
+KEEP_OLD = 30 * 86400
 GONE = {"error": "no such game, or it has not started"}
 
 
@@ -52,18 +54,36 @@ class Playing:
     def _hand_over_old(self, rec: dict) -> dict:
         """A game from before the engine ran them: the engine takes it over as it stands, once."""
         gid, m, old = rec["id"], rec["meta"], rec["body"]
+        before = copy.deepcopy(rec)
         state = old["state"] | {"players": [p | {"user_id": bool(p["user_id"]), "name": p["id"]} for p in old["state"]["players"]]}
         self.engine.new(gid, state["settings"]["scenario"], [], {"adopt": {
             "state": state, "map": old.get("map"), "ready": m.get("ready", []), **{k: old.get(k) or {} for k in ("pending", "prod_pending", "history")}}})
         rec["body"] = {k: old[k] for k in ("map", "theme") if old.get(k)}
         m["steps"] = 1                                     # what happened before is told already
         self._read(rec)
+        self.store.keep_old_game(before, _now() + KEEP_OLD)
         try:
             self.store.put_game(rec, expect_version=rec["version"])
         except ConflictError:                              # somebody else just did the same
             return self.store.get_game(gid)
         self.log("game_handed_over", game=gid, turn=m["turn"])
         return self.store.get_game(gid)
+
+    def put_back_old(self) -> dict:
+        """For going back to the server from before the engine: the games it began stand again where the engine took them over. What was
+        played since is lost, and games begun since are only named: that server cannot play them."""
+        back, new = [], []
+        for g in self.store.list_games():
+            if g["meta"]["status"] == "lobby":
+                continue
+            old, now = self.store.old_game(g["id"]), self.store.get_game(g["id"])
+            if "state" in now["body"]:
+                continue
+            if old:
+                self.store.put_game({**old, "meta": old["meta"] | {"timer_at": now["meta"].get("timer_at")}}, expect_version=now["version"])
+            (back if old else new).append(g["id"])
+        self.log("games_put_back", games=back, not_playable=new)
+        return {"back": back, "not_playable": new}
 
     def _read(self, rec: dict) -> list[dict]:
         """Ask the engine where the game stands, and note it in the record. Returns what happened since the last time."""

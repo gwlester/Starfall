@@ -22,6 +22,10 @@ class Quiet:
 
 class Direct:
     """The plugin, without a process of its own."""
+    version = None
+
+    def of(self, run):
+        return self
 
     def call(self, name, body=None):
         from server.plugins import PluginError

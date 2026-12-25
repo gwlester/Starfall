@@ -1,8 +1,9 @@
 """Starfall's computer players against each other, many games at once.
 
-    .venv/bin/python -m games.starfall.duel levels --games 48         # the four levels in one game, places rotated
-    .venv/bin/python -m games.starfall.duel races --games 48          # the four races at one level, places rotated
-    .venv/bin/python -m games.starfall.duel styles --games 48         # each race with its own style against three plain ones, and all plain
+    export PYTHONPATH=Plugin:<folder of the game engine>
+    python Plugin/tools/duel.py levels --games 48         # the four levels in one game, places rotated
+    python Plugin/tools/duel.py races --games 48          # the four races at one level, places rotated
+    python Plugin/tools/duel.py styles --games 48         # each race with its own style against three plain ones, and all plain
 
 Points are the game's own; more people decide between equals.
 """
@@ -16,9 +17,9 @@ from statistics import stdev
 
 from gamekit.blocks import tally
 from gamekit.engine import Context
-from gamekit.players.settler import settler
 
-from .plugin import AI, PLUGIN
+from starfall.plugin import AI, PLUGIN
+from starfall.settler import settler
 
 E = PLUGIN.engine
 PLAIN = {k: settler(AI, k, plain=True) for k in AI["levels"]}                        # as in the live game: no styles

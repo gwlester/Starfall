@@ -33,7 +33,7 @@ export async function pretendGame(page: Page, change: (v: Json) => void, user = 
 		if (path === 'report') return r.fulfill({ json: { steps: 1, events: [...p.report.turns].reverse() } });
 		if (path === 'orders') return r.fulfill({ json: { ok: true } });
 		if (path === 'route') return r.fulfill({ json: { ok: true, route: [], stops: [[0, 0]] } });
-		return r.request().method() === 'GET' ? r.continue() : r.fulfill({ json: { ok: true } });
+		return r.request().method() === 'GET' || path === 'map' ? r.continue() : r.fulfill({ json: { ok: true } });
 	});
 	return p;
 }

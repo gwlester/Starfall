@@ -48,6 +48,9 @@ class Storage:
     def put_game(self, g: dict, expect_version: int | None = None) -> None: raise NotImplementedError
     def list_games(self) -> list[dict]: raise NotImplementedError
     def delete_game(self, gid: str) -> None: raise NotImplementedError
+    # a game's record as it was before the game engine took it over, for going back to the server before (`until`: Unix seconds)
+    def keep_old_game(self, rec: dict, until: float) -> None: raise NotImplementedError
+    def old_game(self, gid: str) -> dict | None: raise NotImplementedError
     # feedback
     def add_feedback(self, f: dict) -> int: raise NotImplementedError
     def list_feedback(self) -> list[dict]: raise NotImplementedError
@@ -207,6 +210,13 @@ class SqliteStorage(Storage):
 
     def delete_game(self, gid):
         self._exec("DELETE FROM games WHERE id = ?", (gid,))
+        self._exec("DELETE FROM settings WHERE key = ?", (f"oldgame#{gid}",))
+
+    def keep_old_game(self, rec, until):
+        self.put_setting(f"oldgame#{rec['id']}", {"until": until, "rec": rec})
+
+    def old_game(self, gid):
+        return (self.get_setting(f"oldgame#{gid}") or {}).get("rec")
 
     # feedback
     def add_feedback(self, f):

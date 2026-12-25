@@ -193,3 +193,21 @@ def test_a_game_from_before_goes_on(api, name):
                     api.user(s["user"])
                 assert page(svc, U(api, s["user"]), gid, "end_turn")[1]["ok"]
         assert meta(api, gid)["turn"] > turn
+
+
+def test_back_to_the_server_before_the_engine(api, game):
+    """Games it began stand again as they were; games begun since are only named."""
+    svc, was = api.svc, json.loads((OLD / "running.json").read_text())
+    svc.store.put_game({k: v for k, v in was["record"].items() if k != "version"})
+    gid = was["record"]["id"]
+    api.user(was["user"])
+    before = svc.store.get_game(gid)
+    api.get(f"/api/g/{gid}/view", was["user"])                                       # the engine takes it over
+    assert "state" not in svc.store.get_game(gid)["body"]
+    assert svc.put_back_old() == {"back": [gid], "not_playable": [game]}
+    now = svc.store.get_game(gid)
+    assert now["body"] == before["body"] and now["meta"] | {"timer_at": 0} == before["meta"] | {"timer_at": 0}
+    assert svc.put_back_old() == {"back": [], "not_playable": [game]}                # once is enough
+    assert api.get(f"/api/g/{gid}/view", was["user"])[0] == 200                      # and the engine can take it over again
+    svc.store.delete_game(gid)
+    assert svc.store.old_game(gid) is None

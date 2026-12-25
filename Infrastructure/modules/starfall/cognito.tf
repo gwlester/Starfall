@@ -5,6 +5,7 @@ locals {
   prefix_domain = "${local.name}-${substr(data.aws_caller_identity.me.account_id, -6, 6)}"
   # Until auth.<domain> exists (stage 3), the sign-in pages are at Cognito's own address.
   login_domain = var.site_dns_ready ? local.auth_domain : "${local.prefix_domain}.auth.${data.aws_region.here.region}.amazoncognito.com"
+  addresses    = compact([local.site_url, var.test_address])
   idps         = concat(["COGNITO"], var.google_client_id != "" ? ["Google"] : [], var.facebook_app_id != "" ? ["Facebook"] : [])
 }
 
@@ -124,8 +125,8 @@ resource "aws_cognito_user_pool_client" "web" {
   allowed_oauth_flows_user_pool_client = true
   allowed_oauth_flows                  = ["code"]
   allowed_oauth_scopes                 = ["openid", "email", "profile", "aws.cognito.signin.user.admin"]
-  callback_urls                        = ["${local.site_url}/auth/callback"]
-  logout_urls                          = ["${local.site_url}/"]
+  callback_urls                        = [for a in local.addresses : "${a}/auth/callback"]
+  logout_urls                          = [for a in local.addresses : "${a}/"]
   supported_identity_providers         = local.idps
   explicit_auth_flows                  = ["ALLOW_USER_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]
   prevent_user_existence_errors        = "ENABLED"

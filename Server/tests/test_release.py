@@ -1,0 +1,147 @@
+"""Infrastructure/scripts/release.py on moto: the test site first, then the very same code and pages on the live site, and back again."""
+import importlib.util
+import io
+import json
+import os
+import zipfile
+from pathlib import Path
+
+import pytest
+
+boto3 = pytest.importorskip("boto3")
+moto = pytest.importorskip("moto")
+
+pytestmark = pytest.mark.skipif(os.environ.get("STARFALL_TEST_STORAGE") == "dynamo", reason="the same with every storage: once is enough")
+ROOT = Path(__file__).parents[2]
+spec = importlib.util.spec_from_file_location("release", ROOT / "Infrastructure" / "scripts" / "release.py")
+release = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(release)
+
+
+def zipped(text: str) -> bytes:
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr("a.py", text)
+    return out.getvalue()
+
+
+def client(folder: Path, n: int) -> Path:
+    """A built client, version n."""
+    for name, text in {"200.html": f"page {n}", "_app/version.json": str(n), f"_app/immutable/{n}.js": str(n), "icon.svg": "<svg/>", f"only{n}.txt": "x"}.items():
+        f = folder / str(n) / name
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text)
+    return folder / str(n)
+
+
+@pytest.fixture
+def aws(monkeypatch, tmp_path):
+    for k, v in {"AWS_ACCESS_KEY_ID": "x", "AWS_SECRET_ACCESS_KEY": "x", "AWS_DEFAULT_REGION": "us-east-1"}.items():
+        monkeypatch.setenv(k, v)
+    with moto.mock_aws():
+        s = boto3.Session(region_name="us-east-1")
+        role = s.client("iam").create_role(RoleName="r", AssumeRolePolicyDocument="{}")["Role"]["Arn"]
+        lam, s3 = s.client("lambda"), s.client("s3")
+        for name in ("starfall", "starfall-plugin", "starfall-test", "starfall-test-plugin"):                 # as Terraform makes them
+            lam.create_function(FunctionName=name, Runtime="python3.13", Role=role, Handler="a.b", Code={"ZipFile": zipped("old " + name)})
+            lam.create_alias(FunctionName=name, Name="live", FunctionVersion="$LATEST")
+        s3.create_bucket(Bucket="site")
+        for f in client(tmp_path, 1).rglob("*"):                                                             # the pages of before, at the top
+            if f.is_file():
+                s3.put_object(Bucket="site", Key=str(f.relative_to(tmp_path / "1")), Body=f.read_bytes())
+        r = release.Release(s, {"site_bucket": "site", "distribution_id": "L", "test_distribution_id": "T", "test_site": "https://test", "table": "a", "test_table": "b"})
+        r.fresh = []
+        monkeypatch.setattr(r, "_fresh", r.fresh.append)
+        monkeypatch.setattr(release, "build_plugin", lambda: zipped("new plugin"))
+        monkeypatch.setattr(release, "build_housekeeping", lambda: zipped("new housekeeping"))
+        monkeypatch.setattr(release, "build_pages", lambda: client(tmp_path, 2))
+        packages = {"starfall-test": "new housekeeping", "starfall-test-plugin": "new plugin"}
+        monkeypatch.setattr(release.Function, "code", lambda self: zipped(packages[self.name]))
+        r.asked = []
+        monkeypatch.setattr(release.Function, "ask", lambda self, v, e: r.asked.append((self.name, v, self.used()["FunctionVersion"], e)) or {})
+        r.page = lambda folder: s3.get_object(Bucket="site", Key=folder + "200.html")["Body"].read().decode()
+        yield r
+
+
+def versions(r, stage="live"):
+    return {k: f.used()["FunctionVersion"] for k, f in r.f[stage].items()}
+
+
+def test_test_live_and_back(aws):
+    r, old = aws, {k: f.sha() for k, f in aws.f["live"].items()}
+    r.prepare()
+    assert r.page("live/") == "page 1" and r.pages.names("live/") == {"200.html", "_app/version.json", "icon.svg", "only1.txt"}
+    r.test()
+    assert r.page("test/") == "page 2" and r.page("live/") == "page 1" and {k: f.sha() for k, f in r.f["live"].items()} == old and r.fresh == ["test"]
+    r.asked.clear()
+    r.live()
+    assert [(n, v, used) for n, v, used, _ in r.asked] == [("starfall-plugin", "2", "1"), ("starfall", "2", "1")]             # both checked while the old ones are in use
+    assert r.page("live/") == "page 2" and r.page("before/") == "page 1" and r.pages.names("live/") == {"200.html", "_app/version.json", "icon.svg", "only2.txt"}
+    assert r.pages.names("_app/immutable/") == {"1.js", "2.js"}                                              # a page that is still open finds its parts
+    assert [f.sha() for f in r.f["live"].values()] == [f.sha() for f in r.f["test"].values()] and versions(r) == {"plugin": "2", "housekeeping": "2"}
+    r.back(before_engine=True)
+    assert r.page("live/") == "page 1" and {k: f.sha() for k, f in r.f["live"].items()} == old
+    assert r.asked[-1] == ("starfall", "2", "1", {"starfall": "put_back_old"})                               # done by the new version, once the old one is in use
+    r.back()
+    assert r.page("live/") == "page 2" and versions(r) == {"plugin": "2", "housekeeping": "2"}
+    r.status()
+
+
+def test_what_fails_its_check_is_never_used(aws, monkeypatch):
+    r = aws
+    r.prepare(), r.test()
+    old = {k: f.sha() for k, f in r.f["live"].items()}
+
+    def ask(self, v, e):
+        if self.name == "starfall":
+            raise SystemExit("does not work")
+        return {}
+    monkeypatch.setattr(release.Function, "ask", ask)
+    with pytest.raises(SystemExit):
+        r.live()
+    assert {k: f.sha() for k, f in r.f["live"].items()} == old and r.page("live/") == "page 1" and not r.pages.names("before/")
+    with pytest.raises(SystemExit, match="no version before"):
+        r.back()
+    assert r.page("live/") == "page 1"
+
+
+def test_pages_that_are_not_a_client_are_refused(aws, tmp_path):
+    aws.prepare()
+    (tmp_path / "empty").mkdir()
+    with pytest.raises(SystemExit, match="not a built client"):
+        aws.pages.upload(tmp_path / "empty", "live/")
+    assert aws.page("live/") == "page 1"
+
+
+def test_a_sample_holds_games_but_no_people(aws):
+    from app.dynamo import DynamoStorage, create_table
+    res = boto3.resource("dynamodb")
+    create_table(res, "a"), create_table(res, "b")
+    live, test = DynamoStorage("a", res), DynamoStorage("b", res)
+    live.put_user({"name": "ann", "email": "ann@example.com", "last_seen": 1, "roles": []})
+    live.put_game({"id": "g1", "meta": {"status": "running", "seats": []}, "body": {"state": {"turn": 3}}})
+    live.add_chat("g1", {"text": "psst"})
+    aws.sample()
+    assert test.get_game("g1")["body"] == {"state": {"turn": 3}} and test.list_users() == [] and test.list_chat("g1") == []
+
+
+def test_the_packages(tmp_path, monkeypatch):
+    (tmp_path / "gamekit").mkdir()
+    (tmp_path / "gamekit" / "engine.py").write_text("x = 1")
+    monkeypatch.setattr(release, "ENGINE", tmp_path)
+    code = release.build_plugin()
+    names = zipfile.ZipFile(io.BytesIO(code)).namelist()
+    assert "gamekit/engine.py" in names and "starfall/plugin.py" in names and "starfall/pack/game.json" in names and release.build_plugin() == code
+    assert all(i.external_attr >> 16 == 0o644 for i in zipfile.ZipFile(io.BytesIO(code)).infolist())
+    monkeypatch.setattr(release, "ENGINE", tmp_path / "none")
+    with pytest.raises(SystemExit, match="KNG_ENGINE_DIR"):
+        release.build_plugin()
+
+
+@pytest.mark.skipif(os.system("command -v node >/dev/null") != 0, reason="needs Node.js")
+def test_which_file_an_address_means():
+    import subprocess
+    code = (ROOT / "Infrastructure/modules/site/spa.js").read_text().replace("${folder}", "test")
+    ask = ["/", "/games/abc", "/_app/version.json", "/_app/immutable/x.js", "/icon.svg", "/service-worker.js"]
+    out = subprocess.run(["node", "-e", code + f"\nconsole.log(JSON.stringify({json.dumps(ask)}.map(u => handler({{request: {{uri: u}}}}).uri)))"], capture_output=True, text=True, check=True)
+    assert json.loads(out.stdout) == ["/test/200.html", "/test/200.html", "/test/_app/version.json", "/_app/immutable/x.js", "/test/icon.svg", "/test/service-worker.js"]

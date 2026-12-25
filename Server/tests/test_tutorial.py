@@ -2,7 +2,7 @@
 import pytest
 
 from .engine_here import edit, page  # noqa: F401
-from app import auth, tutorial
+from app import auth
 from app.service import Service
 from app.storage import SqliteStorage
 

@@ -26,7 +26,9 @@ def _b64(s: str) -> bytes:
 
 
 class Cognito:
-    def __init__(self, region: str, pool_id: str, client_id: str, domain: str, client=None, keys: dict | None = None):
+    def __init__(self, region: str, pool_id: str, client_id: str, domain: str, client=None, keys: dict | None = None, ours: bool = True):
+        """`ours`: the accounts are ours to change. The test site shares the live site's sign-in, and must leave its accounts alone."""
+        self.ours = ours
         self.region, self.pool_id, self.client_id, self.domain = region, pool_id, client_id, domain
         self.issuer = f"https://cognito-idp.{region}.amazonaws.com/{pool_id}"
         self._client = client
@@ -69,10 +71,12 @@ class Cognito:
         return claims
 
     def delete_user(self, username: str) -> None:
-        self.client.admin_delete_user(UserPoolId=self.pool_id, Username=username)
+        if self.ours:
+            self.client.admin_delete_user(UserPoolId=self.pool_id, Username=username)
 
     def reset_password(self, username: str) -> None:
-        self.client.admin_reset_user_password(UserPoolId=self.pool_id, Username=username)
+        if self.ours:
+            self.client.admin_reset_user_password(UserPoolId=self.pool_id, Username=username)
 
     def public(self) -> dict:
         """What the browser needs to send people to the sign-in pages."""
@@ -84,16 +88,10 @@ class OfflineCognito(Cognito):
     sign in), and nothing is sent to AWS."""
 
     def __init__(self):
-        super().__init__("us-east-1", "offline", "offline", "cognito.invalid", keys={})
+        super().__init__("us-east-1", "offline", "offline", "cognito.invalid", keys={}, ours=False)
 
     def verify(self, token: str):
         return None
-
-    def delete_user(self, username: str) -> None:
-        pass
-
-    def reset_password(self, username: str) -> None:
-        pass
 
 
 class Timers:
@@ -134,11 +132,12 @@ class Cloud:
     test store, only for admins) or "live". `billing`: {"url", "store", "product", "price"} of the sale (ToDo 7a)."""
 
     def __init__(self, cognito: Cognito, timers: Timers | None, subscriptions: str = "soon",
-                 billing: dict | None = None):
+                 billing: dict | None = None, stage: str = "live"):
+        self.stage = stage                                 # "live" or "test": the site where a release is tried out
         self.cognito, self.timers, self.subscriptions, self.billing = cognito, timers, subscriptions, billing
 
     def public(self) -> dict:
-        return {"mode": "aws", "cognito": self.cognito.public(), "subscriptions": "live" if self.subscriptions == "live" else "soon"}
+        return {"mode": "aws", "stage": self.stage, "cognito": self.cognito.public(), "subscriptions": "live" if self.subscriptions == "live" else "soon"}
 
 
 class TimedStorage:

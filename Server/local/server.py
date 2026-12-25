@@ -1,7 +1,7 @@
 """Local server: the API and the built client (Client/build), on plain HTTP. It also starts the game engine (engine.py) and hands
 /engine/... on to it, as CloudFront does on AWS.
 
-Run: ./run.sh run          (listens on 0.0.0.0:8080; PORT overrides)
+Run: ./run.sh run          (listens on 0.0.0.0:8080; PORT and STARFALL_HOST override)
      ./run.sh dev          (adds the player1..player3 picker and a demo game; anyone on the LAN can act as them)
      add --https (or STARFALL_HTTPS=1) to serve HTTPS with a self-signed certificate made on first use
      (Server/local/tls/); browsers warn once about it.
@@ -270,7 +270,7 @@ def main():
     threading.Thread(target=daily_loop, args=(svc,), daemon=True).start()
     log("server_start", port=port, dev=dev, db=str(DB_PATH), mode="aws" if cloud else "local", feedback_email=svc.mailer is not None)
     https = "--https" in sys.argv or os.environ.get("STARFALL_HTTPS") == "1"
-    srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    srv = ThreadingHTTPServer((os.environ.get("STARFALL_HOST", "0.0.0.0"), port), Handler)
     scheme = "http"
     if https:
         srv.socket = tls_context().wrap_socket(srv.socket, server_side=True)

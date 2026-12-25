@@ -14,7 +14,6 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-from gamekit import geometry
 from gamekit.geometry import dist
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, register

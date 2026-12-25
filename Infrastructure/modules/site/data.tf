@@ -4,7 +4,7 @@ locals {
 
 # One DynamoDB table for everything (Docs/dynamodb.md; the tests make the same one with app/dynamo.py create_table).
 resource "aws_dynamodb_table" "main" {
-  name             = local.name
+  name             = var.name
   billing_mode     = var.billing_mode
   read_capacity    = local.capacity
   write_capacity   = local.capacity
@@ -41,17 +41,4 @@ resource "aws_dynamodb_table" "main" {
 
   deletion_protection_enabled = true
   lifecycle { prevent_destroy = true }
-}
-
-# For ToDo 7a: the billing code in the KnG repo reads where the users are.
-resource "aws_ssm_parameter" "table_name" {
-  name  = "/${local.name}/table/name"
-  type  = "String"
-  value = aws_dynamodb_table.main.name
-}
-
-resource "aws_ssm_parameter" "table_arn" {
-  name  = "/${local.name}/table/arn"
-  type  = "String"
-  value = aws_dynamodb_table.main.arn
 }

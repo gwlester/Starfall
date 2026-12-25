@@ -6,6 +6,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SERVER="$ROOT/Server"
 CLIENT="$ROOT/Client"
 VENV="$SERVER/.venv"
+ENGINE="${KNG_ENGINE_DIR:-$(ls -d "$ROOT"/../*GameEngine 2>/dev/null | head -1)}"      # the game engine, which is not in this repository
 PY="$VENV/bin/python"
 
 say() { printf '\n== %s ==\n' "$*"; }
@@ -16,7 +17,7 @@ setup() {
     python3 -m venv --without-pip "$VENV"
   fi
   if ! "$PY" -c 'import pytest, pytest_cov, xdist, boto3, moto' 2>/dev/null; then
-    pip --python "$PY" install -q pytest pytest-cov pytest-xdist boto3 'moto[dynamodb,scheduler,cognitoidp]'
+    pip --python "$PY" install -q pytest pytest-cov pytest-xdist boto3 'moto[dynamodb,scheduler,cognitoidp,awslambda,s3,cloudfront]'
   fi
   if [ -f "$SERVER/requirements.txt" ]; then
     pip --python "$PY" install -q -r "$SERVER/requirements.txt"
@@ -33,6 +34,12 @@ setup() {
 test_all() {
   say "Server tests"
   (cd "$SERVER" && "$PY" -m pytest -q -n auto --cov --cov-report=json:.coverage.json && "$PY" tools/check_coverage.py .coverage.json)
+  if [ -d "$ENGINE/gamekit" ]; then
+    say "Plugin tests (the rules and the computer players)"
+    (cd "$ROOT/Plugin" && KNG_ENGINE_DIR="$ENGINE" "$PY" -m pytest -q -n auto tests)
+  else
+    echo "Plugin tests: skipped, no game engine at $ENGINE (KNG_ENGINE_DIR)"
+  fi
   if [ -f "$CLIENT/package.json" ] && grep -q '"test"' "$CLIENT/package.json"; then
     say "Client tests"
     (cd "$CLIENT" && npm run --silent test:coverage)
@@ -41,7 +48,7 @@ test_all() {
 
 build() {
   say "Build"
-  (cd "$SERVER" && "$PY" -m compileall -q engine app lambdas local)
+  (cd "$SERVER" && "$PY" -m compileall -q app board aws local)
   echo "Server: OK"
   if [ -f "$CLIENT/package.json" ]; then
     (cd "$CLIENT" && npm run build)

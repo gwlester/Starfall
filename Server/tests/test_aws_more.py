@@ -10,7 +10,7 @@ boto3 = pytest.importorskip("boto3")
 moto = pytest.importorskip("moto")
 
 from app import cloud, digest
-from app.cloud import Cognito, TimedStorage
+from app.cloud import Cloud, Cognito, TimedStorage
 from app.dynamo import DynamoStorage
 from app.storage import SqliteStorage
 from .test_aws import CLIENT, KEY, POOL, aws, call, token  # noqa: F401  (the fixture)
@@ -149,7 +149,7 @@ def test_the_lambdas_other_events(monkeypatch):
         assert handlers.handler({"starfall": "subscription_reminders"}, ctx) == {"made": 3}
         assert lines[-1][0] == "daily_job_failed" and lines[-1][1]["job"] == "broken"
     seen.clear()
-    assert handlers.handler({"starfall": "feedback_digest"}, ctx) == {"sent": 0} and seen == [fn]           # without the alias
+    assert handlers.handler({"starfall": "feedback_digest"}, ctx) == {"sent": 0} and seen == [fn + ":live"]
     assert handlers.handler({"what": 1}) == {"error": "unknown event"} and lines[-1][0] == "unknown_event"
     ev = {"requestContext": {"http": {"method": "GET", "sourceIp": "1.1.1.1"}}, "headers": {}}
     assert handlers.handler(ev | {"rawPath": "/etc"}, ctx)["statusCode"] == 404
@@ -170,3 +170,26 @@ def test_the_lambda_mails_when_a_sender_is_set(monkeypatch):
         monkeypatch.setattr(handlers, "_svc", None)
         svc = handlers.service("arn")
         assert svc.mailer.sender == "starfall@x.org" and svc.site_url == "https://s.example" and handlers.service("arn") is svc
+
+
+def test_a_job_for_no_version_goes_to_the_one_in_use(monkeypatch):
+    """Timers from before there were versions call the function itself, where the newest code is, live or not."""
+    from aws import handlers
+    fn, given = "arn:aws:lambda:us-east-1:123456789012:function:starfall", []
+    monkeypatch.setenv("IN_USE_ARN", fn + ":live")
+    monkeypatch.setattr(handlers, "_hand_on", lambda event, arn: given.append((event, arn)))
+    monkeypatch.setattr(handlers, "service", lambda arn: 1 / 0)
+    ctx = lambda arn: type("C", (), {"invoked_function_arn": arn})()                     # noqa: E731
+    event = {"starfall": "deadline", "game": "g"}
+    assert handlers.handler(event, ctx(fn)) == {"handed_on": True} and given == [(event, fn + ":live")]
+    with pytest.raises(ZeroDivisionError):                                               # a version does its own work
+        handlers.handler(event, ctx(fn + ":7"))
+
+
+def test_the_test_site_leaves_accounts_alone():
+    class Never:
+        def __getattr__(self, name):
+            raise AssertionError(name)
+    c = Cognito("us-east-1", "p", "c", "d", client=Never(), ours=False)
+    c.delete_user("ann"), c.reset_password("ann")
+    assert Cloud(c, None, stage="test").public()["stage"] == "test"

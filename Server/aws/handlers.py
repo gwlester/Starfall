@@ -5,7 +5,12 @@
 - {"starfall": "deadline", "game": id} from a game's EventBridge Scheduler job: play its overdue turn;
 - {"starfall": "feedback_digest"} from a daily schedule: email the admins the new feedback (app/digest.py);
 - {"starfall": "subscription_reminders"} from a daily schedule: tell players whose subscription is up soon (app/plans.py);
+- {"starfall": "check"}: before a new version goes live: can it read its table and reach the engine and our plugin? It changes nothing;
+- {"starfall": "put_back_old"}: before going back to the server from before the game engine (`Playing.put_back_old`);
 - DynamoDB stream records: items TTL deleted (old image), for the follow-up work (`Service.ttl_removed`).
+
+Each release is a new version of this function; its alias "live" says which one is in use (Infrastructure/scripts/release.py). Timers and
+schedules call the alias. A job that calls the function itself (timers from before there were versions) is handed on to the version in use.
 
 Settings come from environment variables that Terraform sets (see `Infrastructure/modules/starfall/lambda.tf`).
 """
@@ -42,8 +47,9 @@ def service(function_arn: str = "") -> Service:
         region = env.get("AWS_REGION", "us-east-1")
         store = DynamoStorage(env["STARFALL_TABLE"])
         timers = Timers(env["SCHEDULER_GROUP"], env["SCHEDULER_ROLE_ARN"], function_arn, region=region)
-        cognito = Cognito(region, env["COGNITO_POOL_ID"], env["COGNITO_CLIENT_ID"], env["COGNITO_DOMAIN"])
-        cloud = Cloud(cognito, timers, env.get("SUBSCRIPTIONS", "soon"), json.loads(env.get("BILLING") or "null"))
+        stage = env.get("STAGE", "live")
+        cognito = Cognito(region, env["COGNITO_POOL_ID"], env["COGNITO_CLIENT_ID"], env["COGNITO_DOMAIN"], ours=stage == "live")
+        cloud = Cloud(cognito, timers, env.get("SUBSCRIPTIONS", "soon"), json.loads(env.get("BILLING") or "null"), stage)
         _svc = Service(TimedStorage(store, timers, log), log=log, cloud=cloud, engine=Engine(env["ENGINE_URL"], env["ENGINE_KEY"]))
         _svc.system_user()
         if env.get("MAIL_FROM"):
@@ -103,11 +109,23 @@ def _daily(svc: Service, **when) -> dict:
     return out
 
 
+def _hand_on(event: dict, arn: str) -> None:
+    import boto3
+    boto3.client("lambda").invoke(FunctionName=arn, InvocationType="Event", Payload=json.dumps(event).encode())
+    log("handed_on", to=arn)
+
+
 def handler(event: dict, context=None):
-    arn = getattr(context, "invoked_function_arn", "") or ""
-    if arn.count(":") > 6:                              # an alias or version: the scheduler targets the function itself
-        arn = ":".join(arn.split(":")[:7])
-    svc = service(arn)
+    arn, in_use = getattr(context, "invoked_function_arn", "") or "", os.environ.get("IN_USE_ARN", "")
+    if in_use and arn.count(":") == 6 and "requestContext" not in event:     # called without a version
+        _hand_on(event, in_use)
+        return {"handed_on": True}
+    svc = service(in_use or arn)
+    if event.get("starfall") == "check":
+        svc.store.get_setting("check")
+        return {"ok": True, "pack": svc.engine.call("GET", "/about")["pack"]}
+    if event.get("starfall") == "put_back_old":
+        return svc.put_back_old()
     if event.get("starfall") == "deadline":
         played = svc.deadline_job(str(event.get("game", "")))
         log("deadline_job", game=event.get("game"), played=played)

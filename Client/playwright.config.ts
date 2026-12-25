@@ -23,7 +23,7 @@ export default defineConfig({
 /** A test server; the second acts as if on AWS (subscription rules, AWS screens; tests/e2e/aws.e2e.ts). */
 function server(p: number, file: string, env: string) {
 	return {
-		command: `rm -f ${file} && cd ../Server && PYTHONPATH=. .venv/bin/python ../Client/tests/e2e/seed.py ${file} && ${env} PORT=${p} STARFALL_DB=${file} STARFALL_LOG=${file}.log PYTHONPATH=. .venv/bin/python -m local.server --dev`,
+		command: `rm -f ${file} && cd ../Server && PYTHONPATH=. .venv/bin/python ../Client/tests/e2e/seed.py ${file} && ${env} STARFALL_HOST=127.0.0.1 PORT=${p} STARFALL_DB=${file} STARFALL_LOG=${file}.log PYTHONPATH=. .venv/bin/python -m local.server --dev`,
 		url: `http://localhost:${p}/api/dev/users`,
 		reuseExistingServer: false,
 		timeout: 30_000

@@ -26,9 +26,15 @@ variable "mail_from" {
   default     = ""
 }
 
-variable "lambda_zip" {
-  description = "The Lambda package from scripts/build_lambda.sh."
+variable "packages" {
+  description = "The Lambda packages from scripts/release.py, for the first time only."
+  type        = object({ housekeeping = string, plugin = string })
+}
+
+variable "test_address" {
+  description = "The test site's address (output test_site), once it is known: people may sign in there."
   type        = string
+  default     = ""
 }
 
 # The three stages of the first deploy (Docs/aws-setup.md): each waits for DNS records you add at GoDaddy.

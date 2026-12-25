@@ -1,6 +1,6 @@
 """The game engine beside the local server, as on AWS: a program of its own, with Starfall's plugin (Plugin/starfall).
 
-The engine is not part of this repository. Its folder is $KNG_ENGINE_DIR, or KnG-GameEngine next to this repository. To use one that runs
+The engine is not part of this repository. Its folder is $KNG_ENGINE_DIR, or a folder next to this repository whose name ends in GameEngine. To use one that runs
 already, give its address and our key: STARFALL_ENGINE and STARFALL_ENGINE_KEY.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ class NoEngine(Exception):
 
 
 def folder() -> Path:
-    at = Path(os.environ.get("KNG_ENGINE_DIR") or ROOT.parent / "KnG-GameEngine")
+    at = Path(os.environ.get("KNG_ENGINE_DIR") or next(ROOT.parent.glob("*GameEngine"), "no-engine"))
     if not (at / "server" / "__main__.py").is_file():
         raise NoEngine(f"the game engine is not in {at}; set KNG_ENGINE_DIR to its folder")
     return at

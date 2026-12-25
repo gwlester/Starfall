@@ -1,17 +1,15 @@
-"""Copies the maps that come with the live game into the pack: .venv/bin/python -m games.starfall.bring_maps [folder of map files]"""
+"""Copies the maps that come with Starfall from the server into the pack: PYTHONPATH=Plugin:<folder of the game engine> python Plugin/tools/bring_maps.py"""
 import json
-import sys
 from pathlib import Path
 
-from .translate import map_from_old
+from starfall.translate import map_from_old
 
 ROOT = Path(__file__).resolve().parents[2]
-TO = Path(__file__).parent / "pack" / "maps"
+FROM, TO = ROOT / "Server" / "data" / "maps", ROOT / "Plugin" / "starfall" / "pack" / "maps"
 
 
 def main() -> None:
-    folder = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "StellarConquest" / "Server" / "data" / "maps"
-    for f in sorted(folder.glob("*.json")):
+    for f in sorted(FROM.glob("*.json")):
         (TO / f.name).write_text(json.dumps(map_from_old(json.loads(f.read_text())), indent=1, ensure_ascii=False) + "\n")
         print(f.stem)
 

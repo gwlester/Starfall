@@ -50,6 +50,9 @@
 {#if updated.current || swNew}
 	<div class="update" role="status">A new version of Starfall is ready. <button onclick={() => location.reload()}>Reload</button></div>
 {/if}
+{#if app.cloud.stage === 'test'}
+	<div class="update" role="note">This is the test site. Games and settings here are only for trying things out.</div>
+{/if}
 {#if !inGame}
 	<header>
 		<a class="brand" href={resolve('/')}>Starfall</a>

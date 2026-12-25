@@ -101,6 +101,8 @@ class Table:
     # -- what happens ----------------------------------------------------------------------------------------------------
     def tell(self, happened: list[dict], turn: int) -> None:
         """Events of the engine: for everybody in Starfall's shape, and for each seat what it may know of them now."""
+        if not happened:
+            return
         for e in happened:
             e.setdefault("round", turn)
         for s in self.g.seats:
@@ -124,17 +126,18 @@ class Table:
         return sorted({sid} | {q.id for q in self.g.seats if sid in q.met})
 
     def run(self) -> None:
-        """Go on until somebody is asked something. Purchases before the first turn by computer players are made here."""
+        """Go on until somebody is asked something. Purchases before the first turn by computer players are made here (they are not
+        told: no turn has been played yet)."""
         while self.g.stage != "finished":
-            turn = self.g.round
+            turn, begun = self.g.round, self.g.stage != "before"
             if not self.g.requests:
-                self.tell(self.e.run(self.g), turn)
+                happened = self.e.run(self.g)
+                self.tell(happened if begun else [], turn)
                 continue
             r = next((r for r in self.g.requests if r.kind == "buy" and self.g.seat(r.seat).ai), None)
             if r is None:
                 return
-            self.g, happened = self.e.submit(self.g, r.seat, self.computer(r), r.id)
-            self.tell(happened, turn)
+            self.g, _ = self.e.submit(self.g, r.seat, self.computer(r), r.id)
 
     def computer(self, r) -> list[dict]:
         if self.desk.get("quiet") and r.kind != "buy":
@@ -142,8 +145,7 @@ class Table:
         return self.p.ai[self.g.seat(r.seat).ai](self.e, r.seat, None)[0](self.g, r)
 
     def buy(self, sid: str, actions: list[dict]) -> None:
-        self.g, happened = self.e.submit(self.g, sid, actions)
-        self.tell(happened, self.g.round)
+        self.g, _ = self.e.submit(self.g, sid, actions)
         self.run()
 
     def resolve(self) -> None:

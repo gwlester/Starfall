@@ -65,6 +65,10 @@ variable "billing" {
   type    = object({ url = string, store = string, product = string, price = string })
   default = null
 }
+variable "test_address" {
+  type    = string
+  default = ""
+}
 variable "budget_usd" {
   type    = number
   default = 10
@@ -90,7 +94,8 @@ module "starfall" {
   domain               = var.domain
   owner_email          = var.owner_email
   owner_username       = var.owner_username
-  lambda_zip           = "${path.root}/../../build/lambda.zip"
+  test_address         = var.test_address
+  packages             = { housekeeping = "${path.root}/../../build/housekeeping.zip", plugin = "${path.root}/../../build/plugin.zip" }
   certificate_ready    = var.certificate_ready
   site_dns_ready       = var.site_dns_ready
   google_client_id     = var.google_client_id
@@ -113,3 +118,6 @@ output "function_url" { value = module.starfall.function_url }
 output "table" { value = module.starfall.table }
 output "user_pool_id" { value = module.starfall.user_pool_id }
 output "google_redirect_uri" { value = module.starfall.google_redirect_uri }
+output "test_site" { value = module.starfall.test_site }
+output "test_distribution_id" { value = module.starfall.test_distribution_id }
+output "test_table" { value = module.starfall.test_table }

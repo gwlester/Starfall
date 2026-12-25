@@ -13,7 +13,7 @@ pythonpath = ["."]
 
 [tool.coverage.run]
 branch = true
-source = ["engine", "app", "local", "aws"]
+source = ["board", "app", "local", "aws"]
 
 [tool.coverage.report]
 exclude_also = ["raise NotImplementedError", 'if __name__ == "__main__":']

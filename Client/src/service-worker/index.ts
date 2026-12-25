@@ -1,5 +1,5 @@
 // The installable app (R40-10): the client's files are kept on the device so it opens without a connection.
-// Game data (/api) always goes to the server and is never stored here: views are secret per player.
+// Game data (/api, /engine) always goes to the server and is never stored here: views are secret per player.
 import { assets, immutable } from '$app/manifest';
 import { version } from '$app/env';
 
@@ -26,7 +26,7 @@ sw.addEventListener('fetch', (event) => {
 	const req = event.request;
 	if (req.method !== 'GET') return;
 	const url = new URL(req.url);
-	if (url.origin !== sw.location.origin || url.pathname.startsWith('/api/')) return;
+	if (url.origin !== sw.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/engine/')) return;
 
 	event.respondWith((async () => {
 		const cache = await caches.open(CACHE);
