@@ -66,8 +66,12 @@ export async function answer(page: Page, answers: Record<string, Answer>): Promi
 		if (!(path in answers)) return r.fallback();
 		const body = r.request().postDataJSON() ?? {}, a = answers[path];
 		asked.push({ path, body });
-		const json = typeof a === 'function' ? await a(body, async () => (await r.fetch()).json()) : a;
-		return json === null ? r.abort() : r.fulfill({ json });
+		try {
+			const json = typeof a === 'function' ? await a(body, async () => (await r.fetch()).json()) : a;
+			return await (json === null ? r.abort() : r.fulfill({ json }));
+		} catch (e) {            // the page has moved on, or the test is over: nobody waits for this answer any more
+			if (!/has been (disposed|closed)/.test(String(e))) throw e;
+		}
 	});
 	return asked;
 }

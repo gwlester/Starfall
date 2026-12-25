@@ -65,22 +65,22 @@ def test_done_feedback_is_not_sent(svc):
     assert svc.feedback_digest(NOW)["why"] == "nothing new"
 
 
-def test_an_error_is_logged_and_the_feedback_goes_next_time(svc):
+def test_an_error_is_logged_and_the_feedback_goes_next_time(svc, overnight):
     say(svc, "hello")
     svc.mailer.fail = smtplib.SMTPAuthenticationError(535, b"no")
     assert svc.feedback_digest(NOW)["why"] == "failed"
     assert any(a[0] == "feedback_digest_failed" for a, _k in svc.logs)
-    svc.daily(NOW)                                                             # the daily run carries on too
+    overnight(svc, NOW)                                                       # the daily run carries on too
     svc.mailer.fail = None
     assert svc.feedback_digest(NOW + 1) == {"sent": 1}
 
 
-def test_without_mail_settings_nothing_happens(svc):
+def test_without_mail_settings_nothing_happens(svc, overnight):
     say(svc, "hello")
     svc.mailer = SmtpMailer.from_env({})
     assert svc.mailer is None and svc.feedback_digest(NOW)["why"] == "no mail settings"
     assert SmtpMailer.from_env({"STARFALL_SMTP_HOST": "h"}) is None            # no sender
-    svc.daily(NOW)
+    overnight(svc, NOW)
     svc.mailer = SmtpMailer.from_env({"STARFALL_SMTP_HOST": "h", "STARFALL_SMTP_USER": "me@x.org", "STARFALL_SMTP_PORT": "abc"})
     assert svc.feedback_digest(NOW)["why"] == "failed"                         # a wrong setting is an error to log
 

@@ -1176,6 +1176,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, P
                 if self._expired_lobby(rec["meta"], now):
                     self.store.delete_game(rec["id"])
                     self.store.delete_chat_of(rec["id"])
+                    self.runs.pop(rec["id"], None)
                     gone.append(rec["id"])
                     self.log("lobby_expired" if rec["meta"]["status"] == "lobby" else "finished_expired", game=rec["id"])
         return gone
@@ -1218,10 +1219,11 @@ class Service(Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, P
 
     # -- once a day ----------------------------------------------------------------------------------------
     def daily(self, now: float | None = None) -> dict:
-        """Housekeeping run at startup and at 00:00 UTC on the local server (on AWS: TTL, and a schedule for the email)."""
+        """Housekeeping run at startup and at 00:00 UTC on the local server. On AWS DynamoDB's TTL and schedules do the same (aws/handlers.py)."""
         now = now or _now()
         out = {"games_expired": self.expire_lobbies(now),
                "accounts_deleted": self.delete_inactive(now)}
+        self.refill_games(now=now)                       # as on AWS (aws/handlers.py): new games in place of the expired
         self.log("daily", **{k: len(v) for k, v in out.items()})
         self.feedback_digest(now)
         return out

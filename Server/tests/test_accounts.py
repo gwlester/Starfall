@@ -82,7 +82,7 @@ def test_what_goes_and_what_stays(svc):
     assert svc.display_of(FORMER) == "former player"
 
 
-def test_accounts_unused_for_six_months_are_deleted_but_not_admins_or_the_first(svc):
+def test_accounts_unused_for_six_months_are_deleted_but_not_admins_or_the_first(svc, overnight):
     user(svc, "ann"), user(svc, "old")
     adm = user(svc, "adm", roles=("join", "admin"))
     later = time.time() + (INACTIVE_DAYS + 1) * 86400
@@ -90,12 +90,12 @@ def test_accounts_unused_for_six_months_are_deleted_but_not_admins_or_the_first(
     u["last_seen"] = later - 86400                                                # signed in recently
     svc.store.put_user(u)
     svc.system_user()
-    out = svc.daily(later)
+    out = overnight(svc, later)
     assert out["accounts_deleted"] == ["old"]
     assert all(svc.store.get_user(n) for n in ("ann", "adm", "boss", "starfall")) and adm
 
 
-def test_unstarted_games_go_after_30_days_daily_and_lists_skip_them_before(svc):
+def test_unstarted_games_go_after_30_days_daily_and_lists_skip_them_before(svc, overnight):
     boss = svc.store.get_user("boss")
     gid = game(svc, boss)
     later = time.time() + (LOBBY_DAYS + 1) * 86400
@@ -108,10 +108,10 @@ def test_unstarted_games_go_after_30_days_daily_and_lists_skip_them_before(svc):
         assert svc.list_games(boss)[1]["mine"] == []                                # hidden at once
     finally:
         sm._now = real
-    assert svc.daily(later)["games_expired"] == [gid] and svc.store.get_game(gid) is None
+    assert overnight(svc, later)["games_expired"] == [gid] and svc.store.get_game(gid) is None
 
 
-def test_finished_games_go_90_days_after_they_end(svc):
+def test_finished_games_go_90_days_after_they_end(svc, overnight):
     boss = svc.store.get_user("boss")
     gid = game(svc, boss, seats=1)
     assert svc.start(boss, gid)[1]["ok"]
@@ -120,13 +120,13 @@ def test_finished_games_go_90_days_after_they_end(svc):
     assert m["status"] == "finished" and m["finished"] <= time.time()
     summary = next(g for g in svc.list_games(boss)[1]["mine"] if g["id"] == gid)
     assert summary["delete_at"] == m["finished"] + FINISHED_DAYS * 86400               # shown on the game's page
-    assert svc.daily(m["finished"] + (FINISHED_DAYS - 1) * 86400)["games_expired"] == []
+    assert overnight(svc, m["finished"] + (FINISHED_DAYS - 1) * 86400)["games_expired"] == []
     assert svc.store.get_game(gid)
-    assert svc.daily(m["finished"] + (FINISHED_DAYS + 1) * 86400)["games_expired"] == [gid]
+    assert overnight(svc, m["finished"] + (FINISHED_DAYS + 1) * 86400)["games_expired"] == [gid]
     assert svc.store.get_game(gid) is None
 
 
-def test_games_in_play_and_lessons_have_no_clean_up_date(svc):
+def test_games_in_play_and_lessons_have_no_clean_up_date(svc, overnight):
     boss = svc.store.get_user("boss")
     gid = game(svc, boss, seats=1)
     svc.start(boss, gid)
@@ -135,4 +135,4 @@ def test_games_in_play_and_lessons_have_no_clean_up_date(svc):
     rec = svc.store.get_game(tid)
     rec["meta"] |= {"status": "finished", "finished": 0}
     svc.store.put_game(rec)
-    assert tid not in svc.daily(time.time())["games_expired"] and svc.store.get_game(tid)
+    assert tid not in overnight(svc, time.time())["games_expired"] and svc.store.get_game(tid)

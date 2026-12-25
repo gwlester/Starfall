@@ -60,12 +60,12 @@ def test_a_full_quick_game_starts_by_itself(svc):
     assert svc.play(ann, gid, "view", {})[0] == 200
 
 
-def test_a_quick_game_never_starts_until_full(svc):
+def test_a_quick_game_never_starts_until_full(svc, overnight):
     boss = svc.store.get_user("boss")
     gid = svc.admin_quick_games(boss, [{"players": 4, "map_id": "original"}])[1]["made"][0]
     ann, bob = player(svc, "ann"), player(svc, "bob")
     svc.join(ann, gid, 0, None), svc.join(bob, gid, 1, None)
-    svc.daily(time.time() + 20 * 86400)
+    overnight(svc, time.time() + 20 * 86400)
     assert svc.store.get_game(gid)["meta"]["status"] == "lobby"
 
 
@@ -123,3 +123,18 @@ def test_solo_quick_games_check_the_number_and_level_of_ais(svc):
                                         {"ais": 5, "map_id": "original"}])[1]["errors"]
     assert errs[0].startswith("game 1: 1 to 11 AIs") and errs[1].startswith("game 2:") and "genius" in errs[2]
     assert errs[3].startswith("game 4:")                                             # 6 players on a 4-entry map
+
+
+def test_the_daily_run_makes_expired_games_again(svc, monkeypatch, overnight):
+    """As on AWS: old games nobody started are deleted, and the games kept open are there again."""
+    boss = svc.store.get_user("boss")
+    keep = [{"players": 2, "time_limit": "d3", "games": 2}]
+    assert svc.admin_quick_settings(boss, {"keep": keep})[1]["made"] == 2
+    old = {r["id"] for r in svc.store.list_games()}
+    svc.runs[min(old)] = (1, None)                                                 # one was looked at lately
+    later = time.time() + 40 * 86400
+    assert set(overnight(svc, later)["games_expired"]) == old
+    assert not old & set(svc.runs)
+    assert len(svc._open_games()) == 2 and not old & {r["id"] for r in svc.store.list_games()}
+    monkeypatch.setattr(svc, "keep_games_open", lambda **k: 1 / 0)                 # trouble there does not stop the rest
+    assert overnight(svc, time.time())["games_expired"] == []

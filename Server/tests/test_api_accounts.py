@@ -1,4 +1,5 @@
 """The API's account, admin, announcement, map and theme calls: what they do, and what they refuse."""
+import os
 import json
 
 import pytest
@@ -311,6 +312,7 @@ def test_a_deleted_creator_leaves_public_work_and_no_name(api):
     assert game["meta"]["creator"] != "ann" and '"ann"' not in json.dumps(game)
 
 
+@pytest.mark.skipif(os.environ.get("STARFALL_TEST_STORAGE") == "dynamo", reason="only the local server has a database file")
 def test_a_database_file_is_made_where_it_is_asked_for(tmp_path):
     s = SqliteStorage(tmp_path / "new" / "folder" / "s.db")
     Service(s).bootstrap("boss")

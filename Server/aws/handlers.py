@@ -90,12 +90,12 @@ def _stream(event: dict, svc: Service) -> dict:
     return {"handled": done}
 
 
-def _daily(svc: Service) -> dict:
+def _daily(svc: Service, **when) -> dict:
     """The daily job: subscription reminders, and games for people to join. One failing does not stop the other."""
     out = {}
     for job in (svc.remind_subscribers, svc.keep_games_open):
         try:
-            out |= job()
+            out |= job(**when)
         except Exception:
             import traceback
             log("daily_job_failed", "error", job=job.__name__, traceback=traceback.format_exc())

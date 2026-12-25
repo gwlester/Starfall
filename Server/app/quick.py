@@ -127,7 +127,7 @@ class Quick:
 
     def keep_games_open(self, rnd: random.Random | None = None, now: float | None = None) -> dict:
         """Make the quick games missing from the admin's list: when it is saved, when a game starts or is deleted, and
-        once a day on AWS (old unstarted games are deleted by the database itself). A game counts whoever made it, if it
+        once a day (old unstarted games are deleted by the daily run, on AWS by the database itself). A game counts whoever made it, if it
         has that many seats, none of them an AI's, and that time limit. New ones go on the smallest built-in maps that
         seat the players, other maps than the open ones of the same kind where there are enough."""
         keep = self.quick_settings()["keep"]
@@ -154,11 +154,11 @@ class Quick:
             self.log("games_kept_open", "error" if errors else "info", made=len(made), errors=errors[:3])
         return {"made": len(made)}
 
-    def refill_games(self) -> None:
-        """After a game started or was deleted. That is done and saved: trouble here is only logged (the daily run
-        tries again)."""
+    def refill_games(self, **when) -> None:
+        """After a game started or was deleted, and in the local server's daily run. That is done and saved: trouble here
+        is only logged (the daily run tries again)."""
         try:
-            self.keep_games_open()
+            self.keep_games_open(**when)
         except Exception as e:                            # noqa: BLE001
             self.log("refill_failed", "error", error=f"{type(e).__name__}: {e}")
 
