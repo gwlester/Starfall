@@ -14,11 +14,13 @@ from .barrage import armed_at
 
 
 def check_orders(ctx, sid: str, actions: list[dict]) -> list[tuple[int, str]]:
-    bad = []
+    bad, landing = [], {}
     for i, a in enumerate(actions):
         err = None
         if a["do"] == "land":
-            err = check_land(ctx, sid, a)
+            err = check_land(ctx, sid, a, landing.get(a["group"], 0))
+            if not err:
+                landing[a["group"]] = landing.get(a["group"], 0) + a["count"]
         elif a["do"] == "land_capital":
             err = capital.check_set_down(ctx, sid, a)
         elif a["do"] in ctx.pack.blocks.get("raid", {}).get("actions", {}):
@@ -32,7 +34,8 @@ def check_orders(ctx, sid: str, actions: list[dict]) -> list[tuple[int, str]]:
     return bad
 
 
-def check_land(ctx, sid: str, a: dict) -> str | None:
+def check_land(ctx, sid: str, a: dict, landing: int = 0) -> str | None:
+    """`landing`: how many the group's earlier orders already land elsewhere."""
     g = ctx.game.groups.get(a["group"])
     if g is None or g.owner != sid:
         return f"no such group {a['group']!r}"
@@ -47,7 +50,7 @@ def check_land(ctx, sid: str, a: dict) -> str | None:
     if a.get("want") is not None and a["want"] not in ctx.pack.blocks["land"]["wants"]:
         return f"want must be one of {sorted(ctx.pack.blocks['land']['wants'])}"
     lots = ctx.pack.blocks["land"].get("lots")
-    if lots and a["count"] % lots and a["count"] < sum(g.count(c["unit"]) for c in ctx.pack.blocks["land"]["carriers"]):
+    if lots and a["count"] % lots and a["count"] < sum(g.count(c["unit"]) for c in ctx.pack.blocks["land"]["carriers"]) - landing:
         return f"people land in groups of {lots} (or all that the group carries)"
     return None
 

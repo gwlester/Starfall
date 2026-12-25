@@ -125,7 +125,8 @@ each may be lost on a roll of 1 in 6, unless one of your warships is there too.<
 Tap a name to show it on the map.</p>` },
 	{ id: 'colonize', section: 'Playing', title: 'Settle a planet', need: 'join', game: true, body: `
 <ol><li>Bring a fleet with transports to the star (each transport carries 1 million colonists).</li>
-<li>Select the fleet. In its <b>Colonize</b> box pick the planet and how many colonists, then press <b>Colonize</b>.</li></ol>
+<li>Select the fleet. In its <b>Colonize</b> box pick the planet and how many colonists, then press <b>Colonize</b>.</li>
+<li>To settle several planets of the star in one turn, land some on one planet, then pick the next planet for the transports that are left.</li></ol>
 <p>Colonists land at the end of the turn, after exploring and fighting. If the fleet arrives this turn, choose <i>Best terran found</i> (or one of the other "best" choices) to land on the best planet it discovers.</p>
 <ul><li>Terran planets grow fastest and score 3 points; sub-terran grow slower and score 1; minimal-terran and barren don't grow.</li>
 <li>Barren planets need the Controlled Environment technology, and transports built after you have it.</li>

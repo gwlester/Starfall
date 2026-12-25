@@ -29,7 +29,7 @@ const kind = (step: Step) => (!step.fleet ? 'ships' : 'only' in step.fleet ? `${
 const dig = (x: unknown, path: string) => path.split('.').reduce<unknown>((d, k) => (d && typeof d === 'object' ? (d as Record<string, unknown>)[k] : undefined), x);
 
 export type Ctx = { v: Json; selected: string | null; starSel: string | null; tab: string; moves: Record<string, unknown>;
-	debarks: Record<string, Json>; before: Record<string, unknown>; standing?: Json | null; fstand?: Record<string, Json> };
+	debarks: Record<string, Json[]>; before: Record<string, unknown>; standing?: Json | null; fstand?: Record<string, Json> };
 /** done: the step is complete on screen; hint: what to say about a wrong click (it stays up); nudge: what to do first
  * (shown only while it applies); revert: fleets whose new move to undo. */
 export type Verdict = { done: boolean; hint?: string; revert?: string[]; nudge?: string };
@@ -72,7 +72,7 @@ export function judge(step: Step, c: Ctx): Verdict {
 			return { done: done || already, hint, revert, nudge };
 		}
 		case 'debark': {
-			const ok = Object.entries(c.debarks).some(([id, d]) => fits.has(id) && d && d.count > 0
+			const ok = Object.entries(c.debarks).some(([id, all]) => fits.has(id) && all.some((d: Json) => d.count > 0)
 				&& (v.fleets.find((f: Json) => f.id === id) || {}).at === step.at);
 			return { done: ok };
 		}

@@ -149,6 +149,7 @@ A player holding a colony as conqueror may order its people killed: `ravage` (st
 Debark orders are applied after combat and colony attacks.
 
 - A transport must be in the planet's star hex.
+- A fleet may land on several planets of its star in one turn, with one order for each; they are carried out in the order given. With groups of 5 (rule A), the last landing may be all that is left.
 - The planet must be empty or hold an own colony.
 - Barren planets need Controlled Environment, and only transports built after that tech was acquired may settle them.
 - An order that is no longer possible, because the transport died or the planet was taken, is skipped and reported.

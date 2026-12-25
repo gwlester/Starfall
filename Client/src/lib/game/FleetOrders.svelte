@@ -3,7 +3,7 @@
 	// reorganizing. Every change saves itself.
 	import type { Json } from '#lib/api.ts';
 	import { errorText } from '#lib/api.ts';
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { Game } from './game.svelte.ts';
 	import { PLANET, placeDest, planetText } from './text.ts';
 	import ManageFleets from './ManageFleets.svelte';
@@ -20,17 +20,31 @@
 	// ---- colonize ----
 	const tr = $derived((f.ships.transport || 0) + (f.ships.transport_cet || 0));
 	const sys = $derived(f.at ? g.systems.get(f.at) : null);
-	const deb = $derived(o.debarks[f.id]);
+	const landings = $derived(o.debarks[f.id] ?? []);
+	const key = (d: { planet: number | null; want: string | null }) => (d.planet != null ? 'p:' + d.planet : 'w:' + (d.want ?? 'any'));
+	const place = (t: string) => ({ planet: t.startsWith('p:') ? +t.slice(2) : null, want: t.startsWith('w:') ? t.slice(2) : null });
+	const closed = (p: Json) => (p.colony && p.colony.owner !== v.me.id) || (p.type === 'barren' && !f.ships.transport_cet);
 	let count = $state(0), target = $state('');
-	const picked = $derived(sys?.planets.find((p: Json) => 'p:' + p.index === (target || (sys?.planets.length ? 'p:' + sys.planets[0].index : ''))));
+	const picked = $derived(sys?.planets.find((p: Json) => 'p:' + p.index === target));
+	const deb = $derived(landings.find((d) => key(d) === target));
+	/** Transports not yet promised to another landing. */
+	const free = $derived(Math.max(0, tr - landings.reduce((n, d) => n + (key(d) === target ? 0 : d.count), 0)));
+	const plans = $derived(JSON.stringify([f.id, f.at, tr, landings]));
+	function pick(t: string) {
+		target = t;
+		count = deb ? deb.count : free;
+	}
+	// Whenever the plan changes, offer the next planet for the transports that are left.
 	$effect(() => {
-		count = deb ? deb.count : tr;
-		target = deb ? (deb.planet != null ? 'p:' + deb.planet : 'w:' + deb.want) : '';
+		void plans;
+		untrack(() => {
+			const left = tr - landings.reduce((n, d) => n + d.count, 0);
+			const next = (sys?.planets ?? []).filter((p: Json) => !closed(p) && !landings.some((d) => d.planet === p.index)).map((p: Json) => 'p:' + p.index);
+			pick(landings.length && (left < 1 || !next.length) ? key(landings[landings.length - 1]) : (next[0] ?? 'w:any'));
+		});
 	});
 	function colonize() {
-		const n = Math.max(1, Math.min(tr, Math.round(count || 1)));
-		const t = target || (sys?.planets.length ? 'p:' + sys.planets[0].index : 'w:any');
-		o.setDebark(f.id, { count: n, planet: t.startsWith('p:') ? +t.slice(2) : null, want: t.startsWith('w:') ? t.slice(2) : null });
+		o.setDebark(f.id, { count: Math.max(1, Math.min(free, Math.round(count || 1))), ...place(target) });
 	}
 	const capitalOrBlocked = $derived(v.me.capital && v.me.capital.carrier === f.id);
 
@@ -78,10 +92,10 @@
 				<div class="muted">Colonists land only when the fleet is at a star.</div>
 			{:else}
 				<div class="row">
-					<label>Colonists <input type="number" min="1" max={tr} bind:value={count} style="width:4em" /></label>
-					<select class="where" bind:value={target} aria-label="Where to land">
+					<label>Colonists <input type="number" min="1" max={free} bind:value={count} style="width:4em" /></label>
+					<select class="where" bind:value={() => target, pick} aria-label="Where to land">
 						{#each sys?.planets || [] as p (p.index)}
-							<option value={'p:' + p.index} disabled={(p.colony && p.colony.owner !== v.me.id) || (p.type === 'barren' && !f.ships.transport_cet)}>
+							<option value={'p:' + p.index} disabled={closed(p)}>
 								Planet {p.index + 1}: {PLANET[p.type]}, {p.capacity}M{p.colony ? (p.colony.owner === v.me.id ? ' (yours)' : ' (taken)') : ''}
 							</option>
 						{/each}
@@ -89,13 +103,18 @@
 						<option value="w:sub_terran">Best terran or sub-terran</option>
 						<option value="w:any">Best of any kind</option>
 					</select>
-					<button onclick={colonize}>{deb ? 'Change' : 'Colonize'}</button>
+					<button onclick={colonize} disabled={!free}>{deb ? 'Change' : 'Colonize'}</button>
 				</div>
 				{#if picked}<div class="muted" data-testid="planet-detail">Planet {picked.index + 1}: {planetText(picked)}{picked.colony && picked.colony.owner !== v.me.id ? ` · held by ${g.words!.sideName(picked.colony.owner)}` : ''}{picked.type === 'barren' && !f.ships.transport_cet ? ' · needs newer transports' : ''}</div>{/if}
 				<div class="muted">Landing happens at the end of the turn, after exploration and combat, and only if the fleet is at the star then.{going ? ' This fleet has a move order, so it must arrive this turn.' : ''}</div>
 			{/if}
-			{#if deb}<div class="ok">Planned: land {deb.count} on {deb.planet != null ? 'planet ' + (deb.planet + 1) : 'the best ' + (deb.want || '').replace('_', '-') + ' planet found'}
-				<button class="small" onclick={() => o.setDebark(f.id, null)}>Cancel</button></div>{/if}
+			{#each landings as d (key(d))}
+				<div class="ok">Planned: land {d.count} on {d.planet != null ? 'planet ' + (d.planet + 1) : 'the best ' + (d.want || '').replace('_', '-') + ' planet found'}
+					<button class="small" onclick={() => o.setDebark(f.id, { ...d, count: 0 })}>Cancel</button></div>
+			{/each}
+			{#if f.at && landings.length}
+				<div class="muted">{free && !deb ? `${free} transport${free > 1 ? 's' : ''} left: you can land on another planet too.` : !free ? 'Every transport has a landing. Change or cancel one to land here.' : ''}</div>
+			{/if}
 		</div>
 	{/if}
 

@@ -66,10 +66,31 @@ test('orders for a fleet at a star: colonize, rename, refuse', async ({ page }) 
 	await box.getByLabel('Colonists').fill('2');
 	await box.getByRole('button', { name: 'Colonize' }).click();
 	await expect(box).toContainText('Planned: land 2 on planet 3');
+	// what is left can land elsewhere in the same turn
+	await expect(box).toContainText('2 transports left');
+	await expect(box.getByLabel('Colonists')).toHaveValue('2');
 	await where.selectOption('w:sub_terran');
+	await box.getByLabel('Colonists').fill('1');
+	await box.getByRole('button', { name: 'Colonize' }).click();
+	await expect(box).toContainText('land 1 on the best sub-terran planet found');
+	await expect(box).toContainText('land 2 on planet 3');
+	await expect(box).toContainText('1 transport left');
+	await where.selectOption('p:4');
+	await box.getByLabel('Colonists').fill('9');
+	await box.getByRole('button', { name: 'Colonize' }).click();
+	await expect(box).toContainText('land 1 on planet 5');
+	await where.selectOption('p:0');
+	await expect(box).toContainText('Every transport has a landing');
+	await expect(box.getByRole('button', { name: 'Colonize' })).toBeDisabled();
+	await expect.poll(() => p.asked.filter((a) => a.path === 'orders').at(-1)?.body.orders.map((x: { count: number; planet: number | null }) => [x.count, x.planet])).toEqual([[2, 2], [1, null], [1, 4]]);
+	await where.selectOption('p:2');
+	await box.getByLabel('Colonists').fill('1');
 	await box.getByRole('button', { name: 'Change' }).click();
-	await expect(box).toContainText('on the best sub-terran planet found');
-	await box.getByRole('button', { name: 'Cancel' }).click();
+	await expect(box).toContainText('land 1 on planet 3');
+	for (let i = 3; i; i--) {
+		await expect(box.getByRole('button', { name: 'Cancel' })).toHaveCount(i);
+		await box.getByRole('button', { name: 'Cancel' }).first().click();
+	}
 	await expect(box).not.toContainText('Planned');
 
 	const names: (string | null)[] = [null, 'Pioneers', 'Pioneers'];
@@ -581,7 +602,7 @@ test('the tutorial restarts, and a refused step explains itself', async ({ page 
 test('small things on the game screen', async ({ page }) => {
 	const p = await pretendGame(page, busy);
 	// orders the server already holds, among them kinds this screen only passes on
-	p.view.pending = [{ type: 'move', fleet_id: 'b', destination: 'Barnard' }, { type: 'debark', fleet_id: 'a', count: 2 }, { type: 'load_capital', fleet_id: 'a' }];
+	p.view.pending = [{ type: 'move', fleet_id: 'b', destination: 'Barnard' }, { type: 'debark', fleet_id: 'a', count: 2 }, { type: 'debark', fleet_id: 'a', count: 1, planet: 2 }, { type: 'load_capital', fleet_id: 'a' }];
 	p.view.game.settings.deadline_minutes = null;
 	p.view.game.deadline = Date.now() / 1000 + 90000;
 	p.view.game.notices = 0;
@@ -592,6 +613,7 @@ test('small things on the game screen', async ({ page }) => {
 	await p.open();
 	await page.getByRole('button', { name: /Fleet 'Settlers'/ }).click();
 	await expect(page.locator('[data-colonize]')).toContainText('Planned: land 2 on the best');
+	await expect(page.locator('[data-colonize]')).toContainText('Planned: land 1 on planet 3');
 	await page.getByRole('button', { name: /Fleet 'Away'/ }).click();
 	await page.getByRole('button', { name: 'Manage fleets here…' }).click();
 	const dlg = page.getByRole('dialog');

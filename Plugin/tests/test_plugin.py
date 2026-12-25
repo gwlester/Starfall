@@ -4,9 +4,10 @@ from pathlib import Path
 
 import pytest
 from gamekit.engine import Context, Refused
-from games import ENGINE, LEVELS, later, new, shake
+from gamekit.state import Group
+from games import ENGINE, LEVELS, later, new, shake, turn
 from starfall import translate as tr
-from starfall.blocks import fog
+from starfall.blocks import fog, sites
 from starfall.plugin import AI, PLUGIN, settler
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -84,3 +85,31 @@ def test_a_level_never_plays_a_game_of_its_own():
     g = new(1)
     r = g.requests[0] if g.requests else (ENGINE.run(g), g.requests[0])[1]
     assert [PLUGIN.ai["balanced"](ENGINE, r.seat, None)[0](g, r) for _ in range(2)][0] == PLUGIN.ai["balanced"](ENGINE, r.seat, None)[0](g, r)
+
+
+@pytest.mark.parametrize("rules, counts, refused", [("plain", (3, 3, 3), 0), ("fives", (5, 4), 0), ("fives", (3, 3, 3), 3), ("fives", (4, 5), 1)])
+def test_one_group_settles_several_planets_in_a_turn(rules, counts, refused):
+    g = later(1, 1, rules)
+    if not g.requests:
+        ENGINE.run(g)
+    r = next(r for r in g.requests if r.seat == "p1")
+    site = next(s for s in g.top_sites() if s.opened and len(g.parts(s)) >= len(counts))
+    site.known_by = sorted({*site.known_by, "p1"})
+    parts = g.parts(site)[:len(counts)]
+    for p in parts:
+        p.owner, p.holder, p.stores = None, None, {}
+        p.attrs = p.attrs | {"type": "terran", "capacity": 40}
+    g.groups = {k: x for k, x in g.groups.items() if x.owner == "p1"}                     # nobody comes to fight
+    gid = g.new_group_id("p1")
+    g.groups[gid] = Group(gid, "p1", {"transport": 9}, site.pos, site.id, name="Settlers")
+    land = [{"do": "land", "group": gid, "count": n, "part": p.index} for p, n in zip(parts, counts)]
+    assert len(sites.check_orders(PLUGIN._context(g), "p1", land)) == refused
+    if refused:
+        return
+    g, happened = ENGINE.submit(g, "p1", land, r.id)
+    now = g.round
+    while g.round == now and g.stage != "finished":
+        g, more = turn(g)
+        happened += more
+    assert [(e["part"], e["count"]) for e in happened if e["type"] == "landed" and e["group"] == gid] == [(p.index, n) for p, n in zip(parts, counts)]
+    assert gid not in g.groups

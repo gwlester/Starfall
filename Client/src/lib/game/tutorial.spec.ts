@@ -45,7 +45,7 @@ describe('tutorial steps on screen', () => {
 		expect(judge(sp, ctx({ v: one, selected: 'a' })).nudge).toBeUndefined();
 		const land: Step = { id: 'l', do: 'debark', say: '', fleet: { only: 'transport' }, at: 'Barnard' };
 		expect(judge(land, ctx()).done).toBe(false);
-		expect(judge(land, ctx({ debarks: { t: { count: 10, planet: 0 } } })).done).toBe(true);
+		expect(judge(land, ctx({ debarks: { t: [{ count: 10, planet: 0 }] } })).done).toBe(true);
 		expect(judge({ id: 'q', do: 'production', say: '' }, ctx({ v: { ...v, production: { submitted: true } } })).done).toBe(true);
 	});
 });

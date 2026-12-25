@@ -11,6 +11,7 @@ describe('orders', () => {
 		{ type: 'move', fleet_id: 'f1', destination: 'Vega' },
 		{ type: 'move', fleet_id: 'f2', destination: null },
 		{ type: 'debark', fleet_id: 'f3', count: 2, planet: 1, want: null },
+		{ type: 'debark', fleet_id: 'f3', count: 3, planet: 2, want: null },
 		{ type: 'ravage', star: 'Mira', planet: 0, count: 3 },
 		{ type: 'destroy_factories', star: 'Mira', planet: 0, count: 4 },
 		{ type: 'load_capital', fleet_id: 'f3' },
@@ -51,10 +52,27 @@ describe('orders', () => {
 		expect(await o.moveTo('f1', [1, 1])).toBe('destination must be a star');
 		expect(o.moves).toEqual({});
 	});
+	it('one fleet lands on several planets, once on each', () => {
+		const o = new Orders(fakeGame(() => ({ ok: true })), 1e6);
+		o.sync({ turn: 1, pending: [] });
+		const land = (count: number, planet: number | null, want: string | null = null) => o.setDebark('f1', { count, planet, want });
+		land(9, 0);
+		land(3, 1);
+		land(3, null, 'any');
+		land(3, 0);
+		expect(o.debarks.f1.map((d) => [d.count, d.planet, d.want])).toEqual([[3, 0, null], [3, 1, null], [3, null, 'any']]);
+		expect(o.list()).toHaveLength(3);
+		land(0, 1);
+		expect(o.debarks.f1).toHaveLength(2);
+		land(0, 0);
+		land(0, null, 'any');
+		expect(o.debarks).toEqual({});
+		o.stop();
+	});
 	it('drops orders of fleets that are gone', () => {
 		const o = new Orders(fakeGame(() => ({ ok: true })), 1e6);
 		o.sync({ turn: 3, pending });
-		expect(o.prune(new Set(['f1']))).toBe(3); // f2's move, f3's landing and f3's capital load
+		expect(o.prune(new Set(['f1']))).toBe(3); // f2's move, f3's landings and f3's capital load
 		expect(Object.keys(o.moves)).toEqual(['f1']);
 		o.stop();
 	});

@@ -7,13 +7,16 @@ import type { Pt } from './geo.ts';
 
 export type Dest = string | Pt | null;
 export interface Debark { count: number; planet: number | null; want: string | null }
+/** Two landings of one fleet at the same place are one landing. */
+export const samePlace = (a: Omit<Debark, 'count'>, b: Omit<Debark, 'count'>) => a.planet === b.planet && a.want === b.want;
 export type Status = 'saved' | 'saving' | 'waiting' | 'offline' | 'error';
 
 const PASS = ['split', 'merge', 'dissolve', 'skip_explore']; // orders this screen does not edit but keeps
 
 export class Orders {
 	moves = $state<Record<string, Dest>>({});
-	debarks = $state<Record<string, Debark>>({});
+	/** A fleet's landings: one for each planet (or "best" choice) it settles this turn. */
+	debarks = $state<Record<string, Debark[]>>({});
 	ravage = $state<Record<string, number>>({});
 	wreck = $state<Record<string, number>>({});
 	capital = $state<Json[]>([]);
@@ -68,7 +71,7 @@ export class Orders {
 		this.other = [];
 		for (const o of list) {
 			if (o.type === 'move') this.moves[o.fleet_id] = o.destination ?? null;
-			else if (o.type === 'debark') this.debarks[o.fleet_id] = { count: o.count, planet: o.planet ?? null, want: o.want ?? null };
+			else if (o.type === 'debark') this.debarks[o.fleet_id] = [...(this.debarks[o.fleet_id] ?? []), { count: o.count, planet: o.planet ?? null, want: o.want ?? null }];
 			else if (o.type === 'ravage') this.ravage[o.star + '#' + o.planet] = o.count;
 			else if (o.type === 'destroy_factories') this.wreck[o.star + '#' + o.planet] = o.count;
 			else if (o.type === 'load_capital' || o.type === 'land_capital') this.capital.push(o);
@@ -84,7 +87,7 @@ export class Orders {
 	list(): Json[] {
 		const out: Json[] = [...this.other];
 		for (const [fleet_id, destination] of Object.entries(this.moves)) out.push({ type: 'move', fleet_id, destination });
-		for (const [fleet_id, d] of Object.entries(this.debarks)) out.push({ type: 'debark', fleet_id, count: d.count, planet: d.planet, want: d.want });
+		for (const [fleet_id, all] of Object.entries(this.debarks)) for (const d of all) out.push({ type: 'debark', fleet_id, count: d.count, planet: d.planet, want: d.want });
 		for (const [k, count] of Object.entries(this.ravage)) {
 			const [star, planet] = k.split('#');
 			out.push({ type: 'ravage', star, planet: +planet, count });
@@ -174,9 +177,12 @@ export class Orders {
 		delete this.previews[fid];
 		this.changed();
 	}
-	setDebark(fid: string, d: Debark | null): void {
-		if (d) this.debarks[fid] = d;
-		else delete this.debarks[fid];
+	/** Plan a landing, or change the one already planned for that place; a count of 0 takes it back. */
+	setDebark(fid: string, d: Debark): void {
+		const all = this.debarks[fid] ?? [], at = all.findIndex((x) => samePlace(x, d));
+		const next = at < 0 ? [...all, d] : all.map((x, i) => (i === at ? d : x));
+		this.debarks[fid] = next.filter((x) => x.count > 0);
+		if (!this.debarks[fid].length) delete this.debarks[fid];
 		this.changed();
 	}
 	setCount(kind: 'ravage' | 'wreck', key: string, n: number): void {
