@@ -104,7 +104,7 @@ def player_view(game: Game, gmap: GameMap, pid: str) -> dict:
         "colonies": colonies_of(game, pid),
         "guards": ({"star": neutral.star(game), "state": game.extras.get("guards")}
                    if game.extras.get("guards") else None),               # rule H2: public knowledge
-        "score": scoring.score(game, pid),                 # your own only, during the game (R30-3)
+        "score": scoring.score(game, pid, shown=True),     # your own only, during the game (R30-3)
         "limits": {"turns": game.settings.turns, "win_conditions": [
             {"id": c, "name": scoring.WIN_CONDITIONS[c]["name"]} for c in game.settings.win_conditions
             if c in scoring.WIN_CONDITIONS]},

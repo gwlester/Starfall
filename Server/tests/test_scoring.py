@@ -4,7 +4,7 @@ import pytest
 from app import auth
 from app.service import Service
 from app.storage import SqliteStorage
-from engine import gamemap, production, scoring, seats, setup, turn
+from engine import gamemap, production, scoring, seats, setup, turn, view
 from engine.state import Colony, Fleet, Planet, Settings
 
 M = gamemap.load("original")
@@ -48,6 +48,20 @@ def test_control_rules_a_to_d():
     assert scoring.controller(g, "Canis", 1) == ["p1"]                  # (d) colony elsewhere at the star
     ship(g, "p3", "Canis", "scout")
     assert scoring.controller(g, "Canis", 1) == ["p3"]                  # (d) fails with enemy ships; (c) for p3
+
+
+def test_the_score_shown_does_not_tell_what_is_at_an_unexplored_star():
+    g = game()
+    s = star(g)                                                         # terran, sub-terran, barren
+    g.fleets.clear()
+    ship(g, "p1", "Canis")
+    shown = lambda: view.player_view(g, M, "p1")["score"]               # noqa: E731
+    assert "p1" not in s.explored_by and shown()["points"] == shown()["terran"] == shown()["sub_terran"] == 0
+    assert scoring.score(g, "p1")["points"] == 4 == scoring.standings(g)[0]["points"]                   # it still counts
+    s.planets[0].colony = Colony("p2", 10, conqueror="p1", conquered_turn=1)                            # taken without exploring:
+    assert shown()["points"] == 3 and shown()["terran"] == 1                                            # that planet is known
+    s.explored_by.append("p1")
+    assert shown() == scoring.score(g, "p1") and shown()["points"] == 4
 
 
 def test_points_and_standings_with_population_tiebreak():

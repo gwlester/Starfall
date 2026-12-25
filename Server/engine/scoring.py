@@ -79,13 +79,17 @@ def population(game: Game, pid: str) -> int:
                if pl.colony and pl.colony.owner == pid and not pl.colony.conqueror)
 
 
-def score(game: Game, pid: str) -> dict:
+def score(game: Game, pid: str, shown: bool = False) -> dict:
+    """A player's points and people. `shown`: as the player sees it during the game, without the planets of stars they
+    have not explored (a fleet told not to explore may sit at one), because those points would tell what is there."""
     p = game.player(pid)
     out = {"points": 0, "terran": 0, "sub_terran": 0, "population": 0}
     if p.status == "eliminated" or (p.left and game.settings.kicked_policy == "remove"):
         return out
     for s in game.systems.values():
         for i, pl in enumerate(s.planets or []):
+            if shown and pid not in s.explored_by and not (pl.colony and pid in (pl.colony.owner, pl.colony.conqueror)):
+                continue
             if pid in controller(game, s.name, i):
                 out["points"] += POINTS.get(pl.type, 0)
                 if pl.type in ("terran", "sub_terran"):

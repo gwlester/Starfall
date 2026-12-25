@@ -267,7 +267,7 @@ Off by default. Each race carries one advantage; Humans have none.
 - **Game length:** 10 to 44 turns, or no turn limit. Production never stops in a game with no turn limit.
 - **Ways to win** (rule H, creator's choice, any game; a game with no turn limit needs one): control 10 terran planets; 500 million of your own people. Checked at the end of every turn, after elimination. Two or more at once: the standings decide among them.
 - **The game ends** at the last turn (standings), when a way to win is reached, when one human is left (that human wins; not in a solo game), when no human is left (standings), or when an admin ends it (standings).
-- During the game each player sees only their own score; at the end everyone sees the full standings with every empire revealed.
+- During the game each player sees only their own score, without planets at stars they have not explored (a fleet with "do not explore" may be at one; the points would tell what is there). Those planets still count for winning and for the final standings; at the end everyone sees the full standings with every empire revealed.
 
 ## 11. Alliances and diplomacy (game option)
 
