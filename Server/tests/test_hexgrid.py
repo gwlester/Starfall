@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from engine import hexgrid
-from engine.hexgrid import Hex
+from board import hexgrid
+from board.hexgrid import Hex
 
 
 def test_parse_and_label_roundtrip():
@@ -29,7 +29,7 @@ def test_axial_roundtrip():
 
 def test_neighbors_match_map_file_definition():
     """Neighbor rule must equal the offsets recorded in the extracted map file."""
-    from engine.gamemap import DATA_DIR
+    from board.gamemap import DATA_DIR
 
     grid = json.load(open(DATA_DIR / "maps" / "source" / "original-hex.json"))["grid"]
     for h in hexgrid.all_hexes():

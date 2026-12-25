@@ -1,4 +1,4 @@
-// Calls to the server's JSON API (the same one the old pages use; R38-1: the server does not change).
+// Calls to the server's JSON API (housekeeping: accounts, the lobby, chat), and to the game engine during play.
 import { token } from './session';
 import { fresh } from './cognito';
 
@@ -49,6 +49,23 @@ export async function api(path: string, body?: unknown, opts: { background?: boo
 	} catch {
 		throw new ApiError(`The server answered ${r.status} without data.`);
 	}
+}
+
+/** A call to the game engine, during play: `pass` (from housekeeping) says whose seat it is. Our server hands /engine/ on to it. The
+ *  engine's refusals come back as {error, status}; a pass that has run out or been replaced has status 401 or 403. */
+export async function engine(path: string, pass: string, body?: unknown): Promise<Json> {
+	let r: Response, j: Json;
+	try {
+		r = await fetch('/engine' + path, {
+			headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pass },
+			...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) })
+		});
+		j = await r.json();
+	} catch {
+		throw new ApiError('The server cannot be reached. Check your connection.');
+	}
+	if (r.status >= 500) throw new ApiError('The game engine cannot be reached just now. Try again in a moment.');
+	return r.ok ? j : { status: r.status, error: j.problems?.join('; ') || j.error || `The server answered ${r.status}.` };
 }
 
 /** The error text of a failed reply ({errors: [...]} or {error: "..."}). */

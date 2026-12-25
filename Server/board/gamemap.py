@@ -10,7 +10,7 @@ the spacing of the original board's hexes (ships move 2-8 units a turn, command 
      "home_stars": ["star", ...],                    one per entry (quick start), type G
      "guarded": "star" | null}                       where optional rule H2 puts the neutral guards
 
-Planets are not in the map: the engine generates a star's planets the first time it is explored.
+Planets are not in the map: a star's planets are made the first time it is explored.
 
 The original board's hex file (`maps/source/original-hex.json`) is read only by `from_hex_dict`, to make the original
 map once (`tools/convert_original_map.py`).
@@ -18,7 +18,7 @@ map once (`tools/convert_original_map.py`).
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import space
@@ -123,17 +123,6 @@ def from_dict(d: dict) -> GameMap:
                    max_players=int(d.get("max_players") or len(entries)), home_stars=homes,
                    guarded=d.get("guarded") or None,
                    author=str(d.get("author") or ""), description=str(d.get("description") or ""))
-
-
-def for_game(game, base: GameMap) -> GameMap:
-    """The map of one game: the base map plus the stars the game added (Capture the Flag capitals)."""
-    extra = (getattr(game, "extras", None) or {}).get("extra_stars") or []
-    if not extra or all(s["name"] in base.stars for s in extra):
-        return base
-    stars = dict(base.stars)
-    for s in extra:
-        stars[s["name"]] = Star(s["name"], (float(s["pos"][0]), float(s["pos"][1])), s["color"])
-    return replace(base, stars=stars)
 
 
 def builtin_ids(data_dir: Path = DATA_DIR) -> list[str]:

@@ -2,7 +2,7 @@
 
 A creator's map is private until they offer it to everyone; an admin then approves it (public) or turns it down
 (rejected, with a note). Private maps can be used only in the creator's own invitation-only games (players are AI or
-invited). The built-in maps (files in Server/data/maps) are public. Saving runs every check (`engine.mapcheck`):
+invited). The built-in maps (files in Server/data/maps) are public. Saving runs every check (`board.mapcheck`):
 errors stop the save, warnings do not. Changing a public or offered map makes it private again (it needs another
 review). Games keep their own copy of their map, so changing or deleting one never touches a game.
 
@@ -13,7 +13,7 @@ from __future__ import annotations
 import secrets
 import time
 
-from engine import gamemap, mapcheck, rules
+from board import gamemap, mapcheck, rules
 
 STATUSES = ("private", "pending", "public", "rejected")
 MAX_MAPS = 50                     # per creator

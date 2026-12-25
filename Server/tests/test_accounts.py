@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from .engine_here import edit, page  # noqa: F401
 from app import auth
 from app.accounts import FORMER, INACTIVE_DAYS
 from app.service import FINISHED_DAYS, LOBBY_DAYS, Service
@@ -70,11 +71,11 @@ def test_what_goes_and_what_stays(svc):
     assert all(s.get("user") != "ann" for s in svc.store.get_game(theirs)["meta"]["seats"])
     r = svc.store.get_game(running)
     assert [s["user"] for s in r["meta"]["seats"]][:3] == ["bob", FORMER, "cyd"]
-    v = svc.play(bob, running, "view", {})[1]
+    v = page(svc, bob, running, "view", {})[1]
     assert v["game"]["status"] == "running"
-    run, _ = svc._run(running)
-    p = next(p for p in run.game.players if p.user_id == FORMER)
-    assert p.left == "resigned" and p.name == "former player"
+    m, seats = svc.store.get_game(running)["meta"], svc.store.get_game(running)["body"]["table"]["seats"]
+    p = seats[svc._pid_of(m, FORMER)]
+    assert p["left"] == "resigned" and svc.display_of(svc._user_of(m, "p2")) == "former player"
     assert [x["user"] for x in svc.store.list_chat(running) if x["kind"] == "comment"] == [FORMER]
     assert svc.store.get_map(priv) is None
     kept = svc.store.get_map(pub)

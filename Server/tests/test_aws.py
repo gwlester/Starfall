@@ -190,6 +190,7 @@ def test_lambda_handler_api_deadline_and_stream(monkeypatch):
         monkeypatch.setenv("COGNITO_CLIENT_ID", CLIENT)
         monkeypatch.setenv("COGNITO_DOMAIN", "login.example")
         monkeypatch.setenv("ORIGIN_SECRET", "s3cret")
+        monkeypatch.setenv("ENGINE_URL", "https://engine.example"), monkeypatch.setenv("ENGINE_KEY", "k" * 40)
         from aws import handlers
         monkeypatch.setattr(handlers, "_svc", None)
         ev = {"requestContext": {"http": {"method": "GET", "sourceIp": "1.1.1.1"}}, "rawPath": "/api/me",

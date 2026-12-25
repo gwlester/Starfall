@@ -6,9 +6,8 @@ import pytest
 
 from app import digest, themecheck
 from app.talk import disaster_text, game_over_text
-from engine import advantages, gamemap, identity, mapcheck, orders, rules, setup
-from engine.setup import Seat
-from engine.state import Settings
+from board import gamemap, identity, mapcheck
+from board.settings import Settings, default_entries
 from .test_maps import made
 from .test_themes import theme
 
@@ -74,7 +73,7 @@ def test_map_files_that_cannot_be_loaded():
 
 def test_the_original_map_is_what_its_hex_file_gives():
     src = json.loads((gamemap.DATA_DIR / "maps" / "source" / "original-hex.json").read_text())
-    homes = rules.scenarios()["space_gamer_2"]["home_stars"]
+    homes = json.loads((gamemap.DATA_DIR / "scenarios.json").read_text())["space_gamer_2"]["home_stars"]
     out = gamemap.from_hex_dict(src, homes, "Draconis")
     have = gamemap.load_dict("original")
     assert out["stars"] == have["stars"] and out["entries"] == have["entries"] and out["home_stars"] == have["home_stars"]
@@ -118,86 +117,49 @@ def test_all_pictures_together_have_a_limit(monkeypatch):
     assert "add up to" in themecheck.check(theme())["errors"][0]
 
 
-# -- setting a game up ----------------------------------------------------------------------------------------------------
-def new(seats=None, **settings):
-    return setup.create_game(Settings(**settings), seats or [Seat("A", user_id="a"), Seat("B", ai_level="balanced")], seed="s")
-
-
-@pytest.mark.parametrize("kw, says", [
-    ({"scenario": "chess"}, "unknown scenario"), ({"optional_rules": ["Z"]}, "unknown optional rules"), ({"entries": [1, 1]}, "distinct"),
-    ({"race_choice": "auction"}, "unknown race choice"), ({"seats": [Seat("A", user_id="a")]}, "2 to"),
-    ({"seats": [Seat("A", user_id="a"), Seat("B", ai_level="genius")]}, "bad ai level"),
-    ({"seats": [Seat("A", user_id="a"), Seat("B")]}, "neither human nor AI"),
-    ({"seats": [Seat("A", user_id="a", race="klingon"), Seat("B", ai_level="balanced")]}, "unknown race"),
-    ({"seats": [Seat("A", user_id="a", race="alp"), Seat("B", ai_level="balanced", race="alp")]}, "one player"),
+# -- who players are ---------------------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("picks, kw, says", [
+    ([{}, {}], {"race_choice": "auction"}, "unknown race choice"), ([{"race": "klingon"}, {}], {}, "unknown race"),
+    ([{"race": "alp"}, {"race": "alp"}], {}, "one player"),
+    ([{"race": "human", "name": "A", "color": "#b48cff"}, {"race": "human", "name": "B", "color": "#b58dfe"}], {}, "another player's color"),
 ])
-def test_games_that_cannot_be_set_up(kw, says):
-    with pytest.raises(setup.SetupError, match=says):
-        new(**kw)
+def test_looks_that_cannot_be(picks, kw, says):
+    with pytest.raises(ValueError, match=says):
+        identity.assign(Settings(**kw), picks)
 
 
 def test_entry_points_are_spread_out():
     for n_entries in range(2, 13):
         for n in range(2, n_entries + 1):
-            got = setup.default_entries(n_entries, n)
+            got = default_entries(n_entries, n)
             assert len(set(got)) == n and set(got) <= set(range(1, n_entries + 1))
 
 
-def test_home_stars_must_exist_and_differ():
-    m = gamemap.load("original")
-    seats = [Seat("A", user_id="a"), Seat("B", ai_level="balanced")]
-    for homes, says in (({}, "no home star"), ({e: "Ceti" for e in m.entries}, "share a home star")):
-        bad = copy.copy(m)
-        object.__setattr__(bad, "home_stars", homes)
-        with pytest.raises(setup.SetupError, match=says):
-            setup.create_game(Settings(scenario="space_gamer_2"), seats, seed="s", gmap=bad)
+def test_picked_races_and_humans():
+    alp, human, any_ = identity.assign(Settings(), [{"race": "alp"}, {"race": "human", "name": "Terrans", "color": "#b48cff"}, {}])
+    assert alp == {"race": "alp", "title": None, "color": None} and human == {"race": None, "title": "Terrans", "color": "#b48cff"}
+    assert any_["race"] in ("beavers", "bwbach", "badgers")                   # no preference: a free race
+    two = identity.assign(Settings(), [{"race": "human"}] * 2)
+    assert [p["title"] for p in two] == ["Humans 1", "Humans 2"] and two[0]["color"] != two[1]["color"]
 
 
-@pytest.mark.parametrize("buy, says", [
-    ({"scouts": -1}, "negative"), ({"research": {"magic": 1}}, "unknown research"), ({"scouts": 50}, "only 25"),
-])
-def test_opening_purchases_that_are_refused(buy, says):
-    g = new()
-    with pytest.raises(setup.SetupError, match=says):
-        setup.apply_opening_purchase(g, "p1", buy)
-    assert not g.player("p1").opening_done
-
-
-def test_an_opening_purchase_happens_once_and_pays_part_of_research():
-    g = new()
-    level1 = next(k for k, v in rules.game_research(g).items() if v["level"] == 1 and v["cost"] > 2 and k not in g.player("p1").techs)
-    other = next(k for k, v in rules.game_research(g).items() if v["level"] == 1 and k not in (level1, *g.player("p1").techs))
-    setup.apply_opening_purchase(g, "p1", {"research": {level1: 1, other: 0}})
-    assert g.player("p1").research_paid == {level1: 1}
-    with pytest.raises(setup.SetupError, match="already made"):
-        setup.apply_opening_purchase(g, "p1", {})
-
-
-# -- who players are ---------------------------------------------------------------------------------------------------------
 def test_races_by_seat_at_random_and_shared():
-    six = gamemap.from_dict(made("six-60-6"))
-    seats = [Seat(f"P{i}", user_id=f"u{i}") for i in range(6)]
     n = len(identity.races())
     for mode in ("by_seat", "random", "pick"):
-        own = [p.race for p in setup.create_game(Settings(race_choice=mode), seats, seed="s", gmap=six).players]
-        assert len([r for r in own if r]) == n and own.count(None) == 6 - n         # the rest are Humans
-        shared = setup.create_game(Settings(race_choice=mode, shared_races=True), seats, seed="s", gmap=six).players
-        assert all(p.race for p in shared)
-        assert len({identity.real(p)["name"] for p in shared}) == 6                  # yet each has a name of their own
+        s = Settings(race_choice=mode, entries=[1, 2, 3, 4, 5, 6])
+        own = [p["race"] for p in identity.assign(s, [{}] * 6)]
+        assert len({r for r in own if r}) == n and own.count(None) == 6 - n         # the rest are Humans
+        s.shared_races = True
+        shared = identity.assign(s, [{}] * 6)
+        assert all(p["race"] for p in shared)
+        assert len({p["title"] or p["race"] for p in shared}) == 6                  # yet each has a name of their own
 
 
 def test_your_own_name_for_a_player():
-    g = new()
-    assert identity.set_label(g, "p1", "p1", "Me", None) == "that is you"
-    assert "not met" in identity.set_label(g, "p1", "p2", "Them", None)
-    g.player("p1").met.append("p2")
-    assert "characters" in identity.set_label(g, "p1", "p2", "x" * 99, None)
-    assert "punctuation" in identity.set_label(g, "p1", "p2", "a\tb", None)
-    assert "#rrggbb" in identity.set_label(g, "p1", "p2", None, "red")
-    assert "gray" in identity.set_label(g, "p1", "p2", None, identity.GRAY)
-    assert identity.set_label(g, "p1", "p2", "Rival", "#AA0000") is None
-    assert g.player("p1").labels["p2"] == {"name": "Rival", "color": "#aa0000"}
-    assert identity.set_label(g, "p1", "p2", None, None) is None and "p2" not in g.player("p1").labels
+    assert "characters" in identity.label("x" * 99, None)[0] and "punctuation" in identity.label("a\tb", None)[0]
+    assert "#rrggbb" in identity.label(None, "red")[0] and "gray" in identity.label(None, identity.GRAY)[0]
+    assert identity.label("Rival", "#AA0000") == (None, {"name": "Rival", "color": "#aa0000"})
+    assert identity.label(None, None) == (None, None)
 
 
 def test_a_humans_name_and_color():
@@ -208,17 +170,6 @@ def test_a_humans_name_and_color():
     taken = list(identity.HUMAN_PALETTE)
     assert identity.free_human_color(taken) == identity.HUMAN_PALETTE[0]               # none left: the first again
     assert identity.free_human_color(taken[:1]) != taken[0]
-
-
-# -- orders ---------------------------------------------------------------------------------------------------------------------
-def test_reading_orders():
-    out = orders.parse([{"type": "dissolve", "fleet_id": "p1-1"}, {"type": "skip_explore", "stars": ["Sol"]},
-                        {"type": "load_capital", "fleet_id": "p1-1"}, {"type": "land_capital", "fleet_id": "p1-1", "planet": "2"}]).orders
-    assert [type(o).__name__ for o in out] == ["DissolveOrder", "SkipExploreOrder", "LoadCapitalOrder", "LandCapitalOrder"] and out[3].planet == 2
-    for bad, says in (({"type": "teleport"}, "unknown type"), ({"type": "dissolve"}, "malformed"), ("move", "malformed"),
-                      ({"type": "land_capital", "fleet_id": "x", "planet": "two"}, "malformed")):
-        with pytest.raises(orders.OrderParseError, match=says):
-            orders.parse([bad])
 
 
 # -- the words players get -------------------------------------------------------------------------------------------------------
@@ -257,7 +208,3 @@ def test_smtp_on_the_all_tls_port(monkeypatch):
     monkeypatch.setattr(digest.smtplib, "SMTP_SSL", Smtp)
     digest.SmtpMailer("h", "465", "", "", "me@x.org").send(["a@x.org"], "S", "T")
     assert sent == [("h", 465), "a@x.org"]
-
-
-def test_advantages_are_named():
-    assert advantages.of(new(), "p1") is None

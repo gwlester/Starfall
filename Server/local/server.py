@@ -1,4 +1,5 @@
-"""Local server: the API and the built client (Client/build), on plain HTTP.
+"""Local server: the API and the built client (Client/build), on plain HTTP. It also starts the game engine (engine.py) and hands
+/engine/... on to it, as CloudFront does on AWS.
 
 Run: ./run.sh run          (listens on 0.0.0.0:8080; PORT overrides)
      ./run.sh dev          (adds the player1..player3 picker and a demo game; anyone on the LAN can act as them)
@@ -10,8 +11,10 @@ emptied at each start (STARFALL_LOG overrides).
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
+import signal
 import socket
 import ssl
 import subprocess
@@ -25,9 +28,11 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from app.digest import SmtpMailer
+from app.engine import Engine
 from app.router import DEV_USERS, MAX_BODY, Request, route
 from app.service import Service
 from app.storage import SqliteStorage
+from local.engine import NoEngine, Running
 
 ROOT = Path(__file__).resolve().parents[2]
 LOG_PATH = Path(os.environ.get("STARFALL_LOG", ROOT / "Server" / "local" / "logs" / "server.log"))
@@ -124,14 +129,37 @@ class Handler(BaseHTTPRequestHandler):
         self._uname = req.user
         return self._send(st, out)
 
+    def _engine(self, method: str):
+        """Hand the call on to the game engine: the path without /engine, the pass and the body, nothing else."""
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > MAX_BODY:
+            return self._send(413, {"error": "too much"})
+        at = urlparse(self.svc.engine.url)
+        link = http.client.HTTPConnection(at.hostname, at.port, timeout=60)
+        try:
+            link.request(method, self.path.removeprefix("/engine"), self.rfile.read(n) if n else None,
+                         {"Content-Type": "application/json", "Authorization": self.headers.get("Authorization", "")})
+            r = link.getresponse()
+            return self._send(r.status, r.read())
+        except (OSError, http.client.HTTPException) as e:
+            log("engine_error", "error", path=self.path, error=f"{type(e).__name__}: {e}")
+            return self._send(503, {"error": "the game engine cannot be reached just now; try again in a moment"})
+        finally:
+            link.close()
+
     def do_GET(self):
         p = urlparse(self.path).path
+        if p.startswith("/engine/"):
+            return self._engine("GET")
         if not p.startswith("/api/"):
             return self._app(p)
         return self._api("GET")
 
     def do_POST(self):
+        if self.path.startswith("/engine/"):
+            return self._engine("POST")
         return self._api("POST")
+
 
 def make_demo(svc: Service) -> str | None:
     """Dev mode: a started demo game with the STARFALL_SEATS seats, unless one exists already."""
@@ -220,11 +248,23 @@ def main():
             sys.exit("STARFALL_MODE=aws is for the dev server only (./run.sh dev)")
         from app.cloud import Cloud, OfflineCognito
         cloud = Cloud(OfflineCognito(), None)
-    svc = Service(SqliteStorage(DB_PATH), log=log, dev=dev, cloud=cloud)
+    # the engine brings its news to a door of its own: plain HTTP, for this computer only (ours may be HTTPS)
+    door = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    running, line = None, None
+    if os.environ.get("STARFALL_ENGINE"):
+        line = Engine(os.environ["STARFALL_ENGINE"], os.environ["STARFALL_ENGINE_KEY"])
+    else:
+        try:
+            running = Running(DB_PATH.parent, f"http://127.0.0.1:{door.server_address[1]}/api/engine", LOG_PATH.parent / "engine")
+        except NoEngine as e:
+            sys.exit(f"Starfall cannot start: {e}")
+        line = running.client
+    svc = Service(SqliteStorage(DB_PATH), log=log, dev=dev, cloud=cloud, engine=line)
     svc.mailer = SmtpMailer.from_env(os.environ)           # the daily feedback email; None without STARFALL_SMTP_*
     svc.site_url = os.environ.get("STARFALL_URL", "").rstrip("/")
     first = svc.bootstrap()
     Handler.svc = svc
+    threading.Thread(target=door.serve_forever, daemon=True).start()
     demo = make_demo(svc) if dev else None
     threading.Thread(target=deadline_loop, args=(svc,), daemon=True).start()
     threading.Thread(target=daily_loop, args=(svc,), daemon=True).start()
@@ -242,10 +282,14 @@ def main():
         print("DEV MODE: anyone who can reach the port can act as " + ", ".join(DEV_USERS) +
               (f". Demo game {demo} started." if demo else "."), flush=True)
     print(f"Data: {DB_PATH}\nLog (JSON lines, cleared at each start): {LOG_PATH}", flush=True)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
+    finally:
+        if running:
+            running.stop()
 
 
 if __name__ == "__main__":

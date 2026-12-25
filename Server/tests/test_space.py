@@ -1,6 +1,5 @@
-import math
 
-from engine import gamemap, space
+from board import gamemap, space
 
 M = gamemap.load("original")
 SQUARE = space.Cloud([(0.0, 0.0)])

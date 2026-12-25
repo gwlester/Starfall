@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import time
 
-from engine import identity
+from board import identity
 
 CHAT_MAX = 500
 CHAT_PER_MINUTE = 10
@@ -63,7 +63,7 @@ def game_over_text(reason: str | None, turn: int | None, winners: list[str] | No
 
 
 class Talk:
-    """Mixed into Service: needs self.store, self.log, self._run, self._pid_of."""
+    """Mixed into Service: needs self.store, self.log, self._game, self._pid_of, self._user_of."""
 
     # -- personal notices --------------------------------------------------------------------------------
     def _notify(self, user: str | None, kind: str, gid: str | None, text: str, replace: bool = False):
@@ -148,17 +148,17 @@ class Talk:
         return 200, {"ok": True}
 
     # -- game events into chat and notices ------------------------------------------------------------------
-    def _game_started(self, gid: str, run, m: dict):
-        self.store.add_chat(gid, {"kind": "event", "what": "game_started", "turn": run.game.turn, "time": _now()})
-        for p in run.game.players:
-            self._notify(p.user_id, "game_started", gid, f"{m['name']} has started.")
+    def _game_started(self, gid: str, m: dict):
+        self.store.add_chat(gid, {"kind": "event", "what": "game_started", "turn": m["turn"], "time": _now()})
+        for s in m["seats"]:
+            self._notify(s.get("user"), "game_started", gid, f"{m['name']} has started.")
 
-    def _publish(self, gid: str, run, m: dict):
-        """Turn the events recorded since the last save into chat lines and notices."""
-        events, run.new_events = run.new_events, []
-        g, name, turned = run.game, m["name"], False
+    def _publish(self, gid: str, rec: dict, events: list[dict]):
+        """Turn what has happened in the game into chat lines and notices."""
+        m, seats, turned = rec["meta"], rec["body"]["table"]["seats"], False
+        name = m["name"]
         def user(pid):
-            return g.player(pid).user_id if pid else None
+            return self._user_of(m, pid)
         for e in events:
             t = e.get("type")
             if t == "turn_end":
@@ -169,8 +169,8 @@ class Talk:
                         self._notify(user(pid), "disaster", gid, f"{name}: {disaster_text(e)}")
             if t not in CHAT_EVENTS:
                 continue
-            winners = [identity.real(g.player(w))["name"] for w in e.get("winners") or []]   # all revealed at the end
-            self.store.add_chat(gid, {"kind": "event", "what": t, "turn": e.get("turn", g.turn), "time": _now(),
+            winners = [seats[w]["name"] for w in e.get("winners") or []]   # all revealed at the end
+            self.store.add_chat(gid, {"kind": "event", "what": t, "turn": e.get("turn", m["turn"]), "time": _now(),
                                       "player": e.get("player"), "how": e.get("how"), "policy": e.get("policy"),
                                       "reason": e.get("reason"), "winners": winners})
             if t == "player_left" and e.get("how") == "kicked":
@@ -182,25 +182,22 @@ class Talk:
                 self._notify(user(e["player"]), "eliminated", gid,
                              f"{name}: your empire was eliminated on turn {e.get('turn')}.")
             elif t == "game_over":
-                for p in g.players:
-                    self._notify(p.user_id, "game_over", gid,
+                for who in [x["user"] for x in m["seats"] if x.get("user")]:
+                    self._notify(who, "game_over", gid,
                                  f"{name} is over: {game_over_text(e.get('reason'), e.get('turn'), winners)}.")
-                    if p.user_id:
-                        self._clear_notices(p.user_id, gid, "your_turn")
-        if turned and g.phase != "finished":
+                    self._clear_notices(who, gid, "your_turn")
+        if turned and m["status"] == "running":
             for pid in m.get("waiting", []):
-                self._notify(user(pid), "your_turn", gid, f"{name}: turn {g.turn} is ready for your orders.",
+                self._notify(user(pid), "your_turn", gid, f"{name}: turn {m['turn']} is ready for your orders.",
                              replace=True)
 
     # -- chat -----------------------------------------------------------------------------------------------
-    def _names(self, game, pid: str | None) -> dict:
+    @staticmethod
+    def _names(seats: dict, pid: str | None) -> dict:
+        """Everybody as this player sees them; for a creator or admin without a seat, as they are."""
         if pid:
-            return {r["id"]: r for r in identity.seen_by(game, pid)}
-        out = {}                                       # a creator or admin without a seat: real names
-        for p in game.players:
-            r = identity.real(p)
-            out[p.id] = {"id": p.id, "side_name": r["name"], "color": r["color"], "met": True}
-        return out
+            return {r["id"]: r for r in seats[pid]["seen"]}
+        return {q: {"id": q, "side_name": s["name"], "color": s["color"], "met": True} for q, s in seats.items()}
 
     @staticmethod
     def _visible(msgs: list[dict], pid: str | None, muted: list[str]) -> list[dict]:
@@ -262,12 +259,13 @@ class Talk:
                    if x["id"] > read and not (x["kind"] == "comment" and x["from"] == pid))
 
     def _chat_ctx(self, u, gid):
-        run, m = self._run(gid)
+        rec = self._game(gid)
+        m = rec["meta"]
         pid = self._pid_of(m, u["name"])
         mod = m["creator"] == u["name"] or _has(u, "admin")
         if pid is None and not mod:
             raise PermissionError
-        return run, m, pid, mod
+        return rec, pid, mod
 
     def chat(self, u, gid: str, action: str, body: dict, query: dict | None = None):
         """Chat calls: chat (read; ?after=<id>&mark=1), chat_post, chat_delete, chat_mute."""
@@ -275,18 +273,20 @@ class Talk:
             return 401, {"error": "sign in first"}
         with self.lock:
             try:
-                run, m, pid, mod = self._chat_ctx(u, gid)
+                rec, pid, mod = self._chat_ctx(u, gid)
             except KeyError:
                 return 404, {"error": "no such game, or it has not started"}
             except PermissionError:
                 return 403, {"error": "you have no seat in this game"}
-            g = run.game
+            seats = rec["body"]["table"]["seats"]
+            me = seats[pid] if pid else None
+            may_post = bool(me and me["status"] == "active" and not me["left"] and not me["ai"])
             msgs = self.store.list_chat(gid)
             if action == "chat":
                 q = query or {}
                 after = int(q.get("after") or 0)
                 muted = u.get("muted", {}).get(gid, [])
-                names = self._names(g, pid)
+                names = self._names(seats, pid)
                 vis = self._visible(msgs, pid, muted)
                 unread = self.chat_unread(u, gid, pid, msgs)
                 if q.get("mark") and vis:
@@ -295,17 +295,15 @@ class Talk:
                         reads[gid] = vis[-1]["id"]
                         self.store.put_user(u)
                         unread = 0
-                me = g.player(pid) if pid else None
                 return 200, {
                     "messages": [self._render(x, names, pid) for x in vis if x["id"] > after],
                     "unread": unread, "can_moderate": mod, "muted": muted,
-                    "can_post": bool(me and me.status == "active" and not me.left and not me.is_ai),
+                    "can_post": may_post,
                     "private_to": [{"id": q_, "name": names[q_]["side_name"], "color": names[q_]["color"]}
-                                   for q_ in (me.met if me else []) if q_ in names],
+                                   for q_ in (me["met"] if me else []) if q_ in names],
                     "max": CHAT_MAX}
             if action == "chat_post":
-                me = g.player(pid) if pid else None
-                if not me or me.status != "active" or me.left or me.is_ai:
+                if not may_post:
                     return 200, {"ok": False, "errors": ["you can read the chat but no longer post"]}
                 text = str(body.get("text", "")).strip()
                 if not text:
@@ -317,10 +315,10 @@ class Talk:
                 if recent >= CHAT_PER_MINUTE:
                     return 200, {"ok": False, "errors": [f"at most {CHAT_PER_MINUTE} comments a minute; wait a little"]}
                 to = body.get("to") or None
-                if to is not None and (to == pid or to not in me.met):
+                if to is not None and (to == pid or to not in me["met"]):
                     return 200, {"ok": False, "errors": ["private messages go to a player you have met"]}
                 mid = self.store.add_chat(gid, {"kind": "comment", "from": pid, "to": to, "text": text,
-                                                "turn": g.turn, "time": now, "user": u["name"]})
+                                                "turn": rec["meta"]["turn"], "time": now, "user": u["name"]})
                 self.log("chat_post", game=gid, player=pid, private=bool(to), chars=len(text))
                 return 200, {"ok": True, "id": mid}
             if action == "chat_delete":
@@ -335,7 +333,7 @@ class Talk:
                 return 200, {"ok": True}
             if action == "chat_mute":
                 other = body.get("player")
-                if not pid or other == pid or other not in [p.id for p in g.players]:
+                if not pid or other == pid or other not in seats:
                     return 200, {"ok": False, "errors": ["no such player"]}
                 mutes = u.setdefault("muted", {}).setdefault(gid, [])
                 if body.get("on", True) and other not in mutes:

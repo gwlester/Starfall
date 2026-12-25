@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from .engine_here import edit, page  # noqa: F401
 from app import auth, passkeys
 from app.service import Service, cognito_via
 from app.storage import SqliteStorage
@@ -97,7 +98,7 @@ def test_calls_on_behalf_of_nobody(api):
     for r in (s.change_password(None, "a", "b", True), s.set_display(None, "x"), s.claim_guest(None, ""), s.feedback(None, None, {}),
               s.list_games(None), s.get_lobby(None, "x"), s.notices(None), s.dismiss(None), s.maps_list(None), s.themes_list(None),
               s.passkeys_list(None), s.passkey_add_begin(None, ""), s.passkey_add_finish(None, "", {}, ""), s.passkey_delete(None, ""),
-              s.play(None, "x", "view", {}), s.chat(None, "x", "chat", {})):
+              page(s, None, "x", "view", {}), s.chat(None, "x", "chat", {})):
         assert r[0] == 401
     assert s.delete_account(None, "")[0] == 403 and s.delete_account(s.system_user(), "")[0] == 403
 

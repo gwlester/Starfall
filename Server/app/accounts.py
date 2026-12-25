@@ -97,9 +97,7 @@ class Accounts:
             for s in m["seats"]:
                 if s.get("user") and s["user"] != name:
                     self._notify(s["user"], "game_deleted", None, f"The game '{m['name']}' was deleted: its creator's account was closed.")
-            self.store.delete_game(gid)
-            self.store.delete_chat_of(gid)
-            self.runs.pop(gid, None)
+            self._drop(gid, m["status"] != "lobby")
             return
         if m["status"] == "lobby":
             for s in m["seats"]:
@@ -109,22 +107,19 @@ class Accounts:
                     s.update(kind="open", invite=None)
             self.store.put_game(rec)
             return
-        run, _ = self._run(gid)
-        for p in run.game.players:
-            if p.user_id == name:
-                if m["status"] == "running" and not p.left:
-                    self._kick(run, p.id, "resigned")        # closing the account gives the game up
-                p.user_id, p.name = FORMER, FORMER_DISPLAY if p.name == name else p.name
-        for s in m["seats"]:
-            for k in ("user", "invite"):
-                if s.get(k) == name:
-                    s[k] = FORMER
-        if m.get("creator") == name:
-            m["creator"] = FORMER
-        if m["status"] == "running":
-            self._advance(gid, run, m)            # the others may now all be waiting on nobody
-            self._after_change(m, run)
-        self._save(gid, run, m)
+        def change(rec):
+            m = rec["meta"]
+            for s in m["seats"]:
+                for k in ("user", "invite"):
+                    if s.get(k) == name:
+                        s[k] = FORMER
+            if m.get("creator") == name:
+                m["creator"] = FORMER
+        pid = self._pid_of(m, name)
+        if pid and m["status"] == "running" and not self._game(gid)["body"]["table"]["seats"][pid]["left"]:
+            self._leaves(gid, pid, "resigned", change)       # closing the account gives the game up
+        else:
+            self._update(gid, change)
         for x in self.store.list_chat(gid):
             if x.get("user") == name:
                 self.store.put_chat(x | {"user": FORMER})

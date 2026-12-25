@@ -1,10 +1,14 @@
 """Calls to the JSON API as a signed-in user, through the same router the local server and AWS use."""
 import json
 
+import re
+
 from app import auth
 from app.router import Request, route
 from app.service import Service
 from app.storage import SqliteStorage
+
+from .engine_here import PLAYED, page
 
 
 class Api:
@@ -33,6 +37,10 @@ class Api:
         h = {k.replace("_", "-").lower(): v for k, v in headers.items()}
         if who:
             h["authorization"] = "Bearer " + self.tokens.get(who, who)
+        m = re.fullmatch(r"/api/g/([0-9a-f]+)/([a-z_]+)", path)
+        if m and m.group(2) in PLAYED and self.svc.store.get_game(m.group(1)):                                      # as the page does: straight to the engine
+            token = h.get("authorization", "").removeprefix("Bearer ")
+            return page(self.svc, self.svc.session_user(token), m.group(1), m.group(2), body, query)
         return route(self.svc, Request(method, path, query, h, json.dumps(body or {}).encode() if raw is None else raw, ip))
 
     def get(self, path, who=None, **kw):

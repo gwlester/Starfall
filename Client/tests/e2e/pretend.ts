@@ -11,7 +11,9 @@ export async function pretendGame(page: Page, change: (v: Json) => void, user = 
 	await asDevUser(page, user);
 	const href = await page.locator('[data-game="Demo"]').first().getByRole('link', { name: 'Play' }).getAttribute('href');
 	const id = href!.split('/').pop()!;
-	const view = await (await page.request.get(`/api/g/${id}/view`, { headers: { 'X-Dev-User': user } })).json();
+	const mine = await (await page.request.get(`/api/g/${id}/game`, { headers: { 'X-Dev-User': user } })).json();
+	const seen = await (await page.request.get(`/engine/runs/${id}/view`, { headers: { Authorization: `Bearer ${mine.pass}` } })).json();
+	const view = { ...seen, game: { ...mine.game, ready: seen.ready, waiting: seen.waiting } };
 	const p: Pretend = {
 		view, asked: [], answers: {}, report: { turns: [] },
 		chat: { messages: [], unread: 0, can_moderate: false, muted: [], can_post: true, private_to: [], max: 500 },
@@ -21,13 +23,14 @@ export async function pretendGame(page: Page, change: (v: Json) => void, user = 
 		}
 	};
 	change(view);
-	await page.route(new RegExp(`/api/g/${id}/`), async (r) => {
+	await page.route(new RegExp(`/(api/g|engine/runs)/${id}/`), async (r) => {
 		const path = new URL(r.request().url()).pathname.split('/').pop()!, body = r.request().postDataJSON() ?? {};
 		p.asked.push({ path, body });
 		if (path in p.answers) return p.answers[path] === null ? r.abort() : r.fulfill({ json: p.answers[path] });
-		if (path === 'view') return r.fulfill({ json: p.view });
+		if (path === 'game') return r.fulfill({ json: { pass: mine.pass, seat: mine.seat, game: { ...p.view.game, turn: p.view.turn, phase: p.view.phase } } });
+		if (path === 'view') return r.fulfill({ json: { ...p.view, ready: p.view.game.ready, waiting: p.view.game.waiting } });
 		if (path === 'chat') return r.fulfill({ json: p.chat });
-		if (path === 'report') return r.fulfill({ json: p.report });
+		if (path === 'report') return r.fulfill({ json: { steps: 1, events: [...p.report.turns].reverse() } });
 		if (path === 'orders') return r.fulfill({ json: { ok: true } });
 		if (path === 'route') return r.fulfill({ json: { ok: true, route: [], stops: [[0, 0]] } });
 		return r.request().method() === 'GET' ? r.continue() : r.fulfill({ json: { ok: true } });

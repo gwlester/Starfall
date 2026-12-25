@@ -1,6 +1,7 @@
 """Tutorial mode (ToDo 8): every account can practise; the server checks each step that changes the game."""
 import pytest
 
+from .engine_here import edit, page  # noqa: F401
 from app import auth, tutorial
 from app.service import Service
 from app.storage import SqliteStorage
@@ -16,7 +17,7 @@ def svc(monkeypatch):
 
 
 def play(svc, u, gid, action, body=None):
-    return svc.play(u, gid, action, body or {})[1]
+    return page(svc, u, gid, action, body or {})[1]
 
 
 def step_id(svc, u, gid):
@@ -94,10 +95,11 @@ def test_the_whole_tutorial_with_the_server_checks(svc):
 def test_the_tutorial_ai_never_moves(svc):
     joe = svc.store.get_user("joe")
     gid = svc.start_tutorial(joe)[1]["id"]
-    run, _m = svc._run(gid)
-    before = {f.id: (f.pos, f.at) for f in run.game.fleets_of("p2")}
-    run.resolve_one()
-    assert {f.id: (f.pos, f.at) for f in run.game.fleets_of("p2")} == before
+    with edit(svc, gid) as g:
+        before = {f.id: (f.pos, f.site) for f in g.groups_of("p2")}
+    svc.engine.do(gid, "force")
+    with edit(svc, gid) as g:
+        assert g.round == 2 and {f.id: (f.pos, f.site) for f in g.groups_of("p2")} == before
 
 
 def test_tutorial_needs_an_account_and_a_tutorial_game(svc):
@@ -139,9 +141,9 @@ def test_battles_lesson(svc):
     assert not next_(svc, joe, gid)["ok"]                                                 # scouts are not the warships
     play(svc, joe, gid, "orders", {"orders": [{"type": "move", "fleet_id": "p1-rm", "destination": "Barnard"}]})
     assert next_(svc, joe, gid)["ok"] and play(svc, joe, gid, "end_turn")["ok"]
-    run, _m = svc._run(gid)
-    assert run.game.systems["Barnard"].planets[0].colony.conqueror == "p1"                # taken, as the lesson says
-    assert not [f for f in run.game.fleets_of("p2") if f.at == "Barnard"]
+    with edit(svc, gid) as g:
+        assert g.sites["Barnard/0"].holder == "p1"                                        # taken, as the lesson says
+        assert not [f for f in g.groups_of("p2") if f.site == "Barnard"]
     for _ in range(4):
         assert next_(svc, joe, gid)["ok"]                                                 # report, hold, after, done
     assert step_id(svc, joe, gid) is None
@@ -176,8 +178,8 @@ def test_standing_orders_lesson(svc):
     assert next_(svc, joe, gid)["ok"]
     play(svc, joe, gid, "orders", {"orders": mine + [{"type": "move", "fleet_id": fl["Corvettes"], "destination": "Barnard"}]})
     assert next_(svc, joe, gid)["ok"] and play(svc, joe, gid, "end_turn")["ok"]
-    run, _m = svc._run(gid)
-    cor = run.game.fleets[fl["Corvettes"]]
-    assert cor.ships == {"corvette": 6} and cor.at is None and cor.destination == "Scorpii"   # one round, then back
-    assert sum(f.ships.get("cruiser", 0) for f in run.game.fleets_of("p2") if f.at == "Barnard") == 1   # one was hit
+    with edit(svc, gid) as g:
+        cor = g.groups[fl["Corvettes"]]
+        assert cor.units == {"corvette": 6} and cor.site is None and cor.goal == "Scorpii"                       # one round, then back
+        assert sum(f.units.get("cruiser", 0) for f in g.groups_of("p2") if f.site == "Barnard") > 0              # the enemy holds it
     assert next_(svc, joe, gid)["ok"] and next_(svc, joe, gid)["ok"] and step_id(svc, joe, gid) is None

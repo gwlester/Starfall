@@ -165,7 +165,7 @@ def test_the_lambda_mails_when_a_sender_is_set(monkeypatch):
         from app.dynamo import create_table
         create_table(boto3.resource("dynamodb"), "starfall-m")
         for k, v in {"STARFALL_TABLE": "starfall-m", "SCHEDULER_GROUP": "g", "SCHEDULER_ROLE_ARN": "arn:aws:iam::123456789012:role/r", "COGNITO_POOL_ID": POOL,
-                     "COGNITO_CLIENT_ID": CLIENT, "COGNITO_DOMAIN": "x", "MAIL_FROM": "starfall@x.org", "SITE_URL": "https://s.example"}.items():
+                     "COGNITO_CLIENT_ID": CLIENT, "COGNITO_DOMAIN": "x", "MAIL_FROM": "starfall@x.org", "SITE_URL": "https://s.example", "ENGINE_URL": "https://engine.example", "ENGINE_KEY": "k" * 40}.items():
             monkeypatch.setenv(k, v)
         monkeypatch.setattr(handlers, "_svc", None)
         svc = handlers.service("arn")

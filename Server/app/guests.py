@@ -70,15 +70,7 @@ class Guests:
             for s in m["seats"]:
                 if s.get("user") == guest["name"]:
                     s["user"] = s["invite"] = name
-            self.runs.pop(rec["id"], None)
-            run, _ = self._run(rec["id"])
-            for p in run.game.players:
-                if p.user_id == guest["name"]:
-                    p.user_id = name
-                    p.name = name if p.name == guest["name"] else p.name
-            rec["body"] = run.to_body()
-            self.store.put_game(rec)
-            self.runs.pop(rec["id"], None)
+            self.store.put_game(self.store.get_game(rec["id"]) | {"meta": m})
         self.store.delete_sessions_of(guest["name"])
         self.store.delete_user(guest["name"])
         self.log("guest_registered", guest=guest["name"], user=name)
@@ -93,8 +85,7 @@ class Guests:
                 if u.get("guest") and u["name"] not in live and u.get("created", 0) < now - 60:
                     for rec in self.store.list_games():
                         if rec["meta"].get("creator") == u["name"]:
-                            self.store.delete_game(rec["id"])
-                            self.runs.pop(rec["id"], None)
+                            self._drop(rec["id"])
                     self.store.delete_sessions_of(u["name"])
                     self.store.delete_user(u["name"])
                     gone.append(u["name"])

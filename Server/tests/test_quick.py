@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from .engine_here import edit, page  # noqa: F401
 from app import auth
 from app.service import Service
 from app.storage import SqliteStorage
@@ -57,7 +58,7 @@ def test_a_full_quick_game_starts_by_itself(svc):
     assert svc.store.get_game(gid)["meta"]["status"] == "lobby"
     assert svc.join(bob, gid, 1, None)[1]["ok"]
     assert svc.store.get_game(gid)["meta"]["status"] == "running"
-    assert svc.play(ann, gid, "view", {})[0] == 200
+    assert page(svc, ann, gid, "view", {})[0] == 200
 
 
 def test_a_quick_game_never_starts_until_full(svc, overnight):
@@ -131,10 +132,8 @@ def test_the_daily_run_makes_expired_games_again(svc, monkeypatch, overnight):
     keep = [{"players": 2, "time_limit": "d3", "games": 2}]
     assert svc.admin_quick_settings(boss, {"keep": keep})[1]["made"] == 2
     old = {r["id"] for r in svc.store.list_games()}
-    svc.runs[min(old)] = (1, None)                                                 # one was looked at lately
     later = time.time() + 40 * 86400
     assert set(overnight(svc, later)["games_expired"]) == old
-    assert not old & set(svc.runs)
     assert len(svc._open_games()) == 2 and not old & {r["id"] for r in svc.store.list_games()}
     monkeypatch.setattr(svc, "keep_games_open", lambda **k: 1 / 0)                 # trouble there does not stop the rest
     assert overnight(svc, time.time())["games_expired"] == []

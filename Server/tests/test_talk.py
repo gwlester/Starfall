@@ -1,6 +1,7 @@
 """Announcements and game chat (ToDo round 28)."""
 import pytest
 
+from .engine_here import edit, page  # noqa: F401
 from app import auth
 from app.service import Service
 from app.storage import SqliteStorage
@@ -72,9 +73,11 @@ def test_senders_appear_as_each_reader_sees_them(svc):
 def test_private_messages_need_contact_and_stay_between_two(svc):
     gid = started(svc)
     assert not post(svc, "joe", gid, "psst", to="p3")["ok"]                 # not met yet
-    run, _ = svc._run(gid)
-    run.game.player("p2").met.append("p3")
-    run.game.player("p3").met.append("p2")
+    with edit(svc, gid) as g:
+        for a, b in (("p2", "p3"), ("p3", "p2")):
+            g.seat(a).met.append(b)
+            g.seat(a).met_at[b] = {"turn": 1, "site": "Canis"}
+    svc._update(gid)
     assert chat(svc, "joe", gid)["private_to"][0]["id"] == "p3"
     assert post(svc, "joe", gid, "psst", to="p3")["ok"]
     assert chat(svc, "kim", gid)["messages"][-1]["text"] == "psst"
@@ -91,7 +94,7 @@ def test_limits_length_rate_and_who_may_post(svc, monkeypatch):
     assert "a minute" in post(svc, "joe", gid, "one more")["errors"][0]
     stranger = user(svc, "zed")
     assert svc.chat(stranger, gid, "chat", {}, {})[0] == 403
-    svc.play(U(svc, "kim"), gid, "resign", {"confirm": True})
+    page(svc, U(svc, "kim"), gid, "resign", {"confirm": True})
     assert not chat(svc, "kim", gid)["can_post"]
     assert not post(svc, "kim", gid, "bye")["ok"]
     assert chat(svc, "kim", gid)["messages"]                                    # still reads
@@ -119,7 +122,7 @@ def test_unread_counts_and_marking_read(svc):
     assert chat(svc, "kim", gid)["unread"] == 3                                 # the start event and two comments
     assert chat(svc, "joe", gid)["unread"] == 1                                 # your own comments do not count
     assert svc.list_games(U(svc, "kim"))[1]["mine"][0]["unread"] == 3
-    assert svc.play(U(svc, "kim"), gid, "view", {})[1]["game"]["chat_unread"] == 3
+    assert page(svc, U(svc, "kim"), gid, "view", {})[1]["game"]["chat_unread"] == 3
     chat(svc, "kim", gid, mark=1)
     assert chat(svc, "kim", gid)["unread"] == 0
     last = chat(svc, "kim", gid)["messages"][-1]["id"]
@@ -130,7 +133,7 @@ def test_unread_counts_and_marking_read(svc):
 
 def test_leaving_events_and_notices(svc):
     gid = started(svc, rejoin_limit=1)
-    svc.play(U(svc, "kim"), gid, "resign", {"confirm": True})
+    page(svc, U(svc, "kim"), gid, "resign", {"confirm": True})
     texts = [m["text"] for m in chat(svc, "joe", gid)["messages"]]
     assert texts[-1] == "An unknown empire left the game."                      # joe never met kim
     assert chat(svc, "kim", gid)["messages"][-1]["text"] == "You resigned."
@@ -142,31 +145,33 @@ def test_leaving_events_and_notices(svc):
 
 def test_met_players_are_named_in_events(svc):
     gid = started(svc)
-    run, _ = svc._run(gid)
-    run.game.player("p2").met.append("p3")
-    run.game.player("p3").met.append("p2")
-    svc.play(U(svc, "kim"), gid, "resign", {"confirm": True})
+    with edit(svc, gid) as g:
+        for a, b in (("p2", "p3"), ("p3", "p2")):
+            g.seat(a).met.append(b)
+            g.seat(a).met_at[b] = {"turn": 1, "site": "Canis"}
+    svc._update(gid)
+    page(svc, U(svc, "kim"), gid, "resign", {"confirm": True})
     t = chat(svc, "joe", gid)["messages"][-1]["text"]
     assert t.endswith("resigned; an AI now plays their empire.") and not t.startswith("An unknown")
 
 
 def test_kicked_player_and_turn_ready_notices(svc):
     gid = started(svc, deadline_days=1)
-    svc.play(U(svc, "boss"), gid, "end_turn", {})
-    svc.play(U(svc, "joe"), gid, "end_turn", {})
+    page(svc, U(svc, "boss"), gid, "end_turn", {})
+    page(svc, U(svc, "joe"), gid, "end_turn", {})
     svc.check_deadlines(now=svc.store.get_game(gid)["meta"]["deadline"] + 1)    # kim missed it
     assert "kicked" in kinds(svc, "kim")
     assert kinds(svc, "joe").count("your_turn") == 1
-    svc.play(U(svc, "joe"), gid, "end_turn", {})
-    svc.play(U(svc, "boss"), gid, "end_turn", {})
+    page(svc, U(svc, "joe"), gid, "end_turn", {})
+    page(svc, U(svc, "boss"), gid, "end_turn", {})
     assert kinds(svc, "joe").count("your_turn") == 1                            # replaced, not piled up
-    svc.play(U(svc, "joe"), gid, "view", {})                                    # opening the game clears it
+    page(svc, U(svc, "joe"), gid, "view", {})                                    # opening the game clears it
     assert "your_turn" not in kinds(svc, "joe")
 
 
 def test_game_over_is_posted_and_announced(svc):
     gid = started(svc, n=2)
-    svc.play(U(svc, "joe"), gid, "resign", {"confirm": True})
+    page(svc, U(svc, "joe"), gid, "resign", {"confirm": True})
     t = chat(svc, "boss", gid)["messages"][-1]["text"]
     assert t.startswith("The game is over: one human player is left; ") and t.endswith(" won.")     # boss, the last human
     assert "game_over" in kinds(svc, "boss") and "game_over" in kinds(svc, "joe")
@@ -175,12 +180,12 @@ def test_game_over_is_posted_and_announced(svc):
 
 def test_elimination(svc):
     gid = started(svc)
-    run, _ = svc._run(gid)
-    for f in list(run.game.fleets_of("p3")):
-        del run.game.fleets[f.id]
+    with edit(svc, gid) as g:
+        for f in list(g.groups_of("p3")):
+            del g.groups[f.id]
     for x in ("boss", "joe", "kim"):
-        svc.play(U(svc, x), gid, "end_turn", {})
-    assert svc._run(gid)[0].game.player("p3").status == "eliminated"
+        page(svc, U(svc, x), gid, "end_turn", {})
+    assert svc.store.get_game(gid)["body"]["table"]["seats"]["p3"]["status"] == "eliminated"
     assert chat(svc, "kim", gid)["messages"][-1]["text"] == "Your empire was eliminated."
     assert "eliminated" in kinds(svc, "kim")
 
@@ -220,15 +225,13 @@ def test_deleting_a_game_deletes_its_chat(svc):
     assert svc.store.list_chat(gid) == []
 
 
-def test_turn_limit_ends_with_game_over_event():
-    from engine import gamemap, setup, turn
-    from engine.state import Settings
-    M = gamemap.load("original")
-    g = setup.create_game(Settings(turns=10), [setup.Seat("A", user_id="a"), setup.Seat("B", user_id="b")],
-                          seed="t", game_id="g")
-    for p in g.players:
-        setup.apply_opening_purchase(g, p.id, {})
-    ev = []
-    while g.phase != "finished":
-        ev = turn.resolve_turn(g, M, {})
-    assert ev[-1]["type"] == "game_over" and ev[-1]["reason"] == "turns" and ev[-1]["turn"] == 10
+def test_turn_limit_ends_with_game_over_event(svc):
+    gid = started(svc, n=2)
+    with edit(svc, gid) as g:
+        g.options["rounds"] = g.options["settings"]["turns"] = 1
+    for x in ("boss", "joe"):
+        page(svc, U(svc, x), gid, "end_turn", {})
+    assert svc.store.get_game(gid)["meta"]["status"] == "finished"
+    assert "the last turn (1) has been played" in chat(svc, "joe", gid)["messages"][-1]["text"]
+    table = page(svc, U(svc, "joe"), gid, "view", {})[1]["result"]["table"]
+    assert {r["user"] for r in table if r["user"]} == {"boss", "joe"} and all("display" in r for r in table)                # now everybody sees who was who

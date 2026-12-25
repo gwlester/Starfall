@@ -2,6 +2,7 @@ import time
 
 import pytest
 
+from .engine_here import edit, page  # noqa: F401
 from app import auth
 from app.service import Service
 from app.storage import SqliteStorage
@@ -25,7 +26,7 @@ def test_a_guest_can_play_a_lesson_and_nothing_else(svc):
     token, g = guest(svc)
     assert g["name"].startswith("guest-") and not svc.signin(g["name"], "", local=True)[1]["ok"]
     gid = svc.start_tutorial(g)[1]["id"]
-    assert svc.play(g, gid, "view", {})[0] == 200
+    assert page(svc, g, gid, "view", {})[0] == 200
     assert svc.tutorials(g)[1]["lessons"][0]["game"] == gid
     assert svc.list_games(g)[1]["open"] == [] and svc.list_games(g)[1]["others"] == []
     assert not svc.create_game(g, {"seats": [{"kind": "open"}, {"kind": "ai"}]})[1].get("ok")
@@ -35,7 +36,7 @@ def test_a_guest_can_play_a_lesson_and_nothing_else(svc):
     assert may("GET", f"/api/g/{gid}/chat") and not may("POST", f"/api/g/{gid}/chat_post") and not may("POST", "/api/feedback") and not may("POST", "/api/me/password")
     boss = svc.store.get_user("boss")
     other = svc.start_tutorial(boss)[1]["id"]
-    assert svc.play(g, other, "view", {})[0] == 403                 # only their own lessons
+    assert page(svc, g, other, "view", {})[0] == 403                 # only their own lessons
 
 
 def test_guest_sessions_last_a_week_after_the_last_action(svc):
@@ -64,7 +65,7 @@ def test_a_guest_who_registers_keeps_their_lessons(svc):
     assert svc.store.get_user(g["name"]) is None and svc.session_user(token) is None
     u = svc.store.get_user("newbie")
     assert svc.tutorials(u)[1]["lessons"][0]["game"] == gid
-    v = svc.play(u, gid, "view", {})[1]
+    v = page(svc, u, gid, "view", {})[1]
     assert v["game"]["tutorial"]["step"] == 0
     assert svc.start_tutorial(u)[1]["id"] == gid                    # continue, not a new one
 

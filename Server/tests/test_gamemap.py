@@ -1,6 +1,6 @@
 from collections import Counter
 
-from engine import gamemap, space
+from board import gamemap, space
 
 
 def test_original_map_loads():

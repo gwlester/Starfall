@@ -1,5 +1,6 @@
 import pytest
 
+from .engine_here import edit, page  # noqa: F401
 from app import auth
 from app.service import Service
 from app.storage import ConflictError, SqliteStorage
@@ -19,6 +20,11 @@ def user(svc, name, roles=("join",)):
     u["roles"] = list(roles)
     svc.store.put_user(u)
     return u
+
+
+def seat(svc, gid, pid):
+    """A seat as housekeeping knows it."""
+    return svc.store.get_game(gid)["body"]["table"]["seats"][pid]
 
 
 def test_bootstrap_makes_one_pam_user_with_every_role(svc):
@@ -102,7 +108,7 @@ def test_lobby_visibility_join_and_start(svc):
     assert svc.list_games(viewer)[1]["others"][0]["id"] == gid                    # view role lists started games
     assert svc.list_games(user(svc, "kim"))[1] == {"mine": [], "open": [], "others": []}
     assert not svc.join(viewer, gid, 1, None)[1]["ok"]                            # too late to join
-    v = svc.play(joe, gid, "view", {})[1]
+    v = page(svc, joe, gid, "view", {})[1]
     assert v["me"]["id"] == "p2" and v["turn"] == 1 and v["players"][1]["me"] and v["players"][1]["side_name"]
 
 
@@ -125,24 +131,24 @@ def test_turn_resolves_when_every_human_has_ended_it_and_state_survives_a_restar
     gid = make_game(svc, boss)
     svc.join(joe, gid, 1, None)
     svc.start(boss, gid)
-    out = svc.play(boss, gid, "end_turn", {})[1]
-    assert out["turn"] == 1 and out["waiting"] == ["joe"]
-    assert svc.play(joe, gid, "end_turn", {})[1]["turn"] >= 2
-    fresh = Service(svc.store)                                                      # a new process, same database
-    assert fresh.play(joe, gid, "view", {})[1]["turn"] == svc.play(joe, gid, "view", {})[1]["turn"]
-    assert fresh.play(joe, gid, "report", {})[1]["turns"]
+    out = page(svc, boss, gid, "end_turn", {})[1]
+    assert out["turn"] == 1 and out["waiting"] == ["p2"]
+    assert page(svc, joe, gid, "end_turn", {})[1]["turn"] >= 2
+    fresh = Service(svc.store, engine=svc.engine)                                   # a new process, same database
+    assert page(fresh, joe, gid, "view")[1]["turn"] == page(svc, joe, gid, "view")[1]["turn"]
+    assert page(fresh, joe, gid, "report")[1]["turns"]
 
 
 def test_opening_purchase_option(svc):
     boss = svc.store.get_user("boss")
     gid = make_game(svc, boss, seats=[{"kind": "open"}, {"kind": "ai"}], settings={"opening_purchase": True})
     svc.start(boss, gid)
-    v = svc.play(boss, gid, "view", {})[1]
+    v = page(svc, boss, gid, "view", {})[1]
     assert v["phase"] == "opening" and v["opening"] == {"ip": 25}
-    assert not svc.play(boss, gid, "end_turn", {})[1]["ok"]
-    assert not svc.play(boss, gid, "opening", {"buy": {"corvettes": 9}})[1]["ok"]
-    assert svc.play(boss, gid, "opening", {"buy": {"scouts": 2, "corvettes": 2}})[1]["ok"]
-    v = svc.play(boss, gid, "view", {})[1]
+    assert not page(svc, boss, gid, "end_turn", {})[1]["ok"]
+    assert not page(svc, boss, gid, "opening", {"buy": {"corvettes": 9}})[1]["ok"]
+    assert page(svc, boss, gid, "opening", {"buy": {"scouts": 2, "corvettes": 2}})[1]["ok"]
+    v = page(svc, boss, gid, "view", {})[1]
     assert v["phase"] == "orders" and v["opening"] is None
 
 
@@ -155,14 +161,13 @@ def test_deadline_kicks_who_did_not_move(svc):
     svc.join(joe, gid, 1, None)
     svc.join(kim, gid, 2, None)
     svc.start(boss, gid)
-    svc.play(boss, gid, "end_turn", {})
-    svc.play(kim, gid, "end_turn", {})
+    page(svc, boss, gid, "end_turn", {})
+    page(svc, kim, gid, "end_turn", {})
     assert svc.check_deadlines() == []
     import time
     assert svc.check_deadlines(now=time.time() + 2 * 86400) == [gid]
-    v = svc.play(boss, gid, "view", {})[1]
-    run, _m = svc._run(gid)
-    assert v["turn"] >= 2 and run.game.player("p2").is_ai
+    v = page(svc, boss, gid, "view", {})[1]
+    assert v["turn"] >= 2 and seat(svc, gid, "p2")["ai"]
 
 
 def test_real_time_turns_skip_who_did_not_move(svc):
@@ -183,18 +188,17 @@ def test_real_time_turns_skip_who_did_not_move(svc):
     assert 115 < m["deadline"] - time.time() <= 120                              # two minutes
     lobby = next(g for g in svc.list_games(joe)[1]["mine"] if g["id"] == gid)
     assert lobby["deadline_minutes"] == 2 and lobby["settings"]["missed_turn"] == "skip"
-    svc.play(boss, gid, "end_turn", {})
+    page(svc, boss, gid, "end_turn", {})
     assert svc.check_deadlines(now=time.time() + 121) == [gid]
-    run, _m = svc._run(gid)
-    joe_p = run.game.player("p2")
-    assert run.game.turn == 2 and not joe_p.left and not joe_p.is_ai               # skipped, still playing
-    v = svc.play(joe, gid, "view", {})[1]
+    joe_p = seat(svc, gid, "p2")
+    assert svc.store.get_game(gid)["meta"]["turn"] == 2 and not joe_p["left"] and not joe_p["ai"]               # skipped, still playing
+    v = page(svc, joe, gid, "view", {})[1]
     assert v["game"]["settings"]["deadline_minutes"] == 2 and v["game"]["map"]["name"]
-    assert any(e["type"] == "turn_skipped" for h in svc.play(joe, gid, "report", {})[1]["turns"] for e in h["events"])
+    assert any(e["type"] == "turn_skipped" for h in page(svc, joe, gid, "report", {})[1]["turns"] for e in h["events"])
 
 
 def test_an_overdue_turn_is_played_when_a_player_looks(svc, monkeypatch):
-    import app.service as service
+    import app.playing as service
     boss = svc.store.get_user("boss")
     joe = user(svc, "joe")
     gid = make_game(svc, boss, seats=[{"kind": "open"}, {"kind": "open"}, {"kind": "open"}],
@@ -203,14 +207,13 @@ def test_an_overdue_turn_is_played_when_a_player_looks(svc, monkeypatch):
     svc.join(joe, gid, 1, None)
     svc.join(kim, gid, 2, None)
     svc.start(boss, gid)
-    svc.play(boss, gid, "end_turn", {})
-    svc.play(kim, gid, "end_turn", {})
+    page(svc, boss, gid, "end_turn", {})
+    page(svc, kim, gid, "end_turn", {})
     t = service._now() + 61
     monkeypatch.setattr(service, "_now", lambda: t)
-    v = svc.play(boss, gid, "view", {})[1]                                       # no tick needed
+    v = page(svc, boss, gid, "view", {})[1]                                       # no tick needed
     assert v["turn"] == 2
-    run, _m = svc._run(gid)
-    assert not run.game.player("p1").left and run.game.player("p2").left == "kicked"   # kick is the default
+    assert not seat(svc, gid, "p1")["left"] and seat(svc, gid, "p2")["left"] == "kicked"   # kick is the default
 
 
 def test_optimistic_locking():
@@ -271,12 +274,12 @@ def test_lobby_race_and_human_choices_are_private_and_used_at_start(svc):
     assert all(s["race"] is None for s in lob["seats"] if not s["mine"])
     assert svc.set_identity(bob, gid, None, {"race": "badgers"})[1]["ok"]
     svc.start(boss, gid)
-    run, _ = svc._run(gid)
-    assert [p.race for p in run.game.players] == ["alp", None, "badgers"]
-    assert run.game.player("p2").title == "Terrans"
-    v = svc.play(bob, gid, "view", {})[1]
+    with edit(svc, gid) as g:
+        assert [s.info["race"] for s in g.seats] == ["alp", None, "badgers"]
+    assert seat(svc, gid, "p2")["name"] == "Terrans"
+    v = page(svc, bob, gid, "view", {})[1]
     assert [p["side_name"] for p in v["players"]] == ["Unknown 1", "Unknown 2", "Badgers"]
-    assert not svc.play(bob, gid, "label", {"player": "p1", "name": "Green"})[1]["ok"]   # not met yet
+    assert not page(svc, bob, gid, "label", {"player": "p1", "name": "Green"})[1]["ok"]   # not met yet
 
 
 def test_resign_readmit_and_game_end(svc):
@@ -287,21 +290,21 @@ def test_resign_readmit_and_game_end(svc):
     svc.join(joe, gid, 1, None)
     svc.join(kim, gid, 2, None)
     svc.start(boss, gid)
-    assert not svc.play(joe, gid, "resign", {})[1]["ok"]                                # needs confirm
-    assert svc.play(joe, gid, "resign", {"confirm": True})[1]["ok"]
-    assert not svc.play(joe, gid, "end_turn", {})[1]["ok"]                             # no longer playing
-    v = svc.play(joe, gid, "view", {})[1]
+    assert not page(svc, joe, gid, "resign", {})[1]["ok"]                                # needs confirm
+    assert page(svc, joe, gid, "resign", {"confirm": True})[1]["ok"]
+    assert not page(svc, joe, gid, "end_turn", {})[1]["ok"]                             # no longer playing
+    v = page(svc, joe, gid, "view", {})[1]
     assert v["me"]["left"] == "resigned" and v["me"]["ai_level"] == "cowardly"
     lob = svc.get_lobby(boss, gid)[1]
     assert lob["left"] == [{"player": "p2", "user": "joe", "display": "joe", "how": "resigned", "turn": 1, "rejoin": None}]
     assert svc.readmit(joe, gid, "p2")[0] == 403
     assert svc.readmit(boss, gid, "p2")[1]["ok"]
-    assert svc.play(joe, gid, "view", {})[1]["me"]["left"] is None
-    svc.play(joe, gid, "resign", {"confirm": True})
+    assert page(svc, joe, gid, "view", {})[1]["me"]["left"] is None
+    page(svc, joe, gid, "resign", {"confirm": True})
     assert not svc.readmit(boss, gid, "p2")[1]["ok"]                                   # used up
-    svc.play(kim, gid, "resign", {"confirm": True})                                     # only boss is left
+    page(svc, kim, gid, "resign", {"confirm": True})                                     # only boss is left
     assert svc.store.get_game(gid)["meta"]["status"] == "finished"
-    assert any(e["type"] == "game_over" for t in svc.play(boss, gid, "report", {})[1]["turns"] for e in t["events"])
+    assert any(e["type"] == "game_over" for t in page(svc, boss, gid, "report", {})[1]["turns"] for e in t["events"])
 
 
 def test_a_game_without_a_chosen_look_leaves_it_to_each_player(svc):
@@ -324,8 +327,8 @@ def test_creator_chooses_the_art_set_players_see(svc):
     gid = make_game(svc, boss, art_set="parchment")
     assert svc.list_games(boss)[1]["mine"][0]["art_set"] == "parchment"
     assert svc.start(boss, gid)[1]["ok"]
-    assert svc.play(boss, gid, "view", {})[1]["game"]["art_set"] == "parchment"
-    opts = svc.play(boss, gid, "view", {})[1]["game"]["options"]          # for the in-game help
+    assert page(svc, boss, gid, "view", {})[1]["game"]["art_set"] == "parchment"
+    opts = page(svc, boss, gid, "view", {})[1]["game"]["options"]          # for the in-game help
     assert opts == {"expanded_tech": False, "disasters": "off", "capture_the_flag": False, "optional_rules": []}
     out = svc.create_game(boss, {"seats": [{"kind": "open"}, {"kind": "ai"}], "art_set": "<script>"})[1]    # unknown: refused
     assert "look: unknown look" in out["errors"]
@@ -382,5 +385,5 @@ def test_the_games_list_has_start_and_last_turn_times_for_sorting(svc):
     assert row()["started"] is None and row()["last_turn_at"] is None
     svc.start(boss, gid)
     assert row()["started"] and row()["last_turn_at"] == row()["started"]
-    svc.play(boss, gid, "end_turn", {})
+    page(svc, boss, gid, "end_turn", {})
     assert row()["turn"] == 2 and row()["last_turn_at"] >= row()["started"]

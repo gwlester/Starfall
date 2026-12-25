@@ -78,6 +78,7 @@ LOCAL_ONLY = {"/api/signin", "/api/signup", "/api/me/password", "/api/passkey/be
 
 def route(svc, req: Request):
     """(status, body) for an /api/ request."""
+    from .engine import EngineError
     from .storage import ConflictError
     if svc.cloud and req.path in LOCAL_ONLY:
         return 400, {"error": "on this server you sign in, register and manage passwords and passkeys on the sign-in pages"}
@@ -88,6 +89,9 @@ def route(svc, req: Request):
             return _post(svc, req)
     except ConflictError:
         return 409, {"error": "someone changed this game at the same moment; try again"}
+    except EngineError as e:
+        svc.log("engine_error", "error", path=req.path, status=e.status, error=str(e))
+        return 503, {"error": "the game engine cannot be reached just now; try again in a moment"}
     return 405, {"error": "method not allowed"}
 
 
@@ -146,7 +150,7 @@ def _get(svc, req: Request):
     if m and m.group(2) == "map":
         return svc.lobby_map(u, m.group(1))
     m = GAME_RE.match(p)
-    if m and m.group(2) in ("view", "map", "report", "route", "theme"):
+    if m and m.group(2) in ("game", "theme"):
         return svc.play(u, m.group(1), m.group(2), {}, q)
     if m and m.group(2) == "chat":
         return svc.chat(u, m.group(1), "chat", {}, q)
@@ -173,6 +177,8 @@ def _post(svc, req: Request):
     if p == "/api/signout":
         st, out = svc.signout(req.token)
         return (st, out)
+    if p == "/api/engine/news":
+        return svc.engine_news(req.token, body)
     u = _me(svc, req)
     if u is None:
         return (401, {"error": "sign in first"})

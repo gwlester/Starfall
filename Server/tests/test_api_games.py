@@ -1,8 +1,11 @@
 """The API's lobby and in-game calls: creating, joining, changing seats, playing a turn, and what is refused."""
+import math
+
 import pytest
 
 from app import auth
 from .api import Api
+from .engine_here import edit
 from .test_maps import made
 
 AI2 = [{"kind": "open"}, {"kind": "ai"}]
@@ -105,8 +108,8 @@ def test_races_given_out_at_the_start_cannot_be_chosen(api):
     api.ok(f"/api/games/{gid}/identity", "ann", {"identity": {"race": "alp"}})
     assert api.svc.store.get_game(gid)["meta"]["seats"][0]["race"] is None
     api.ok(f"/api/games/{gid}/start", "ann")
-    players = api.svc._run(gid)[0].game.players
-    assert all(p.race for p in players) and len({p.entry for p in players}) == 2
+    with edit(api.svc, gid) as g:
+        assert all(s.info["race"] for s in g.seats) and len({s.entry for s in g.seats}) == 2
 
 
 def test_the_invitation_link(api):
@@ -151,24 +154,24 @@ def test_only_calls_that_exist_in_games_that_exist(api, game):
 def test_the_route_preview(api, game):
     v = api.get(f"/api/g/{game}/view", "ann")[1]
     fleet = next(f["id"] for f in v["fleets"] if f.get("owner") in (None, "p1", v["me"]) and f["id"].startswith("p1") or f.get("mine"))
-    run = api.svc._run(game)[0]
-    f = run.game.fleets[fleet]
-    near = min((s for s in run.gmap.stars.values() if s.name != f.at), key=lambda s: (s.pos[0] - f.pos[0]) ** 2 + (s.pos[1] - f.pos[1]) ** 2)
-    out = api.get(f"/api/g/{game}/route?fleet={fleet}&to={near.name}", "ann")[1]
+    f = next(x for x in v["fleets"] if x["id"] == fleet)
+    stars = {s["name"]: s["pos"] for s in api.get(f"/api/g/{game}/map", "ann")[1]["stars"]}
+    near, pos = min(((n, p) for n, p in stars.items() if n != f["at"]), key=lambda s: math.dist(s[1], stars[f["at"]]))
+    out = api.get(f"/api/g/{game}/route?fleet={fleet}&to={near}", "ann")[1]
     assert out["turns"] == len(out["stops"]) >= 1 and out["length"] > 0
-    there = api.get(f"/api/g/{game}/route?fleet={fleet}&to={near.pos[0]},{near.pos[1]}", "ann")[1]
+    there = api.get(f"/api/g/{game}/route?fleet={fleet}&to={pos[0]},{pos[1]}", "ann")[1]
     assert there["length"] == pytest.approx(out["length"], abs=0.1)
     assert api.get(f"/api/g/{game}/route?fleet={fleet}&to=a,b", "ann")[1] == {"error": "bad destination"}
     assert api.get(f"/api/g/{game}/route?fleet={fleet}&to=Nowhere", "ann")[1]["error"]
-    assert api.get(f"/api/g/{game}/route?fleet=p2-1&to={near.name}", "ann")[1]["error"]
+    assert api.get(f"/api/g/{game}/route?fleet=p2-1&to={near}", "ann")[1]["error"]
     assert game and api.get(f"/api/g/{game}/report", "ann")[1]["turns"] is not None
 
 
 def test_orders_that_are_refused(api, game):
     o = f"/api/g/{game}/orders"
-    assert api.post(o, "ann", {"orders": [{"type": "teleport"}]})[0] == 400
-    assert api.post(o, "ann", {"orders": [{"type": "move"}]})[0] == 400
-    assert api.post(o, "ann", {"orders": [{"type": "production", "colonies": []}]})[0] == 400
+    api.refused(o, "ann", {"orders": [{"type": "teleport"}]}, "unknown type")
+    api.refused(o, "ann", {"orders": [{"type": "move"}]}, "malformed")
+    api.refused(o, "ann", {"orders": [{"type": "production", "colonies": []}]}, "/production")
     out = api.post(o, "ann", {"orders": [{"type": "move", "fleet_id": "p2-1", "dest": "Sol"}]})[1]
     assert not out["ok"] and out["errors"]
     api.refused(f"/api/g/{game}/production", "ann", {"colonies": []}, "none of your colonies")
@@ -177,9 +180,10 @@ def test_orders_that_are_refused(api, game):
 
 
 def test_renaming_a_fleet(api, game):
-    fid = next(f.id for f in api.svc._run(game)[0].game.fleets_of("p1"))
+    fleets = lambda: {f["id"]: f for f in api.get(f"/api/g/{game}/view", "ann")[1]["fleets"] if f["mine"]}         # noqa: E731
+    fid = next(iter(fleets()))
     assert api.ok(f"/api/g/{game}/rename", "ann", {"fleet_id": fid, "name": "Vanguard"})["name"] == "Vanguard"
-    assert api.svc._run(game)[0].game.fleets[fid].name == "Vanguard"
+    assert fleets()[fid]["name"] == "Vanguard"
     assert not api.post(f"/api/g/{game}/rename", "bob", {"fleet_id": fid, "name": "Mine now"})[1]["ok"]
 
 
@@ -212,13 +216,13 @@ def test_ending_a_running_game(api, game):
 
 def test_the_opening_purchase(api):
     gid = api.game("ann", settings={"opening_purchase": True}, start=True)
-    assert api.svc._run(gid)[0].game.phase == "opening"
+    assert api.svc.store.get_game(gid)["meta"]["phase"] == "opening"
     b = f"/api/g/{gid}/opening"
-    api.refused(b, "ann", {"buy": {"scouts": -1}}, "negative")
+    api.refused(b, "ann", {"buy": {"scouts": -1}}, "0 or more")
     api.refused(b, "ann", {"buy": {"scouts": 99}}, "only 25 available")
-    api.refused(b, "ann", {"buy": {"research": {"magic": 3}}}, "unknown research")
+    api.refused(b, "ann", {"buy": {"research": {"magic": 3}}}, "unknown 'magic'")
     api.ok(b, "ann", {"buy": {"scouts": 2}})
-    assert api.svc._run(gid)[0].game.phase == "orders"
+    assert api.svc.store.get_game(gid)["meta"]["phase"] == "orders"
 
 
 def test_the_lesson_moves_on_one_step_at_a_time(api):

@@ -261,7 +261,7 @@ class Table:
         seats = {}
         for s in self.g.seats:
             seen = self.p.engine_view(self.g, s.id)
-            seats[s.id] = {"status": tr.OLD_STATUS.get(s.status, s.status), "ai": s.ai, "human": bool(s.info.get("human")), "left": s.info.get("left"), "rejoins": s.info.get("rejoins_used", 0),
+            seats[s.id] = {"status": tr.OLD_STATUS.get(s.status, s.status), "ai": s.ai, "human": bool(s.info.get("human")), "left": s.info.get("left"), "left_turn": s.info.get("left_turn"), "no_way_back": self.p._no_way_back(self, s) if s.info.get("left") else None,
                            "met": list(s.met), "name": s.info["title"], "color": s.info["color"], "seen": [tr._player(x, s.id, s.info.get("labels") or {}) for x in seen["seats"]]}
         return {"turn": self.g.round, "phase": self.phase, "waiting": self.waiting(), "ready": list(self.desk["ready"]), "result": self.desk.get("result"), "seats": seats}
 
@@ -317,7 +317,7 @@ class Starfall(Plugin):
         for c in setup.get("colonies", []):
             star = g.sites[c["star"]]
             if not star.opened:
-                step = next(x for x in t.ctx.pack.sequence["round"] if x["block"] == "explore")
+                step = next(x for x in self.engine.pack.form(g.options).steps("round", g.sides(), g.options.get("scenario")) if x["block"] == "explore")
                 explore.Explore._open(Context(self.engine.pack, g, step), star)
             if c["owner"] not in star.known_by:
                 star.known_by.append(c["owner"])
@@ -344,18 +344,17 @@ class Starfall(Plugin):
             g.result = {**d["result"], "standings": t.standings()}
         else:
             self._ask_again(t, {p["id"] for p in d["players"] if p["opening_done"]})
-            t.desk["pending"] = {p: list(items) for p, items in (old.get("pending") or {}).items()}
-            t.desk["production"] = {p: list(c) for p, c in (old.get("prod_pending") or {}).items()}
-            t.desk["ready"] = list(old.get("ready") or [])
+        t.desk["pending"] = {p: list(items) for p, items in (old.get("pending") or {}).items()}
+        t.desk["production"] = {p: list(c) for p, c in (old.get("prod_pending") or {}).items()}
+        t.desk["ready"] = list(old.get("ready") or [])
         t.reports = {s.id: list((old.get("history") or {}).get(s.id, [])) for s in g.seats}
         return t
 
     @staticmethod
     def _ask_again(t: Table, bought: set) -> None:
+        t.e.run(t.g)
+        t.g.requests = [r for r in t.g.requests if not (r.kind == "buy" and r.seat in bought)]
         t.run()
-        for r in list(t.g.requests):
-            if r.kind == "buy" and r.seat in bought:
-                t.g.requests.remove(r)
 
     def call_view(self, body: dict) -> dict:
         t, sid = Table(self, self._load(body)), body.get("seat")
@@ -545,8 +544,11 @@ class Starfall(Plugin):
         return ("that player has not left" if not s.info.get("left") else "the empire was removed" if t.settings["kicked_policy"] == "remove"
                 else ("no rejoins left" if limit else "this game allows no rejoining") if s.info.get("rejoins_used", 0) >= limit else "the game is over" if t.phase == "finished" else None)
 
-    def do_overdue(self, t: Table) -> None:
-        """The time limit has passed: whoever could act and did not is out of the game, or skipped, as the settings say. Then the turn ends."""
+    def do_overdue(self, t: Table, turn: int, phase: str) -> None:
+        """The time limit of this turn has passed: whoever could act and did not is out of the game, or skipped, as the settings say. Then the
+        turn ends. If the game has gone on since, nothing happens: a late call must not touch the next turn."""
+        if (t.g.round, t.phase) != (turn, phase):
+            return
         late = t.waiting()
         if t.phase == "opening":
             for sid in late:

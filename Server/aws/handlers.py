@@ -1,6 +1,6 @@
 """The one Lambda function on AWS (ToDo 6). `handler` takes four kinds of event:
 
-- a web request from CloudFront to the function URL (/api/...): `app/router.py`, as on the local server. CloudFront
+- a web request from CloudFront to the function URL (/api/..., the game engine's news among them): `app/router.py`, as on the local server. CloudFront
   adds a secret header (X-Origin-Verify); requests without it (someone calling the function URL directly) are refused;
 - {"starfall": "deadline", "game": id} from a game's EventBridge Scheduler job: play its overdue turn;
 - {"starfall": "feedback_digest"} from a daily schedule: email the admins the new feedback (app/digest.py);
@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 from app.cloud import Cloud, Cognito, TimedStorage, Timers
 from app.digest import SesMailer
 from app.dynamo import DynamoStorage
+from app.engine import Engine
 from app.router import Request, route
 from app.service import Service
 
@@ -43,7 +44,7 @@ def service(function_arn: str = "") -> Service:
         timers = Timers(env["SCHEDULER_GROUP"], env["SCHEDULER_ROLE_ARN"], function_arn, region=region)
         cognito = Cognito(region, env["COGNITO_POOL_ID"], env["COGNITO_CLIENT_ID"], env["COGNITO_DOMAIN"])
         cloud = Cloud(cognito, timers, env.get("SUBSCRIPTIONS", "soon"), json.loads(env.get("BILLING") or "null"))
-        _svc = Service(TimedStorage(store, timers, log), log=log, cloud=cloud)
+        _svc = Service(TimedStorage(store, timers, log), log=log, cloud=cloud, engine=Engine(env["ENGINE_URL"], env["ENGINE_KEY"]))
         _svc.system_user()
         if env.get("MAIL_FROM"):
             _svc.mailer, _svc.site_url = SesMailer(env["MAIL_FROM"], region), env.get("SITE_URL", "")

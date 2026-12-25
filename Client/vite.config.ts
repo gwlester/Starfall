@@ -6,7 +6,7 @@ import { execSync } from 'node:child_process';
 
 // Where the client is served from: the site's root. SF_BASE=/x serves it under /x.
 const base = (process.env.SF_BASE ?? '') as '' | `/${string}`;
-// The local Python server, for `npm run dev` (it answers /api/...).
+// The local Python server, for `npm run dev` (it answers /api/... and /engine/...).
 const api = process.env.SF_API ?? 'http://localhost:8080';
 
 // The app's version, YYYYMMDD.rrrr: the day of the last commit and the number of commits (SF_VERSION overrides it,
@@ -36,7 +36,7 @@ export default defineConfig({
 	],
 	// To measure test coverage: source maps, and not minified, so that places in the sources match those of the unit tests.
 	...(process.env.SF_COVERAGE ? { build: { sourcemap: true, minify: false as const } } : {}),
-	server: { proxy: { '/api': api } },
+	server: { proxy: { '/api': api, '/engine': api } },
 	test: {
 		coverage: { reportsDirectory: 'coverage/unit', provider: 'custom', customProviderModule: 'vitest-monocart-coverage', coverageReportOptions: { ...coverageOptions, outputDir: process.env.SF_COVERAGE, reports: ['raw'] } } as never,
 		expect: { requireAssertions: true },

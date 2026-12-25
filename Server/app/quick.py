@@ -14,7 +14,9 @@ from __future__ import annotations
 import random
 import time
 
-from engine.state import AI_LEVELS
+from board.settings import AI_LEVELS
+
+from .engine import EngineError
 
 SYSTEM_USER = "starfall"
 QUICK_MAX = 10
@@ -187,4 +189,7 @@ class Quick:
         if m.get("status") == "lobby" and self._full_and_auto(m):
             who = self.system_user() if m.get("quick") else self.store.get_user(m["creator"])
             if who:
-                self.start(who, gid)
+                try:
+                    self.start(who, gid)
+                except EngineError as e:                  # the seat is taken all the same; whoever looks at the lobby next tries again
+                    self.log("auto_start_failed", "error", game=gid, error=str(e))

@@ -1,10 +1,24 @@
 // One game as this player sees it: the map, the view (fog of war applied by the server), the turn reports,
 // and what is selected on screen. Pages and panels share one Game.
-import { api, type Json } from '../api.ts';
+import { api, engine, type Json } from '../api.ts';
 import { app } from '../app.svelte.ts';
 import { Geo } from './geo.ts';
 import { Words } from './text.ts';
 import { Orders } from './orders.svelte.ts';
+
+/** What is asked of the game engine (the plugin's `play_...`); everything else, like chat and resigning, is housekeeping's. */
+const PLAY = ['map', 'route', 'orders', 'production', 'reorganize', 'rename', 'opening', 'end_turn'];
+
+/** The engine's report, a list of {turn, events} in the order they happened, as the panels want it: one entry a turn, the latest first. */
+export function byTurn(list: Json[]): Json[] {
+	const out: Json[] = [];
+	for (const t of list) {
+		const last = out[out.length - 1];
+		if (last?.turn === t.turn) last.events = [...last.events, ...t.events];
+		else out.push({ ...t });
+	}
+	return out.reverse();
+}
 
 export const NEUTRAL_COLOR = '#b9b9b9';
 
@@ -28,19 +42,58 @@ export class Game {
 	systems = $derived(new Map<string, Json>((this.view?.systems || []).map((s: Json) => [s.name, s])));
 	mine = $derived((this.view?.fleets || []).filter((f: Json) => f.mine));
 	private timer: ReturnType<typeof setInterval> | null = null;
+	/** Housekeeping's part: the pass for my seat at the engine, and what it knows of the game (name, deadline, lesson ...). */
+	private pass = '';
+	private info: Json = {};
 	orders: Orders;
 
 	constructor(public id: string) {
 		this.orders = new Orders(this);
 	}
 
-	/** A call to this game's API: "view" -> /api/g/<id>/view. */
-	call(path: string, body?: unknown, background = false): Promise<Json> {
-		return api(`/api/g/${encodeURIComponent(this.id)}/${path}`, body, { background });
+	/** A call about this game: "orders" -> the engine, "resign" -> housekeeping. End turn in a lesson is housekeeping's: it checks the step. */
+	async call(path: string, body?: unknown, background = false): Promise<Json> {
+		const [name, query] = path.split('?');
+		if (!PLAY.includes(name) || (name === 'end_turn' && this.info.tutorial)) return api(`/api/g/${encodeURIComponent(this.id)}/${path}`, body, { background });
+		return this.ask(`ask/${name}`, body ?? Object.fromEntries(new URLSearchParams(query)));
+	}
+	/** Ask the engine. A pass lasts an hour, and ends when the seat changes hands: get a new one and try once more. */
+	private async ask(path: string, body?: unknown): Promise<Json> {
+		const go = () => engine(`/runs/${encodeURIComponent(this.id)}/${path}`, this.pass, body);
+		const r = await go();
+		if (r.status !== 401 && r.status !== 403) return r;
+		const h = await this.housekeeping(true);
+		return h.error ? h : go();
+	}
+	/** What housekeeping knows of the game. It is told which turn we see, in case it has not heard of it yet. */
+	private async housekeeping(background: boolean, seen?: Json): Promise<Json> {
+		const h = await this.call('game' + (seen ? `?turn=${seen.turn}&phase=${seen.phase}` : ''), undefined, background);
+		if (!h.error) {
+			this.pass = h.pass;
+			this.info = h.game;
+		}
+		return h;
+	}
+	/** The engine's view with housekeeping's part in `game`. Housekeeping goes first: it ends a turn whose time is up. */
+	private async look(background: boolean): Promise<Json> {
+		let h = await this.housekeeping(background);
+		if (h.error) return h;
+		const v = await this.ask('view');
+		if (v.error) return v;
+		if (v.turn !== h.game.turn || v.phase !== h.game.phase) h = await this.housekeeping(background, v);
+		if (h.error) return h;
+		const people = h.game.people;
+		if (v.result && people) v.result.table = v.result.table.map((r: Json) => ({ ...r, ...people[r.player] }));
+		return { ...v, game: { ...h.game, ready: v.ready, waiting: v.waiting } };
+	}
+	private async loadReport(): Promise<void> {
+		const r = await this.ask('report');
+		if (!r.error) this.report = { turns: byTurn(r.events) };
 	}
 
 	async start(): Promise<void> {
-		const m = await this.call('map');
+		const h = await this.housekeeping(false);
+		const m = h.error ? h : await this.call('map');
 		if (m.error) {
 			this.error = m.error;
 			return;
@@ -61,17 +114,18 @@ export class Game {
 		app.gameArtId = null;
 	}
 	async load(background = false): Promise<void> {
-		const v = await this.call('view', undefined, background);
+		const v = await this.look(background);
 		if (v.error) {
 			this.error = v.error;
 			return;
 		}
 		this.setView(v);
-		this.report = await this.call('report', undefined, background);
+		await this.loadReport();
 	}
-	/** The view only (after orders are saved: routes and planned moves come back from the server). */
+	/** The view only (after orders are saved: routes and planned moves come back from the server). The engine knows no sessions: this
+	 *  is how housekeeping sees that somebody is playing. */
 	async refreshView(): Promise<void> {
-		const v = await this.call('view', undefined, true);
+		const v = await this.look(false);
 		if (!v.error) this.setView(v);
 	}
 	private setView(v: Json): void {

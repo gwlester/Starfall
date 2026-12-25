@@ -1,6 +1,7 @@
 """Creators' themes (ToDo item 11): cleaning pictures, the checks, saving, review, and games keeping a copy."""
 import pytest
 
+from .engine_here import edit, page  # noqa: F401
 from app import auth, themecheck
 from app.service import Service
 from app.storage import SqliteStorage
@@ -137,15 +138,15 @@ def test_private_themes_only_in_invitation_games_and_games_keep_a_copy(svc):
     assert lobby["art_set"] == f"theme:{tid}" and lobby["art_name"] == "Neon"
     svc.theme_delete(cat, tid)                                                     # the game keeps its copy
     assert svc.start(cat, gid)[1]["ok"]
-    got = svc.play(cat, gid, "theme", {})[1]["theme"]
+    got = page(svc, cat, gid, "theme", {})[1]["theme"]
     assert got["name"] == "Neon" and "ship_scout" in got["pictures"]
     assert Service(svc.store).play(cat, gid, "theme", {})[1]["theme"]["name"] == "Neon"   # after a reload too
-    assert svc.play(cat, gid, "view", {})[1]["game"]["art_set"] == f"theme:{tid}"
+    assert page(svc, cat, gid, "view", {})[1]["game"]["art_set"] == f"theme:{tid}"
 
 
 def test_built_in_looks_need_no_copy(svc):
     cat = user(svc, "cat", ("join", "creator"))
     out = svc.create_game(cat, {"seats": [{"kind": "open"}, {"kind": "ai"}], "art_set": "retro", "settings": {"opening_purchase": False}})[1]
     svc.start(cat, out["id"])
-    assert svc.play(cat, out["id"], "theme", {})[1]["theme"] is None
+    assert page(svc, cat, out["id"], "theme", {})[1]["theme"] is None
     assert any("unknown look" in e for e in svc.create_game(cat, {"seats": [{"kind": "open"}, {"kind": "ai"}], "art_set": "gothic"})[1]["errors"])

@@ -5,6 +5,10 @@ import os
 
 import pytest
 
+from app.service import Service
+
+from .engine_here import Here
+
 ON_AWS = os.environ.get("STARFALL_TEST_STORAGE") == "dynamo"
 
 if ON_AWS:
@@ -28,6 +32,17 @@ if ON_AWS:
         return DynamoStorage(name, res)
 
     app.storage.SqliteStorage = _dynamo_storage
+
+
+_init = Service.__init__
+
+
+def _with_engine(self, store, *a, engine=None, **kw):
+    """Every service in the tests has an engine of its own, which starts when a game does."""
+    _init(self, store, *a, engine=engine or Here(), **kw)
+
+
+Service.__init__ = _with_engine
 
 
 def _local_night(svc, now: float) -> dict:

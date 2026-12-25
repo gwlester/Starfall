@@ -4,13 +4,12 @@ import json
 
 import pytest
 
+from .engine_here import edit, page  # noqa: F401
 from app import auth
 from app.service import Service
 from app.storage import SqliteStorage
-from engine import gamemap, mapcheck, setup, space, turn
-from engine.orders import OrderSet
-from engine.setup import Seat
-from engine.state import Settings
+from board import gamemap, identity, mapcheck, settings, space
+from board.settings import Settings
 
 ORIGINAL = gamemap.load_dict("original")
 FIXTURES = __import__("pathlib").Path(__file__).parent / "data" / "maps"
@@ -26,7 +25,7 @@ def made(name: str) -> dict:
 
 def test_original_map_is_the_hex_board_exactly():
     src = json.loads((gamemap.DATA_DIR / "maps" / "source" / "original-hex.json").read_text())
-    from engine import hexgrid
+    from board import hexgrid
     m = gamemap.load()
     for s in src["stars"]:
         h = hexgrid.parse(s["hex"])
@@ -53,20 +52,6 @@ def test_real_maps_pass_the_checks(mid):
     r = mapcheck.check(d)
     assert r["ok"], r["errors"]
     assert "CC BY-SA" in d["description"]
-
-
-def test_ten_players_on_the_large_magellanic_cloud():
-    gmap = gamemap.load("real-lmc")
-    seats = [Seat(f"AI {i}", ai_level="balanced") for i in range(10)]
-    g = setup.create_game(Settings(opening_purchase=False, map_id="real-lmc"), seats, seed="lmc", gmap=gmap)
-    assert len(g.players) == 10
-    from engine import ai
-    gmap = gamemap.for_game(g, gmap)
-    for _ in range(2):
-        orders = {}
-        ai.fill_orders(g, gmap, orders)
-        turn.resolve_turn(g, gmap, orders)
-    assert g.turn == 3
 
 
 def test_star_types_are_letters_shown_as_colors():
@@ -147,65 +132,52 @@ def test_a_map_with_stars_only_fails():
     assert not r["ok"] and any("entry points" in e for e in r["errors"])
 
 
-# -- the engine on other maps --------------------------------------------------------------------------------
-
-def run_turns(game, gmap, n):
-    for _ in range(n):
-        turn.resolve_turn(game, gmap, {p.id: OrderSet() for p in game.players})
-
+# -- games on other maps ------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("scenario", ["standard", "space_gamer_2"])
-def test_six_players_on_a_generated_map(scenario):
+def test_six_players_on_a_generated_map(svc, scenario):
     d = made("six-80-6")
-    gmap = gamemap.from_dict(d | {"id": "six"})
-    seats = [Seat(f"AI {i}", ai_level="balanced") for i in range(6)]
-    g = setup.create_game(Settings(scenario=scenario, opening_purchase=False, capture_the_flag=True,
-                                   optional_rules=["H2_draconis_guards"]), seats, seed="six", gmap=gmap)
-    assert sorted(p.entry for p in g.players) == [1, 2, 3, 4, 5, 6]
-    assert g.extras["guard_star"] == d["guarded"]
-    assert len({p.title or p.race for p in g.players}) == 6                   # 4 races and 2 Humans
-    from engine import ai
-    gmap = gamemap.for_game(g, gmap)                                         # plus the capital stars
-    for p in g.players if g.phase == "opening" else []:
-        setup.apply_opening_purchase(g, p.id, {})
+    boss = svc.store.get_user("boss")
+    gid = svc.create_game(boss, {"seats": [{"kind": "open"}] + [{"kind": "ai"}] * 5, "settings": {
+        "scenario": scenario, "opening_purchase": False, "capture_the_flag": True, "optional_rules": ["H2_draconis_guards"], "random_map": d}})[1]["id"]
+    assert svc.start(boss, gid)[1]["ok"]
+    with edit(svc, gid) as g:
+        assert sorted(s.entry for s in g.seats) == [1, 2, 3, 4, 5, 6]
+        assert {x.site for x in g.groups.values() if x.owner == "neutral"} == {d["guarded"]}
+    seats = svc.store.get_game(gid)["body"]["table"]["seats"]
+    assert len({s["name"] for s in seats.values()}) == 6                              # 4 races and 2 Humans
     for _ in range(3):
-        if g.phase != "orders":
-            break
-        orders = {}
-        ai.fill_orders(g, gmap, orders)
-        turn.resolve_turn(g, gmap, orders)
-    assert g.turn >= 2
+        assert page(svc, boss, gid, "end_turn")[1]["ok"]
+    assert page(svc, boss, gid, "view")[1]["turn"] >= 4
+
+
+def test_ten_players_on_the_large_magellanic_cloud(svc):
+    boss = svc.store.get_user("boss")
+    gid = svc.create_game(boss, {"seats": [{"kind": "open"}] + [{"kind": "ai"}] * 9, "settings": {"opening_purchase": False, "map_id": "real-lmc"}})[1]["id"]
+    assert svc.start(boss, gid)[1]["ok"] and page(svc, boss, gid, "end_turn")[1]["ok"]
+    assert len(page(svc, boss, gid, "view")[1]["players"]) == 10
 
 
 def test_default_entries_spread_round_the_map():
-    assert setup.default_entries(4, 2) == [1, 3]
-    assert setup.default_entries(8, 4) == [1, 3, 5, 7]
-    assert setup.default_entries(6, 6) == [1, 2, 3, 4, 5, 6]
-    with pytest.raises(setup.SetupError):
-        setup.create_game(Settings(), [Seat(f"AI {i}", ai_level="balanced") for i in range(5)])
+    assert settings.default_entries(4, 2) == [1, 3]
+    assert settings.default_entries(8, 4) == [1, 3, 5, 7]
+    assert settings.default_entries(6, 6) == [1, 2, 3, 4, 5, 6]
 
 
 def test_shared_races_get_their_own_names_and_colors():
-    seats = [Seat(f"AI {i}", ai_level="balanced", race="alp") for i in range(3)]
-    with pytest.raises(setup.SetupError):
-        setup.create_game(Settings(opening_purchase=False), seats)
-    g = setup.create_game(Settings(opening_purchase=False, shared_races=True,
-                                   optional_rules=["G_racial_advantages"]), seats, seed="s")
-    assert [p.race for p in g.players] == ["alp"] * 3 and [p.advantage for p in g.players] == ["alp"] * 3
-    from engine import identity
-    names = [identity.real(p)["name"] for p in g.players]
-    colors = [identity.real(p)["color"] for p in g.players]
-    assert names == ["Alp", "Alp 2", "Alp 3"] and len(set(colors)) == 3
+    picks = [{"race": "alp"}] * 3
+    with pytest.raises(ValueError):
+        identity.assign(Settings(), picks)
+    got = identity.assign(Settings(shared_races=True), picks)
+    assert [p["race"] for p in got] == ["alp"] * 3
+    assert [p["title"] for p in got] == [None, "Alp 2", "Alp 3"] and len({p["color"] for p in got}) == 3
 
 
 def test_by_seat_past_four_entries():
-    gmap = gamemap.from_dict(made("six-60-6") | {"id": "bs"})
-    seats = [Seat(f"AI {i}", ai_level="balanced") for i in range(6)]
-    g = setup.create_game(Settings(race_choice="by_seat", opening_purchase=False), seats, seed="x", gmap=gmap)
-    assert [p.race for p in g.players][4:] == [None, None]                     # Humans past the fourth entry
-    g = setup.create_game(Settings(race_choice="by_seat", shared_races=True, opening_purchase=False), seats,
-                          seed="x", gmap=gmap)
-    assert [p.race for p in g.players][4:] == ["beavers", "bwbach"]
+    six = Settings(race_choice="by_seat", entries=[1, 2, 3, 4, 5, 6])
+    assert [p["race"] for p in identity.assign(six, [{}] * 6)][4:] == [None, None]     # Humans past the fourth entry
+    six.shared_races = True
+    assert [p["race"] for p in identity.assign(six, [{}] * 6)][4:] == ["beavers", "bwbach"]
 
 
 # -- creators' maps in the service ---------------------------------------------------------------------------
@@ -274,13 +246,12 @@ def test_private_maps_only_in_invitation_games_and_games_keep_a_copy(svc):
     assert len(shown["stars"]) == 40 and len(shown["entries"]) == 6 and "home_stars" not in shown and "guarded" not in shown
     assert svc.lobby_map(None, gid)[0] == 401 and svc.lobby_map(joe, "ffff")[0] == 404
     assert svc.start(cat, gid)[1]["ok"]
-    v = svc.play(joe, gid, "view", {})[1]
+    v = page(svc, joe, gid, "view", {})[1]
     assert len(v["players"]) == 6 and v["me"]["entry"] == [round(m["entries"][5]["x"], 3), round(m["entries"][5]["y"], 3)]
-    assert len(svc.play(joe, gid, "map", {})[1]["stars"]) == 40
-    svc.play(cat, gid, "end_turn", {})
-    svc.play(joe, gid, "end_turn", {})
-    fresh = Service(svc.store)                                                  # loads the game's own copy
-    assert fresh.play(joe, gid, "view", {})[1]["turn"] == 2
+    assert len(page(svc, joe, gid, "map", {})[1]["stars"]) == 40
+    page(svc, cat, gid, "end_turn", {})
+    page(svc, joe, gid, "end_turn", {})
+    assert page(svc, joe, gid, "view", {})[1]["turn"] == 2
 
 
 def test_seat_count_follows_the_map(svc):
@@ -296,7 +267,7 @@ def test_seat_count_follows_the_map(svc):
     assert out["ok"], out
     assert svc.store.get_game(out["id"])["meta"]["map"]["name"] == "Random map (60 stars)"
     assert svc.start(boss, out["id"])[1]["ok"]
-    v = svc.play(boss, out["id"], "map", {})[1]
+    v = page(svc, boss, out["id"], "map", {})[1]
     assert len(v["stars"]) == 60 and len(v["entries"]) == 5 and v["stars"][0]["name"].startswith("SFC")
 
 
@@ -310,7 +281,7 @@ def test_shared_races_in_the_lobby(svc):
                                  "settings": {"opening_purchase": False, "shared_races": True}})[1]["id"]
     assert svc.join(joe, gid, 1, None, {"race": "alp"})[1]["ok"]
     assert svc.start(boss, gid)[1]["ok"]
-    names = [p["side_name"] for p in svc.play(boss, gid, "view", {})[1]["players"] if p.get("met")]
+    names = [p["side_name"] for p in page(svc, boss, gid, "view", {})[1]["players"] if p.get("met")]
     assert names == ["Alp"]
 
 

@@ -14,10 +14,11 @@ import secrets
 import threading
 import time
 
-from engine import advantages, disasters, gamemap, identity, mapcheck, rules, scoring, seats as seatsmod, setup
-from engine.state import AI_LEVELS, Settings
+from board import gamemap, identity, mapcheck, rules
+from board.settings import ADVANTAGES, AI_LEVELS, DISASTERS, MAX_PLAYERS, WIN_CONDITIONS, Settings
 
-from . import auth, retention, tutorial
+from . import auth
+from .engine import Engine
 from .guests import Guests, is_guest
 from .presence import Presence
 from .quick import Quick
@@ -29,14 +30,14 @@ from .messages import Messages
 from .terms import VERSION as TERMS_VERSION, Terms
 from .maps import RANDOM_MAP_STARS, Maps, star_odds
 from .themes import Themes
-from .play import GameRun
+from .playing import Playing
 from .storage import Storage
 from .talk import Talk
 
 KICKED_POLICIES = ("ai", "remove", "freeze")
 MISSED_TURN = ("kick", "skip")            # what a missed time limit does to the player
 ART_SETS = ("minimal", "hitech", "retro", "parchment")   # the client's built-in looks; creators' themes are "theme:<id>" (app/themes.py)
-from .retention import FINISHED_DAYS, LOBBY_DAYS  # noqa: E402  (kept here for the tests' imports)
+from .retention import FINISHED_DAYS, LOBBY_DAYS  # noqa: E402,F401  (kept here for the tests' imports)
 SEAT_KINDS = ("open", "invite", "ai")
 
 
@@ -86,18 +87,16 @@ def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service(Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, Plans, Digest, Messages, Terms):
-    def __init__(self, store: Storage, log=None, dev: bool = False, cloud=None):
+class Service(Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, Plans, Digest, Messages, Terms):
+    def __init__(self, store: Storage, log=None, dev: bool = False, cloud=None, engine: Engine | None = None):
         self.store = store
+        self.engine = engine                                  # the game engine, which runs the games
         self.cloud = cloud                                    # app.cloud.Cloud on AWS, None on the local server
         self.terms_version = TERMS_VERSION if cloud else None
         self.auth_times: dict[str, float] = {}                # AWS: user -> when they last typed their password
         self.log = log or (lambda *a, **k: None)
         self.dev = dev
         self.lock = threading.RLock()
-        self.maps: dict[str, gamemap.GameMap] = {}          # built-in maps by id
-        self.game_maps: dict[str, gamemap.GameMap] = {}     # a game's own copy, by game id
-        self.runs: dict[str, tuple[int, GameRun]] = {}       # game id -> (version, run): cache of loaded games
 
     # -- first start --------------------------------------------------------------------------------------
     def bootstrap(self, os_user: str | None = None) -> str | None:
@@ -355,24 +354,6 @@ class Service(Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, P
                         "players": [self.display_of(s.get("user")) or f"AI ({s.get('ai_level')})" for s in m["seats"]]})
         return 200, {"games": out}
 
-    def admin_end_game(self, u, gid: str):
-        """An admin ends a running game now; it is scored as it stands."""
-        if not has(u, "admin"):
-            return 403, {"error": "admin only"}
-        with self.lock:
-            try:
-                run, m = self._run(gid)
-            except KeyError:
-                return 404, {"error": "no such game, or it has not started"}
-            if run.game.phase == "finished":
-                return 200, {"ok": False, "errors": ["the game is already over"]}
-            ev = scoring.finish(run.game, "admin")
-            run._record(ev, run.game.turn)
-            self._after_change(m, run)
-            self._save(gid, run, m)
-        self.log("game_ended_by_admin", game=gid, by=u["name"])
-        return 200, {"ok": True}
-
     def feedback(self, u, gid: str | None, body: dict):
         if not u:
             return 401, {"error": "sign in first"}
@@ -387,8 +368,8 @@ class Service(Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, P
                "context": str(body.get("context", ""))[:200], "done": False}
         if gid:
             try:
-                run, meta = self._run(gid)
-                rec["turn"] = run.game.turn
+                meta = self._game(gid)["meta"]
+                rec["turn"] = meta["turn"]
                 rec["player"] = self._pid_of(meta, u["name"])
             except KeyError:
                 pass
@@ -397,19 +378,6 @@ class Service(Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, P
         return 200, {"ok": True}
 
     # -- lobby --------------------------------------------------------------------------------------------
-    def _map(self, map_id: str) -> gamemap.GameMap:
-        if map_id not in self.maps:
-            self.maps[map_id] = gamemap.load(map_id)
-        return self.maps[map_id]
-
-    def _game_map(self, gid: str, body: dict, map_id: str) -> gamemap.GameMap:
-        """The game's own copy of its map (games before item 9 use the built-in map by id)."""
-        if not body.get("map"):
-            return self._map(map_id)
-        if gid not in self.game_maps:
-            self.game_maps[gid] = gamemap.from_dict(body["map"])
-        return self.game_maps[gid]
-
     @staticmethod
     def _n_entries(m: dict) -> int:
         return int((m.get("map") or {}).get("entries") or 4)
@@ -538,12 +506,12 @@ class Service(Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, P
                 for r in self._builtin_maps() + [x for x in self.store.list_maps()
                                                  if x["status"] == "public" or x.get("owner") == (u or {}).get("name")]]
         return 200, {"maps": maps, "random_map": {"min": RANDOM_MAP_STARS[0], "max": RANDOM_MAP_STARS[1]},
-                     "star_odds": star_odds(), "max_players": setup.MAX_PLAYERS,
+                     "star_odds": star_odds(), "max_players": MAX_PLAYERS,
                      "ai_levels": list(AI_LEVELS) + ["random"],
                      "sides": rules.sides(), "optional_rules": rules.optional_rules()["rules"],
                      "kicked_policies": list(KICKED_POLICIES), "missed_turn": list(MISSED_TURN), "scenarios": ["standard", "space_gamer_2"],
-                     "win_conditions": [{"id": k, "name": v["name"]} for k, v in scoring.WIN_CONDITIONS.items()],
-                     "advantages": advantages.NAMES, "disasters": list(disasters.FREQUENCIES), "art_sets": list(ART_SETS),
+                     "win_conditions": [{"id": k, "name": v["name"]} for k, v in WIN_CONDITIONS.items()],
+                     "advantages": ADVANTAGES, "disasters": list(DISASTERS), "art_sets": list(ART_SETS),
                      "themes": self.themes_for(u)}
 
     def create_game(self, u, body: dict, extra_meta: dict | None = None):
@@ -570,7 +538,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, P
             map_err, map_dict = self.map_for_game(u, str(st.get("map_id") or "original"), visibility)
         if map_err:
             return 200, {"ok": False, "errors": [f"map: {map_err}"]}
-        top = min(int(map_dict["max_players"]), len(map_dict["entries"]), setup.MAX_PLAYERS)
+        top = min(int(map_dict["max_players"]), len(map_dict["entries"]), MAX_PLAYERS)
         if not 2 <= len(seats_in) <= top:
             errors.append(f"a game on this map has 2 to {top} seats")
         seats = []
@@ -621,13 +589,13 @@ class Service(Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, P
             return 200, {"ok": False, "errors": [f"settings: {e}"]}
         if settings.turns is not None and not 10 <= settings.turns <= 44:
             errors.append("game length: 10 to 44 turns, or no turn limit")
-        if any(c not in scoring.WIN_CONDITIONS for c in settings.win_conditions):
+        if any(c not in WIN_CONDITIONS for c in settings.win_conditions):
             errors.append("unknown way to win")
         for c in settings.win_conditions:
-            need = scoring.WIN_CONDITIONS.get(c, {}).get("requires")
+            need = WIN_CONDITIONS.get(c, {}).get("requires")
             if need and need not in settings.optional_rules:
-                errors.append(f"{scoring.WIN_CONDITIONS[c]['name'].split(' (')[0]}: needs optional rule {need[0]}")
-        if settings.disasters not in disasters.FREQUENCIES:
+                errors.append(f"{WIN_CONDITIONS[c]['name'].split(' (')[0]}: needs optional rule {need[0]}")
+        if settings.disasters not in DISASTERS:
             errors.append("random disasters: off, rare, normal or often")
         by_id = {r["id"]: r for r in rules.optional_rules()["rules"]}
         for rid in settings.optional_rules:                 # a sub-option (e.g. A's groups of 5) needs its rule on
@@ -699,16 +667,14 @@ class Service(Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, P
         rec = self.store.get_game(gid)
         if not rec:
             return 404, {"error": "no such game"}
+        if rec["meta"]["status"] == "lobby" and self._full_and_auto(rec["meta"]):
+            self._start_if_full(gid)                       # the engine was away when the last seat was taken
+            rec = self.store.get_game(gid)
         out = self._summary(rec, u) | {"settings": rec["meta"]["settings"]}
         if rec["meta"]["status"] == "lobby" and rec["meta"]["settings"].get("deadline_minutes"):
             out["here"] = self._here_count(rec["meta"], _now())
         if rec["meta"]["status"] != "lobby" and out["can_manage"]:
-            try:
-                run, _m = self._run(gid)
-                out["left"] = [{"player": p.id, "user": p.user_id, "display": self.display_of(p.user_id), "how": p.left, "turn": p.left_turn,
-                                "rejoin": seatsmod.can_rejoin(run.game, p.id)} for p in run.game.players if p.left]
-            except KeyError:
-                out["left"] = []
+            out["left"] = self._who_left(self._game(gid))
         return 200, out
 
     def lobby_map(self, u, gid):
@@ -805,26 +771,6 @@ class Service(Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, P
             self.store.put_game(rec, expect_version=rec["version"])
         return 200, {"ok": True}
 
-    def readmit(self, u, gid, player: str):
-        """The creator lets a kicked or resigned player back in (while they have rejoins left)."""
-        with self.lock:
-            try:
-                run, m = self._run(gid)
-            except KeyError:
-                return 404, {"error": "no such game, or it has not started"}
-            if m["creator"] != u["name"] and not has(u, "admin"):
-                return 403, {"error": "only the creator can let a player back in"}
-            if player not in [p.id for p in run.game.players]:
-                return 404, {"error": "no such player"}
-            err, events = seatsmod.rejoin(run.game, player)
-            if err:
-                return 200, {"ok": False, "errors": [err]}
-            run._record(events, run.game.turn)
-            self._after_change(m, run)
-            self._save(gid, run, m)
-        self.log("player_back", game=gid, player=player, by=u["name"])
-        return 200, {"ok": True}
-
     def leave(self, u, gid):
         with self.lock:
             rec = self.store.get_game(gid)
@@ -845,358 +791,18 @@ class Service(Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, P
             return 404, {"error": "no such game"}
         if rec["meta"]["creator"] != u["name"] and not has(u, "admin"):
             return 403, {"error": "only the creator or an admin"}
-        self.store.delete_game(gid)
-        self.store.delete_chat_of(gid)
-        self.runs.pop(gid, None)
-        self.game_maps.pop(gid, None)
+        with self.lock:
+            self._drop(gid, rec["meta"]["status"] != "lobby")
         self.log("game_deleted", game=gid, by=u["name"])
         self.refill_games()
         return 200, {"ok": True}
 
-    def start(self, u, gid, empty: str = "ai"):
-        """Start a game. Empty human seats become balanced AI seats (`empty="ai"`) or are dropped (`"drop"`)."""
-        with self.lock:
-            rec = self.store.get_game(gid)
-            if not rec:
-                return 404, {"error": "no such game"}
-            m = rec["meta"]
-            if m["creator"] != u["name"] and not has(u, "admin"):
-                return 403, {"error": "only the creator can start the game"}
-            if m["status"] != "lobby":
-                return 200, {"ok": False, "errors": ["already started"]}
-            seats = []
-            for s in m["seats"]:
-                if s["kind"] == "ai" or s.get("user"):
-                    seats.append(s)
-                elif empty == "ai":
-                    seats.append(dict(s, kind="ai", ai_level="balanced", invite=None))
-            if len(seats) < 2:
-                return 200, {"ok": False, "errors": ["a game needs at least 2 seats"]}
-            settings = Settings.from_dict(m["settings"])
-            map_dict = rec["body"].get("map") or gamemap.load_dict(settings.map_id)
-            gmap = gamemap.from_dict(map_dict)
-            every = list(gmap.entries)
-            rng = secrets.SystemRandom()
-            taken = {s["entry"] for s in seats if s.get("entry")}
-            if m.get("side_choice") == "random":
-                free = list(every)
-                rng.shuffle(free)
-                for s in seats:
-                    s["entry"] = free.pop()
-            else:
-                free = [e for e in setup.default_entries(len(every), len(seats)) + every if e not in taken]
-                for s in seats:
-                    if not s.get("entry"):
-                        s["entry"] = free.pop(0)
-                        taken.add(s["entry"])
-                        free = [e for e in free if e not in taken]
-            settings.entries = [s["entry"] for s in seats]
-            def pick(s):
-                return {"race": s.get("race"), "human_name": s.get("human_name"), "human_color": s.get("human_color")}
-            eng_seats = [setup.Seat(s["user"], user_id=s["user"], **pick(s)) if s.get("user")
-                         else setup.Seat(f"AI {i + 1}", ai_level=s["ai_level"], **pick(s)) for i, s in enumerate(seats)]
-            try:
-                game = setup.create_game(settings, eng_seats, game_id=gid, gmap=gmap)
-            except setup.SetupError as e:
-                return 200, {"ok": False, "errors": [str(e)]}
-            for i, p in enumerate(game.players):        # AI seats get a readable name with their level
-                if p.is_ai:
-                    p.name = f"AI {i + 1} ({p.ai_level})"
-            run = GameRun(game, gmap, log=self.log, map_dict=map_dict, theme=rec["body"].get("theme"))
-            self.game_maps[gid] = gmap
-            if game.phase == "opening" and not settings.opening_purchase:
-                run.opening_defaults(pids=[p.id for p in game.players])
-            else:
-                run.opening_defaults()
-            m["seats"] = seats
-            m["status"] = "running"
-            m["started"] = _now()
-            m["settings"] = settings.to_dict()
-            rec["body"] = run.to_body()
-            m["deadline"] = _now() + settings.turn_seconds() if settings.turn_seconds() else None
-            self._after_change(m, run)
-            run.new_events = []
-            self.store.put_game(rec, expect_version=rec["version"])
-            self.runs[gid] = (rec["version"], run)
-            self._game_started(gid, run, m)
-        self.log("game_started", game=gid, by=u["name"], seats=len(seats))
-        self.refill_games()
-        return 200, {"ok": True}
-
-    # -- playing ------------------------------------------------------------------------------------------
-    def _run(self, gid) -> tuple[GameRun, dict]:
-        rec = self.store.get_game(gid)
-        if not rec or rec["meta"]["status"] == "lobby":
-            raise KeyError(gid)
-        cached = self.runs.get(gid)
-        if cached and cached[0] == rec["version"]:
-            return cached[1], rec["meta"]
-        m = rec["meta"]
-        run = GameRun.from_body(rec["body"], self._game_map(gid, rec["body"], m["settings"]["map_id"]), log=self.log)
-        self.runs[gid] = (rec["version"], run)
-        return run, m
-
-    def _save(self, gid, run: GameRun, meta: dict):
-        rec = {"id": gid, "meta": meta, "body": run.to_body()}
-        self.store.put_game(rec, expect_version=self.runs[gid][0])
-        self.runs[gid] = (rec["version"], run)
-        self._publish(gid, run, meta)
-
-    def _after_change(self, m: dict, run: GameRun):
-        """Bring the lobby record up to date with the game (turn, phase, who still has to move, deadline)."""
-        ended = seatsmod.check_end(run.game)
-        if ended:
-            run._record(ended, run.game.turn)
-        m["turn"], m["phase"] = run.game.turn, run.game.phase
-        if run.game.phase == "finished":
-            m["status"] = "finished"
-            m.setdefault("finished", _now())                 # kept FINISHED_DAYS from here
-            m["waiting"] = []
-            m["deadline"] = None
-            return
-        ready = set(m.get("ready", []))
-        if run.game.phase == "opening":
-            m["waiting"] = [p.id for p in run.humans() if not p.opening_done]
-        else:
-            m["waiting"] = run.waiting_for(ready)
-
-    def _advance(self, gid, run: GameRun, m: dict, force: bool = False) -> int:
-        """Resolve turns while every human has ended theirs (or cannot act). Returns how many were resolved."""
-        n = 0
-        while run.game.phase not in ("finished", "opening") and n < 100:
-            ready = set(m.get("ready", []))
-            if not force and run.waiting_for(ready):
-                break
-            run.resolve_one()
-            m["last_turn_at"] = _now()
-            n += 1
-            force = False
-            m["ready"] = []
-            d = run.game.settings.turn_seconds()
-            m["deadline"] = _now() + d if d else None
-            if not run.humans():                       # all-AI game (or everyone kicked): stop after one turn per call
-                break
-        self._after_change(m, run)
-        return n
-
-    def play(self, u, gid, action: str, body: dict, query: dict | None = None):
-        """Every in-game call: view, map, report, route, orders, production, reorganize, rename, opening, end_turn,
-        force_turn."""
-        if not u:
-            return 401, {"error": "sign in first"}
-        with self.lock:
-            try:
-                run, m = self._run(gid)
-                if action in ("view", "end_turn") and m.get("deadline") and m["deadline"] <= _now():
-                    self._resolve_overdue(gid)
-                    run, m = self._run(gid)
-            except KeyError:
-                return 404, {"error": "no such game, or it has not started"}
-            pid = self._pid_of(m, u["name"])
-            if action == "map":
-                return run.get_static_map()
-            if pid is None:
-                return 403, {"error": "you have no seat in this game"}
-            p = run.game.player(pid)
-            q = query or {}
-            if action == "view":
-                self._clear_notices(u["name"], gid, "your_turn")
-                st, v = run.get_view(pid)
-                for r in (v.get("result") or {}).get("table", []):
-                    r["display"] = self.display_of(r.get("user"))
-                v["game"] = {"id": gid, "name": m["name"], "deadline": m.get("deadline"), "waiting": m.get("waiting", []),
-                             "ready": pid in m.get("ready", []), "can_force": self.dev and (m["creator"] == u["name"] or has(u, "admin")),
-                             "status": m["status"], "kicked_policy": run.game.settings.kicked_policy,
-                             "settings": run.game.settings.to_dict(), "map": self._map_summary(m), "art_set": self._look(m),
-                             "notices": self.notice_count(u), "chat_unread": self.chat_unread(u, gid, pid),
-                             "options": {"expanded_tech": run.game.settings.expanded_tech, "disasters": run.game.settings.disasters,
-                                         "capture_the_flag": run.game.settings.capture_the_flag,
-                                         "optional_rules": list(run.game.settings.optional_rules)}}
-                if m.get("tutorial"):
-                    lid = m["tutorial"].get("lesson")
-                    v["game"]["tutorial"] = {"step": m["tutorial"]["step"], "steps": tutorial.steps(lid),
-                                             "lesson": lid or tutorial.DEFAULT, "name": tutorial.lesson(lid)["name"]}
-                return st, v
-            if action == "theme":                      # the game's own copy of a creator's theme (item 11)
-                return 200, {"theme": run.theme}
-            if action == "report":
-                return run.get_report(pid)
-            if action == "route":
-                return run.route_preview(pid, q.get("fleet", ""), q.get("to") or q.get("dest", ""))
-            if p.status != "active" or p.is_ai or p.left:
-                return 200, {"ok": False, "errors": ["you are no longer playing in this game"]}
-            changed = True
-            if action == "orders":
-                st, out = run.post_orders(pid, body.get("orders", []))
-            elif action == "production":
-                st, out = run.post_production(pid, body.get("colonies", []))
-            elif action == "reorganize":
-                st, out = run.reorganize(pid, body.get("orders", []))
-            elif action == "resign":
-                if body.get("confirm") is not True:
-                    return 200, {"ok": False, "errors": ["confirm resigning"]}
-                self._kick(run, pid, "resigned")
-                m["ready"] = [x for x in m.get("ready", []) if x != pid]
-                self._advance(gid, run, m)
-                st, out = 200, {"ok": True}
-            elif action == "label":
-                err = identity.set_label(run.game, pid, body.get("player", ""), body.get("name"), body.get("color"))
-                st, out = 200, ({"ok": False, "errors": [err]} if err else {"ok": True})
-            elif action == "rename":
-                st, out = run.rename(pid, body.get("fleet_id", ""), body.get("name", ""))
-            elif action == "opening":
-                st, out = run.opening(pid, body.get("buy") or {})
-                if out.get("ok"):
-                    self._advance(gid, run, m)
-            elif action == "tutorial_next":
-                st, out = self._tutorial_next(m, run, pid, str(body.get("step", "")))
-            elif action in ("end_turn", "force_turn"):
-                if m.get("tutorial") and action == "end_turn":
-                    errs = tutorial.at_end_turn(m["tutorial"].get("lesson"), m["tutorial"]["step"], run, pid)
-                    if errs:
-                        return 200, {"ok": False, "errors": errs}
-                if run.game.phase == "opening":
-                    return 200, {"ok": False, "errors": ["make your opening purchase first"]}
-                if action == "force_turn" and not (self.dev and (m["creator"] == u["name"] or has(u, "admin"))):
-                    return 403, {"error": "only the creator, on a dev server"}
-                turn_before = run.game.turn
-                if pid not in m["ready"]:
-                    m["ready"].append(pid)
-                n = self._advance(gid, run, m, force=action == "force_turn")
-                tsteps = tutorial.steps(m["tutorial"].get("lesson")) if m.get("tutorial") else []
-                if tsteps and n and m["tutorial"]["step"] < len(tsteps) and tsteps[m["tutorial"]["step"]]["do"] == "end_turn":
-                    m["tutorial"]["step"] += 1
-                st, out = 200, {"ok": True, "turn": run.game.turn, "phase": run.game.phase, "resolved": n,
-                                "auto_skipped": max(0, n - 1), "waiting": [run.game.player(x).name for x in m["waiting"]]
-                                if run.game.turn == turn_before else []}
-            else:
-                return 404, {"error": "unknown action"}
-            if changed:
-                if action != "end_turn":
-                    self._after_change(m, run)
-                self._save(gid, run, m)
-            return st, out
-
-    # -- tutorial (ToDo 8) ----------------------------------------------------------------------------------
-    def tutorials(self, u):
-        """The lessons, and the user's practice game for each, if any."""
-        if not u:
-            return 401, {"error": "sign in first"}
-        games = {(r["meta"]["tutorial"].get("lesson") or tutorial.DEFAULT): r for r in self.store.list_games()
-                 if r["meta"].get("tutorial") and r["meta"]["creator"] == u["name"]}
-        out = []
-        for x in tutorial.summaries():
-            r = games.get(x["id"])
-            out.append(x | {"game": r["id"] if r else None,
-                            "done": bool(r) and r["meta"]["tutorial"]["step"] >= len(tutorial.steps(x["id"]))})
-        return 200, {"lessons": out}
-
-    def start_tutorial(self, u, restart: bool = False, lesson: str | None = None):
-        """The user's practice game for a lesson: their own, against an AI that sits still, with no deadline. Any
-        account may start one; `restart` throws the old one away."""
-        if not u:
-            return 401, {"error": "sign in first"}
-        sc = tutorial.lesson(lesson)
-        if not sc:
-            return 200, {"ok": False, "errors": ["no such lesson"]}
-        with self.lock:
-            old = next((r for r in self.store.list_games() if r["meta"].get("tutorial") and r["meta"]["creator"] == u["name"]
-                        and (r["meta"]["tutorial"].get("lesson") or tutorial.DEFAULT) == sc["id"]), None)
-            if old and not restart:
-                return 200, {"ok": True, "id": old["id"]}
-            if old:
-                self.store.delete_game(old["id"])
-                self.runs.pop(old["id"], None)
-            gid = secrets.token_hex(4)
-            settings = Settings(turns=sc["settings"]["turns"], scenario=sc["settings"]["scenario"],
-                                entries=list(sc["settings"]["entries"]), opening_purchase=False)
-            me, ai_ = sc["me"], sc["ai"]
-            seats = [{"kind": "invite", "user": u["name"], "invite": u["name"], "ai_level": None, "entry": settings.entries[0],
-                      "race": me["race"], "human_name": me["name"], "human_color": me["color"]},
-                     {"kind": "ai", "user": None, "invite": None, "ai_level": ai_["ai_level"], "entry": settings.entries[1],
-                      "race": ai_["race"], "human_name": None, "human_color": None}]
-            game = setup.create_game(settings, [
-                setup.Seat(u["name"], user_id=u["name"], race=me["race"], human_name=me["name"], human_color=me["color"]),
-                setup.Seat("AI 2", ai_level=ai_["ai_level"], race=ai_["race"])], seed=sc["seed"], game_id=gid)
-            game.extras["passive_ai"] = True
-            game.player("p2").name = f"AI 2 ({ai_['ai_level']})"
-            run = GameRun(game, self._map(settings.map_id), log=self.log)
-            tutorial.apply_setup(game, run.gmap, sc.get("setup") or {})
-            run.opening_defaults()
-            while game.turn < sc.get("start_turn", 1):           # a lesson that begins later (production is due)
-                run.resolve_one()
-            m = {"name": f"Tutorial: {sc['name']}", "creator": u["name"], "created": _now(), "status": "running", "visibility": "invite",
-                 "side_choice": "pick", "art_set": "any", "settings": settings.to_dict(), "seats": seats,
-                 "turn": None, "deadline": None, "waiting": [], "ready": [], "phase": None, "started": _now(),
-                 "tutorial": {"step": 0, "lesson": sc["id"]}}
-            self._after_change(m, run)
-            run.new_events = []
-            rec = {"id": gid, "meta": m, "body": run.to_body()}
-            self.store.put_game(rec)
-            self.runs[gid] = (rec["version"], run)
-        self.log("tutorial_started", game=gid, by=u["name"], lesson=sc["id"], restart=bool(old))
-        return 200, {"ok": True, "id": gid}
-
-    def _tutorial_next(self, m: dict, run: GameRun, pid: str, step_id: str):
-        t = m.get("tutorial")
-        if not t:
-            return 200, {"ok": False, "errors": ["this is not a tutorial game"]}
-        st = tutorial.steps(t.get("lesson"))
-        if t["step"] >= len(st):
-            return 200, {"ok": True, "step": t["step"]}
-        step = st[t["step"]]
-        if step["id"] != step_id:
-            return 200, {"ok": False, "errors": ["the tutorial has moved on; reload"], "step": t["step"]}
-        if step["do"] == "end_turn":
-            return 200, {"ok": False, "errors": ["press End turn"]}
-        if step["do"] in tutorial.SERVER_CHECKED:
-            err = tutorial.check(step, run, pid)
-            if err:
-                return 200, {"ok": False, "errors": [err]}
-        t["step"] += 1
-        return 200, {"ok": True, "step": t["step"]}
-
-    @staticmethod
-    def _delete_at(m: dict) -> float | None:
-        return retention.game_delete_at(m)
-
-    @classmethod
-    def _expired_lobby(cls, m: dict, now: float) -> bool:
-        """Past its clean-up time: an old unstarted or finished game (named before finished games had one)."""
-        at = cls._delete_at(m)
-        return at is not None and at < now
-
-    def expire_lobbies(self, now: float | None = None) -> list[str]:
-        """Unstarted games LOBBY_DAYS old and games finished FINISHED_DAYS ago go, with their chat (daily; on AWS a
-        DynamoDB TTL, which may lag, so lists skip them too)."""
-        now = now or _now()
-        gone = []
-        with self.lock:
-            for rec in self.store.list_games():
-                if self._expired_lobby(rec["meta"], now):
-                    self.store.delete_game(rec["id"])
-                    self.store.delete_chat_of(rec["id"])
-                    self.runs.pop(rec["id"], None)
-                    gone.append(rec["id"])
-                    self.log("lobby_expired" if rec["meta"]["status"] == "lobby" else "finished_expired", game=rec["id"])
-        return gone
-
     # -- AWS events (aws/handlers.py) -------------------------------------------------------------------------
-    def deadline_job(self, gid: str) -> bool:
-        """A game's EventBridge Scheduler job fired: play its overdue turn, if it still is."""
-        with self.lock:
-            try:
-                return self._resolve_overdue(gid)
-            except KeyError:
-                return False
-
     def ttl_removed(self, pk: str, record: dict) -> None:
         """DynamoDB's TTL deleted an item (its old image's record): do what has to follow."""
         kind, _, key = pk.partition("#")
         if kind == "game":                    # an unstarted or long-finished game: its body and chat go too
-            self.store.delete_game(key)
-            self.store.delete_chat_of(key)
-            self.runs.pop(key, None)
+            self._drop(key, record.get("status") != "lobby")
             self.log("game_expired", game=key)
         elif kind == "user":                  # six months without a sign-in
             self.delete_user(key, "inactive")
@@ -1211,8 +817,7 @@ class Service(Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, P
             with self.lock:
                 for rec in self.store.list_games():
                     if rec["meta"].get("creator") == name:
-                        self.store.delete_game(rec["id"])
-                        self.runs.pop(rec["id"], None)
+                        self._drop(rec["id"])
                 self.store.delete_sessions_of(name)
                 self.store.delete_user(name)
             self.log("guest_deleted", user=name)
@@ -1227,52 +832,3 @@ class Service(Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, P
         self.log("daily", **{k: len(v) for k, v in out.items()})
         self.feedback_digest(now)
         return out
-
-    # -- deadlines -----------------------------------------------------------------------------------------
-    def check_deadlines(self, now: float | None = None) -> list[str]:
-        """Resolve overdue turns (see `_resolve_overdue`). Called every 5 seconds by the local server (on AWS by a
-        schedule; a player looking at the game also resolves an overdue turn). Returns the games resolved."""
-        now = now or _now()
-        done = []
-        self.store.delete_expired_sessions(now)
-        if now - getattr(self, "_guests_cleaned", 0) > 3600:
-            self._guests_cleaned = now
-            self.clean_guests(now)
-        for rec in self.store.list_games():
-            m = rec["meta"]
-            if m["status"] != "running" or not m.get("deadline") or m["deadline"] > now:
-                continue
-            with self.lock:
-                if not self._resolve_overdue(rec["id"], now):
-                    continue
-            done.append(rec["id"])
-        return done
-
-    def _resolve_overdue(self, gid: str, now: float | None = None) -> bool:
-        """Play a turn whose time limit has passed (call with the lock held). Whoever could act and did not end their
-        turn is kicked (with the game's policy) or, if the game says so, skipped: their turn is played as if they had
-        ended it without orders. Also run when a player looks at the game, so real-time games do not wait for the
-        minute tick. Returns whether a turn was played."""
-        now = now or _now()
-        run, m = self._run(gid)
-        if m["status"] != "running" or not m.get("deadline") or m["deadline"] > now:
-            return False
-        if run.game.phase == "opening":
-            run.opening_defaults(pids=[p.id for p in run.game.players])
-        else:
-            for pid in run.waiting_for(set(m.get("ready", []))):
-                if run.game.settings.missed_turn == "skip":
-                    run.pending.pop(pid, None)
-                    run.prod_pending.pop(pid, None)
-                    run._record(seatsmod.skip(run.game, pid), run.game.turn)
-                    self.log("turn_skipped", game=gid, player=pid, turn=run.game.turn)
-                else:
-                    self._kick(run, pid)
-        self._advance(gid, run, m, force=True)
-        self._save(gid, run, m)
-        return True
-
-    def _kick(self, run: GameRun, pid: str, how: str = "kicked"):
-        events = seatsmod.leave(run.game, pid, how)
-        self.log("player_left", game=run.game.id, player=pid, how=how, policy=run.game.settings.kicked_policy)
-        run._record(events + seatsmod.check_end(run.game), run.game.turn)
