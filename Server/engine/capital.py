@@ -68,7 +68,7 @@ def place(game: Game, gmap: GameMap) -> None:
             for s in game.systems.values():
                 for i, pl in enumerate(s.planets or []):
                     if pl.colony and pl.colony.owner == p.id:
-                        caps[p.id] = {"star": s.name, "planet": i}
+                        caps[p.id] = {"star": s.name, "planet": i, "home": s.name}
         return
     extra = game.extras.setdefault("extra_stars", [])
     taken = [s.pos for s in gmap.stars.values()]
@@ -85,7 +85,7 @@ def place(game: Game, gmap: GameMap) -> None:
         game.systems[name] = StarSystem(name, "yellow", [Planet("terran", CAPITAL_CAPACITY,
                                                                colony=Colony(p.id, CAPITAL_POP, founded_turn=0))],
                                         explored_by=[p.id])
-        caps[p.id] = {"star": name, "planet": 0}
+        caps[p.id] = {"star": name, "planet": 0, "home": name}
 
 
 def _clear_spot(gmap: GameMap, entry, centre, taken) -> tuple:
@@ -139,6 +139,11 @@ def _land_target(game: Game, pid: str, o):
     return s, None
 
 
+def _home(cap: dict) -> dict:
+    """Where the capital stood at the start: the one place the others know (games from before this was kept have none)."""
+    return {"home": cap["home"]} if "home" in cap else {}
+
+
 def load(game: Game, order_sets: dict) -> list[dict]:
     """Start of the turn: put capitals on their fleets."""
     from .orders import LoadCapitalOrder
@@ -153,7 +158,7 @@ def load(game: Game, order_sets: dict) -> list[dict]:
                 cap = capitals(game)[pid]
                 events.append({"type": "capital_loaded", "player": pid, "star": cap["star"], "fleet": o.fleet_id,
                                "name": game.fleets[o.fleet_id].name})
-                capitals(game)[pid] = {"carrier": o.fleet_id, "from": cap["star"]}
+                capitals(game)[pid] = {"carrier": o.fleet_id, "from": cap["star"], **_home(cap)}
     return events
 
 
@@ -172,7 +177,7 @@ def land(game: Game, order_sets: dict) -> list[dict]:
             if err:
                 events.append({"type": "capital_failed", "player": pid, "reason": err})
                 continue
-            capitals(game)[pid] = {"star": s.name, "planet": o.planet}
+            capitals(game)[pid] = {"star": s.name, "planet": o.planet, **_home(capitals(game)[pid])}
             events.append({"type": "capital_landed", "player": pid, "star": s.name, "planet": o.planet})
     return events
 

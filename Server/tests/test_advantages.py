@@ -1,5 +1,5 @@
 """Optional rule G: racial advantages (ToDo round 32)."""
-from engine import colony, combat, gamemap, identity, orders, production, setup, view
+from engine import ai, colony, combat, gamemap, identity, orders, production, setup, view
 from engine.state import Colony, Fleet, Planet, Settings
 
 M = gamemap.load("original")
@@ -137,3 +137,20 @@ def test_ai_tuning():
     s.explored_by.append(a)
     k = ai.Knowledge(g, M, a)
     assert [i for i, _ in k.colonizable(s.name, True)] == [0]                         # never barren for Alp
+
+
+def test_every_computer_level_opens_with_the_technology_beavers_have():
+    for level in ("cowardly", "cautious", "balanced", "aggressive"):
+        g = setup.create_game(Settings(optional_rules=["G_racial_advantages"], race_choice="pick"),
+                              [setup.Seat("B", ai_level=level, race="beavers"), setup.Seat("A", ai_level=level, race="alp")], seed="open", game_id="g")
+        for p in g.players:
+            setup.apply_opening_purchase(g, p.id, ai.opening_purchase(g, p.id))
+        assert g.player("p1").opening_done
+        if level == "balanced":
+            assert g.player("p1").research_paid == {"speed_3": 12}
+
+
+def test_nobody_has_a_technology_twice():
+    g = setup.create_game(Settings(optional_rules=["G_racial_advantages"], race_choice="pick", scenario="space_gamer_2"),
+                          [setup.Seat("B", user_id="u", race="beavers"), setup.Seat("A", ai_level="balanced", race="alp")], seed="x", game_id="g")
+    assert all(len(p.techs) == len(set(p.techs)) for p in g.players)

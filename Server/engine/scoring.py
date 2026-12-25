@@ -3,7 +3,7 @@
 Points (original rules, R30): 3 per controlled terran planet, 1 per controlled sub-terran, 0 for minimal-terran and
 barren. A player controls a planet when any one of these holds ("in the hex" read as "at the star", R30-1):
   (a) their colony is on it, even with enemy ships there (unless someone holds it conquered: see b);
-  (b) they hold it as a conquered colony and have a warship at the star;
+  (b) they hold it as a conquered colony and have a warship at the star (patrol boats, gunboats and monitors too);
   (c) it is empty and they have a ship at the star;
   (d) it is empty, they have a colony on another planet of the star, and no enemy ships are there.
 
@@ -20,7 +20,7 @@ from __future__ import annotations
 from .state import Game
 
 POINTS = {"terran": 3, "sub_terran": 1, "minimal_terran": 0, "barren": 0}
-WARSHIPS = ("corvette", "cruiser", "dreadnought")
+WARSHIPS = ("corvette", "cruiser", "dreadnought", "patrol_boat", "gunboat", "monitor")
 WIN_CONDITIONS = {
     "terran10": {"name": "Control 10 terran planets", "terran": 10},
     "pop500": {"name": "500 million of your own people", "population": 500},

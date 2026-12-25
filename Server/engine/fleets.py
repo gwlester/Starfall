@@ -73,7 +73,7 @@ def reorganize_now(game, pid: str, order_set) -> list[tuple[int, str]]:
         if not isinstance(o, (SplitOrder, MergeOrder, DissolveOrder)):
             errors.append((i, "only split, merge and dissolve orders are allowed here"))
             continue
-        err = movement._apply_reorg(trial, pid, o)
+        err = movement.reorg_block(trial, pid, o) or movement._apply_reorg(trial, pid, o)
         if err:
             errors.append((i, err))
     if errors:

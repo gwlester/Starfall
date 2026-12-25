@@ -41,6 +41,12 @@ def test_control_rules_a_to_d():
     g.fleets.clear()
     ship(g, "p2", "Canis", "scout")
     assert scoring.controller(g, "Canis", 0) == ["p1"]                  # (b) needs a warship
+    for kind in ("patrol_boat", "gunboat", "monitor"):                  # those hold it too, so they score it too
+        g.fleets.clear()
+        ship(g, "p2", "Canis", kind)
+        assert scoring.controller(g, "Canis", 0) == ["p2"]
+    g.fleets.clear()
+    ship(g, "p2", "Canis", "scout")
     s.planets[0].colony = None
     assert scoring.controller(g, "Canis", 1) == ["p2"]                  # (c) empty, any ship of theirs
     g.fleets.clear()

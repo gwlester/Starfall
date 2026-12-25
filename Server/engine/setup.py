@@ -118,8 +118,7 @@ def create_game(settings: Settings, seats: list[Seat], seed: Optional[str] = Non
     scen = rules.scenarios()[settings.scenario]
     for p in players:
         _add_start_fleet(game, p, scen["fleet"])
-        for tech in scen.get("research", []):
-            p.techs.append(tech)
+        p.techs += [t for t in scen.get("research", []) if t not in p.techs]           # (rule G: Beavers have one already)
         if settings.scenario == "standard":
             p.opening_ip = scen["bonus_ip"]
     if settings.scenario == "space_gamer_2":

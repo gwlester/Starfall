@@ -11,7 +11,7 @@ from .movement import are_enemies
 from .space import dist
 from .orders import OrderSet, StandingOrder
 from .rules import standard
-from .state import Fleet, Game
+from .state import NEUTRAL, Fleet, Game
 
 WARSHIP_CLASS = {"corvette": 1, "cruiser": 2, "dreadnought": 3,
                  "patrol_boat": 1, "gunboat": 2, "monitor": 3}          # (the last three: expanded variant, immobile)
@@ -426,9 +426,10 @@ def _battle_event(game: Game, b: Battle, start: dict, outcome: str) -> dict:
 RETREAT_DISTANCE = 1.0
 
 
-def _support_points(game: Game, gmap: GameMap, pid: str) -> list[space.Point]:
+def _support_points(game: Game, gmap: GameMap, pid: str, here: space.Point) -> list[space.Point]:
+    """Where a side retreats from: its colonies, else its entry point. Neutrals (a fallen empire's ships) have no entry point."""
     srcs = [gmap.stars[s.name].pos for s, pl in game.colonies_of(pid) if pl.colony.conqueror is None]
-    return srcs or [gmap.entries[game.player(pid).entry]]
+    return srcs or [here if pid == NEUTRAL else gmap.entries[game.player(pid).entry]]
 
 
 def _retreat_point(game: Game, gmap: GameMap, here: space.Point, support: list[space.Point]) -> space.Point:
@@ -451,7 +452,7 @@ def _retreat_point(game: Game, gmap: GameMap, here: space.Point, support: list[s
 
 def _retreat(game: Game, gmap: GameMap, b: Battle, pid: str, only: set | None = None) -> dict:
     here = gmap.stars[b.star].pos
-    dest = _retreat_point(game, gmap, here, _support_points(game, gmap, pid))
+    dest = _retreat_point(game, gmap, here, _support_points(game, gmap, pid, here))
     moved = []
     for f in sorted(game.fleets.values(), key=lambda f: f.id):
         if f.owner == pid and f.at == b.star and (only is None or f.id in only):

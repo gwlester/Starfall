@@ -1,5 +1,5 @@
 """Capture the Flag (planned item 6; R37)."""
-from engine import ai, capital, gamemap, orders, scoring, seats, setup, turn, view
+from engine import ai, capital, combat, fleets, gamemap, orders, scoring, seats, setup, turn, view
 from engine.state import NEUTRAL, Fleet, Settings
 
 BASE = gamemap.load("original")
@@ -75,7 +75,7 @@ def test_moving_the_capital_blocks_other_fleets_and_the_carrier_can_land_it():
     g.player("p1").techs.append("unlimited_ship_communication")
     assert capital.in_transit_block(g, "p1", ["o"]) is None
     ev = capital.land(g, {"p1": orders.OrderSet([orders.LandCapitalOrder("t", 0)])})    # back at its own colony
-    assert ev[0]["type"] == "capital_landed" and capital.of(g, "p1") == {"star": cap["star"], "planet": 0}
+    assert ev[0]["type"] == "capital_landed" and capital.of(g, "p1") == {"star": cap["star"], "planet": 0, "home": cap["star"]}
 
 
 def test_losing_the_carrier_eliminates():
@@ -108,3 +108,42 @@ def test_ai_game_runs_and_ends():
         for p in g.players:
             view.player_view(g, M, p.id)
     assert g.phase == "finished" and g.result["reason"] == "victory" and g.result["reached"]
+
+
+def test_the_carrier_cannot_be_reorganized_away_at_once():
+    g, M = game()
+    star = M.stars[capital.of(g, "p1")["star"]]
+    g.fleets["t"] = Fleet("t", "p1", {"transport": 2}, star.pos, star.name, name="T")
+    g.fleets["o"] = Fleet("o", "p1", {"scout": 2}, star.pos, star.name, name="O")
+    capital.load(g, {"p1": orders.OrderSet([orders.LoadCapitalOrder("t")])})
+    for o in (orders.MergeOrder(["t", "o"], "n"), orders.SplitOrder("t", {"transport": 1}, "n"), orders.SplitOrder("o", {"scout": 1}, "n")):
+        assert fleets.reorganize_now(g, "p1", orders.OrderSet([o])), o
+    assert {"t", "o"} <= set(g.fleets) and capital.end_of_turn(g) == []
+
+
+def test_unarmed_ships_of_a_fallen_empire_can_retreat_without_neutral_colonies():
+    g, M = game()
+    star = M.stars["Canis"]
+    g.fleets.clear()
+    g.fleets["n"] = Fleet("n", NEUTRAL, {"scout": 2, "transport": 3}, star.pos, "Canis", name="N")
+    g.fleets["c"] = Fleet("c", "p1", {"corvette": 1}, star.pos, "Canis", name="C")
+    combat.resolve_combat(g, M, {})
+    assert "n" not in g.fleets or g.fleets["n"].at != "Canis"
+
+
+def test_computer_players_do_not_know_where_a_capital_went(monkeypatch):
+    """Two games that differ only in where the enemy's capital stands now: the same orders."""
+    out = []
+    for where in (0, 1):
+        g, M = game()
+        g.player("p1").ai_level = "aggressive"
+        g.player("p1").techs.append("unlimited_ship_range")
+        here = M.stars["Canis"]
+        g.fleets["w"] = Fleet("w", "p1", {"dreadnought": 6}, here.pos, "Canis", name="W")
+        guard = M.stars[capital.of(g, "p1")["star"]]
+        g.fleets["v"] = Fleet("v", "p1", {"corvette": 1}, guard.pos, guard.name, name="V")
+        home = capital.of(g, "p2")["star"]
+        far = sorted(s.name for s in g.systems.values() if s.planets is None)[where * 5]
+        capital.capitals(g)["p2"] = {"star": far, "planet": 0, "home": home}
+        out.append([o for o in ai.decide(g, M, "p1").orders if isinstance(o, orders.MoveOrder)])
+    assert out[0] == out[1] and any(o.fleet_id == "w" and o.destination == home for o in out[0])

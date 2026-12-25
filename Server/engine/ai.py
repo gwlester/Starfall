@@ -85,7 +85,13 @@ def opening_purchase(game: Game, pid: str) -> dict:
     if game.settings.expanded_tech and buy.get("corvettes"):      # corvettes need research there: scouts instead
         buy["scouts"] = buy.get("scouts", 0) + buy.pop("corvettes")
     items = rules.game_research(game)
-    buy["research"] = {t: n for t, n in buy.get("research", {}).items() if t in items and items[t]["level"] == 1}
+    has, want, research = game.player(pid).techs, buy.get("research", {}), {}
+    for t, n in want.items():
+        if t in has:                                   # rule G: Beavers start with Industrial Technology; the next one wanted, then
+            t = next((x for x in profile(game, pid).research if x in items and items[x]["level"] == 1 and x not in has and x not in want), None)
+        if t in items and items[t]["level"] == 1:
+            research[t] = n
+    buy["research"] = research
     return buy
 
 
@@ -337,8 +343,10 @@ class _Planner:
                 return
         # 2. attack a known enemy colony when strong enough (in Capture the Flag, enemy capitals first)
         if prof.attack_at is not None and value(f.ships) >= prof.attack_at:
-            caps = [c["star"] for p, c in capital.capitals(self.game).items()
-                    if capital.on(self.game) and p != self.pid and "star" in c and "fallen" not in c]
+            # where they stood at the start: that one has moved, and where to, is not known
+            caps = [c.get("home", c.get("star")) for p, c in capital.capitals(self.game).items()
+                    if capital.on(self.game) and p != self.pid and "fallen" not in c]
+            caps = [s for s in caps if s and (s in self.k.enemy_colonies or s not in self.k.explored)]
             for s in self.by_distance(f, caps) + self.by_distance(f, self.k.enemy_colonies):
                 if self.k.enemy_ships.get(s, 0) * prof.withdraw_ratio < value(f.ships) and self.go(f, s):
                     return
@@ -443,6 +451,8 @@ def production_order(game: Game, gmap: GameMap, pid: str) -> ProductionOrder | N
         res = 0
         if tech:
             need = avail[tech]["cost"] - avail[tech]["paid"]
+            if row["research_cap"] is not None:       # rule F
+                need = min(need, row["research_cap"])
             res = min(need, int(ip * prof.research_share))
             left -= res
         inst: dict[str, int] = {}
@@ -466,14 +476,14 @@ def production_order(game: Game, gmap: GameMap, pid: str) -> ProductionOrder | N
             e["ships"] = ships
             left -= sum(production.ship_cost(t, n) for t, n in ships.items())
         if tech and left > 0:                         # do not waste what is left: more research
-            res = min(avail[tech]["cost"] - avail[tech]["paid"], res + left)
+            res = min(need, res + left)
         if tech and res > 0:
             e["research"] = {tech: res}
         trial = ProductionOrder(entries + [e])
         if production.validate(game, gmap, pid, trial):
             e = {"star": row["star"], "planet": row["planet"]}
             if tech:
-                e["research"] = {tech: min(ip, avail[tech]["cost"] - avail[tech]["paid"])}
+                e["research"] = {tech: min(ip, need)}
             if production.validate(game, gmap, pid, ProductionOrder(entries + [e])):
                 e = {"star": row["star"], "planet": row["planet"]}
         entries.append(e)

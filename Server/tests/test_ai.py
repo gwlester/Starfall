@@ -91,3 +91,17 @@ def test_fill_orders_skips_humans_and_inactive_ai():
     s = {}
     ai.fill_orders(g, M, s)
     assert set(s) == {"p2"}
+
+
+@pytest.mark.parametrize("level", AI_LEVELS)
+def test_computer_players_plan_within_the_research_cap(level):
+    """Rule F: a colony with few people and many factories earns more than it may put into research."""
+    g = setup.create_game(Settings(turns=44, scenario="space_gamer_2", optional_rules=["F_research_cap"]), [setup.Seat("A", ai_level=level), setup.Seat("B", ai_level="balanced")], seed="cap", game_id="g")
+    c = next(pl.colony for _s, pl in g.colonies_of("p1"))
+    c.population, c.factories, c.shield = 4, 60, True
+    g.turn = production.PRODUCTION_EVERY
+    row = production.status(g, M, "p1")["colonies"][0]
+    assert row["ip"] > row["research_cap"]
+    e = ai.production_order(g, M, "p1").colonies[0]
+    assert 0 < sum(e["research"].values()) <= row["research_cap"]
+    assert not production.validate(g, M, "p1", orders.ProductionOrder([e]))

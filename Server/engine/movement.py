@@ -287,6 +287,14 @@ def validate_orders(game: Game, gmap: GameMap, pid: str, order_set: OrderSet) ->
     return _run_orders(scratch, gmap, pid, order_set)
 
 
+def reorg_block(game: Game, pid: str, o) -> str | None:
+    """Capture the Flag: may these fleets not be reorganized because a capital is travelling?"""
+    from . import capital
+    ids = list(o.fleet_ids) if isinstance(o, MergeOrder) else [o.fleet_id]
+    return capital.in_transit_block(game, pid, ids) or (
+        "the fleet carrying your capital cannot be reorganized" if capital.carrier(game, pid) in ids else None)
+
+
 def _run_orders(game: Game, gmap: GameMap, pid: str, order_set: OrderSet) -> list[tuple[int, str]]:
     errors: list[tuple[int, str]] = []
     if game.player(pid).status != "active":
@@ -294,13 +302,7 @@ def _run_orders(game: Game, gmap: GameMap, pid: str, order_set: OrderSet) -> lis
     from . import capital
     for i, o in enumerate(order_set.orders):
         if isinstance(o, (SplitOrder, MergeOrder, DissolveOrder)):
-            ids = list(o.fleet_ids) if isinstance(o, MergeOrder) else [o.fleet_id]
-            err = capital.in_transit_block(game, pid, ids) or (
-                "the fleet carrying your capital cannot be reorganized" if capital.carrier(game, pid) in ids else None)
-            if err:
-                errors.append((i, err))
-                continue
-            err = _apply_reorg(game, pid, o)
+            err = reorg_block(game, pid, o) or _apply_reorg(game, pid, o)
             if err:
                 errors.append((i, err))
     for i, o in enumerate(order_set.orders):
