@@ -1,28 +1,96 @@
-# AI players
+# Starfall: computer players
 
-Code: `Server/engine/ai.py`. Rule-based, deterministic, no cheating: an AI seat sees only what a human in that seat would see. AI players never ally and ignore messages.
+Four levels: cowardly, cautious, balanced and aggressive. The code is `Plugin/starfall/settler.py`; what each level does and what units and planets are worth is data, in `Plugin/starfall/ai.json`. No cheating: each knows only what a person in that seat would see. They never ally, and ignore messages.
 
-## Levels
+Without race advantages they play as they always did. With race advantages each race has a style of its own (new at the end of 2026).
 
-| Level | Fights | Withdraws | Spends on | Research first |
+## How they play
+
+1. Scouts go out alone to the nearest unexplored star, and later watch enemy colonies.
+2. Transports travel in groups of 12, with a warship while there is one to spare. They go to the best known planets, or explore if none is known.
+3. Warships defend colonies under attack, attack enemy colonies if the level allows it, and otherwise guard.
+4. Colonies spend on settlers, research, factories, missile bases and ships, in shares set by the level.
+
+| Level | Attacks a colony with a fleet worth | Leaves a battle when outnumbered |
+|---|---|---|
+| cowardly | never, and keeps away from known enemies | after one round |
+| cautious | never | 1.5 : 1 |
+| balanced | 8 | 3 : 1 |
+| aggressive | 5 | 5 : 1 |
+
+A corvette is worth 1, a cruiser 3, a dreadnought 6.
+
+## With chosen rules
+
+- **Capture the Flag:** they keep a guard at their own capital, and strong fleets go for enemy capitals first. They know only where a capital stood at the start, not where it went.
+- **Research limit:** they plan within it and spend the rest elsewhere.
+- **Expanded technology:** those who attack research corvettes first.
+- **Disasters:** they add medicine to their research.
+
+## Races
+
+Race styles apply when a game uses race advantages. They work on top of the level.
+
+**What all four races do**, because it helped every one of them:
+
+- Gather warships into one fleet, attack with a fleet 40% smaller than the level asks, and stay in a battle for less long when outnumbered.
+- Research Speed 3 and cruisers first, and put 10% less of the income into research (25% instead of 35% for a balanced player).
+- Send settlers earlier, while a colony still has room, and to planets with room first.
+- Stop building factories 16 turns before the end, when they no longer pay back.
+
+**What each does differently**
+
+| Race | Advantage | Its own style |
+|---|---|---|
+| Beavers | Industrial Technology from the start, factories cost 3 | Much more of the income on factories, but stops 20 turns before the end |
+| Bwbach | More people at red, orange and yellow stars | Spreads fastest: sends settlers from almost every colony, and values room most |
+| Alp | Terran planets grow faster, all others count as one type worse | Goes for terran planets most of all, never settles barren ones |
+| Badgers | Fire first | The shared style as it is, which was first made for them |
+
+## What they know
+
+Each is given a copy of the game with only what its seat may know, the same copy its view is made from. A test changes everything hidden from a player and checks that the orders stay the same.
+
+## How it was checked
+
+- Without the race styles, the orders equal those of Starfall's first server for all four levels in every turn of 16 whole games, half of them with race advantages, and in 64 positions with random technology, defenses and captured colonies.
+- In 280 whole games no order was refused.
+
+## Results
+
+**Do the styles help?** One player with its race's style against three of the same level without. The table shows the points gained by the style, on games not used for tuning.
+
+| Race | Standard start, balanced (60 games) | Quick start, aggressive (48 games) |
+|---|---|---|
+| Beavers | +5.3 ± 1.4 | +4.8 ± 3.0 |
+| Bwbach | +4.5 ± 1.4 | +3.7 ± 1.8 |
+| Alp | +2.7 ± 1.4 | +4.2 ± 2.2 |
+| Badgers | +4.4 ± 1.4 | +4.4 ± 2.8 |
+
+**Race against race, each with its style.** Times first in 60 games:
+
+| Race | Standard, balanced | Standard, cautious | Quick, aggressive |
+|---|---|---|---|
+| Beavers | 11 | 7 | 13 |
+| Bwbach | 8 | 11 | 16 |
+| Alp | 23 | 32 | 19 |
+| Badgers | 18 | 10 | 12 |
+
+**The levels**, 64 games each with four players and rotated starting places. Points are 3 for a terran and 1 for a sub-terran planet, for settled planets only. "First" means most points, then most people.
+
+| Level | Standard start: points | first | Quick start: points | first |
 |---|---|---|---|---|
-| cowardly | never attacks; keeps away from stars within 3.0 of known enemy ships or colonies; does not defend against a stronger force | after the first round | missile bases 35%, factories 30%, research 30% | missile bases, industry, speed |
-| cautious | never attacks; guards its colonies | outnumbered 1.5 : 1 | factories 35%, research 35%, missile bases 20% | industry, missile bases, speed |
-| balanced | attacks a known enemy colony with a fleet of value 8 or more | outnumbered 3 : 1 | research 35%, factories 30% | industry, speed, cruisers |
-| aggressive | attacks with value 5 or more; kills a held colony's people when enemy ships come to take it back | outnumbered 5 : 1 | research 25%, factories 20%, rest on the biggest ships | cruisers, speed, industry, dreadnoughts |
+| cowardly | 8.0 | 5 | 11.3 | 4 |
+| cautious | 8.7 | 10 | 11.4 | 1 |
+| balanced | 13.9 | 23 | 15.5 | 13 |
+| aggressive | 14.1 | 26 | 23.8 | 46 |
 
-Fleet value: corvette 1, cruiser 3, dreadnought 6. The rest of a colony's IP buys warships; anything left goes to research.
+- In the standard start, balanced and aggressive are about equal. In the quick start aggressive is clearly best.
+- The Alp still come first most often in the standard start, less so in the quick start. Smaller differences may be luck.
+- This is how the computer uses the races. It does not show that the races are unfair between people.
 
-## Each turn
-
-1. Scouts split off into single-scout fleets; transport groups over 12 split, each taking a warship escort while one is spare.
-2. Warship fleets at one star merge (not cowardly or cautious).
-3. Transports go to the best known free planets (value by type, room and minerals over distance), or to the nearest unexplored star, landing on arrival if a terran or sub-terran planet is found (any planet with Controlled Environment transports).
-4. Scouts go to the nearest unexplored star; later they watch known enemy colonies.
-5. Warships: stay at a held conquered colony; defend own colonies with enemy ships at them; attack (by level); otherwise guard an unguarded colony.
-6. Production for due colonies: emigrate when the colony is over half full (not in the last 6 turns), research, factories, missile bases, ships.
-7. Every order goes through the normal checks; any that fail are dropped.
+Repeat with `python Plugin/tools/duel.py levels`, `races` or `styles` (its first lines say how).
 
 ## Dev server
 
-`STARFALL_SEATS` sets the demo seats, e.g. `STARFALL_SEATS="player1,ai:cowardly,ai:aggressive" ./run.sh run`. Default: `player1,player2,player3,ai:balanced`. Levels: cowardly, cautious, balanced, aggressive, random.
+`STARFALL_SEATS` sets the demo seats, e.g. `STARFALL_SEATS="player1,ai:cowardly,ai:aggressive" ./run.sh dev`.

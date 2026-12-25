@@ -7,6 +7,8 @@ installed, the free allowances fit, Terraform keeps its state in KnG's state buc
 DNS stays at GoDaddy: four CNAME records in all, added in steps 3, 4 and 6. At GoDaddy: My Products →
 `kng-consulting.com` → DNS → Add New Record, Type **CNAME**, TTL 1 hour.
 
+(On a new account the game engine goes first: its Terraform, then its `release.py keys`.)
+
 ## 1. Check your settings
 
 In `Infrastructure/envs/prod/terraform.tfvars`: `owner_email` (your admin account, and the $10 budget alarm) and
@@ -23,7 +25,7 @@ A sign-in lasts 12 hours.
 ## 3. Stage 1: everything except the addresses
 
 ```sh
-Infrastructure/scripts/build_lambda.sh
+Server/.venv/bin/python Infrastructure/scripts/release.py build
 cd Infrastructure/envs/prod
 terraform init -backend-config=backend.hcl
 terraform apply
@@ -47,11 +49,9 @@ In `terraform.tfvars`: `certificate_ready = true`. Then `terraform apply`.
 
 At GoDaddy: Name `starfall`, Value = the `site_dns` output.
 
-## 5. Upload the client
+## 5. Put in the code and the pages
 
-```sh
-Infrastructure/scripts/upload_client.sh
-```
+See [A release](#a-release-test-first-then-live): `test`, then `live`.
 
 ## 6. Stage 3: the sign-in address
 
@@ -65,12 +65,42 @@ At GoDaddy: Name `auth.starfall`, Value = the `auth_dns` output.
 Open `https://starfall.kng-consulting.com` → **Sign in** → your user name and the temporary password → choose a
 real password. Admin shows in the header.
 
-## Later
+## A release: test first, then live
 
-- New server code: `Infrastructure/scripts/build_lambda.sh`, then `terraform apply` in `Infrastructure/envs/prod`.
-- New client: `Infrastructure/scripts/upload_client.sh`.
-- Server log: `aws logs tail /aws/lambda/starfall --follow`.
+There are two sites. **Live** is what everybody uses. **Test** has its own address (`terraform output test_site`), its own data and the same sign-in. It sends no email, sells nothing, and cannot change anybody's account.
+
+```sh
+aws login
+R="Server/.venv/bin/python Infrastructure/scripts/release.py"
+$R test        # builds what is here and puts it on the test site
+               # now try it there
+$R live        # the live site gets exactly what the test site uses
+$R back        # if something is wrong: back to what was live before
+$R status      # what is in use
+```
+
+- `live` adds the new version beside the old one and checks it. Then the site switches in a few seconds. If the check fails, nothing changes for anybody.
+- People who have a page open can go on. They get a note that a new version is ready.
+- `$R sample` copies the live site's maps, themes and games from before the game engine to the test site, without any accounts.
+- The game engine has its own repository and its own `release.py`, with a test and a live engine. If both change, release the engine first.
+- Changed settings (`terraform apply`) also reach people only with a release. A change to Terraform itself: `$R build` once if `Infrastructure/build/` is empty.
+- How it works: each release is a new version of the Lambda functions, and the alias `live` says which is in use. The bucket has the pages in `test/`, `live/` and `before/`.
+- Server log: `aws logs tail /aws/lambda/starfall --follow` (test: `starfall-test`; the rules: `starfall-plugin`).
 - Google and Facebook sign-in (optional): `Docs/aws-social-sign-in.md`.
+
+### The first time with two sites (once)
+
+Nobody notices steps 1 to 4: the live site keeps the code and pages it has.
+
+1. The engine's Terraform and `release.py keys` (the engine's own docs).
+2. `$R build`, then `$R prepare` (copies the pages to where the live site will look), then `terraform apply`.
+3. Put the output `test_site` into `terraform.tfvars` as `test_address`, and `terraform apply` again: people may now sign in there. Give `<test_site>/api/engine` to the test engine for its news, and release the test engine.
+4. `$R test`, `$R sample`, and try it.
+5. Release the live engine, then `$R live`. Games being played move to the engine when somebody next looks at them.
+
+At this one switch, people who have a game page open must reload it; the page says so. Orders already saved are kept.
+
+Going back from this one release takes `$R back --before-engine`: running games then stand as they were when the engine took them over, and games begun since cannot be played.
 
 ## The daily feedback email
 
@@ -87,7 +117,7 @@ aws sesv2 create-email-identity --region us-east-1 --email-identity admin@exampl
 Admins not verified yet are left off and named in the email. To send one now:
 
 ```sh
-aws lambda invoke --function-name starfall --cli-binary-format raw-in-base64-out \
+aws lambda invoke --function-name starfall:live --cli-binary-format raw-in-base64-out \
   --payload '{"starfall":"feedback_digest"}' /dev/stdout
 ```
 
@@ -96,7 +126,7 @@ aws lambda invoke --function-name starfall --cli-binary-format raw-in-base64-out
 On AWS every player agrees to the terms at their first sign-in; a local server has none. The text (it names Gerald
 W. Lester and Louisiana law: change it if you run your own site) is `Client/src/lib/components/TermsText.svelte`.
 To change it, change the text and its date, then the version in both `Client/src/lib/terms.ts` and `Server/app/terms.py`.
-Upload the client first, then deploy the server: everyone is asked to agree again.
+After the release everyone is asked to agree again.
 
 ## If something goes wrong
 

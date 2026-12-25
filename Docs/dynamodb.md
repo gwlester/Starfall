@@ -2,7 +2,7 @@
 
 Built: `Server/app/dynamo.py` (`DynamoStorage`), the same `Storage` interface as SQLite (`Server/app/storage.py`).
 The whole test suite runs on it with moto: `STARFALL_TEST_STORAGE=dynamo .venv/bin/python -m pytest -q`.
-Terraform makes the table (`Infrastructure/modules/starfall/data.tf`); the tests make the same one
+Terraform makes the table (`Infrastructure/modules/site/data.tf`), once for the live site and once for the test site; the tests make the same one
 (`create_table` in `dynamo.py`).
 
 ## Why one table
@@ -37,7 +37,8 @@ Terraform makes the table (`Infrastructure/modules/starfall/data.tf`); the tests
 | `user#<name>` | `user` / name | the account (`subscribed_until`: a subscription set by an admin; `bought_until`: a copy of the bought one's end, `bought_id`: its number, `sale_told`: the number the admins were emailed about) | last sign-in (or a bought subscription's end) + 6 months; none for admins, the first user and the system user |
 | `session#<token>` | `session` / `<user>#<token>` | a guest's or local session | its end |
 | `game#<id>` | `game` / id | the lobby record (meta): seats, status, deadline, `timer_at` | not started: created + 30 days; finished: ended + 90 days |
-| `gamebody#<id>` | (none) | gz: state and history | the same as its game |
+| `gamebody#<id>` | (none) | gz: the game's own map and theme, and where it stands as the engine last said. The game itself is in the engine's table | the same as its game |
+| `oldgame#<id>` | (none) | gz: the record of a game from before the engine, as it was then | 30 days |
 | `chat#<n>` | `chat:<game>` / n | a chat message | (deleted with the game) |
 | `notice#<n>` | `notice:<user>` / n | a notice for a player | |
 | `sysnotice#<n>` | `sysnotice` / n | an announcement | |
@@ -55,6 +56,8 @@ Terraform makes the table (`Infrastructure/modules/starfall/data.tf`); the tests
 
 ## Capacity
 
+(Measured when this table still held the whole game. The engine's own table is `PAY_PER_REQUEST`.)
+
 Writes are counted per 1 KB, and a transaction counts twice. So a game save costs about
 2 × (body size in KB, compressed): about 20 write units for a 4-player game, and up to about 120 at the end of a
 10-player game on a 260-star map. At the default 5 provisioned units a second, DynamoDB lends unused capacity for up
@@ -70,6 +73,8 @@ Terraform's `billing_mode` chooses:
 Watch the table's `ThrottledRequests` metric in CloudWatch for the first weeks; switch if it is not zero.
 
 ## Game sizes
+
+(Of games from before the engine.)
 
 Sizes measured 2026-12-23 (uncompressed JSON, after ToDo 1). Each game had 10 aggressive AI empires, ran 44 turns,
 and was played on a 260-star map, the largest built-in size:

@@ -1,5 +1,7 @@
 # Local server
 
+It needs the game engine, which is not in this repository ([game-engine.md](game-engine.md)): its folder is `$KNG_ENGINE_DIR`, or a folder next to this one whose name ends in `GameEngine`. The server starts the engine by itself, and passes the pages' calls at `/engine/` on to it. To use an engine that is running already: `STARFALL_ENGINE` (its address) and `STARFALL_ENGINE_KEY`.
+
 ## Start
 
 - `./run.sh run`: accounts, lobby, games. Open http://localhost:8080.
@@ -7,7 +9,7 @@
 - Add `--https` to either: HTTPS with a self-signed certificate (made once in `Server/local/tls/`). Accept the browser warning once per device.
 - Demo seats: `STARFALL_SEATS="player1,ai:cowardly,ai:aggressive" ./run.sh dev`.
 - Try the AWS screens and subscription rules (ToDo 6, 7) without AWS: `STARFALL_MODE=aws ./run.sh dev` (dev users only; Cognito sign-in is off and nothing is sent to AWS).
-- Port: `PORT=8090 ./run.sh run`.
+- Port: `PORT=8090 ./run.sh run`. Only for this computer: `STARFALL_HOST=127.0.0.1`.
 
 ## First sign-in
 
@@ -45,6 +47,7 @@ Optional. With these set when the server starts, all admins with an email addres
 ## Files
 
 - Data: `Server/local/data/starfall.db` (SQLite). Delete it to start over.
+- The games being played, and the engine's log: the folder `engine/` beside the database.
 - Log: `Server/local/logs/server.log` (JSON lines, emptied at each start).
 - Turn time limits are checked every 5 seconds (and whenever a player looks at a game).
 - Daily housekeeping runs at startup and at 00:00 UTC: games not started within 30 days are deleted, accounts with no sign-in for 6 months are deleted (not admins or the first user).

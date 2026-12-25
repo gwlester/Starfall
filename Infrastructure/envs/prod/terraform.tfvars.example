@@ -24,3 +24,6 @@ billing_mode = "PROVISIONED"
 #   product = "<product path>"
 #   price   = "US$12 a year"
 # }
+
+# The test site's address (terraform output test_site), once it is known, so that people may sign in there.
+# test_address = "https://<name>.cloudfront.net"

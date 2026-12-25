@@ -254,7 +254,7 @@ class Playing:
                     self.engine.do(gid, "force")
                     now = self._update(gid)["meta"]
                     return 200, {"ok": True, "turn": now["turn"], "phase": now["phase"], "resolved": now["turn"] - before, "auto_skipped": max(0, now["turn"] - before - 1), "waiting": []}
-            return 404, {"error": "unknown action"}
+            return 404, {"error": "Starfall has a new version. Reload this page to go on; nothing is lost."}   # (pages from before the engine ask us to play)
 
     def _done(self, gid: str, answer: dict):
         """Pass on the plugin's answer; the record follows if it did something."""

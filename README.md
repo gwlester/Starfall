@@ -13,12 +13,13 @@ Live on AWS at <https://starfall.kng-consulting.com> since 2026-12-23. It also r
 | Path | Purpose |
 |---|---|
 | `Client/` | Svelte + TypeScript + Vite browser client (PWA) |
-| `Server/engine/` | Pure-Python game rules (no AWS imports) |
-| `Server/lambdas/` | AWS Lambda handlers (thin wrappers over the engine) |
+| `Plugin/` | The rules, maps and computer players: a plugin of the game engine ([Docs/game-engine.md](Docs/game-engine.md)) |
+| `Server/app/`, `Server/board/` | Housekeeping: accounts, lobby, chat, time limits; and what it must know of maps and settings |
+| `Server/aws/` | The Lambda handler |
 | `Server/local/` | Local HTTP server, storage and dev login for development |
 | `Server/data/` | Game data and map definitions (JSON) |
 | `Server/tests/` | pytest tests |
-| `Infrastructure/` | Terraform (bootstrap, modules, dev/prod envs) |
+| `Infrastructure/` | Terraform and `scripts/release.py`: test site first, then live ([Docs/aws-setup.md](Docs/aws-setup.md)) |
 | `Docs/` | Architecture, API spec, ADRs |
 | `ProjectManagement/` | Roadmap, decisions, risks |
 | `Prompts/` | Working notes: `ToDo.md`, `Done.md` |
@@ -45,6 +46,8 @@ In VS Code: Terminal > Run Build Task (Ctrl+Shift+B) builds, Terminal > Run Test
 - Client: `npm run test:coverage` in `Client/` runs the unit tests and the click-through tests (Playwright, needs Chrome) and adds them up; the report is `Client/coverage/report/index.html`. Branches that Svelte itself adds around `{values}` and drop-down options are left out of the check (`Client/scripts/svelte-branches.js`); both figures are printed. The service worker is tested but not measured.
 
 ## Requirements
+
+The game engine, a separate program that is not public, runs the games. Without it you can read and change everything here, and run the server's and the pages' unit tests that do not play, but not play.
 
 Python 3.14, Node 26. Terraform and the AWS CLI are needed only for deployment.
 

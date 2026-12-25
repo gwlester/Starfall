@@ -147,6 +147,9 @@ def test_only_calls_that_exist_in_games_that_exist(api, game):
     for path in ("/api/g/abc/view", "/api/g/abc/chat", "/api/games/abc/map"):
         assert api.get(path, "ann")[0] == 404
     assert api.post(f"/api/g/{game}/dance", "ann")[0] == 404 and api.get(f"/api/g/{game}/dance", "ann")[0] == 404
+    user = api.svc.store.get_user("ann")
+    status, out = api.svc.play(user, game, "view", {})                               # a page that was open before the engine came
+    assert status == 404 and "Reload" in out["error"]
     assert api.post(f"/api/g/{game}/force_turn", "bob")[0] == 403                  # only the creator, on a dev server
     assert api.get(f"/api/g/{game}/view", "cat")[0] == 403
 

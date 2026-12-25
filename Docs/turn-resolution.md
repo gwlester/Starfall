@@ -5,7 +5,7 @@
 
 Status: **approved design** (Round 10, 2026-12-22). Alliances settled in Round 11.
 
-This document describes how one game turn is submitted and resolved on the server. It is the contract for the engine (`Server/engine/`). Rules numbers come from `Server/data/rules_standard.json`.
+This document describes how one game turn is submitted and resolved on the server. It is the contract for the rules, which are in `Plugin/starfall/` ([game-engine.md](game-engine.md)); numbers are in `Plugin/starfall/pack/`.
 
 ## 1. Turn lifecycle
 

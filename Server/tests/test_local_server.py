@@ -11,6 +11,7 @@ from app import auth
 from app.router import MAX_BODY
 from app.service import Service
 from app.storage import SqliteStorage
+from local import engine
 from local import server
 
 
@@ -182,6 +183,17 @@ def start(tmp_path, build, monkeypatch):
         s.server_close()
 
 
+def has_engine() -> bool:
+    try:
+        return bool(engine.folder())
+    except engine.NoEngine:
+        return False
+
+
+needs_engine = pytest.mark.skipif(not has_engine(), reason="needs the game engine")
+
+
+@needs_engine
 def test_starting_the_server(start, capsys):
     svc = start()
     out = capsys.readouterr().out
@@ -189,6 +201,7 @@ def test_starting_the_server(start, capsys):
     assert "First user created" in out and "http://localhost:8080" in out and "DEV MODE" not in out
 
 
+@needs_engine
 def test_starting_the_dev_server_with_https_and_the_aws_screens(start, capsys, tmp_path):
     svc = start("--dev", "--https", STARFALL_MODE="aws")
     out = capsys.readouterr().out
