@@ -1,0 +1,1071 @@
+{
+ "id": "real-beehive",
+ "name": "The Beehive",
+ "author": "Starfall",
+ "description": "The Beehive (Praesepe), an open cluster in Cancer about 600 light-years away, as seen in the sky: its brightest members. The clouds are made up: there are no nebulae here. Star positions and colours from ESA Gaia DR3 (Gaia Collaboration, CC BY-SA 3.0 IGO); names of bright stars from the HYG database (CC BY-SA 4.0); types estimated from colour.",
+ "max_seats": 6,
+ "sites": [
+  {
+   "id": "39 Cnc",
+   "kind": "star",
+   "x": -0.19,
+   "y": -3.251,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 2",
+   "kind": "star",
+   "x": -0.741,
+   "y": -0.218,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "35 Cnc",
+   "kind": "star",
+   "x": 9.923,
+   "y": 0.459,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "38 Cnc",
+   "kind": "star",
+   "x": 0.647,
+   "y": -1.193,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Praesepe 7",
+   "kind": "star",
+   "x": -3.835,
+   "y": -2.054,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 8",
+   "kind": "star",
+   "x": 4.743,
+   "y": 3.386,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Praesepe 9",
+   "kind": "star",
+   "x": -1.946,
+   "y": 0.585,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Praesepe 11",
+   "kind": "star",
+   "x": 1.935,
+   "y": -0.283,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 12",
+   "kind": "star",
+   "x": 7.838,
+   "y": -6.273,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Praesepe 13",
+   "kind": "star",
+   "x": 9.009,
+   "y": -1.16,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Praesepe 14",
+   "kind": "star",
+   "x": 0.116,
+   "y": 0.934,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Praesepe 16",
+   "kind": "star",
+   "x": 0.58,
+   "y": 3.324,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Praesepe 18",
+   "kind": "star",
+   "x": 5.07,
+   "y": -0.796,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Praesepe 19",
+   "kind": "star",
+   "x": -4.423,
+   "y": 2.099,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Praesepe 20",
+   "kind": "star",
+   "x": -0.789,
+   "y": -1.699,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Praesepe 21",
+   "kind": "star",
+   "x": -12.211,
+   "y": 5.307,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Praesepe 22",
+   "kind": "star",
+   "x": -2.729,
+   "y": 3.451,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Praesepe 23",
+   "kind": "star",
+   "x": 2.922,
+   "y": -3.093,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Praesepe 24",
+   "kind": "star",
+   "x": 4.948,
+   "y": 1.13,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Praesepe 26",
+   "kind": "star",
+   "x": -2.558,
+   "y": -2.482,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Praesepe 28",
+   "kind": "star",
+   "x": 9.916,
+   "y": -8.29,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 29",
+   "kind": "star",
+   "x": -11.303,
+   "y": 6.876,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 30",
+   "kind": "star",
+   "x": -1.807,
+   "y": -5.573,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 32",
+   "kind": "star",
+   "x": -11.475,
+   "y": -6.771,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 33",
+   "kind": "star",
+   "x": -3.937,
+   "y": -4.615,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 34",
+   "kind": "star",
+   "x": -1.125,
+   "y": 4.05,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 35",
+   "kind": "star",
+   "x": 5.172,
+   "y": -3.316,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 38",
+   "kind": "star",
+   "x": -6.02,
+   "y": -10.544,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 39",
+   "kind": "star",
+   "x": 0.092,
+   "y": -4.601,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 40",
+   "kind": "star",
+   "x": 2.613,
+   "y": 1.295,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 43",
+   "kind": "star",
+   "x": 6.307,
+   "y": 0.349,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 49",
+   "kind": "star",
+   "x": 0.231,
+   "y": -8.209,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 51",
+   "kind": "star",
+   "x": 1.958,
+   "y": -4.235,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 52",
+   "kind": "star",
+   "x": 7.474,
+   "y": 6.078,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 56",
+   "kind": "star",
+   "x": -10.96,
+   "y": -12.174,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 57",
+   "kind": "star",
+   "x": -6.571,
+   "y": 5.17,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 59",
+   "kind": "star",
+   "x": -3.565,
+   "y": -0.137,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 61",
+   "kind": "star",
+   "x": -3.468,
+   "y": -9.217,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 63",
+   "kind": "star",
+   "x": -5.755,
+   "y": 0.581,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 69",
+   "kind": "star",
+   "x": -11.54,
+   "y": -8.52,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 72",
+   "kind": "star",
+   "x": -4.734,
+   "y": -0.383,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 73",
+   "kind": "star",
+   "x": -6.519,
+   "y": 1.856,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 77",
+   "kind": "star",
+   "x": -8.036,
+   "y": 7.566,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 80",
+   "kind": "star",
+   "x": -7.531,
+   "y": -4.898,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 81",
+   "kind": "star",
+   "x": -0.02,
+   "y": 5.796,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 88",
+   "kind": "star",
+   "x": 9.58,
+   "y": -4.981,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 94",
+   "kind": "star",
+   "x": 1.273,
+   "y": 1.67,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 100",
+   "kind": "star",
+   "x": 1.73,
+   "y": 4.755,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 105",
+   "kind": "star",
+   "x": 5.249,
+   "y": 8.885,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 108",
+   "kind": "star",
+   "x": 0.907,
+   "y": 6.899,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Praesepe 110",
+   "kind": "star",
+   "x": -5.807,
+   "y": 7.042,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 125",
+   "kind": "star",
+   "x": -4.136,
+   "y": -11.431,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 126",
+   "kind": "star",
+   "x": 6.784,
+   "y": 3.465,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 131",
+   "kind": "star",
+   "x": 3.71,
+   "y": -8.285,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 132",
+   "kind": "star",
+   "x": 5.573,
+   "y": -4.784,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 133",
+   "kind": "star",
+   "x": -6.298,
+   "y": -6.223,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 135",
+   "kind": "star",
+   "x": -1.644,
+   "y": 6.662,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 141",
+   "kind": "star",
+   "x": -0.823,
+   "y": 10.698,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 144",
+   "kind": "star",
+   "x": -1.148,
+   "y": 8.716,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 146",
+   "kind": "star",
+   "x": 6.857,
+   "y": -4.314,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 152",
+   "kind": "star",
+   "x": -6.898,
+   "y": -7.775,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 155",
+   "kind": "star",
+   "x": 8.529,
+   "y": -10.63,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 157",
+   "kind": "star",
+   "x": 7.033,
+   "y": -8.676,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 160",
+   "kind": "star",
+   "x": 1.376,
+   "y": -9.988,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 169",
+   "kind": "star",
+   "x": -4.603,
+   "y": 3.303,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 171",
+   "kind": "star",
+   "x": -1.959,
+   "y": -0.801,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 172",
+   "kind": "star",
+   "x": 4.726,
+   "y": 4.825,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 174",
+   "kind": "star",
+   "x": 0.844,
+   "y": 13.242,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 177",
+   "kind": "star",
+   "x": -2.161,
+   "y": -7.289,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 178",
+   "kind": "star",
+   "x": -7.439,
+   "y": -0.897,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 179",
+   "kind": "star",
+   "x": 2.076,
+   "y": 2.863,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 181",
+   "kind": "star",
+   "x": -4.833,
+   "y": -6.864,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 183",
+   "kind": "star",
+   "x": -2.333,
+   "y": 1.782,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 187",
+   "kind": "star",
+   "x": 2.541,
+   "y": 12.382,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 188",
+   "kind": "star",
+   "x": 7.995,
+   "y": 0.19,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 193",
+   "kind": "star",
+   "x": 6.625,
+   "y": 7.959,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 195",
+   "kind": "star",
+   "x": 14.19,
+   "y": -9.569,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 197",
+   "kind": "star",
+   "x": 6.882,
+   "y": 9.548,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 198",
+   "kind": "star",
+   "x": 12.487,
+   "y": -8.407,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 199",
+   "kind": "star",
+   "x": -3.169,
+   "y": 6.943,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 200",
+   "kind": "star",
+   "x": 15.978,
+   "y": -12.225,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 203",
+   "kind": "star",
+   "x": -11.497,
+   "y": 8.33,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Praesepe 205",
+   "kind": "star",
+   "x": -10.094,
+   "y": -5.819,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 206",
+   "kind": "star",
+   "x": -13.021,
+   "y": -9.776,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 211",
+   "kind": "star",
+   "x": -14.293,
+   "y": -12.407,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 215",
+   "kind": "star",
+   "x": 5.073,
+   "y": 10.429,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 218",
+   "kind": "star",
+   "x": -13.94,
+   "y": 12.598,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 219",
+   "kind": "star",
+   "x": 15.725,
+   "y": -3.997,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 221",
+   "kind": "star",
+   "x": 11.857,
+   "y": -1.383,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 224",
+   "kind": "star",
+   "x": -13.867,
+   "y": 6.575,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 227",
+   "kind": "star",
+   "x": 14.825,
+   "y": 8.563,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 229",
+   "kind": "star",
+   "x": -2.739,
+   "y": -10.161,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 230",
+   "kind": "star",
+   "x": -0.304,
+   "y": 13.9,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 231",
+   "kind": "star",
+   "x": -7.862,
+   "y": 5.097,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 233",
+   "kind": "star",
+   "x": -4.909,
+   "y": 4.428,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 234",
+   "kind": "star",
+   "x": 0.923,
+   "y": -11.761,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 235",
+   "kind": "star",
+   "x": -3.395,
+   "y": 1.12,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 241",
+   "kind": "star",
+   "x": 11.178,
+   "y": 14.538,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 243",
+   "kind": "star",
+   "x": 5.978,
+   "y": 19.13,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Praesepe 244",
+   "kind": "star",
+   "x": 2.967,
+   "y": 5.6,
+   "attrs": {
+    "color": "orange"
+   }
+  }
+ ],
+ "slow_areas": [
+  {
+   "x": 10.658,
+   "y": -3.538,
+   "r": 1.3
+  },
+  {
+   "x": 11.742,
+   "y": -2.92,
+   "r": 0.78
+  },
+  {
+   "x": 9.714,
+   "y": 16.103,
+   "r": 1.19
+  },
+  {
+   "x": 10.984,
+   "y": 16.033,
+   "r": 0.93
+  },
+  {
+   "x": 11.092,
+   "y": 17.268,
+   "r": 1.14
+  },
+  {
+   "x": 12.333,
+   "y": 17.647,
+   "r": 1.02
+  },
+  {
+   "x": 12.009,
+   "y": 16.678,
+   "r": 0.68
+  },
+  {
+   "x": 12.564,
+   "y": 17.545,
+   "r": 1.04
+  },
+  {
+   "x": 1.261,
+   "y": -2.579,
+   "r": 1.16
+  },
+  {
+   "x": 14.198,
+   "y": -10.762,
+   "r": 0.77
+  },
+  {
+   "x": 13.524,
+   "y": -11.653,
+   "r": 1.09
+  },
+  {
+   "x": 13.955,
+   "y": -12.828,
+   "r": 1
+  },
+  {
+   "x": 9.737,
+   "y": 3.191,
+   "r": 1.27
+  },
+  {
+   "x": 9.965,
+   "y": 4.328,
+   "r": 0.66
+  },
+  {
+   "x": 9.196,
+   "y": 4.92,
+   "r": 0.96
+  },
+  {
+   "x": 8.22,
+   "y": 4.377,
+   "r": 0.9
+  },
+  {
+   "x": 9.061,
+   "y": 5.025,
+   "r": 0.87
+  },
+  {
+   "x": 6.772,
+   "y": -2.481,
+   "r": 0.97
+  },
+  {
+   "x": 7.463,
+   "y": -1.776,
+   "r": 0.68
+  },
+  {
+   "x": 6.757,
+   "y": -2.345,
+   "r": 0.83
+  },
+  {
+   "x": 8.308,
+   "y": 16.627,
+   "r": 1.22
+  },
+  {
+   "x": 9.157,
+   "y": 15.685,
+   "r": 0.89
+  },
+  {
+   "x": 10.184,
+   "y": 15.624,
+   "r": 0.82
+  },
+  {
+   "x": 10.176,
+   "y": 17.871,
+   "r": 0.95
+  },
+  {
+   "x": 8.943,
+   "y": 17.554,
+   "r": 1.17
+  }
+ ],
+ "entries": {
+  "1": [
+   -11.976,
+   -13.393
+  ],
+  "2": [
+   6.524,
+   -13.282
+  ],
+  "3": [
+   16.665,
+   -3.119
+  ],
+  "4": [
+   12.179,
+   14.817
+  ],
+  "5": [
+   -14.682,
+   13.268
+  ],
+  "6": [
+   -15.064,
+   3.795
+  ]
+ },
+ "homes": {
+  "1": "Praesepe 125",
+  "2": "Praesepe 157",
+  "3": "Praesepe 88",
+  "4": "Praesepe 105",
+  "5": "Praesepe 203",
+  "6": "Praesepe 73"
+ },
+ "guarded": "Praesepe 2"
+}

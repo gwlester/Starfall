@@ -1,0 +1,616 @@
+{
+ "id": "real-hyades",
+ "name": "The Hyades",
+ "author": "Starfall",
+ "description": "The Hyades, the nearest open star cluster (about 150 light-years away, in Taurus), seen from above the plane of the Milky Way. The clouds are made up: there are no nebulae here. Star positions and types from the HYG database v4.1 (astronexus, CC BY-SA 4.0).",
+ "max_seats": 4,
+ "sites": [
+  {
+   "id": "Chamukuy",
+   "kind": "star",
+   "x": 1.465,
+   "y": 0.31,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ain",
+   "kind": "star",
+   "x": 2.286,
+   "y": -2.981,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Prima Hyadum",
+   "kind": "star",
+   "x": -2.685,
+   "y": -1.283,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Secunda Hyadum",
+   "kind": "star",
+   "x": -0.905,
+   "y": -2.591,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Theta 1 Tau",
+   "kind": "star",
+   "x": -0.391,
+   "y": 0.208,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Kappa 1 Tau",
+   "kind": "star",
+   "x": -1.471,
+   "y": -6.975,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "90 Tau",
+   "kind": "star",
+   "x": 0.353,
+   "y": 5.716,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "71 Tau",
+   "kind": "star",
+   "x": -2.709,
+   "y": 0.123,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Iota Tau",
+   "kind": "star",
+   "x": -13.186,
+   "y": 1.019,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Rho Tau",
+   "kind": "star",
+   "x": -2.293,
+   "y": 2.502,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Gl 170 1",
+   "kind": "star",
+   "x": 5.577,
+   "y": 0.325,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Delta 2 Tau",
+   "kind": "star",
+   "x": -3.65,
+   "y": -2.331,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "79 Tau",
+   "kind": "star",
+   "x": -1.655,
+   "y": 3.403,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "97 Tau",
+   "kind": "star",
+   "x": -9.117,
+   "y": 1.807,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Kappa 2 Tau",
+   "kind": "star",
+   "x": 1.292,
+   "y": -6.611,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 29499",
+   "kind": "star",
+   "x": -0.726,
+   "y": 11.191,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 30034",
+   "kind": "star",
+   "x": 2.273,
+   "y": 8.168,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "83 Tau",
+   "kind": "star",
+   "x": 3.341,
+   "y": 2.816,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "81 Tau",
+   "kind": "star",
+   "x": 3.119,
+   "y": 0.856,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "51 Tau",
+   "kind": "star",
+   "x": -11.031,
+   "y": -8.704,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 28226",
+   "kind": "star",
+   "x": -1.484,
+   "y": -5.758,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "89 Tau",
+   "kind": "star",
+   "x": -5.047,
+   "y": 2.168,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 25202",
+   "kind": "star",
+   "x": 8.362,
+   "y": -7.041,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "76 Tau",
+   "kind": "star",
+   "x": -15.26,
+   "y": 1.777,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 24357",
+   "kind": "star",
+   "x": 11.729,
+   "y": -7.412,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 27901",
+   "kind": "star",
+   "x": -5.778,
+   "y": -3.961,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 29169",
+   "kind": "star",
+   "x": -3.125,
+   "y": -5.961,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 26015",
+   "kind": "star",
+   "x": 7.424,
+   "y": -3.007,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 27429",
+   "kind": "star",
+   "x": -1.885,
+   "y": -4.404,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 30869",
+   "kind": "star",
+   "x": 8.614,
+   "y": 6.233,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "48 Tau",
+   "kind": "star",
+   "x": 3.891,
+   "y": -1.754,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 25102",
+   "kind": "star",
+   "x": 15.099,
+   "y": -0.04,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 28736",
+   "kind": "star",
+   "x": 9.23,
+   "y": 10.885,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 28568",
+   "kind": "star",
+   "x": 8.112,
+   "y": 0.388,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 27561",
+   "kind": "star",
+   "x": -6.653,
+   "y": 0.447,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 26345",
+   "kind": "star",
+   "x": 5.318,
+   "y": -5.572,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 28911",
+   "kind": "star",
+   "x": 4.051,
+   "y": 3.85,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 29225",
+   "kind": "star",
+   "x": 1.448,
+   "y": 1.859,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "101 Tau",
+   "kind": "star",
+   "x": 7.394,
+   "y": 5.488,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 27524",
+   "kind": "star",
+   "x": -8.521,
+   "y": -7.119,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 30810",
+   "kind": "star",
+   "x": 0.253,
+   "y": 9.778,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 27534",
+   "kind": "star",
+   "x": -4.227,
+   "y": -3.951,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "55 Tau",
+   "kind": "star",
+   "x": 1.458,
+   "y": -2.096,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 28406",
+   "kind": "star",
+   "x": 0.356,
+   "y": -1.555,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 27848",
+   "kind": "star",
+   "x": -9.604,
+   "y": -2.021,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 28394",
+   "kind": "star",
+   "x": 5.48,
+   "y": -1.18,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 28608",
+   "kind": "star",
+   "x": 5.18,
+   "y": 5.766,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 30676",
+   "kind": "star",
+   "x": -6.445,
+   "y": 3.395,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 26784",
+   "kind": "star",
+   "x": 6.285,
+   "y": 2.617,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 27808",
+   "kind": "star",
+   "x": 3.197,
+   "y": -6.218,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 31253",
+   "kind": "star",
+   "x": -5.676,
+   "y": 9.795,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 27731",
+   "kind": "star",
+   "x": -7.339,
+   "y": -10.237,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 30311",
+   "kind": "star",
+   "x": 11.922,
+   "y": 9.342,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 30738",
+   "kind": "star",
+   "x": -8.825,
+   "y": 4.754,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 28033",
+   "kind": "star",
+   "x": -4.822,
+   "y": -6.221,
+   "attrs": {
+    "color": "green"
+   }
+  }
+ ],
+ "slow_areas": [
+  {
+   "x": 10.954,
+   "y": -1.645,
+   "r": 0.91
+  },
+  {
+   "x": 9.873,
+   "y": -1.545,
+   "r": 0.9
+  },
+  {
+   "x": 10.825,
+   "y": -1.935,
+   "r": 0.81
+  },
+  {
+   "x": 11.764,
+   "y": -1.918,
+   "r": 0.76
+  },
+  {
+   "x": 13.315,
+   "y": 2.401,
+   "r": 0.7
+  },
+  {
+   "x": 13.452,
+   "y": 3.204,
+   "r": 0.66
+  },
+  {
+   "x": 13.494,
+   "y": 2.364,
+   "r": 0.74
+  },
+  {
+   "x": -3.306,
+   "y": -7.537,
+   "r": 1.05
+  },
+  {
+   "x": -1.759,
+   "y": 6.591,
+   "r": 1.08
+  },
+  {
+   "x": -2.83,
+   "y": 6.698,
+   "r": 0.71
+  },
+  {
+   "x": -3.21,
+   "y": 7.533,
+   "r": 0.82
+  },
+  {
+   "x": -3.969,
+   "y": 7.064,
+   "r": 0.67
+  },
+  {
+   "x": -3.189,
+   "y": 6.569,
+   "r": 0.87
+  },
+  {
+   "x": -14.708,
+   "y": -4.931,
+   "r": 1.27
+  },
+  {
+   "x": -14.808,
+   "y": -3.788,
+   "r": 0.64
+  },
+  {
+   "x": -14.098,
+   "y": -4.064,
+   "r": 0.63
+  },
+  {
+   "x": -14.611,
+   "y": -4.668,
+   "r": 0.69
+  }
+ ],
+ "entries": {
+  "1": [
+   -10.586,
+   -9.972
+  ],
+  "2": [
+   10.338,
+   -8.629
+  ],
+  "3": [
+   11.328,
+   10.835
+  ],
+  "4": [
+   -9.288,
+   8.077
+  ]
+ },
+ "homes": {
+  "1": "HD 27524",
+  "2": "HD 25202",
+  "3": "HD 30869",
+  "4": "HD 31253"
+ },
+ "guarded": "Theta 1 Tau"
+}

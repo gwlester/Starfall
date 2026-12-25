@@ -1,0 +1,2491 @@
+{
+ "id": "real-orion-arm",
+ "name": "The Orion Arm",
+ "author": "Starfall",
+ "description": "A stretch of the Milky Way's Orion Arm, some 1,600 light-years across around the Sun, seen from above the plane of the galaxy: its most luminous stars, and the Sun (the guarded star). Clouds lie where real nebulae are (the Orion Nebula, the Taurus clouds, the Rho Ophiuchi clouds, the Coalsack, the Lupus clouds, the Chamaeleon clouds, the Perseus clouds, the California Nebula). Star positions and types from the HYG database v4.1 (astronexus, CC BY-SA 4.0).",
+ "max_seats": 10,
+ "sites": [
+  {
+   "id": "Sol",
+   "kind": "star",
+   "x": 1.645,
+   "y": -4.022,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Rigel",
+   "kind": "star",
+   "x": -12.734,
+   "y": 4.028,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Deneb",
+   "kind": "star",
+   "x": 4.612,
+   "y": -33.668,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Wezen",
+   "kind": "star",
+   "x": -15.938,
+   "y": 24.578,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Canopus",
+   "kind": "star",
+   "x": 0.743,
+   "y": 1.811,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Betelgeuse",
+   "kind": "star",
+   "x": -8.128,
+   "y": -0.506,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Naos",
+   "kind": "star",
+   "x": -3.881,
+   "y": 18.101,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Upsilon Car",
+   "kind": "star",
+   "x": 9.424,
+   "y": 24.931,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Antares",
+   "kind": "star",
+   "x": 12.824,
+   "y": -2.44,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Alnitak",
+   "kind": "star",
+   "x": -11.694,
+   "y": 2.615,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Phi Vel",
+   "kind": "star",
+   "x": 7.1,
+   "y": 29.126,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Hadar",
+   "kind": "star",
+   "x": 7.157,
+   "y": 2.151,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 84810",
+   "kind": "star",
+   "x": 9.113,
+   "y": 27.82,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Aspidiske",
+   "kind": "star",
+   "x": 4.005,
+   "y": 11.849,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Azmidi",
+   "kind": "star",
+   "x": -10.453,
+   "y": 18.219,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Avior",
+   "kind": "star",
+   "x": 2.577,
+   "y": 8.413,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Saiph",
+   "kind": "star",
+   "x": -9.033,
+   "y": 3.321,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Mintaka",
+   "kind": "star",
+   "x": -11.092,
+   "y": 1.611,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Gamma Ara",
+   "kind": "star",
+   "x": 22.46,
+   "y": 5.842,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Eta Aql",
+   "kind": "star",
+   "x": 23.119,
+   "y": -22.646,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 90853",
+   "kind": "star",
+   "x": 9.084,
+   "y": 23.322,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pi Pup",
+   "kind": "star",
+   "x": -4.343,
+   "y": 11.586,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Meissa",
+   "kind": "star",
+   "x": -20.259,
+   "y": 1.869,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Enif",
+   "kind": "star",
+   "x": 6.781,
+   "y": -15.33,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Acrux",
+   "kind": "star",
+   "x": 5.057,
+   "y": 1.858,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Nganurganity",
+   "kind": "star",
+   "x": -10.29,
+   "y": 15.974,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Mirfak",
+   "kind": "star",
+   "x": -7.233,
+   "y": -9.882,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Mekbuda",
+   "kind": "star",
+   "x": -25.721,
+   "y": 3.695,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 63032",
+   "kind": "star",
+   "x": -5.538,
+   "y": 18.613,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Eta Ori",
+   "kind": "star",
+   "x": -15.89,
+   "y": 4.105,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Mebsuta",
+   "kind": "star",
+   "x": -15.702,
+   "y": -1.108,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Cih",
+   "kind": "star",
+   "x": -4.763,
+   "y": -13.674,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Zeta Per",
+   "kind": "star",
+   "x": -12.834,
+   "y": -8.646,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Adhara",
+   "kind": "star",
+   "x": -2.571,
+   "y": 3.23,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 83183",
+   "kind": "star",
+   "x": 6.494,
+   "y": 23.423,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "67 Oph",
+   "kind": "star",
+   "x": 23.667,
+   "y": -16.596,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Delta Lup",
+   "kind": "star",
+   "x": 17.545,
+   "y": 4.676,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Menkib",
+   "kind": "star",
+   "x": -22.468,
+   "y": -12.621,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 74375",
+   "kind": "star",
+   "x": 4.681,
+   "y": 25.751,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Mirzam",
+   "kind": "star",
+   "x": -5.351,
+   "y": 3.238,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Suhail",
+   "kind": "star",
+   "x": 0.831,
+   "y": 7.433,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Pi 4 Ori",
+   "kind": "star",
+   "x": -18.211,
+   "y": 0.522,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Atik",
+   "kind": "star",
+   "x": -19.585,
+   "y": -11.596,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Sheliak",
+   "kind": "star",
+   "x": 10.505,
+   "y": -21.552,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Sigma Ori",
+   "kind": "star",
+   "x": -17.654,
+   "y": 5.734,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Xi 1 CMa",
+   "kind": "star",
+   "x": -15.703,
+   "y": 18.272,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Omicron Pup",
+   "kind": "star",
+   "x": -12.299,
+   "y": 22.476,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Alniyat",
+   "kind": "star",
+   "x": 15.556,
+   "y": -1.896,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Aladfar",
+   "kind": "star",
+   "x": 11.131,
+   "y": -30.984,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 59890",
+   "kind": "star",
+   "x": -11.812,
+   "y": 24.529,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Zeta Cep",
+   "kind": "star",
+   "x": -2.344,
+   "y": -21.216,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Beta Ara",
+   "kind": "star",
+   "x": 13.813,
+   "y": 1.558,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Polaris",
+   "kind": "star",
+   "x": -2.842,
+   "y": -10.857,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Omega Ori",
+   "kind": "star",
+   "x": -24.832,
+   "y": 6.001,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Upsilon 2 Cen",
+   "kind": "star",
+   "x": 20.09,
+   "y": 14.044,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Dschubba",
+   "kind": "star",
+   "x": 11.085,
+   "y": -2.374,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "32 Cyg",
+   "kind": "star",
+   "x": 4.092,
+   "y": -26.077,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "139 Tau",
+   "kind": "star",
+   "x": -31.067,
+   "y": -1.754,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Epsilon Per",
+   "kind": "star",
+   "x": -10.601,
+   "y": -9.131,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 60414",
+   "kind": "star",
+   "x": -18.925,
+   "y": 21.08,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Atria",
+   "kind": "star",
+   "x": 7.875,
+   "y": 0.928,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Alpha Pyx",
+   "kind": "star",
+   "x": -3.137,
+   "y": 13.817,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Alpha Lup",
+   "kind": "star",
+   "x": 9.182,
+   "y": 1.95,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 216946",
+   "kind": "star",
+   "x": -6.752,
+   "y": -36.291,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "59 Cyg",
+   "kind": "star",
+   "x": 2.674,
+   "y": -33.942,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Spica",
+   "kind": "star",
+   "x": 4.045,
+   "y": -1.713,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pi 2 Cyg",
+   "kind": "star",
+   "x": -0.319,
+   "y": -27.247,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Xi Cas",
+   "kind": "star",
+   "x": -13.732,
+   "y": -29.207,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "23 Ori",
+   "kind": "star",
+   "x": -27.84,
+   "y": 6.221,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Miram",
+   "kind": "star",
+   "x": -12.374,
+   "y": -16.146,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Alfirk",
+   "kind": "star",
+   "x": -2.585,
+   "y": -17.406,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "31 Cyg",
+   "kind": "star",
+   "x": 4.008,
+   "y": -22.403,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "HD 56577",
+   "kind": "star",
+   "x": -14.814,
+   "y": 20.843,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Xi Cyg",
+   "kind": "star",
+   "x": 2.907,
+   "y": -21.76,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "HD 91942",
+   "kind": "star",
+   "x": 8.285,
+   "y": 19.936,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Theta Ara",
+   "kind": "star",
+   "x": 17.621,
+   "y": 0.762,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 117440",
+   "kind": "star",
+   "x": 13.263,
+   "y": 9.241,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Almach",
+   "kind": "star",
+   "x": -4.105,
+   "y": -9.39,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Gamma 1 Nor",
+   "kind": "star",
+   "x": 29.294,
+   "y": 10.043,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "22 Cyg",
+   "kind": "star",
+   "x": 10.063,
+   "y": -33.178,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 24480",
+   "kind": "star",
+   "x": -23.06,
+   "y": -22.279,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Theta Cir",
+   "kind": "star",
+   "x": 24.814,
+   "y": 17.803,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 89890",
+   "kind": "star",
+   "x": 7.094,
+   "y": 19.604,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Omega CMa",
+   "kind": "star",
+   "x": -8.069,
+   "y": 12.409,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Saclateni",
+   "kind": "star",
+   "x": -14.385,
+   "y": -8.311,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Hassaleh",
+   "kind": "star",
+   "x": -8.574,
+   "y": -5.715,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Zeta Mon",
+   "kind": "star",
+   "x": -13.653,
+   "y": 11.128,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 63578",
+   "kind": "star",
+   "x": -3.87,
+   "y": 28.057,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Sadalsuud",
+   "kind": "star",
+   "x": 7.634,
+   "y": -10.679,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "56 Ori",
+   "kind": "star",
+   "x": -22.02,
+   "y": 6.718,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "HD 193092",
+   "kind": "star",
+   "x": 8.743,
+   "y": -36.486,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "HD 93070",
+   "kind": "star",
+   "x": 9.021,
+   "y": 18.892,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "HD 89388",
+   "kind": "star",
+   "x": 5.343,
+   "y": 9.33,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Psi 2 Ori",
+   "kind": "star",
+   "x": -19.881,
+   "y": 3.85,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 70556",
+   "kind": "star",
+   "x": -6.521,
+   "y": 26.346,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 67582",
+   "kind": "star",
+   "x": -3.041,
+   "y": 24.811,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Beta Cam",
+   "kind": "star",
+   "x": -13.92,
+   "y": -13.165,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 49331",
+   "kind": "star",
+   "x": -20.932,
+   "y": 15.28,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Omega Gem",
+   "kind": "star",
+   "x": -28.299,
+   "y": 2.442,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 65456",
+   "kind": "star",
+   "x": -8.315,
+   "y": 19.561,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Albaldah",
+   "kind": "star",
+   "x": 11.717,
+   "y": -6.888,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Mu Per",
+   "kind": "star",
+   "x": -15.437,
+   "y": -12.375,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 175156",
+   "kind": "star",
+   "x": 29.281,
+   "y": -13.714,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Sadalmelik",
+   "kind": "star",
+   "x": 5.757,
+   "y": -11.124,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Tau 1 Lup",
+   "kind": "star",
+   "x": 18.706,
+   "y": 10.336,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 36591",
+   "kind": "star",
+   "x": -26.693,
+   "y": 9.275,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 65460",
+   "kind": "star",
+   "x": -4.988,
+   "y": 28.122,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 67456",
+   "kind": "star",
+   "x": -14.606,
+   "y": 24.052,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 176155",
+   "kind": "star",
+   "x": 22.838,
+   "y": -28.579,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "15 CMa",
+   "kind": "star",
+   "x": -14.239,
+   "y": 15.807,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Kappa CMa",
+   "kind": "star",
+   "x": -4.605,
+   "y": 7.911,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Beta Sct",
+   "kind": "star",
+   "x": 18.686,
+   "y": -13.167,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Omicron And",
+   "kind": "star",
+   "x": -1.301,
+   "y": -17.637,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Theta Car",
+   "kind": "star",
+   "x": 4.859,
+   "y": 5.006,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 85622",
+   "kind": "star",
+   "x": 3.075,
+   "y": 18.103,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "60 Cyg",
+   "kind": "star",
+   "x": 3.242,
+   "y": -36.163,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Sargas",
+   "kind": "star",
+   "x": 7.794,
+   "y": -2.618,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 69144",
+   "kind": "star",
+   "x": -1.884,
+   "y": 24.245,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 115211",
+   "kind": "star",
+   "x": 16.248,
+   "y": 16.471,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Theta Her",
+   "kind": "star",
+   "x": 8.055,
+   "y": -16.742,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Delta Cen",
+   "kind": "star",
+   "x": 5.407,
+   "y": 3.694,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "63 Cyg",
+   "kind": "star",
+   "x": 2.069,
+   "y": -25.811,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "HD 20468",
+   "kind": "star",
+   "x": -19.541,
+   "y": -14.066,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Xamidimura",
+   "kind": "star",
+   "x": 11.891,
+   "y": -1.489,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "9 Peg",
+   "kind": "star",
+   "x": 7.062,
+   "y": -20.671,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 223173",
+   "kind": "star",
+   "x": -12.29,
+   "y": -34.846,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "HD 36695",
+   "kind": "star",
+   "x": -25.158,
+   "y": 8.384,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Mu CMa",
+   "kind": "star",
+   "x": -16.538,
+   "y": 14.802,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Acrab",
+   "kind": "star",
+   "x": 9.41,
+   "y": -3.095,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 99556",
+   "kind": "star",
+   "x": 12.842,
+   "y": 22.529,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "25 Cyg",
+   "kind": "star",
+   "x": 9.745,
+   "y": -30.638,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "22 And",
+   "kind": "star",
+   "x": -9.108,
+   "y": -26.541,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 65818",
+   "kind": "star",
+   "x": -0.62,
+   "y": 15.779,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "102 Her",
+   "kind": "star",
+   "x": 14.063,
+   "y": -17.536,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "3 Sgr",
+   "kind": "star",
+   "x": 22.446,
+   "y": -4.445,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pherkad",
+   "kind": "star",
+   "x": -0.818,
+   "y": -11.398,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "19 Mon",
+   "kind": "star",
+   "x": -18.6,
+   "y": 11.802,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Sigma Oph",
+   "kind": "star",
+   "x": 17.528,
+   "y": -12.033,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "1 Cas",
+   "kind": "star",
+   "x": -6.484,
+   "y": -26.42,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "41 Cyg",
+   "kind": "star",
+   "x": 6.936,
+   "y": -19.312,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pi 6 Ori",
+   "kind": "star",
+   "x": -15.739,
+   "y": 1.479,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "HD 41335",
+   "kind": "star",
+   "x": -20.842,
+   "y": 10.919,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ainalrami",
+   "kind": "star",
+   "x": 24.403,
+   "y": -9.169,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Beta Mon",
+   "kind": "star",
+   "x": -9.699,
+   "y": 4.422,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "12 Lac",
+   "kind": "star",
+   "x": -1.979,
+   "y": -30.997,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Lambda Lup",
+   "kind": "star",
+   "x": 15.108,
+   "y": 4.788,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "103 Tau",
+   "kind": "star",
+   "x": -29.504,
+   "y": -4.43,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Bellatrix",
+   "kind": "star",
+   "x": -3.258,
+   "y": -2.529,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Delta Vol",
+   "kind": "star",
+   "x": 3.915,
+   "y": 10.173,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 205139",
+   "kind": "star",
+   "x": -4.151,
+   "y": -35.157,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Lambda Lep",
+   "kind": "star",
+   "x": -11.595,
+   "y": 5.189,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Psi 3 Aur",
+   "kind": "star",
+   "x": -26.242,
+   "y": -6.305,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Gamma Col",
+   "kind": "star",
+   "x": -6.325,
+   "y": 10.491,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 92449",
+   "kind": "star",
+   "x": 6.227,
+   "y": 13.107,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 42690",
+   "kind": "star",
+   "x": -18.752,
+   "y": 9.902,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 171034",
+   "kind": "star",
+   "x": 29.002,
+   "y": -4.665,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Gamma Lup",
+   "kind": "star",
+   "x": 9.406,
+   "y": -0.1,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Delta 2 Tel",
+   "kind": "star",
+   "x": 25.477,
+   "y": 0.513,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Zeta Ara",
+   "kind": "star",
+   "x": 10.68,
+   "y": 0.622,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Kappa TrA",
+   "kind": "star",
+   "x": 20.357,
+   "y": 12.552,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "120 Tau",
+   "kind": "star",
+   "x": -30.573,
+   "y": 0.157,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 75710",
+   "kind": "star",
+   "x": -0.306,
+   "y": 19.319,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 128266",
+   "kind": "star",
+   "x": 23.599,
+   "y": 13.498,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "HD 68217",
+   "kind": "star",
+   "x": -2.879,
+   "y": 21.829,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Zeta Oph",
+   "kind": "star",
+   "x": 8.686,
+   "y": -4.797,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Lambda Lyr",
+   "kind": "star",
+   "x": 12.03,
+   "y": -24.321,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "70 Cyg",
+   "kind": "star",
+   "x": 4.509,
+   "y": -31.01,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Achernar",
+   "kind": "star",
+   "x": 2.188,
+   "y": -2.596,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Phi Per",
+   "kind": "star",
+   "x": -8.177,
+   "y": -15.191,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Tianguan",
+   "kind": "star",
+   "x": -7.659,
+   "y": -3.095,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 78764",
+   "kind": "star",
+   "x": 7.138,
+   "y": 14.896,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Nu Her",
+   "kind": "star",
+   "x": 10.948,
+   "y": -17.783,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 108968",
+   "kind": "star",
+   "x": 16.583,
+   "y": 21.424,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "19 Vul",
+   "kind": "star",
+   "x": 13.847,
+   "y": -31.149,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 120640",
+   "kind": "star",
+   "x": 24.022,
+   "y": 19.535,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "52 Per",
+   "kind": "star",
+   "x": -16.993,
+   "y": -11.008,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Nu Eri",
+   "kind": "star",
+   "x": -9.844,
+   "y": 0.004,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Iota Aps",
+   "kind": "star",
+   "x": 22.584,
+   "y": 12.176,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 58155",
+   "kind": "star",
+   "x": -10.138,
+   "y": 21.08,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 100929",
+   "kind": "star",
+   "x": 15.566,
+   "y": 27.284,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 59067",
+   "kind": "star",
+   "x": -20.974,
+   "y": 20.547,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 149404",
+   "kind": "star",
+   "x": 28.663,
+   "y": 5.526,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 57146",
+   "kind": "star",
+   "x": -11.658,
+   "y": 18.7,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 23089",
+   "kind": "star",
+   "x": -14.531,
+   "y": -17.073,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Psi 1 Ori",
+   "kind": "star",
+   "x": -17.802,
+   "y": 3.427,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 192685",
+   "kind": "star",
+   "x": 10.393,
+   "y": -22.945,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Delta Sge",
+   "kind": "star",
+   "x": 8.689,
+   "y": -14.375,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "HD 70555",
+   "kind": "star",
+   "x": -4.873,
+   "y": 16.195,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "66 Aur",
+   "kind": "star",
+   "x": -21.788,
+   "y": -4.976,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Alcyone",
+   "kind": "star",
+   "x": -5.954,
+   "y": -5.822,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 172991",
+   "kind": "star",
+   "x": 28.09,
+   "y": -2.172,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Omicron Sco",
+   "kind": "star",
+   "x": 19.136,
+   "y": -1.665,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 110432",
+   "kind": "star",
+   "x": 15.246,
+   "y": 17.78,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "42 Ori",
+   "kind": "star",
+   "x": -13.853,
+   "y": 4.394,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "40 Per",
+   "kind": "star",
+   "x": -18.274,
+   "y": -11.7,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "28 Cyg",
+   "kind": "star",
+   "x": 7.698,
+   "y": -25.015,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 46769",
+   "kind": "star",
+   "x": -26.099,
+   "y": 12.186,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Algenib",
+   "kind": "star",
+   "x": -0.242,
+   "y": -9.37,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 91496",
+   "kind": "star",
+   "x": 9.98,
+   "y": 15.501,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "10 Mon",
+   "kind": "star",
+   "x": -17.113,
+   "y": 8.878,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "22 Ori",
+   "kind": "star",
+   "x": -15.37,
+   "y": 3.073,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 98993",
+   "kind": "star",
+   "x": 6.471,
+   "y": 15.858,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "HD 65551",
+   "kind": "star",
+   "x": -2.762,
+   "y": 18.445,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 156838",
+   "kind": "star",
+   "x": 26.987,
+   "y": 11.27,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "51 Cyg",
+   "kind": "star",
+   "x": 2.406,
+   "y": -30.81,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Delta 2 Lyr",
+   "kind": "star",
+   "x": 7.521,
+   "y": -17.815,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "HD 23475",
+   "kind": "star",
+   "x": -11.077,
+   "y": -14.688,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Rastaban",
+   "kind": "star",
+   "x": 2.858,
+   "y": -10.619,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 35600",
+   "kind": "star",
+   "x": -28.611,
+   "y": -5.732,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Eta Cen",
+   "kind": "star",
+   "x": 6.568,
+   "y": -0.281,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pi Aur",
+   "kind": "star",
+   "x": -13.511,
+   "y": -7.632,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "HD 57608",
+   "kind": "star",
+   "x": -25.913,
+   "y": 16.207,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 158799",
+   "kind": "star",
+   "x": 32.917,
+   "y": 2.473,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "59 Sgr",
+   "kind": "star",
+   "x": 17.02,
+   "y": -7.868,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "HD 68980",
+   "kind": "star",
+   "x": -3.902,
+   "y": 14.796,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Delta TrA",
+   "kind": "star",
+   "x": 11.802,
+   "y": 3.533,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Mu Cen",
+   "kind": "star",
+   "x": 8.683,
+   "y": 3.206,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Psi And",
+   "kind": "star",
+   "x": -5.805,
+   "y": -23.088,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Gamma 1 Sgr",
+   "kind": "star",
+   "x": 19.958,
+   "y": -4.525,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "1 Per",
+   "kind": "star",
+   "x": -16.366,
+   "y": -24.326,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Phi And",
+   "kind": "star",
+   "x": -6.951,
+   "y": -15.804,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Lambda Tau",
+   "kind": "star",
+   "x": -7.256,
+   "y": -4.275,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 159877",
+   "kind": "star",
+   "x": 33.383,
+   "y": -9.881,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 178175",
+   "kind": "star",
+   "x": 27.135,
+   "y": -11.988,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Rasalgethi",
+   "kind": "star",
+   "x": 7.11,
+   "y": -7.925,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "HD 46709",
+   "kind": "star",
+   "x": -28.284,
+   "y": 8.199,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "HD 110335",
+   "kind": "star",
+   "x": 12.251,
+   "y": 13.129,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 145384",
+   "kind": "star",
+   "x": 30.905,
+   "y": 12.782,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "HD 33203",
+   "kind": "star",
+   "x": -31.155,
+   "y": -10.429,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 147977",
+   "kind": "star",
+   "x": 25.542,
+   "y": 10.842,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "2 Vul",
+   "kind": "star",
+   "x": 15.83,
+   "y": -25.338,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 58612",
+   "kind": "star",
+   "x": -13.611,
+   "y": 21.494,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Nu Per",
+   "kind": "star",
+   "x": -8.754,
+   "y": -9.131,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 72067",
+   "kind": "star",
+   "x": -2.513,
+   "y": 25.852,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 60606",
+   "kind": "star",
+   "x": -6.898,
+   "y": 19.263,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 152293",
+   "kind": "star",
+   "x": 30.654,
+   "y": 4.853,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Theta 2 Cru",
+   "kind": "star",
+   "x": 10.009,
+   "y": 11.947,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 137709",
+   "kind": "star",
+   "x": 21.272,
+   "y": 7.75,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "8 Cyg",
+   "kind": "star",
+   "x": 8.403,
+   "y": -20.724,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 64722",
+   "kind": "star",
+   "x": 0.503,
+   "y": 23.395,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Theta Oph",
+   "kind": "star",
+   "x": 10.791,
+   "y": -4.096,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "16 Lac",
+   "kind": "star",
+   "x": -3.245,
+   "y": -29.375,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "63 Ori",
+   "kind": "star",
+   "x": -23.63,
+   "y": 6.567,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 223128",
+   "kind": "star",
+   "x": -12.385,
+   "y": -32.046,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 102839",
+   "kind": "star",
+   "x": 10.872,
+   "y": 13.526,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 46064",
+   "kind": "star",
+   "x": -23.348,
+   "y": 18.817,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Lambda Cyg",
+   "kind": "star",
+   "x": 4.989,
+   "y": -19.869,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 103400",
+   "kind": "star",
+   "x": 15.526,
+   "y": 25.402,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "73 Ori",
+   "kind": "star",
+   "x": -21.771,
+   "y": 3.455,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Tau Ori",
+   "kind": "star",
+   "x": -6.753,
+   "y": 0.496,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "17 Lep",
+   "kind": "star",
+   "x": -11.762,
+   "y": 8.423,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Omicron Vel",
+   "kind": "star",
+   "x": 1.69,
+   "y": 6.324,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 137465",
+   "kind": "star",
+   "x": 28.938,
+   "y": 14.292,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "HD 202240",
+   "kind": "star",
+   "x": 6.326,
+   "y": -35.832,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "HD 166596",
+   "kind": "star",
+   "x": 25.55,
+   "y": -0.614,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 60855",
+   "kind": "star",
+   "x": -15.23,
+   "y": 16.747,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 124471",
+   "kind": "star",
+   "x": 19.741,
+   "y": 16.603,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Omega 1 Cyg",
+   "kind": "star",
+   "x": 2.952,
+   "y": -23.064,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "HD 65662",
+   "kind": "star",
+   "x": 3.27,
+   "y": 22.523,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "HD 94683",
+   "kind": "star",
+   "x": 11.856,
+   "y": 24.669,
+   "attrs": {
+    "color": "orange"
+   }
+  }
+ ],
+ "slow_areas": [
+  {
+   "x": -20.462,
+   "y": 9.23,
+   "r": 1.25
+  },
+  {
+   "x": -21.248,
+   "y": 8.145,
+   "r": 0.81
+  },
+  {
+   "x": -21.458,
+   "y": 9.389,
+   "r": 1.13
+  },
+  {
+   "x": -7.259,
+   "y": -5.947,
+   "r": 0.91
+  },
+  {
+   "x": -7.359,
+   "y": -7.165,
+   "r": 0.97
+  },
+  {
+   "x": 9.726,
+   "y": -1.952,
+   "r": 0.69
+  },
+  {
+   "x": 9.528,
+   "y": -1.118,
+   "r": 0.63
+  },
+  {
+   "x": 8.469,
+   "y": 6.966,
+   "r": 1.05
+  },
+  {
+   "x": 7.901,
+   "y": 8.38,
+   "r": 1.29
+  },
+  {
+   "x": 11.997,
+   "y": 0.916,
+   "r": 0.77
+  },
+  {
+   "x": 12.857,
+   "y": 0.117,
+   "r": 1.04
+  },
+  {
+   "x": 8.028,
+   "y": 6.92,
+   "r": 1.25
+  },
+  {
+   "x": 6.801,
+   "y": 6.415,
+   "r": 0.79
+  },
+  {
+   "x": -15.609,
+   "y": -10.016,
+   "r": 0.86
+  },
+  {
+   "x": -14.655,
+   "y": -10.422,
+   "r": 0.73
+  },
+  {
+   "x": -26.713,
+   "y": -15.173,
+   "r": 1.26
+  },
+  {
+   "x": -25.218,
+   "y": -15.303,
+   "r": 1.05
+  }
+ ],
+ "entries": {
+  "1": [
+   -31.478,
+   -11.729
+  ],
+  "2": [
+   -19.144,
+   -28.385
+  ],
+  "3": [
+   -1.211,
+   -37.361
+  ],
+  "4": [
+   18.566,
+   -32.122
+  ],
+  "5": [
+   31.168,
+   -15.844
+  ],
+  "6": [
+   33.516,
+   4.626
+  ],
+  "7": [
+   22.857,
+   21.959
+  ],
+  "8": [
+   4.021,
+   29.874
+  ],
+  "9": [
+   -16.561,
+   25.36
+  ],
+  "10": [
+   -29.032,
+   9.194
+  ]
+ },
+ "homes": {
+  "1": "HD 35600",
+  "2": "1 Per",
+  "3": "HD 205139",
+  "4": "19 Vul",
+  "5": "HD 175156",
+  "6": "HD 149404",
+  "7": "Kappa TrA",
+  "8": "HD 84810",
+  "9": "HD 59890",
+  "10": "63 Ori"
+ },
+ "guarded": "Sol"
+}

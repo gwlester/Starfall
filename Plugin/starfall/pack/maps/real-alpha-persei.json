@@ -1,0 +1,1116 @@
+{
+ "id": "real-alpha-persei",
+ "name": "The Alpha Persei Cluster",
+ "author": "Starfall",
+ "description": "The Alpha Persei cluster around Mirfak, about 570 light-years away, as seen in the sky: its brightest members. The clouds are made up: there are no nebulae here. Star positions and colours from ESA Gaia DR3 (Gaia Collaboration, CC BY-SA 3.0 IGO); names of bright stars from the HYG database (CC BY-SA 4.0); types estimated from colour.",
+ "max_seats": 6,
+ "sites": [
+  {
+   "id": "Mirfak",
+   "kind": "star",
+   "x": 3.712,
+   "y": -5.248,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Delta Per",
+   "kind": "star",
+   "x": -14.452,
+   "y": 6.739,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Psi Per",
+   "kind": "star",
+   "x": -8.037,
+   "y": 4.554,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "34 Per",
+   "kind": "star",
+   "x": -1.068,
+   "y": -3.124,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 5",
+   "kind": "star",
+   "x": 0.206,
+   "y": -0.505,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "31 Per",
+   "kind": "star",
+   "x": 8.59,
+   "y": -6.759,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 8",
+   "kind": "star",
+   "x": 4.843,
+   "y": -1.457,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 9",
+   "kind": "star",
+   "x": -0.603,
+   "y": -5.123,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 10",
+   "kind": "star",
+   "x": -2.278,
+   "y": 5.145,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 11",
+   "kind": "star",
+   "x": 2.22,
+   "y": -0.866,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 12",
+   "kind": "star",
+   "x": -1.108,
+   "y": 12.009,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 13",
+   "kind": "star",
+   "x": -3.515,
+   "y": 1.423,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 14",
+   "kind": "star",
+   "x": -3.205,
+   "y": 6.561,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 15",
+   "kind": "star",
+   "x": 1.184,
+   "y": 4.532,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 16",
+   "kind": "star",
+   "x": -7.66,
+   "y": 11.05,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 17",
+   "kind": "star",
+   "x": 0.568,
+   "y": -3.668,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 18",
+   "kind": "star",
+   "x": 4.369,
+   "y": 2.137,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 19",
+   "kind": "star",
+   "x": 7.5,
+   "y": -11.871,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 20",
+   "kind": "star",
+   "x": 13.749,
+   "y": -3.89,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 21",
+   "kind": "star",
+   "x": -16.996,
+   "y": 7.372,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 22",
+   "kind": "star",
+   "x": 10.483,
+   "y": -13.46,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 23",
+   "kind": "star",
+   "x": 0.376,
+   "y": 7.303,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 24",
+   "kind": "star",
+   "x": 7.11,
+   "y": -15.69,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 25",
+   "kind": "star",
+   "x": -17.86,
+   "y": -15.507,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 26",
+   "kind": "star",
+   "x": -0.819,
+   "y": 3.972,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 27",
+   "kind": "star",
+   "x": -5.773,
+   "y": 2.093,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 28",
+   "kind": "star",
+   "x": -9.872,
+   "y": 8.136,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 29",
+   "kind": "star",
+   "x": 2.059,
+   "y": 3.472,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 30",
+   "kind": "star",
+   "x": 1.433,
+   "y": -11.015,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 31",
+   "kind": "star",
+   "x": 3.388,
+   "y": 6.213,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 32",
+   "kind": "star",
+   "x": 8.257,
+   "y": 1.894,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 34",
+   "kind": "star",
+   "x": 1.446,
+   "y": 6.233,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 35",
+   "kind": "star",
+   "x": 4.051,
+   "y": -16.504,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 37",
+   "kind": "star",
+   "x": 9.021,
+   "y": -4.86,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 39",
+   "kind": "star",
+   "x": 14.65,
+   "y": -0.639,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 40",
+   "kind": "star",
+   "x": 9.175,
+   "y": -9.497,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 43",
+   "kind": "star",
+   "x": 1.778,
+   "y": 10.055,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 44",
+   "kind": "star",
+   "x": -5.029,
+   "y": 9.139,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 48",
+   "kind": "star",
+   "x": -2.857,
+   "y": -4.287,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 49",
+   "kind": "star",
+   "x": -10.026,
+   "y": 2.145,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Per OB3 51",
+   "kind": "star",
+   "x": -2.234,
+   "y": 7.943,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 53",
+   "kind": "star",
+   "x": 2.715,
+   "y": 11.491,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 54",
+   "kind": "star",
+   "x": 15.406,
+   "y": 6.227,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 57",
+   "kind": "star",
+   "x": 6.61,
+   "y": 2.734,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 58",
+   "kind": "star",
+   "x": -1.461,
+   "y": -0.185,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 59",
+   "kind": "star",
+   "x": -11.262,
+   "y": -18.021,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 61",
+   "kind": "star",
+   "x": 3.572,
+   "y": -7.983,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 64",
+   "kind": "star",
+   "x": -12.432,
+   "y": -13.745,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 65",
+   "kind": "star",
+   "x": -16.594,
+   "y": -8.881,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 66",
+   "kind": "star",
+   "x": 6.347,
+   "y": -0.947,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 68",
+   "kind": "star",
+   "x": -4.333,
+   "y": 4.926,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 71",
+   "kind": "star",
+   "x": 3.387,
+   "y": 9.158,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 72",
+   "kind": "star",
+   "x": 15.378,
+   "y": -8.769,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 73",
+   "kind": "star",
+   "x": 1.546,
+   "y": 1.166,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 74",
+   "kind": "star",
+   "x": -22.849,
+   "y": 2.794,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 76",
+   "kind": "star",
+   "x": -4.476,
+   "y": 13.393,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 77",
+   "kind": "star",
+   "x": 3.42,
+   "y": 3.289,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 78",
+   "kind": "star",
+   "x": -5.37,
+   "y": -11.233,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 83",
+   "kind": "star",
+   "x": 11.302,
+   "y": -4.106,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 85",
+   "kind": "star",
+   "x": -0.335,
+   "y": -7.588,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 87",
+   "kind": "star",
+   "x": -8.372,
+   "y": 0.803,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 88",
+   "kind": "star",
+   "x": -3.104,
+   "y": -0.081,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 90",
+   "kind": "star",
+   "x": 19.675,
+   "y": -1.547,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 91",
+   "kind": "star",
+   "x": 12.302,
+   "y": -3.058,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 92",
+   "kind": "star",
+   "x": -3.993,
+   "y": -14.797,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 93",
+   "kind": "star",
+   "x": -13.072,
+   "y": 18.557,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 96",
+   "kind": "star",
+   "x": -19.187,
+   "y": -6.835,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 98",
+   "kind": "star",
+   "x": 10.65,
+   "y": -5.849,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 99",
+   "kind": "star",
+   "x": -12.897,
+   "y": 4.693,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 102",
+   "kind": "star",
+   "x": -18.096,
+   "y": 4.798,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Per OB3 103",
+   "kind": "star",
+   "x": -17.788,
+   "y": -4.648,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 105",
+   "kind": "star",
+   "x": 1.424,
+   "y": -5.498,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 106",
+   "kind": "star",
+   "x": -6.332,
+   "y": 6.386,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 108",
+   "kind": "star",
+   "x": 16.391,
+   "y": -9.695,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 109",
+   "kind": "star",
+   "x": 10.32,
+   "y": 0.594,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 110",
+   "kind": "star",
+   "x": -6.564,
+   "y": -4.551,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 113",
+   "kind": "star",
+   "x": -6.39,
+   "y": -11.427,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 114",
+   "kind": "star",
+   "x": 1.8,
+   "y": -2.663,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 115",
+   "kind": "star",
+   "x": 3.771,
+   "y": -4.006,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 116",
+   "kind": "star",
+   "x": 9.837,
+   "y": 9.343,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 117",
+   "kind": "star",
+   "x": -6.093,
+   "y": 19.102,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 119",
+   "kind": "star",
+   "x": 3.331,
+   "y": 0.583,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 120",
+   "kind": "star",
+   "x": -11.521,
+   "y": -15.823,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 121",
+   "kind": "star",
+   "x": -7.798,
+   "y": -1.11,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 122",
+   "kind": "star",
+   "x": 5.386,
+   "y": 15.49,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 123",
+   "kind": "star",
+   "x": 9.073,
+   "y": 4.486,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 126",
+   "kind": "star",
+   "x": 11.096,
+   "y": -3.074,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Per OB3 128",
+   "kind": "star",
+   "x": 10.19,
+   "y": -0.544,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 129",
+   "kind": "star",
+   "x": -4.088,
+   "y": -1.176,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 130",
+   "kind": "star",
+   "x": -5.733,
+   "y": 15.218,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 131",
+   "kind": "star",
+   "x": 6.157,
+   "y": 8.196,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 132",
+   "kind": "star",
+   "x": 4.937,
+   "y": -2.749,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 133",
+   "kind": "star",
+   "x": 6.729,
+   "y": 1.178,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 136",
+   "kind": "star",
+   "x": -4.387,
+   "y": 7.55,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 137",
+   "kind": "star",
+   "x": 14.057,
+   "y": 1.478,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 140",
+   "kind": "star",
+   "x": -6.431,
+   "y": 7.558,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 142",
+   "kind": "star",
+   "x": 15.635,
+   "y": 0.676,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 143",
+   "kind": "star",
+   "x": 1.563,
+   "y": -7.397,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 145",
+   "kind": "star",
+   "x": -17.674,
+   "y": 15.364,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Per OB3 147",
+   "kind": "star",
+   "x": 7.847,
+   "y": -5.399,
+   "attrs": {
+    "color": "orange"
+   }
+  }
+ ],
+ "slow_areas": [
+  {
+   "x": -16.961,
+   "y": 1.715,
+   "r": 1.16
+  },
+  {
+   "x": -17.601,
+   "y": 0.426,
+   "r": 1.24
+  },
+  {
+   "x": -18.32,
+   "y": 1.467,
+   "r": 0.87
+  },
+  {
+   "x": -19.12,
+   "y": 2.021,
+   "r": 0.75
+  },
+  {
+   "x": -18.399,
+   "y": 2.423,
+   "r": 0.63
+  },
+  {
+   "x": -19.233,
+   "y": 2.979,
+   "r": 1.04
+  },
+  {
+   "x": -5.096,
+   "y": -15.526,
+   "r": 0.95
+  },
+  {
+   "x": -5.497,
+   "y": -16.659,
+   "r": 1.05
+  },
+  {
+   "x": -4.095,
+   "y": -16.73,
+   "r": 1.29
+  },
+  {
+   "x": -15.135,
+   "y": -10.226,
+   "r": 1.17
+  },
+  {
+   "x": 11.801,
+   "y": 15.054,
+   "r": 0.89
+  },
+  {
+   "x": 10.655,
+   "y": 14.867,
+   "r": 1.05
+  },
+  {
+   "x": 9.77,
+   "y": 15.73,
+   "r": 1.01
+  },
+  {
+   "x": 8.809,
+   "y": 15.612,
+   "r": 0.6
+  },
+  {
+   "x": 9.797,
+   "y": 15.389,
+   "r": 1.09
+  },
+  {
+   "x": 9.4,
+   "y": 16.763,
+   "r": 1.29
+  },
+  {
+   "x": -9.552,
+   "y": -7.523,
+   "r": 1.11
+  },
+  {
+   "x": -8.18,
+   "y": -7.721,
+   "r": 1.2
+  },
+  {
+   "x": -7.028,
+   "y": -7.769,
+   "r": 0.72
+  },
+  {
+   "x": -6.111,
+   "y": -7.04,
+   "r": 1.23
+  },
+  {
+   "x": -7.398,
+   "y": -6.922,
+   "r": 0.92
+  },
+  {
+   "x": 19.499,
+   "y": 9.949,
+   "r": 1.13
+  },
+  {
+   "x": 19.055,
+   "y": 11.331,
+   "r": 1.29
+  },
+  {
+   "x": 18.043,
+   "y": 12.291,
+   "r": 1.03
+  },
+  {
+   "x": 18.818,
+   "y": 13.116,
+   "r": 0.86
+  },
+  {
+   "x": 19.291,
+   "y": 12.022,
+   "r": 1.13
+  },
+  {
+   "x": 18.103,
+   "y": 12.365,
+   "r": 0.93
+  },
+  {
+   "x": 3.36,
+   "y": -2.634,
+   "r": 0.91
+  },
+  {
+   "x": -19.637,
+   "y": 5.947,
+   "r": 1.1
+  },
+  {
+   "x": -18.619,
+   "y": 6.016,
+   "r": 0.6
+  },
+  {
+   "x": -19.321,
+   "y": 6.817,
+   "r": 1.18
+  },
+  {
+   "x": -19.791,
+   "y": 8.152,
+   "r": 1.18
+  },
+  {
+   "x": -21.074,
+   "y": 7.505,
+   "r": 1.21
+  },
+  {
+   "x": -22.453,
+   "y": 7.752,
+   "r": 1.12
+  }
+ ],
+ "entries": {
+  "1": [
+   -20.887,
+   -8.206
+  ],
+  "2": [
+   -5.233,
+   -18.429
+  ],
+  "3": [
+   14.596,
+   -12.045
+  ],
+  "4": [
+   15.774,
+   7.249
+  ],
+  "5": [
+   -1.599,
+   18.736
+  ],
+  "6": [
+   -20.069,
+   12.173
+  ]
+ },
+ "homes": {
+  "1": "Per OB3 103",
+  "2": "Per OB3 92",
+  "3": "Per OB3 108",
+  "4": "Per OB3 109",
+  "5": "Per OB3 117",
+  "6": "Per OB3 93"
+ },
+ "guarded": "Mirfak"
+}

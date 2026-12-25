@@ -1,0 +1,571 @@
+{
+ "id": "real-pleiades",
+ "name": "The Pleiades",
+ "author": "Starfall",
+ "description": "The Pleiades (the Seven Sisters), an open cluster about 440 light-years away, as seen in the sky: its brightest members. Clouds lie where real nebulae are (the Merope Nebula, the Maia Nebula). Star positions and colours from ESA Gaia DR3 (Gaia Collaboration, CC BY-SA 3.0 IGO); names of bright stars from the HYG database (CC BY-SA 4.0); types estimated from colour.",
+ "max_seats": 4,
+ "sites": [
+  {
+   "id": "Alcyone",
+   "kind": "star",
+   "x": -0.799,
+   "y": -1.486,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Atlas",
+   "kind": "star",
+   "x": -4.735,
+   "y": -0.963,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Electra",
+   "kind": "star",
+   "x": 5.318,
+   "y": -1.579,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Maia",
+   "kind": "star",
+   "x": 3.082,
+   "y": -4.186,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Merope",
+   "kind": "star",
+   "x": 1.919,
+   "y": 0.125,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Taygeta",
+   "kind": "star",
+   "x": 4.527,
+   "y": -5.213,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 8",
+   "kind": "star",
+   "x": -2.838,
+   "y": 5.539,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Celaeno",
+   "kind": "star",
+   "x": 5.48,
+   "y": -3.389,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "18 Tau",
+   "kind": "star",
+   "x": 4.621,
+   "y": -9.036,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Asterope",
+   "kind": "star",
+   "x": 2.889,
+   "y": -6.105,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 12",
+   "kind": "star",
+   "x": -6.604,
+   "y": 17.627,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 13",
+   "kind": "star",
+   "x": -6.073,
+   "y": 2.541,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 16",
+   "kind": "star",
+   "x": -5.191,
+   "y": -4.331,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 18",
+   "kind": "star",
+   "x": 0.361,
+   "y": -5.749,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 19",
+   "kind": "star",
+   "x": -6.635,
+   "y": 1.132,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 20",
+   "kind": "star",
+   "x": -0.812,
+   "y": -3.368,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 21",
+   "kind": "star",
+   "x": 3.14,
+   "y": 8.357,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 22",
+   "kind": "star",
+   "x": -8.757,
+   "y": -0.04,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 23",
+   "kind": "star",
+   "x": -3.177,
+   "y": -3.96,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 24",
+   "kind": "star",
+   "x": -0.484,
+   "y": 1.616,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 25",
+   "kind": "star",
+   "x": -5.921,
+   "y": 14.654,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Pleiad 27",
+   "kind": "star",
+   "x": -0.618,
+   "y": 0.472,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 28",
+   "kind": "star",
+   "x": 1.614,
+   "y": -3.026,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 30",
+   "kind": "star",
+   "x": -6.551,
+   "y": -4.009,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 32",
+   "kind": "star",
+   "x": -4.852,
+   "y": 13.877,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 33",
+   "kind": "star",
+   "x": -0.715,
+   "y": 2.9,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 34",
+   "kind": "star",
+   "x": 3.502,
+   "y": 13.009,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 35",
+   "kind": "star",
+   "x": 3.01,
+   "y": -0.807,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 36",
+   "kind": "star",
+   "x": 8.121,
+   "y": 3.178,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 37",
+   "kind": "star",
+   "x": -5.362,
+   "y": -2.962,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 38",
+   "kind": "star",
+   "x": 2.691,
+   "y": -14.78,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 39",
+   "kind": "star",
+   "x": 7.336,
+   "y": -6.147,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 40",
+   "kind": "star",
+   "x": -5.989,
+   "y": 6.347,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 41",
+   "kind": "star",
+   "x": -4.838,
+   "y": 0.748,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 42",
+   "kind": "star",
+   "x": 6.353,
+   "y": -4.474,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 43",
+   "kind": "star",
+   "x": -0.566,
+   "y": 10.672,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 47",
+   "kind": "star",
+   "x": -1.475,
+   "y": -14.646,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Pleiad 49",
+   "kind": "star",
+   "x": 0.172,
+   "y": -0.356,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 50",
+   "kind": "star",
+   "x": -3.75,
+   "y": 7.195,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 53",
+   "kind": "star",
+   "x": 1.307,
+   "y": -19.356,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Pleiad 55",
+   "kind": "star",
+   "x": -10.073,
+   "y": -5.776,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Pleiad 56",
+   "kind": "star",
+   "x": 8.66,
+   "y": 12.573,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 57",
+   "kind": "star",
+   "x": 5.402,
+   "y": 7.098,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 58",
+   "kind": "star",
+   "x": 4.834,
+   "y": 2.643,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 60",
+   "kind": "star",
+   "x": -9.178,
+   "y": -16.831,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 62",
+   "kind": "star",
+   "x": 11.99,
+   "y": 11.277,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Pleiad 63",
+   "kind": "star",
+   "x": 13.574,
+   "y": 4.803,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 64",
+   "kind": "star",
+   "x": -2.641,
+   "y": -12.895,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 65",
+   "kind": "star",
+   "x": 1.145,
+   "y": -1.465,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 66",
+   "kind": "star",
+   "x": 1.125,
+   "y": 8.738,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 67",
+   "kind": "star",
+   "x": 1.189,
+   "y": 10.696,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 68",
+   "kind": "star",
+   "x": -13.413,
+   "y": -7.833,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 69",
+   "kind": "star",
+   "x": 5.146,
+   "y": 19.814,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 70",
+   "kind": "star",
+   "x": 9.879,
+   "y": -5.506,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Pleiad 74",
+   "kind": "star",
+   "x": -6.339,
+   "y": -17.354,
+   "attrs": {
+    "color": "green"
+   }
+  }
+ ],
+ "slow_areas": [
+  {
+   "x": 1.67,
+   "y": 2.384,
+   "r": 1.22
+  },
+  {
+   "x": 2.9,
+   "y": 1.487,
+   "r": 1.12
+  },
+  {
+   "x": 0.826,
+   "y": 3.221,
+   "r": 0.61
+  },
+  {
+   "x": 0.143,
+   "y": 3.985,
+   "r": 0.97
+  },
+  {
+   "x": 2.919,
+   "y": 2.595,
+   "r": 0.73
+  },
+  {
+   "x": 3.679,
+   "y": -2.975,
+   "r": 0.73
+  },
+  {
+   "x": 2.86,
+   "y": -2.457,
+   "r": 0.76
+  },
+  {
+   "x": 2.154,
+   "y": -1.808,
+   "r": 0.72
+  }
+ ],
+ "entries": {
+  "1": [
+   3.861,
+   -17.129
+  ],
+  "2": [
+   14.077,
+   6.953
+  ],
+  "3": [
+   -5.196,
+   18.906
+  ],
+  "4": [
+   -13.862,
+   -5.64
+  ]
+ },
+ "homes": {
+  "1": "Pleiad 53",
+  "2": "Pleiad 62",
+  "3": "Pleiad 25",
+  "4": "Pleiad 55"
+ },
+ "guarded": "Alcyone"
+}

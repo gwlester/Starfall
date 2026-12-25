@@ -1,0 +1,4 @@
+{
+  "map": "original",
+  "each_seat": {"groups": [{"scout": 4}, {"corvette": 4}, {"transport": 35}], "points": {"bonus": 25}}
+}

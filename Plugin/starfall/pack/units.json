@@ -1,0 +1,11 @@
+{
+  "scout":         {"class": 0, "cost": 3, "cost_pair": 5, "tags": ["unlimited", "at_risk"]},
+  "transport":     {"class": 0, "cost": 1, "tags": ["at_risk"]},
+  "transport_cet": {"class": 0, "cost": 1, "tags": ["at_risk"]},
+  "corvette":      {"class": 1, "cost": 8, "tags": ["armed"], "ravage": 1},
+  "cruiser":       {"class": 2, "cost": 20, "requires": "cruiser_tech", "tags": ["armed"], "ravage": 3},
+  "dreadnought":   {"class": 3, "cost": 40, "requires": "dreadnought_tech", "tags": ["armed"], "ravage": 5},
+  "patrol_boat":   {"class": 1, "cost": 6, "requires": "patrol_boat_tech", "tags": ["armed", "immobile"], "ravage": 1},
+  "gunboat":       {"class": 2, "cost": 15, "requires": "gunboat_tech", "tags": ["armed", "immobile"], "ravage": 3},
+  "monitor":       {"class": 3, "cost": 30, "requires": "monitor_tech", "tags": ["armed", "immobile"], "ravage": 5}
+}

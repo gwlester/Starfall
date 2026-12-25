@@ -1,0 +1,30 @@
+{
+  "setup": [
+    {"block": "guard", "place": true, "rule": "guards"},
+    {"block": "targets", "rule": "secret_target"},
+    {"block": "capital", "act": "place", "rule": "capitals"}
+  ],
+  "before": [{"block": "buy"}],
+  "round": [
+    {"block": "ask", "allow": ["split", "merge", "dissolve", "move", "skip", "land", "standing", "ravage", "destroy_factories", "load_capital", "land_capital", "produce"]},
+    {"block": "standing"},
+    {"block": "capital", "act": "load", "rule": "capitals"},
+    {"block": "move_together"},
+    {"block": "standing", "late": true},
+    {"block": "sight"},
+    {"block": "explore"},
+    {"block": "battle_barrage"},
+    {"block": "siege"},
+    {"block": "raid", "only": "ravage"},
+    {"block": "land"},
+    {"block": "capital", "act": "set_down", "rule": "capitals"},
+    {"block": "raid", "only": "destroy_factories"},
+    {"block": "upkeep"},
+    {"block": "guard", "rule": "guards"},
+    {"block": "mishaps", "rule": "disasters"},
+    {"block": "capital", "act": "fall", "rule": "capitals"},
+    {"block": "produce"},
+    {"block": "meet"},
+    {"block": "eliminate"}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "starfall",
+  "name": "Starfall",
+  "version": "proof-1",
+  "seats": [2, 12],
+  "rounds": 44,
+  "choose": {"map": true, "rounds": [10, 44], "no_limit": true},
+  "standing": {
+    "targeting": "spread",
+    "withdraw": {"mode": "ratio", "ratio": 3.0},
+    "siege": {"attack": true, "stop_after": null},
+    "scorch": false
+  },
+  "nobody": {"targeting": "spread", "withdraw": {"mode": "never"}, "siege": {"attack": false, "stop_after": null}, "scorch": false},
+  "races": {
+    "beavers": {"name": "Beavers", "color": "#a0693a"},
+    "bwbach": {"name": "Bwbach", "color": "#c4ccd8"},
+    "alp": {"name": "Alp", "color": "#3ddc84"},
+    "badgers": {"name": "Badgers", "color": "#ff5252"}
+  }
+}

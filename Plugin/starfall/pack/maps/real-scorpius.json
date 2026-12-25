@@ -1,0 +1,1661 @@
+{
+ "id": "real-scorpius",
+ "name": "Antares and Rho Ophiuchi",
+ "author": "Starfall",
+ "description": "Upper Scorpius, the young star group around Antares and Rho Ophiuchi, about 470 light-years away, as seen in the sky. Clouds lie where real nebulae are (the Rho Ophiuchi clouds, the Blue Horsehead, the Antares Nebula). Star positions and colours from ESA Gaia DR3 (Gaia Collaboration, CC BY-SA 3.0 IGO); names of bright stars from the HYG database (CC BY-SA 4.0); types estimated from colour.",
+ "max_seats": 8,
+ "sites": [
+  {
+   "id": "Antares",
+   "kind": "star",
+   "x": -12.784,
+   "y": 9.989,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Dschubba",
+   "kind": "star",
+   "x": 11.372,
+   "y": -3.761,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Acrab",
+   "kind": "star",
+   "x": 7.299,
+   "y": -14.142,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Paikauhale",
+   "kind": "star",
+   "x": -17.875,
+   "y": 16.67,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Fang",
+   "kind": "star",
+   "x": 12.197,
+   "y": 9.016,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Alniyat",
+   "kind": "star",
+   "x": -6.095,
+   "y": 6.836,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Omega 1 Sco",
+   "kind": "star",
+   "x": 6.06,
+   "y": -11.008,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Chi Oph",
+   "kind": "star",
+   "x": -11.295,
+   "y": -19.129,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Jabbah",
+   "kind": "star",
+   "x": 1.682,
+   "y": -15.479,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "13 Sco",
+   "kind": "star",
+   "x": 1.112,
+   "y": 15.37,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "1 Sco",
+   "kind": "star",
+   "x": 18.742,
+   "y": 7.975,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "2 Sco",
+   "kind": "star",
+   "x": 16.63,
+   "y": 6.319,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "22 Sco",
+   "kind": "star",
+   "x": -13.54,
+   "y": 5.203,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Rho Oph",
+   "kind": "star",
+   "x": -9.808,
+   "y": -0.937,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Lambda Lib",
+   "kind": "star",
+   "x": 17.673,
+   "y": -12.528,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 17",
+   "kind": "star",
+   "x": 16.515,
+   "y": 3.408,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 18",
+   "kind": "star",
+   "x": 16.573,
+   "y": 1.38,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 19",
+   "kind": "star",
+   "x": 12.578,
+   "y": 4.342,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 20",
+   "kind": "star",
+   "x": 13.828,
+   "y": -9.671,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 21",
+   "kind": "star",
+   "x": 4.244,
+   "y": -0.05,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 23",
+   "kind": "star",
+   "x": -0.925,
+   "y": 6.413,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 24",
+   "kind": "star",
+   "x": 15.591,
+   "y": 13.645,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 25",
+   "kind": "star",
+   "x": 4.914,
+   "y": 2.79,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 26",
+   "kind": "star",
+   "x": 0.033,
+   "y": 2.58,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 27",
+   "kind": "star",
+   "x": -2.614,
+   "y": -8.776,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 29",
+   "kind": "star",
+   "x": 13.382,
+   "y": -0.391,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 31",
+   "kind": "star",
+   "x": 16.115,
+   "y": -3.069,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "15 Oph",
+   "kind": "star",
+   "x": -26.247,
+   "y": -1.404,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 33",
+   "kind": "star",
+   "x": -6.243,
+   "y": -0.022,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 34",
+   "kind": "star",
+   "x": 2.982,
+   "y": -5.631,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 35",
+   "kind": "star",
+   "x": -3.696,
+   "y": 15.765,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 38",
+   "kind": "star",
+   "x": 10.097,
+   "y": -6.136,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 40",
+   "kind": "star",
+   "x": -5.268,
+   "y": -13.323,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 41",
+   "kind": "star",
+   "x": 9.771,
+   "y": -3.566,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 42",
+   "kind": "star",
+   "x": -3.872,
+   "y": -1.607,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 47",
+   "kind": "star",
+   "x": 7.089,
+   "y": -0.054,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 49",
+   "kind": "star",
+   "x": -0.397,
+   "y": -5.739,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 50",
+   "kind": "star",
+   "x": 10.165,
+   "y": 5.602,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 51",
+   "kind": "star",
+   "x": 14.281,
+   "y": -1.612,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 52",
+   "kind": "star",
+   "x": 4.248,
+   "y": -17.153,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 53",
+   "kind": "star",
+   "x": -7.546,
+   "y": -2.156,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 54",
+   "kind": "star",
+   "x": 6.894,
+   "y": -6.727,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 55",
+   "kind": "star",
+   "x": 5.871,
+   "y": -21.018,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 56",
+   "kind": "star",
+   "x": 8.534,
+   "y": -14.256,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 58",
+   "kind": "star",
+   "x": -2.176,
+   "y": 4.631,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 59",
+   "kind": "star",
+   "x": 1.608,
+   "y": -16.937,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 61",
+   "kind": "star",
+   "x": 3.96,
+   "y": -15.467,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 62",
+   "kind": "star",
+   "x": -9.869,
+   "y": 10.432,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 63",
+   "kind": "star",
+   "x": 7.648,
+   "y": -10.136,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 64",
+   "kind": "star",
+   "x": 5.431,
+   "y": 14.686,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 65",
+   "kind": "star",
+   "x": 19.993,
+   "y": -9.936,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 66",
+   "kind": "star",
+   "x": -8.717,
+   "y": 4.793,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 67",
+   "kind": "star",
+   "x": 1.664,
+   "y": -4.234,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 68",
+   "kind": "star",
+   "x": 17.089,
+   "y": 12.807,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 69",
+   "kind": "star",
+   "x": 18.443,
+   "y": -6.939,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 70",
+   "kind": "star",
+   "x": 4.538,
+   "y": -10.707,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 71",
+   "kind": "star",
+   "x": 5.252,
+   "y": 0.934,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 72",
+   "kind": "star",
+   "x": -2.532,
+   "y": 7.813,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 74",
+   "kind": "star",
+   "x": -1.109,
+   "y": 3.178,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 76",
+   "kind": "star",
+   "x": 17.362,
+   "y": -5.928,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 77",
+   "kind": "star",
+   "x": 0.189,
+   "y": 13.449,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 78",
+   "kind": "star",
+   "x": -2.846,
+   "y": -2.888,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 79",
+   "kind": "star",
+   "x": 1.372,
+   "y": 0.771,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 81",
+   "kind": "star",
+   "x": -7.299,
+   "y": 2.441,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 82",
+   "kind": "star",
+   "x": -10.341,
+   "y": 14.534,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 83",
+   "kind": "star",
+   "x": -5.568,
+   "y": -8.026,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 84",
+   "kind": "star",
+   "x": 5.548,
+   "y": -5.945,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 85",
+   "kind": "star",
+   "x": -9.223,
+   "y": 5.999,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 86",
+   "kind": "star",
+   "x": -7.003,
+   "y": -7.488,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 89",
+   "kind": "star",
+   "x": 14.786,
+   "y": -0.526,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "USco 90",
+   "kind": "star",
+   "x": 14.548,
+   "y": -5.827,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 91",
+   "kind": "star",
+   "x": 4.145,
+   "y": 6.108,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 92",
+   "kind": "star",
+   "x": 20.895,
+   "y": 0.513,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 93",
+   "kind": "star",
+   "x": -22.06,
+   "y": 1.019,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 96",
+   "kind": "star",
+   "x": -9.862,
+   "y": -14.09,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 97",
+   "kind": "star",
+   "x": 1.679,
+   "y": -9.477,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 98",
+   "kind": "star",
+   "x": -13.596,
+   "y": -19.888,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 99",
+   "kind": "star",
+   "x": -4.031,
+   "y": -7.725,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 100",
+   "kind": "star",
+   "x": -8.203,
+   "y": 9.325,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 101",
+   "kind": "star",
+   "x": 2.337,
+   "y": 6.611,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 102",
+   "kind": "star",
+   "x": -5.861,
+   "y": -4.076,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 103",
+   "kind": "star",
+   "x": 2.15,
+   "y": -1.83,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 104",
+   "kind": "star",
+   "x": -0.633,
+   "y": -12.67,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 108",
+   "kind": "star",
+   "x": -5.287,
+   "y": 18.243,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 110",
+   "kind": "star",
+   "x": -9.737,
+   "y": -7.34,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 112",
+   "kind": "star",
+   "x": 4.701,
+   "y": 4.475,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 113",
+   "kind": "star",
+   "x": 0.761,
+   "y": -1.389,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 114",
+   "kind": "star",
+   "x": 19.664,
+   "y": 5.821,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 115",
+   "kind": "star",
+   "x": -8.162,
+   "y": 22.167,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 116",
+   "kind": "star",
+   "x": 10.64,
+   "y": 9.975,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 118",
+   "kind": "star",
+   "x": -0.088,
+   "y": 14.869,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 119",
+   "kind": "star",
+   "x": -6.588,
+   "y": 8.127,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 120",
+   "kind": "star",
+   "x": 10.101,
+   "y": 11.717,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 121",
+   "kind": "star",
+   "x": -0.244,
+   "y": -14.764,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 122",
+   "kind": "star",
+   "x": -9.233,
+   "y": -3.812,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 123",
+   "kind": "star",
+   "x": -19.521,
+   "y": -14.765,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 126",
+   "kind": "star",
+   "x": -1.111,
+   "y": 0.164,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 127",
+   "kind": "star",
+   "x": 11.878,
+   "y": 16.066,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 130",
+   "kind": "star",
+   "x": -14.814,
+   "y": 2.704,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 132",
+   "kind": "star",
+   "x": -8.564,
+   "y": -25.443,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 134",
+   "kind": "star",
+   "x": 13.408,
+   "y": 2.83,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 135",
+   "kind": "star",
+   "x": -24.303,
+   "y": 0.451,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 136",
+   "kind": "star",
+   "x": -18.812,
+   "y": 12.753,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 137",
+   "kind": "star",
+   "x": -15.415,
+   "y": 17.058,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 138",
+   "kind": "star",
+   "x": -2.532,
+   "y": 3.061,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 139",
+   "kind": "star",
+   "x": 21.111,
+   "y": 4.355,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 140",
+   "kind": "star",
+   "x": -12.938,
+   "y": 19.635,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "USco 141",
+   "kind": "star",
+   "x": 13.553,
+   "y": -18.33,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 143",
+   "kind": "star",
+   "x": 12.781,
+   "y": -2.503,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 146",
+   "kind": "star",
+   "x": -4.348,
+   "y": 11.818,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 147",
+   "kind": "star",
+   "x": 16.435,
+   "y": -1.585,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 150",
+   "kind": "star",
+   "x": -17.384,
+   "y": 5.998,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 151",
+   "kind": "star",
+   "x": -2.557,
+   "y": -7.622,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 152",
+   "kind": "star",
+   "x": 5.861,
+   "y": -2.11,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 154",
+   "kind": "star",
+   "x": 4.11,
+   "y": 8.517,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 157",
+   "kind": "star",
+   "x": -8.75,
+   "y": 11.726,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 159",
+   "kind": "star",
+   "x": -10.927,
+   "y": 8.833,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 160",
+   "kind": "star",
+   "x": 10.246,
+   "y": -12.867,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 161",
+   "kind": "star",
+   "x": -3.764,
+   "y": -13.192,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 162",
+   "kind": "star",
+   "x": 14.823,
+   "y": 5.8,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 163",
+   "kind": "star",
+   "x": 1.195,
+   "y": 16.752,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 165",
+   "kind": "star",
+   "x": -3.626,
+   "y": 19.964,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 166",
+   "kind": "star",
+   "x": -21.8,
+   "y": -4.822,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 168",
+   "kind": "star",
+   "x": 11.352,
+   "y": 5.506,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 169",
+   "kind": "star",
+   "x": -14.601,
+   "y": 19.678,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 170",
+   "kind": "star",
+   "x": -10.874,
+   "y": 0.072,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "USco 174",
+   "kind": "star",
+   "x": 2.337,
+   "y": -23.834,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 175",
+   "kind": "star",
+   "x": -19.059,
+   "y": 15.005,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 176",
+   "kind": "star",
+   "x": -8.106,
+   "y": 18.697,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 177",
+   "kind": "star",
+   "x": -26.166,
+   "y": 5.445,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 178",
+   "kind": "star",
+   "x": 8.614,
+   "y": -3.311,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 179",
+   "kind": "star",
+   "x": -12.632,
+   "y": -16.006,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 180",
+   "kind": "star",
+   "x": 20.046,
+   "y": 8.964,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 181",
+   "kind": "star",
+   "x": 10.12,
+   "y": -7.459,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 182",
+   "kind": "star",
+   "x": -13.052,
+   "y": 13.827,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 183",
+   "kind": "star",
+   "x": 7.875,
+   "y": -15.225,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 184",
+   "kind": "star",
+   "x": 0.916,
+   "y": -5.404,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 185",
+   "kind": "star",
+   "x": -6.796,
+   "y": -11.608,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 186",
+   "kind": "star",
+   "x": 11.151,
+   "y": -6.003,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 187",
+   "kind": "star",
+   "x": -8.031,
+   "y": 6.138,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 188",
+   "kind": "star",
+   "x": -13.456,
+   "y": -6.621,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 192",
+   "kind": "star",
+   "x": 7.652,
+   "y": 2.406,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 193",
+   "kind": "star",
+   "x": -3.994,
+   "y": 1.358,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 194",
+   "kind": "star",
+   "x": -10.226,
+   "y": 3.155,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "USco 195",
+   "kind": "star",
+   "x": -12.045,
+   "y": 22.871,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "USco 197",
+   "kind": "star",
+   "x": -11.493,
+   "y": 2.439,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "USco 198",
+   "kind": "star",
+   "x": -0.161,
+   "y": -2.531,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 199",
+   "kind": "star",
+   "x": -4.795,
+   "y": -4.514,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 204",
+   "kind": "star",
+   "x": -11.582,
+   "y": -3.425,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 207",
+   "kind": "star",
+   "x": -10.288,
+   "y": -16.484,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 208",
+   "kind": "star",
+   "x": -8.686,
+   "y": 13.37,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 209",
+   "kind": "star",
+   "x": -14.798,
+   "y": 10.67,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 213",
+   "kind": "star",
+   "x": -9.72,
+   "y": 9.202,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 216",
+   "kind": "star",
+   "x": 3.137,
+   "y": -9.556,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 218",
+   "kind": "star",
+   "x": -9.702,
+   "y": 0.251,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "USco 220",
+   "kind": "star",
+   "x": 2.852,
+   "y": 4.867,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 221",
+   "kind": "star",
+   "x": 14.524,
+   "y": -13.817,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 222",
+   "kind": "star",
+   "x": 11.55,
+   "y": -13.768,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 225",
+   "kind": "star",
+   "x": 9.518,
+   "y": -20.346,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 227",
+   "kind": "star",
+   "x": -14.34,
+   "y": 1.434,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "USco 229",
+   "kind": "star",
+   "x": -11.761,
+   "y": 13.671,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 231",
+   "kind": "star",
+   "x": -1.808,
+   "y": -1.082,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 235",
+   "kind": "star",
+   "x": 0.591,
+   "y": 21.516,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 236",
+   "kind": "star",
+   "x": 8.076,
+   "y": -7.908,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 238",
+   "kind": "star",
+   "x": -2.045,
+   "y": 10.942,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 239",
+   "kind": "star",
+   "x": 13.04,
+   "y": 1.681,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 240",
+   "kind": "star",
+   "x": -5.75,
+   "y": 2.955,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "USco 241",
+   "kind": "star",
+   "x": 7.482,
+   "y": -19.429,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 242",
+   "kind": "star",
+   "x": -15.901,
+   "y": 5.157,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "USco 245",
+   "kind": "star",
+   "x": 2.291,
+   "y": -19.546,
+   "attrs": {
+    "color": "red"
+   }
+  }
+ ],
+ "slow_areas": [
+  {
+   "x": -13.162,
+   "y": 4.117,
+   "r": 0.75
+  },
+  {
+   "x": -12.144,
+   "y": 3.824,
+   "r": 0.88
+  },
+  {
+   "x": -12.295,
+   "y": 3.619,
+   "r": 0.79
+  },
+  {
+   "x": -11.42,
+   "y": 4.205,
+   "r": 0.83
+  },
+  {
+   "x": -13.251,
+   "y": 3.811,
+   "r": 0.82
+  },
+  {
+   "x": -12.691,
+   "y": 2.674,
+   "r": 0.79
+  },
+  {
+   "x": -12.259,
+   "y": 4.497,
+   "r": 0.76
+  },
+  {
+   "x": 3.559,
+   "y": -11.845,
+   "r": 0.85
+  },
+  {
+   "x": 2.382,
+   "y": -12.451,
+   "r": 1.19
+  },
+  {
+   "x": 1.808,
+   "y": -11.292,
+   "r": 0.8
+  },
+  {
+   "x": 2.805,
+   "y": -12.109,
+   "r": 1.18
+  },
+  {
+   "x": 0.908,
+   "y": -12.003,
+   "r": 0.97
+  },
+  {
+   "x": -13.333,
+   "y": 10.85,
+   "r": 0.62
+  },
+  {
+   "x": -12.879,
+   "y": 11.663,
+   "r": 0.81
+  },
+  {
+   "x": -12.559,
+   "y": 11.798,
+   "r": 1.26
+  }
+ ],
+ "entries": {
+  "1": [
+   -24.83,
+   -6.443
+  ],
+  "2": [
+   -13.916,
+   -21.624
+  ],
+  "3": [
+   3.767,
+   -24.251
+  ],
+  "4": [
+   18.748,
+   -13.202
+  ],
+  "5": [
+   21.874,
+   5.493
+  ],
+  "6": [
+   8.862,
+   18.633
+  ],
+  "7": [
+   -9.165,
+   23.568
+  ],
+  "8": [
+   -23.029,
+   11.375
+  ]
+ },
+ "homes": {
+  "1": "USco 166",
+  "2": "USco 96",
+  "3": "USco 174",
+  "4": "USco 90",
+  "5": "USco 92",
+  "6": "USco 120",
+  "7": "USco 195",
+  "8": "USco 136"
+ },
+ "guarded": "Antares"
+}

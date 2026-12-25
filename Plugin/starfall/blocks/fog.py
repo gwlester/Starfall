@@ -1,0 +1,169 @@
+"""What a seat knows where places have to be explored: its own things in full, others' groups only where it is itself, and
+what is at a place only once it has been there. Seats that have not met have no names for each other.
+
+Data ("fog"): stores (what is seen of a part somebody else has settled), looks (facts about a seat that those who met it
+see), known_as (which of the looks is its name, the first there is; otherwise the seat's name), own (carried facts a seat sees
+about itself), stranger (what a seat not met is called). The map itself, with every top site's attributes, is public.
+
+The view is made from the cut-down copy of the game, never from the game: what is not in the copy cannot get out.
+"""
+from __future__ import annotations
+
+from gamekit.state import Group
+from . import capital, produce, sites, supply, tally, travel
+
+FAR = 1_000_000
+
+
+def _around(g, sid: str) -> set[str]:
+    """Sites where this seat has a group or has settled."""
+    return {x.site for x in g.groups.values() if x.owner == sid and x.site} | {p.parent for p in g.settled(sid)}
+
+
+def _looks(d: dict, s) -> dict:
+    return {k: s.info[k] for k in d["looks"] if s.info.get(k) is not None}
+
+
+def _traits(ctx, s) -> list[str]:
+    return [m for m in s.mods if ctx.pack.modifiers.get(m, {}).get("kind") == "trait"]
+
+
+def known_game(ctx, sid: str):
+    """A copy of the game with nothing in it that this seat may not know. For its view and for computer players."""
+    from gamekit.geometry import GameRng
+    g, d = ctx.game, ctx.pack.blocks["fog"]
+    rng, g.rng = g.rng, None
+    try:
+        new = g.copy()
+    finally:
+        g.rng = rng
+    new.rng = GameRng("0" * 32)
+    here = _around(g, sid)
+    others = sorted((x for x in g.groups.values() if x.owner != sid and x.site in here), key=lambda x: (x.site, x.owner, sorted(x.units.items())))
+    new.groups = {i: x for i, x in new.groups.items() if x.owner == sid}
+    for n, x in enumerate(others, 1):                      # no ids: they would tell which is which from round to round
+        new.groups[f"?{n}"] = Group(f"?{n}", x.owner, dict(sorted(x.units.items())), x.pos, x.site)
+    new.next_group = FAR                                   # the real one tells how much the others build
+    held = {p.owner for p in g.sites.values() if p.holder == sid}
+    last: dict[str, int] = {}                              # a seat may hold a part of a place it never explored: up to where?
+    for s in g.sites.values():
+        if s.parent and sid in (s.owner, s.holder):
+            last[s.parent] = max(last.get(s.parent, 0), s.index)
+    for i, s in list(new.sites.items()):
+        known = sid in g.sites[s.parent or i].known_by
+        if not s.parent:
+            s.opened, s.known_by = known, [sid] if known else []
+        elif not known and s.index > last.get(s.parent, -1):
+            del new.sites[i]
+        elif sid in (s.owner, s.holder):
+            s.paid, s.last_paid = ({k: v for k, v in x.items() if k == sid} for x in (s.paid, s.last_paid))
+        elif not known:                                    # only a gap in the numbering
+            s.clear()
+            s.attrs = {}
+        else:
+            seen, owner = {k: v for k, v in s.stores.items() if k in d["stores"] and v}, s.owner
+            s.clear()
+            s.owner, s.stores = owner, seen
+    me, n = new.seat(sid), 0
+    me.info = {k: v for k, v in me.info.items() if k in d["own"] or k in d["looks"]}
+    for s in new.seats:
+        if s is me:
+            continue
+        looks = _looks(d, s) if s.id in me.met else {}
+        if s.id in me.met:
+            s.name = next((looks[k] for k in d["known_as"] if k in looks), s.name)
+        else:
+            n += 1
+            s.name, s.side, s.ai = f"{d['stranger']} {n}", s.id, None
+        s.entry, s.info = None, looks
+        if s.id not in held:                               # whoever holds a site can use what its owner knew
+            s.mods = _traits(ctx, s) if s.id in me.met else []
+        s.banked, s.points, s.standing, s.met, s.met_at = {}, {}, {}, [], {}
+    new.requests = [r for r in new.requests if r.seat == sid]
+    new.orders = {k: v for k, v in new.orders.items() if k == sid}
+    new.work, new.marks = {"asked": True} if new.requests else {}, {}
+    if "guards" in g.marks:                                # everybody hears of these
+        new.marks["guards"] = {k: g.marks["guards"][k] for k in ("state", "site")}
+    if "capitals" in g.marks:
+        new.marks["capitals"] = capital.known(ctx, sid)
+    for x in new.groups.values():
+        x.flags.pop("carries", None)
+    for s in new.sites.values():                           # nobody is told that a sickness will come back
+        s.flags.pop("due", None)
+    return new
+
+
+def view(ctx, sid: str) -> dict:
+    """What one seat knows, with what follows from it: where its groups will be, what its sites do next, what things cost."""
+    from gamekit.engine import Context
+    g, d, has = known_game(ctx, sid), ctx.pack.blocks["fog"], ctx.pack.blocks
+    c, me = Context(ctx.pack, g, ctx.step), g.seat(sid)
+    mine, others = [], []
+    for i, x in sorted(g.groups.items()):
+        if x.owner != sid:
+            others.append({"owner": x.owner, "units": x.units, "pos": x.pos, "site": x.site})
+        else:
+            mine.append({"id": i, "name": x.name, "units": x.units, "pos": x.pos, "site": x.site, "goal": x.goal, "route": x.route, "left": x.left,
+                         "merged": x.merged, "arrived": x.arrived, "standing": x.standing,
+                         "stops": travel.stops(c, x, x.route) if x.route and "move_together" in has else []})
+    out = {"me": {"id": sid, "name": me.name, "entry": me.entry, "status": me.status, "mods": me.mods, "points": me.points, "banked": me.banked,
+                  "standing": me.standing, "info": me.info},
+           "seats": [_seat(d, me, s) | {"traits": _traits(ctx, s)} for s in g.seats], "mine": mine, "others": others,
+           "sites": [{"id": s.id, "attrs": s.attrs, "known": s.opened, "parts": ps} for s in g.top_sites()
+                     if (ps := [_part(c, sid, p) for p in g.parts(s) if s.opened or p.owner]) or s.opened]}
+    if "move_together" in has:
+        out["me"]["speed"] = c.value("group.speed", travel.rules(c)["speed"], sid)
+    if "supply_range" in has:
+        out["me"]["reach"] = supply.reach_of(c, sid)
+    if "tally" in has:                                     # its own only; parts of a place it has not explored are not told by the points
+        out["score"] = tally.score(c, sid)
+    if "guards" in g.marks:
+        out["guards"] = g.marks["guards"]
+    if "capital" in c.pack.blocks:
+        out["capital"] = capital.of(c, sid)
+    if "produce" in has:
+        out["upgrades"] = produce.outlook(c, sid)
+        out["producing"] = produce.offers(c, sid)
+        out["borrowed"] = sorted(produce.borrowed(c, sid) - set(me.mods))
+    return out
+
+
+def _seat(d: dict, me, s) -> dict:
+    if s is me:
+        looks = _looks(d, s)
+        return {"id": s.id, "name": next((looks[k] for k in d["known_as"] if k in looks), s.name), "status": s.status, "met": True, "looks": looks, "ai": s.ai is not None}
+    met = s.id in me.met
+    return {"id": s.id, "name": s.name, "status": s.status, "met": met, "looks": s.info} | ({"ai": s.ai is not None, "met_at": me.met_at.get(s.id)} if met else {})
+
+
+def _part(c, sid: str, p) -> dict:
+    out = {"index": p.index, "attrs": p.attrs, "owner": p.owner, "stores": p.stores}
+    if "land" in c.pack.blocks:
+        out |= {"counts_as": sites.kind_for(c, sid, p), "capacity_for_you": sites.capacity(c, p, c.pack.blocks["upkeep"]["capacity"], sid)}
+    if sid not in (p.owner, p.holder):
+        return out
+    out |= {"holder": p.holder, "held_since": p.held_since, "since": p.since, "paid": p.paid.get(sid, {}), "sick": p.flags.get("sick")}
+    if "produce" in c.pack.blocks:
+        out |= {"capacity": produce.capacity(c, p, c.pack.blocks["upkeep"]["capacity"]), "due": produce.is_due(c, p), "next": produce.next_due(c, p, c.game.round)}
+    return out
+
+
+def may_read(ctx, sid: str, e: dict) -> bool:
+    """May this seat read the event? One that lists `seats` is for those; otherwise it is for its `seat`, or for its `owner`;
+    one that names nobody is for all."""
+    if "seats" in e:
+        return sid in e["seats"]
+    who = e.get("seat", e.get("owner"))
+    return who is None or who == sid
+
+
+def report(ctx, sid: str, events: list[dict]) -> list[dict]:
+    """The events this seat may read, with no more about others' settled parts in them than it could see."""
+    keep = ctx.pack.blocks["fog"]["stores"]
+    out = []
+    for e in events:
+        if may_read(ctx, sid, e):
+            if "settled" in e:
+                e = {**e, "settled": [{**x, "stores": {k: v for k, v in x["stores"].items() if k in keep and v}} for x in e["settled"]]}
+            out.append(e)
+    return out

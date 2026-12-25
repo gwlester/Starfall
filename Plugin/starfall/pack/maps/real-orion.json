@@ -1,0 +1,1001 @@
+{
+ "id": "real-orion",
+ "name": "Orion's Belt and Sword",
+ "author": "Starfall",
+ "description": "The young stars of Orion's Belt and Sword, about 1,300 light-years away, as seen in the sky. Clouds lie where real nebulae are (the Orion Nebula, the Running Man Nebula, the Horsehead Nebula, the Flame Nebula, M78). Star positions and colours from ESA Gaia DR3 (Gaia Collaboration, CC BY-SA 3.0 IGO); names of bright stars from the HYG database (CC BY-SA 4.0); types estimated from colour.",
+ "max_seats": 6,
+ "sites": [
+  {
+   "id": "Alnilam",
+   "kind": "star",
+   "x": 0.548,
+   "y": -8.154,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Alnitak",
+   "kind": "star",
+   "x": -5.807,
+   "y": -4.006,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Mintaka",
+   "kind": "star",
+   "x": 6.442,
+   "y": -13.215,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Sigma Ori",
+   "kind": "star",
+   "x": -2.991,
+   "y": -0.328,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 9",
+   "kind": "star",
+   "x": -5.932,
+   "y": -8.563,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 12",
+   "kind": "star",
+   "x": 5.477,
+   "y": -5.969,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 13",
+   "kind": "star",
+   "x": 4.311,
+   "y": -8.41,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 14",
+   "kind": "star",
+   "x": 5.566,
+   "y": -14.961,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Ori 19",
+   "kind": "star",
+   "x": -5.61,
+   "y": 0.933,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 42",
+   "kind": "star",
+   "x": -6.079,
+   "y": 6.626,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 44",
+   "kind": "star",
+   "x": -2.271,
+   "y": -8.337,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 47",
+   "kind": "star",
+   "x": -6.062,
+   "y": -6.443,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 48",
+   "kind": "star",
+   "x": -5.198,
+   "y": 4.299,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 54",
+   "kind": "star",
+   "x": 2.332,
+   "y": -14.204,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 60",
+   "kind": "star",
+   "x": -1.363,
+   "y": -6.921,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 73",
+   "kind": "star",
+   "x": -1.622,
+   "y": -10.528,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 76",
+   "kind": "star",
+   "x": -5.214,
+   "y": -1.247,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 77",
+   "kind": "star",
+   "x": 3.596,
+   "y": -12.221,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 86",
+   "kind": "star",
+   "x": -7.036,
+   "y": -2.234,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 90",
+   "kind": "star",
+   "x": 0.133,
+   "y": -3.776,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 92",
+   "kind": "star",
+   "x": -0.891,
+   "y": -5.546,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 101",
+   "kind": "star",
+   "x": 0.764,
+   "y": -10.519,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 103",
+   "kind": "star",
+   "x": 2.24,
+   "y": -10.319,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 104",
+   "kind": "star",
+   "x": -9.537,
+   "y": -15.878,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 107",
+   "kind": "star",
+   "x": -2.104,
+   "y": -13.859,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 108",
+   "kind": "star",
+   "x": 10.825,
+   "y": -11.508,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Ori 111",
+   "kind": "star",
+   "x": -13.704,
+   "y": 7.56,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Ori 112",
+   "kind": "star",
+   "x": -5.322,
+   "y": 9.859,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 113",
+   "kind": "star",
+   "x": -11.555,
+   "y": -11.118,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 114",
+   "kind": "star",
+   "x": 6.073,
+   "y": 10.406,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 115",
+   "kind": "star",
+   "x": 9.865,
+   "y": -8.224,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 116",
+   "kind": "star",
+   "x": 3.019,
+   "y": 9.579,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 117",
+   "kind": "star",
+   "x": 8.12,
+   "y": -15.054,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 118",
+   "kind": "star",
+   "x": 12.45,
+   "y": -13.438,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 121",
+   "kind": "star",
+   "x": -18.21,
+   "y": 10.092,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 122",
+   "kind": "star",
+   "x": -2.75,
+   "y": 19.611,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 123",
+   "kind": "star",
+   "x": 8.197,
+   "y": -12.798,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 124",
+   "kind": "star",
+   "x": -14.205,
+   "y": 3.379,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 125",
+   "kind": "star",
+   "x": -8.951,
+   "y": -1.932,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 126",
+   "kind": "star",
+   "x": 2.842,
+   "y": -5.119,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Ori 127",
+   "kind": "star",
+   "x": 5.964,
+   "y": 20.9,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 130",
+   "kind": "star",
+   "x": 14.925,
+   "y": -1.792,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 132",
+   "kind": "star",
+   "x": 9.136,
+   "y": -5.082,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 133",
+   "kind": "star",
+   "x": 1.502,
+   "y": 15.452,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 134",
+   "kind": "star",
+   "x": -1.732,
+   "y": 22.74,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 135",
+   "kind": "star",
+   "x": 1.92,
+   "y": -1.552,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 136",
+   "kind": "star",
+   "x": 3.991,
+   "y": -14.732,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 137",
+   "kind": "star",
+   "x": 0.856,
+   "y": 20.234,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 138",
+   "kind": "star",
+   "x": 8.083,
+   "y": -1.63,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 139",
+   "kind": "star",
+   "x": 18.517,
+   "y": -6.801,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 141",
+   "kind": "star",
+   "x": 2.482,
+   "y": 18.73,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 143",
+   "kind": "star",
+   "x": 1.312,
+   "y": 3.677,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 145",
+   "kind": "star",
+   "x": 11.793,
+   "y": -4.955,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 147",
+   "kind": "star",
+   "x": 15.355,
+   "y": 14.01,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 148",
+   "kind": "star",
+   "x": 1.508,
+   "y": 9.534,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 150",
+   "kind": "star",
+   "x": -7.369,
+   "y": 0.785,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 151",
+   "kind": "star",
+   "x": -0.213,
+   "y": -16.528,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 152",
+   "kind": "star",
+   "x": 17.657,
+   "y": 18.102,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 155",
+   "kind": "star",
+   "x": 0.517,
+   "y": -2.237,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 157",
+   "kind": "star",
+   "x": 7.354,
+   "y": -3.787,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 161",
+   "kind": "star",
+   "x": 1.436,
+   "y": -15.449,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 162",
+   "kind": "star",
+   "x": -19.424,
+   "y": -3.216,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 163",
+   "kind": "star",
+   "x": 3.491,
+   "y": 23.394,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 164",
+   "kind": "star",
+   "x": 0.411,
+   "y": -13.19,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 166",
+   "kind": "star",
+   "x": -1.495,
+   "y": -1.204,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 167",
+   "kind": "star",
+   "x": -4.824,
+   "y": -5.292,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 168",
+   "kind": "star",
+   "x": -13.099,
+   "y": 14.545,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 171",
+   "kind": "star",
+   "x": 11.117,
+   "y": 3.238,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 173",
+   "kind": "star",
+   "x": 4.844,
+   "y": 15.005,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 174",
+   "kind": "star",
+   "x": 4.621,
+   "y": 27.605,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Ori 175",
+   "kind": "star",
+   "x": -2.387,
+   "y": 5.012,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 176",
+   "kind": "star",
+   "x": 8.959,
+   "y": 14.236,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 177",
+   "kind": "star",
+   "x": 0.87,
+   "y": -5.012,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 178",
+   "kind": "star",
+   "x": -0.828,
+   "y": -12.316,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 181",
+   "kind": "star",
+   "x": 10.547,
+   "y": -2.693,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 184",
+   "kind": "star",
+   "x": 14.101,
+   "y": 16.743,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 185",
+   "kind": "star",
+   "x": -11.495,
+   "y": -14.546,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Ori 187",
+   "kind": "star",
+   "x": -3.494,
+   "y": -3.674,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 188",
+   "kind": "star",
+   "x": -7.289,
+   "y": 4.665,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Ori 190",
+   "kind": "star",
+   "x": -9.971,
+   "y": -9.627,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Ori 192",
+   "kind": "star",
+   "x": -6.614,
+   "y": -7.455,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 193",
+   "kind": "star",
+   "x": -20.901,
+   "y": 4.527,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Ori 195",
+   "kind": "star",
+   "x": -18.023,
+   "y": 19.787,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Ori 198",
+   "kind": "star",
+   "x": 16.944,
+   "y": 3.495,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 200",
+   "kind": "star",
+   "x": -24.125,
+   "y": 3.02,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 202",
+   "kind": "star",
+   "x": 2.321,
+   "y": 11.786,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 204",
+   "kind": "star",
+   "x": -16.192,
+   "y": 2.994,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 205",
+   "kind": "star",
+   "x": -17.155,
+   "y": 15.873,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 206",
+   "kind": "star",
+   "x": 2.041,
+   "y": 21.852,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 207",
+   "kind": "star",
+   "x": 10.14,
+   "y": -3.631,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 208",
+   "kind": "star",
+   "x": 15.218,
+   "y": 7.344,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Ori 209",
+   "kind": "star",
+   "x": 0.018,
+   "y": 19.053,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 210",
+   "kind": "star",
+   "x": -9.908,
+   "y": 14.003,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Ori 211",
+   "kind": "star",
+   "x": -0.833,
+   "y": -13.792,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 212",
+   "kind": "star",
+   "x": -10.801,
+   "y": -15.706,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Ori 214",
+   "kind": "star",
+   "x": 4.617,
+   "y": 9.482,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 215",
+   "kind": "star",
+   "x": 10.75,
+   "y": -5.018,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 216",
+   "kind": "star",
+   "x": 4.464,
+   "y": -10.497,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 217",
+   "kind": "star",
+   "x": 6.9,
+   "y": -8.578,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Ori 218",
+   "kind": "star",
+   "x": 1.106,
+   "y": -9.346,
+   "attrs": {
+    "color": "blue"
+   }
+  }
+ ],
+ "slow_areas": [
+  {
+   "x": 1.573,
+   "y": 13.708,
+   "r": 1.28
+  },
+  {
+   "x": 0.457,
+   "y": 12.617,
+   "r": 1.12
+  },
+  {
+   "x": 2.469,
+   "y": 12.844,
+   "r": 0.64
+  },
+  {
+   "x": 1.684,
+   "y": 13.156,
+   "r": 0.92
+  },
+  {
+   "x": 0.942,
+   "y": 12.294,
+   "r": 0.83
+  },
+  {
+   "x": -6.444,
+   "y": 0.001,
+   "r": 0.84
+  },
+  {
+   "x": -6.8,
+   "y": -1.002,
+   "r": 0.8
+  },
+  {
+   "x": -7.385,
+   "y": -4.526,
+   "r": 0.8
+  },
+  {
+   "x": -8.022,
+   "y": -5.653,
+   "r": 1.19
+  },
+  {
+   "x": -14.187,
+   "y": -14.783,
+   "r": 0.66
+  },
+  {
+   "x": -13.224,
+   "y": -14.671,
+   "r": 0.83
+  }
+ ],
+ "entries": {
+  "1": [
+   -24.284,
+   1.519
+  ],
+  "2": [
+   -9.71,
+   -16.864
+  ],
+  "3": [
+   13.606,
+   -13.656
+  ],
+  "4": [
+   19.009,
+   7.94
+  ],
+  "5": [
+   7.834,
+   26.5
+  ],
+  "6": [
+   -14.46,
+   22.075
+  ]
+ },
+ "homes": {
+  "1": "Ori 193",
+  "2": "Ori 185",
+  "3": "Ori 108",
+  "4": "Ori 208",
+  "5": "Ori 174",
+  "6": "Ori 195"
+ },
+ "guarded": "Alnilam"
+}

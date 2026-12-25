@@ -1,0 +1,13 @@
+{
+  "map": "original",
+  "mods": ["industrial_technology", "speed_3"],
+  "each_seat": {
+    "groups": [{"transport": 10}, {"scout": 6}, {"corvette": 6}, {"cruiser": 1}],
+    "home": {"parts": [
+      {"kind": "planet", "attrs": {"type": "barren", "capacity": 10, "rich": true}},
+      {"kind": "planet", "attrs": {"type": "barren", "capacity": 20, "rich": false}},
+      {"kind": "planet", "attrs": {"type": "terran", "capacity": 60, "rich": false}, "stores": {"population": 40}},
+      {"kind": "planet", "attrs": {"type": "minimal_terran", "capacity": 20, "rich": false}}
+    ]}
+  }
+}

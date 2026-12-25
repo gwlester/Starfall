@@ -1,0 +1,188 @@
+{
+ "scout_speed_plus_1": {
+  "track": "ship_speed",
+  "level": 1,
+  "cost": 10
+ },
+ "speed_3": {
+  "track": "ship_speed",
+  "level": 1,
+  "cost": 20
+ },
+ "speed_4": {
+  "track": "ship_speed",
+  "level": 1,
+  "cost": 45,
+  "cost_with": {
+   "speed_3": 30
+  }
+ },
+ "speed_5": {
+  "track": "ship_speed",
+  "level": 2,
+  "cost": 55,
+  "cost_with": {
+   "speed_4": 40
+  }
+ },
+ "speed_6": {
+  "track": "ship_speed",
+  "level": 2,
+  "cost": 65,
+  "cost_with": {
+   "speed_5": 50
+  }
+ },
+ "speed_7": {
+  "track": "ship_speed",
+  "level": 3,
+  "cost": 75,
+  "cost_with": {
+   "speed_6": 60
+  }
+ },
+ "speed_8": {
+  "track": "ship_speed",
+  "level": 3,
+  "cost": 85,
+  "cost_with": {
+   "speed_7": 70
+  }
+ },
+ "missile_base_tech": {
+  "track": "weapons",
+  "level": 1,
+  "cost": 15
+ },
+ "patrol_boat_tech": {
+  "track": "weapons",
+  "level": 1,
+  "cost": 20
+ },
+ "corvette_tech": {
+  "track": "weapons",
+  "level": 1,
+  "cost": 25
+ },
+ "advanced_missile_base_tech": {
+  "track": "weapons",
+  "level": 2,
+  "cost": 40,
+  "cost_with": {
+   "missile_base_tech": 30
+  }
+ },
+ "gunboat_tech": {
+  "track": "weapons",
+  "level": 2,
+  "cost": 50,
+  "cost_with": {
+   "patrol_boat_tech": 40
+  }
+ },
+ "cruiser_tech": {
+  "track": "weapons",
+  "level": 2,
+  "cost": 60,
+  "cost_with": {
+   "corvette_tech": 50
+  }
+ },
+ "mega_missile_base_tech": {
+  "track": "weapons",
+  "level": 3,
+  "cost": 70,
+  "cost_with": {
+   "advanced_missile_base_tech": 45
+  }
+ },
+ "monitor_tech": {
+  "track": "weapons",
+  "level": 3,
+  "cost": 80,
+  "cost_with": {
+   "gunboat_tech": 60
+  }
+ },
+ "dreadnought_tech": {
+  "track": "weapons",
+  "level": 3,
+  "cost": 100,
+  "cost_with": {
+   "cruiser_tech": 75
+  }
+ },
+ "improved_ship_weaponry": {
+  "track": "weapons",
+  "level": 4,
+  "cost": 100
+ },
+ "improved_defense": {
+  "track": "weapons",
+  "level": 4,
+  "cost": 125
+ },
+ "planet_shield_tech": {
+  "track": "weapons",
+  "level": 4,
+  "cost": 150
+ },
+ "industrial_technology": {
+  "track": "technology",
+  "level": 1,
+  "cost": 20
+ },
+ "controlled_environment": {
+  "track": "technology",
+  "level": 1,
+  "cost": 30
+ },
+ "improved_industrial_technology": {
+  "track": "technology",
+  "level": 2,
+  "cost": 55,
+  "cost_with": {
+   "industrial_technology": 40
+  }
+ },
+ "advanced_ship_range": {
+  "track": "technology",
+  "level": 2,
+  "cost": 65,
+  "cost_with": {
+   "speed_5": 50
+  }
+ },
+ "planet_climate_control": {
+  "track": "technology",
+  "level": 2,
+  "cost": 80,
+  "cost_with": {
+   "controlled_environment": 60
+  }
+ },
+ "unlimited_ship_communication": {
+  "track": "technology",
+  "level": 3,
+  "cost": 90,
+  "cost_with": {
+   "speed_7": 70
+  }
+ },
+ "robotic_industry": {
+  "track": "technology",
+  "level": 3,
+  "cost": 105,
+  "cost_with": {
+   "improved_industrial_technology": 80
+  }
+ },
+ "unlimited_ship_range": {
+  "track": "technology",
+  "level": 3,
+  "cost": 125,
+  "cost_with": {
+   "advanced_ship_range": 90
+  }
+ }
+}

@@ -1,0 +1,477 @@
+"""Movement of everyone at once, by time: splitting and merging groups, routes, slow areas, supply range, and being
+stopped at a site where an enemy is.
+
+Data ("move_together"): speed, enter_cost, slow_speed, zone (radius around a site), max_merged, max_waypoints,
+unlimited (tag of units not tied to supply), lots {of, units} (these units split only in lots of so many, or all),
+names {unit: plural}, merged_name, mixed_name.
+"""
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass, field
+
+from gamekit import geometry
+from gamekit.geometry import EPS, Point, dist
+from gamekit.state import Group
+from gamekit.blocks import Block, register
+from . import capital, supply
+
+
+def rules(ctx) -> dict:
+    return ctx.pack.blocks["move_together"]
+
+
+# -- names -------------------------------------------------------------------------------------------
+
+def clean_name(name) -> str:
+    name = re.sub(r"\s+", " ", str(name)).strip()
+    if not name or len(name) > 30 or any(not c.isprintable() for c in name):
+        raise ValueError("a name has 1 to 30 printable characters")
+    return name
+
+
+def taken(ctx, sid: str, name: str) -> bool:
+    return any(g.owner == sid and g.name.lower() == name.lower() for g in ctx.game.groups.values())
+
+
+def default_name(ctx, sid: str, units: dict, merged: bool = False) -> str:
+    r = rules(ctx)
+    base = r["merged_name"] if merged else r["names"].get(next(iter(units)), r["mixed_name"]) if len(units) == 1 else r["mixed_name"]
+    if not taken(ctx, sid, base):
+        return base
+    n = 2
+    while taken(ctx, sid, f"{base} {n}"):
+        n += 1
+    return f"{base} {n}"
+
+
+# -- splitting and merging -----------------------------------------------------------------------------
+
+def reorganize(ctx, sid: str, a: dict) -> str | None:
+    """Carry out one split, merge or dissolve order. Returns what is wrong, or None."""
+    G = ctx.game.groups
+    if a["do"] == "merge":
+        ids = a["groups"]
+        if len(ids) < 2 or len(set(ids)) != len(ids):
+            return "merge needs two or more different groups"
+        gs = [G.get(i) for i in ids]
+        if any(g is None or g.owner != sid for g in gs):
+            return "merge names a group you do not own"
+        if len({(g.site, g.pos) for g in gs}) != 1:
+            return "groups must be in the same place to merge"
+        if a["new_id"] in G and a["new_id"] not in ids:
+            return f"group id {a['new_id']!r} already exists"
+        n = sum(1 for g in G.values() if g.owner == sid and g.merged) - sum(1 for g in gs if g.merged)
+        limit = rules(ctx).get("max_merged")
+        if limit is not None and n + 1 > limit:
+            return f"at most {limit} merged groups"
+        try:
+            name = clean_name(a["name"]) if a.get("name") else None
+        except ValueError as e:
+            return str(e)
+        units: dict[str, int] = {}
+        for g in gs:
+            for t, k in g.units.items():
+                units[t] = units.get(t, 0) + k
+        for i in ids:
+            del G[i]
+        if name and taken(ctx, sid, name):
+            return f"you already have a group called '{name}'"
+        same = all(g.standing == gs[0].standing for g in gs)
+        G[a["new_id"]] = Group(a["new_id"], sid, units, gs[0].pos, gs[0].site, gs[0].box, left=gs[0].left, merged=True,
+                               arrived=max((g.arrived or 0) for g in gs) or None, flags=_ill(*gs),
+                               name=name or default_name(ctx, sid, units, merged=True), standing=dict(gs[0].standing) if same else {})
+        return None
+    g = G.get(a["group"])
+    if g is None or g.owner != sid:
+        return f"no such group {a['group']!r}"
+    if a["do"] == "split":
+        units = a["units"]
+        if a["new_id"] in G:
+            return f"group id {a['new_id']!r} already exists"
+        if not units or any(n <= 0 for n in units.values()):
+            return "split needs positive counts"
+        for t, n in units.items():
+            if g.count(t) < n:
+                return f"group {g.id} has only {g.count(t)} {t}"
+        if sum(units.values()) == g.total():
+            return "cannot split off everything"
+        lots = rules(ctx).get("lots")
+        if lots and any(units.get(t, 0) % lots["of"] and units[t] != g.count(t) for t in lots["units"]):
+            return f"carriers move in groups of {lots['of']}"
+        try:
+            name = clean_name(a["name"]) if a.get("name") else None
+        except ValueError as e:
+            return str(e)
+        if name and taken(ctx, sid, name):
+            return f"you already have a group called '{name}'"
+        for t, n in units.items():
+            g.lose(t, n)
+        G[a["new_id"]] = Group(a["new_id"], sid, dict(units), g.pos, g.site, g.box, g.goal, list(g.route), g.left, False, g.arrived,
+                               name or default_name(ctx, sid, units), dict(g.standing), _ill(g))
+        return None
+    if not g.merged:
+        return "only a merged group can be dissolved"
+    ids = {t: a.get("new_ids", {}).get(t, f"{g.id}.{t}") for t in g.units}
+    if any(i in G and i != g.id for i in ids.values()) or len(set(ids.values())) != len(ids):
+        return "new group ids clash with existing groups"
+    del G[g.id]
+    for t, n in g.units.items():
+        G[ids[t]] = Group(ids[t], sid, {t: n}, g.pos, g.site, g.box, left=g.left, arrived=g.arrived,
+                          name=default_name(ctx, sid, {t: n}), standing=dict(g.standing), flags=_ill(g))
+    return None
+
+
+def _ill(*groups) -> dict:
+    """What new groups carry on from the old ones (see blocks/mishaps.py)."""
+    worst = max(g.flags.get("carries", 0) for g in groups)
+    return {"carries": worst} if worst else {}
+
+
+# -- one round's travel along a route -------------------------------------------------------------------
+
+@dataclass
+class Leg:
+    points: list[Point]                    # where it goes this round, from the start
+    reached: int                           # waypoints of the route reached
+    length: float = field(default=0.0)
+
+
+def leg(ctx, start: Point, route: list[Point], budget: float) -> Leg:
+    """How far a group gets with `budget`. It waits at the edge of a slow area it runs into; one that starts at the edge
+    or inside goes at most the slow speed."""
+    slow = rules(ctx).get("slow_speed", 1.0)
+    pts, gone, reached, inside, cur = [start], 0.0, 0, ctx.map.slow_at(start), start
+    if inside:
+        budget = min(budget, slow)
+    for wp in route:
+        seg = dist(cur, wp)
+        if seg <= EPS:
+            reached += 1
+            continue
+        limit = budget - gone
+        if not inside:
+            enter = _slow_entry(ctx.map, cur, wp)
+            if enter is not None:
+                d = enter * seg
+                if d <= 1e-6:
+                    budget = min(budget, gone + slow)
+                    limit = budget - gone
+                    inside = True
+                elif d < limit - 1e-9:
+                    pts.append(geometry.lerp(cur, wp, enter))
+                    return Leg(pts, reached, gone + d)
+        if limit <= EPS:
+            break
+        if limit >= seg - 1e-9:
+            pts.append(wp)
+            gone += seg
+            reached += 1
+            cur = wp
+        else:
+            pts.append(geometry.lerp(cur, wp, limit / seg))
+            gone += limit
+            break
+    return Leg(pts, reached, gone)
+
+
+def _slow_entry(m, a: Point, b: Point) -> float | None:
+    best = None
+    for c in m.slow:
+        bb = c.bbox
+        if max(a[0], b[0]) < bb[0] or min(a[0], b[0]) > bb[2] or max(a[1], b[1]) < bb[1] or min(a[1], b[1]) > bb[3]:
+            continue
+        for lo, hi in c.intervals(a, b):
+            if hi - lo > 1e-9 and (best is None or lo < best):
+                best = lo
+    return best
+
+
+def zone_entry(points: list[Point], center: Point, radius: float) -> float | None:
+    """Distance along a line at which it first enters a circle (None: never, or it starts inside)."""
+    if dist(points[0], center) <= radius + EPS:
+        return None
+    walked = 0.0
+    for a, b in zip(points, points[1:]):
+        dx, dy, fx, fy = b[0] - a[0], b[1] - a[1], a[0] - center[0], a[1] - center[1]
+        A = dx * dx + dy * dy
+        seg = dist(a, b)
+        if A >= 1e-18:
+            B, C = 2 * (fx * dx + fy * dy), fx * fx + fy * fy - radius * radius
+            disc = B * B - 4 * A * C
+            if disc >= 0:
+                t = (-B - math.sqrt(disc)) / (2 * A)
+                if 0 <= t <= 1 + 1e-12:
+                    return walked + t * seg
+        walked += seg
+    return None
+
+
+def speed(ctx, g: Group) -> float:
+    """The seat's speed; a group of one kind of unit may have its own (group.speed.<unit>)."""
+    v = ctx.value("group.speed", rules(ctx)["speed"], g.owner)
+    return float(ctx.value(f"group.speed.{next(iter(g.units))}", v, g.owner) if len(g.units) == 1 else v)
+
+
+def start_of(ctx, g: Group) -> Point:
+    return g.pos if g.pos is not None else ctx.map.entry(ctx.game.seat(g.owner).entry)
+
+
+def stops(ctx, g: Group, route: list[Point]) -> list[Point]:
+    """Where a group would be at the end of each coming round."""
+    s, pos, route, off, out = speed(ctx, g), start_of(ctx, g), list(route), g.pos is None, []
+    for _ in range(80):
+        budget = s
+        if off:
+            route = route[1:] if route and dist(route[0], pos) <= EPS else route
+            budget, off = s - rules(ctx)["enter_cost"], False
+        if not route:
+            if not out and budget < s:
+                out.append(pos)
+            break
+        l = leg(ctx, pos, route, budget)
+        pos, route = l.points[-1], route[l.reached:]
+        if route and l.length <= EPS:
+            break
+        out.append(pos)
+        if not route:
+            break
+    return out
+
+
+def tied(ctx, g: Group) -> bool:
+    """Does supply range limit this group?"""
+    free = ctx.tagged(rules(ctx)["unlimited"])
+    return any(t not in free and n > 0 for t, n in g.units.items())
+
+
+def plan(ctx, sid: str, a: dict):
+    """Check a move order. Returns (problem, route, goal site)."""
+    r, g, m = rules(ctx), ctx.game.groups.get(a["group"]), ctx.map
+    if g is None or g.owner != sid:
+        return f"no such group {a['group']!r}", None, None
+    anywhere = ctx.allowed("orders.anywhere", sid)
+    off = g.pos is None
+    start, to = start_of(ctx, g), a.get("to")
+    if to is not None and ctx.has_unit(g, "immobile"):
+        return "some units of this group can never leave their site (split them off first)", None, None
+    if not off and not anywhere and g.goal is not None and g.site is None:
+        return "the group is under way and cannot be redirected until it reaches a site", None, None
+    if to is None:
+        return None, [], None
+    if isinstance(to, str):
+        if to not in m.pos:
+            return f"no site called {to!r}", None, None
+        dest, goal = m.pos[to], to
+    else:
+        dest = (float(to[0]), float(to[1]))
+        x0, y0, x1, y1 = m.bounds
+        if not (x0 - 1 <= dest[0] <= x1 + 1 and y0 - 1 <= dest[1] <= y1 + 1):
+            return "that is off the map", None, None
+        goal = m.site_near(dest, 0.05)
+        dest = m.pos[goal] if goal else dest
+    if not anywhere:
+        if goal is None:
+            return "the destination must be a site", None, None
+        if not off and g.site is None:
+            return "a group must be at a site to receive orders", None, None
+        if g.left == goal:
+            return "cannot return to the site just left", None, None
+    if not off and dist(start, dest) <= EPS:
+        return "already there", None, None
+    if a.get("route"):
+        way = [(float(p[0]), float(p[1])) for p in a["route"]]
+        if len(way) > r["max_waypoints"]:
+            return f"at most {r['max_waypoints']} waypoints", None, None
+        if dist(way[-1], dest) > 0.05:
+            return "the route must end at the destination", None, None
+        way[-1] = dest
+    else:
+        way = m.obstacles.route(start, dest)[1:]
+    route = ([start] if off else []) + way
+    if tied(ctx, g) and supply.reach_of(ctx, sid) is not None:
+        for p in stops(ctx, g, route):
+            if not supply.in_range(ctx, sid, p):
+                return f"the move would end out of supply range at ({p[0]:.1f}, {p[1]:.1f})", None, None
+    return None, route, goal
+
+
+def regroup(ctx, sid: str, a: dict) -> str | None:
+    """`reorganize`, if the seat's capital does not stand in the way."""
+    ids, c = a["groups"] if a["do"] == "merge" else [a["group"]], capital.carrier(ctx, sid)
+    return capital.blocked(ctx, sid, ids) or ("the group carrying your capital cannot be reorganized" if c and c in ids else reorganize(ctx, sid, a))
+
+
+def apply_orders(ctx, sid: str, actions: list[dict]) -> list[tuple[int, str]]:
+    """Reorganize, then set routes. Returns what was refused."""
+    if ctx.game.seat(sid).status != "active":
+        return [(0, "you are not playing")]
+    bad = []
+    for i, a in enumerate(actions):
+        if a["do"] in ("split", "merge", "dissolve"):
+            err = regroup(ctx, sid, a)
+            if err:
+                bad.append((i, err))
+    for i, a in enumerate(actions):
+        if a["do"] == "move":
+            err, route, goal = capital.blocked(ctx, sid, [a["group"]]), None, None
+            if not err:
+                err, route, goal = plan(ctx, sid, a)
+            if err:
+                bad.append((i, err))
+                continue
+            g = ctx.game.groups[a["group"]]
+            g.goal, g.route = goal, list(route)
+    return bad
+
+
+# -- everyone moves -----------------------------------------------------------------------------------------
+
+@dataclass
+class _Mover:
+    gid: str
+    speed: float
+    points: list[Point]
+    zones: list = field(default_factory=list)              # (distance, site, is it the goal?)
+    stop_site: str | None = None
+    stop_d: float | None = None
+    why: str | None = None
+
+    def at(self, t: float) -> Point:
+        d = self.speed * t
+        return geometry.point_along(self.points, d if self.stop_d is None else min(d, self.stop_d))[0]
+
+
+@register("move_together")
+class MoveTogether(Block):
+    needs = ("speed", "enter_cost", "zone", "max_waypoints", "unlimited", "names", "merged_name", "mixed_name")
+
+    def run(self, ctx) -> bool:
+        game, m, r = ctx.game, ctx.map, rules(ctx)
+        for sid in sorted(game.orders):
+            for i, why in apply_orders(ctx, sid, game.orders[sid]):
+                ctx.emit("order_rejected", seat=sid, index=i, reason=why)
+        movers: dict[str, _Mover] = {}
+        for gid, g in sorted(game.groups.items()):
+            if game.seat(g.owner).status == "removed" or not g.route:
+                continue
+            s = speed(ctx, g)
+            start, route, budget = start_of(ctx, g), list(g.route), s
+            if g.pos is None:
+                route = route[1:] if route and dist(route[0], start) <= EPS else route
+                budget -= r["enter_cost"]
+            points = leg(ctx, start, route, budget).points
+            if tied(ctx, g) and supply.reach_of(ctx, g.owner) is not None and not supply.in_range(ctx, g.owner, points[-1]):
+                d = geometry.path_length(points)
+                while d > 0 and not supply.in_range(ctx, g.owner, geometry.point_along(points, d)[0]):
+                    d -= 0.05
+                points = _cut(points, max(d, 0.0))
+                ctx.emit("stopped", group=gid, name=g.name, owner=g.owner, reason="range")
+            mv = _Mover(gid, s, points)
+            goal = g.goal if (g.goal and route and dist(route[-1], m.pos[g.goal]) <= EPS) else None
+            for site, pos in m.pos.items():
+                if g.site != site:
+                    d = zone_entry(points, pos, r["zone"])
+                    if d is not None:
+                        mv.zones.append((d, site, site == goal))
+            movers[gid] = mv
+        self._by_time(ctx, movers)
+        for gid, mv in movers.items():
+            g, old = game.groups[gid], game.groups[gid].pos
+            if g.site is not None:
+                g.left = g.site
+            if mv.stop_site is not None:
+                g.route = [] if mv.why == "arrived" else _rest(g.route, mv.points, mv.stop_d, old is None)
+                g.pos, g.site = m.pos[mv.stop_site], mv.stop_site
+                if g.goal == mv.stop_site:
+                    if not g.route:
+                        ctx.emit("arrived", group=gid, name=g.name, owner=g.owner, site=mv.stop_site)
+                    g.goal = None
+            else:
+                g.route = _rest(g.route, mv.points, geometry.path_length(mv.points), old is None)
+                g.pos, g.site = mv.points[-1], None
+            g.box, g.arrived = None, game.round
+            ctx.emit("move", group=gid, name=g.name, owner=g.owner, start=list(old) if old else None, to=list(g.pos), site=g.site)
+        return True
+
+    @staticmethod
+    def _by_time(ctx, movers) -> None:
+        """Stops, in the order they happen: a group is d/speed of the way through the round after distance d."""
+        due = sorted((d / mv.speed, gid, site, is_goal) for gid, mv in movers.items() for d, site, is_goal in mv.zones)
+        i = 0
+        while i < len(due):
+            t, now = due[i][0], []
+            while i < len(due) and due[i][0] <= t + 1e-9:
+                now.append(due[i])
+                i += 1
+            stop = []
+            for _, gid, site, is_goal in now:
+                if movers[gid].stop_site is None:
+                    if is_goal:
+                        stop.append((gid, site, "arrived"))
+                    elif _enemy_there(ctx, movers, ctx.game.groups[gid], site, t):
+                        stop.append((gid, site, "enemy"))
+            for gid, site, why in stop:
+                mv = movers[gid]
+                if mv.stop_site is None:
+                    mv.stop_site, mv.why = site, why
+                    mv.stop_d = next(d for d, s, _ in mv.zones if s == site)
+                    if why == "enemy":
+                        g = ctx.game.groups[gid]
+                        ctx.emit("stopped", group=gid, name=g.name, owner=g.owner, site=site, reason="enemy")
+
+
+def _enemy_there(ctx, movers, g: Group, site: str, t: float) -> bool:
+    for o in ctx.game.groups.values():
+        if o.id == g.id or not ctx.game.enemies(g.owner, o.owner):
+            continue
+        p = movers[o.id].at(t) if o.id in movers else o.pos
+        if p is not None and dist(p, ctx.map.pos[site]) <= rules(ctx)["zone"] + 1e-7:
+            return True
+    return False
+
+
+def _cut(points: list[Point], d: float) -> list[Point]:
+    out, left = [points[0]], d
+    for a, b in zip(points, points[1:]):
+        seg = dist(a, b)
+        if left >= seg - EPS:
+            out.append(b)
+            left -= seg
+        else:
+            if left > EPS:
+                out.append(geometry.lerp(a, b, left / seg))
+            break
+    return out
+
+
+def _rest(route: list[Point], points: list[Point], d: float, off: bool) -> list[Point]:
+    """The waypoints still ahead after distance d."""
+    out, gone, prev = [], 0.0, points[0]
+    for wp in route[1:] if off and route else route:
+        gone += dist(prev, wp)
+        prev = wp
+        if gone > d + 1e-7:
+            out.append(wp)
+    return out
+
+
+@register("sight")
+class Sight(Block):
+    """Owners of settled sites learn of enemy groups that came to them this round."""
+
+    def run(self, ctx) -> bool:
+        from .ask import met_in
+        for gid, site in _came(ctx):
+            g = ctx.game.groups.get(gid)
+            if g is None:
+                continue
+            for owner in sorted({p.owner for p in ctx.game.parts(site) if p.owner and p.owner != g.owner}):
+                ctx.emit("sighting", seat=owner, site=site, by=g.owner, units=dict(g.units))
+                met_in(ctx, site, owner, g.owner)
+        return True
+
+
+def _came(ctx) -> list[tuple[str, str]]:
+    return [(gid, g.site) for gid, g in sorted(ctx.game.groups.items()) if g.site and g.arrived == ctx.game.round]

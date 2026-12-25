@@ -1,0 +1,1881 @@
+{
+ "id": "real-omega-centauri",
+ "name": "Omega Centauri",
+ "author": "Starfall",
+ "description": "Omega Centauri, the largest globular cluster of the Milky Way (about 17,000 light-years away), as seen in the sky: the brightest of its ten million stars, old red giants among them. The clouds are made up: there are no nebulae here. Star positions and colours from ESA Gaia DR3 (Gaia Collaboration, CC BY-SA 3.0 IGO); names of bright stars from the HYG database (CC BY-SA 4.0); types estimated from colour.",
+ "max_seats": 8,
+ "sites": [
+  {
+   "id": "OCen 1",
+   "kind": "star",
+   "x": 7.732,
+   "y": -29.986,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "OCen 3",
+   "kind": "star",
+   "x": 0.574,
+   "y": 2.149,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 4",
+   "kind": "star",
+   "x": 11.875,
+   "y": 5.318,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 5",
+   "kind": "star",
+   "x": 12.569,
+   "y": -17.97,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 6",
+   "kind": "star",
+   "x": 27.965,
+   "y": 10.415,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 7",
+   "kind": "star",
+   "x": 21.823,
+   "y": 3.728,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 8",
+   "kind": "star",
+   "x": 16.436,
+   "y": -12.289,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "OCen 10",
+   "kind": "star",
+   "x": 3.951,
+   "y": 7.437,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 11",
+   "kind": "star",
+   "x": 11.102,
+   "y": 3.211,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 12",
+   "kind": "star",
+   "x": -22.657,
+   "y": -2.979,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "OCen 13",
+   "kind": "star",
+   "x": -4.844,
+   "y": -19.207,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 14",
+   "kind": "star",
+   "x": 14.048,
+   "y": -7.339,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 15",
+   "kind": "star",
+   "x": 15.726,
+   "y": -8.445,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 16",
+   "kind": "star",
+   "x": -1.254,
+   "y": 15.089,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 17",
+   "kind": "star",
+   "x": -9.918,
+   "y": -12.475,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 19",
+   "kind": "star",
+   "x": 17.859,
+   "y": 10.607,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 20",
+   "kind": "star",
+   "x": 4.919,
+   "y": 5.481,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 22",
+   "kind": "star",
+   "x": -0.122,
+   "y": -3.474,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 23",
+   "kind": "star",
+   "x": -1.119,
+   "y": 1.771,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 25",
+   "kind": "star",
+   "x": 2.131,
+   "y": 5.749,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 26",
+   "kind": "star",
+   "x": -12.322,
+   "y": -7.423,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 27",
+   "kind": "star",
+   "x": -5.985,
+   "y": -5.96,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 28",
+   "kind": "star",
+   "x": 14.121,
+   "y": 6.304,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 30",
+   "kind": "star",
+   "x": -1.975,
+   "y": -0.592,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 31",
+   "kind": "star",
+   "x": -8.852,
+   "y": -8.204,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 35",
+   "kind": "star",
+   "x": 13.717,
+   "y": -0.678,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 36",
+   "kind": "star",
+   "x": -5.883,
+   "y": -1.732,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 37",
+   "kind": "star",
+   "x": -12.816,
+   "y": 5.656,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 38",
+   "kind": "star",
+   "x": 1.512,
+   "y": -4.311,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 39",
+   "kind": "star",
+   "x": -4.78,
+   "y": -0.137,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 40",
+   "kind": "star",
+   "x": -1.578,
+   "y": -9.841,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 41",
+   "kind": "star",
+   "x": -4.788,
+   "y": 4.672,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 42",
+   "kind": "star",
+   "x": 8.002,
+   "y": 0.106,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 44",
+   "kind": "star",
+   "x": 11.634,
+   "y": -5.491,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 45",
+   "kind": "star",
+   "x": -4.337,
+   "y": 13.731,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 46",
+   "kind": "star",
+   "x": 15.378,
+   "y": 10.121,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 47",
+   "kind": "star",
+   "x": -10.157,
+   "y": -19.257,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 48",
+   "kind": "star",
+   "x": 1.539,
+   "y": 7.885,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 49",
+   "kind": "star",
+   "x": -9.646,
+   "y": 7.472,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 52",
+   "kind": "star",
+   "x": 17.2,
+   "y": -14.173,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 53",
+   "kind": "star",
+   "x": -12.545,
+   "y": -0.455,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 54",
+   "kind": "star",
+   "x": -11.147,
+   "y": 2.422,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 55",
+   "kind": "star",
+   "x": -8.469,
+   "y": 12.213,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 58",
+   "kind": "star",
+   "x": -4.097,
+   "y": -10.694,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 59",
+   "kind": "star",
+   "x": -3.377,
+   "y": -4.26,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 60",
+   "kind": "star",
+   "x": -4.149,
+   "y": -15.37,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 61",
+   "kind": "star",
+   "x": 22.173,
+   "y": -4.18,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 62",
+   "kind": "star",
+   "x": 3.143,
+   "y": 15.409,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 64",
+   "kind": "star",
+   "x": -1.401,
+   "y": 3.453,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 67",
+   "kind": "star",
+   "x": -16.686,
+   "y": -8.779,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 68",
+   "kind": "star",
+   "x": 3.696,
+   "y": -4.52,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 69",
+   "kind": "star",
+   "x": 3.086,
+   "y": 1.994,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 73",
+   "kind": "star",
+   "x": -14.445,
+   "y": 4.172,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 74",
+   "kind": "star",
+   "x": 4.331,
+   "y": -21.128,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 75",
+   "kind": "star",
+   "x": 7.819,
+   "y": 3.586,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 80",
+   "kind": "star",
+   "x": 5.116,
+   "y": -3.032,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 81",
+   "kind": "star",
+   "x": -7.181,
+   "y": 0.673,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 86",
+   "kind": "star",
+   "x": 2.369,
+   "y": -19.935,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 87",
+   "kind": "star",
+   "x": -7.177,
+   "y": 5.575,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 88",
+   "kind": "star",
+   "x": 4.214,
+   "y": -0.605,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 89",
+   "kind": "star",
+   "x": -19.509,
+   "y": 10.681,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 90",
+   "kind": "star",
+   "x": -1.255,
+   "y": 7.327,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 91",
+   "kind": "star",
+   "x": -1.838,
+   "y": -5.279,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 93",
+   "kind": "star",
+   "x": -8.186,
+   "y": -6.281,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 96",
+   "kind": "star",
+   "x": -16.863,
+   "y": 5.475,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 97",
+   "kind": "star",
+   "x": -15.885,
+   "y": -1.541,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 98",
+   "kind": "star",
+   "x": -7.226,
+   "y": 10.599,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 99",
+   "kind": "star",
+   "x": -8.609,
+   "y": -4.148,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 100",
+   "kind": "star",
+   "x": -10.495,
+   "y": 20.109,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 102",
+   "kind": "star",
+   "x": -1.933,
+   "y": -7.879,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 103",
+   "kind": "star",
+   "x": -12.748,
+   "y": 17.066,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 107",
+   "kind": "star",
+   "x": -18.114,
+   "y": -17.296,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "OCen 109",
+   "kind": "star",
+   "x": 18.361,
+   "y": 1.177,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 111",
+   "kind": "star",
+   "x": -3.51,
+   "y": 7.834,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 113",
+   "kind": "star",
+   "x": 6.958,
+   "y": -12.389,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 114",
+   "kind": "star",
+   "x": 6.317,
+   "y": 20.156,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 116",
+   "kind": "star",
+   "x": -8.122,
+   "y": -1.669,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 119",
+   "kind": "star",
+   "x": -21.334,
+   "y": -18.262,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 121",
+   "kind": "star",
+   "x": 8.248,
+   "y": -4.018,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 122",
+   "kind": "star",
+   "x": -1.071,
+   "y": 11.621,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 123",
+   "kind": "star",
+   "x": 19.02,
+   "y": 18.08,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "OCen 124",
+   "kind": "star",
+   "x": 15.535,
+   "y": -1.371,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 125",
+   "kind": "star",
+   "x": -6.663,
+   "y": 13.655,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 127",
+   "kind": "star",
+   "x": 1.868,
+   "y": -0.352,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 128",
+   "kind": "star",
+   "x": 24.626,
+   "y": 9.502,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "OCen 132",
+   "kind": "star",
+   "x": 12.99,
+   "y": -3.914,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 134",
+   "kind": "star",
+   "x": 1.775,
+   "y": 10.661,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 135",
+   "kind": "star",
+   "x": -16.829,
+   "y": 18.161,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 136",
+   "kind": "star",
+   "x": -6.412,
+   "y": -3.851,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 137",
+   "kind": "star",
+   "x": 23.22,
+   "y": -0.373,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 138",
+   "kind": "star",
+   "x": -21.472,
+   "y": -15.113,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 139",
+   "kind": "star",
+   "x": 4.516,
+   "y": -23.769,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 145",
+   "kind": "star",
+   "x": 7.718,
+   "y": -8.344,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 146",
+   "kind": "star",
+   "x": 6.81,
+   "y": 11.097,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 147",
+   "kind": "star",
+   "x": -2.602,
+   "y": 6.238,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 148",
+   "kind": "star",
+   "x": 4.178,
+   "y": 13.234,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 151",
+   "kind": "star",
+   "x": 6.108,
+   "y": -10.466,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 156",
+   "kind": "star",
+   "x": 5.963,
+   "y": 13.918,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 159",
+   "kind": "star",
+   "x": 6.682,
+   "y": 8.023,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 160",
+   "kind": "star",
+   "x": -6.678,
+   "y": -19.684,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 161",
+   "kind": "star",
+   "x": -24.761,
+   "y": -14.8,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 162",
+   "kind": "star",
+   "x": -7.698,
+   "y": -10.047,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 165",
+   "kind": "star",
+   "x": -11.204,
+   "y": -9.933,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 169",
+   "kind": "star",
+   "x": 17.514,
+   "y": -0.611,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 174",
+   "kind": "star",
+   "x": -21.743,
+   "y": -8.427,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 176",
+   "kind": "star",
+   "x": 2.032,
+   "y": 18.042,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 177",
+   "kind": "star",
+   "x": -10.02,
+   "y": -6.536,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 178",
+   "kind": "star",
+   "x": 14.816,
+   "y": -3.474,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 179",
+   "kind": "star",
+   "x": 21.109,
+   "y": 5.722,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 186",
+   "kind": "star",
+   "x": 8.581,
+   "y": 5.394,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 187",
+   "kind": "star",
+   "x": 5.45,
+   "y": -5.363,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 188",
+   "kind": "star",
+   "x": -4.25,
+   "y": -7.378,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 189",
+   "kind": "star",
+   "x": 0.109,
+   "y": -10.806,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 193",
+   "kind": "star",
+   "x": -2.443,
+   "y": 23.042,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "OCen 198",
+   "kind": "star",
+   "x": 3.412,
+   "y": -6.22,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 199",
+   "kind": "star",
+   "x": 0.11,
+   "y": -0.554,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 203",
+   "kind": "star",
+   "x": -3.266,
+   "y": -12.749,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 204",
+   "kind": "star",
+   "x": -5.123,
+   "y": 2.014,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 205",
+   "kind": "star",
+   "x": 8.051,
+   "y": -10.411,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 208",
+   "kind": "star",
+   "x": 10.531,
+   "y": -29.692,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 210",
+   "kind": "star",
+   "x": -11.921,
+   "y": 25.51,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 212",
+   "kind": "star",
+   "x": -3.418,
+   "y": 3.433,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 218",
+   "kind": "star",
+   "x": -6.64,
+   "y": 2.913,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 220",
+   "kind": "star",
+   "x": -3.434,
+   "y": 19.078,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 226",
+   "kind": "star",
+   "x": 3.86,
+   "y": -12.767,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 229",
+   "kind": "star",
+   "x": 18.335,
+   "y": 14.057,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 231",
+   "kind": "star",
+   "x": -10.082,
+   "y": -1.436,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 236",
+   "kind": "star",
+   "x": -5.513,
+   "y": 8.49,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 237",
+   "kind": "star",
+   "x": 17.773,
+   "y": -4.299,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 238",
+   "kind": "star",
+   "x": -21.066,
+   "y": -11.483,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 241",
+   "kind": "star",
+   "x": 11.197,
+   "y": 20.659,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 246",
+   "kind": "star",
+   "x": 21.111,
+   "y": -1.321,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 250",
+   "kind": "star",
+   "x": 9.458,
+   "y": -0.694,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 252",
+   "kind": "star",
+   "x": -12.01,
+   "y": 4.621,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 255",
+   "kind": "star",
+   "x": 8.79,
+   "y": 2.567,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 261",
+   "kind": "star",
+   "x": -17.817,
+   "y": 23.082,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 263",
+   "kind": "star",
+   "x": -2.118,
+   "y": -6.682,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 264",
+   "kind": "star",
+   "x": 12.839,
+   "y": 16.617,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 268",
+   "kind": "star",
+   "x": 1.591,
+   "y": -2.969,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 269",
+   "kind": "star",
+   "x": -0.263,
+   "y": -4.787,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 270",
+   "kind": "star",
+   "x": 6.436,
+   "y": -16.087,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 272",
+   "kind": "star",
+   "x": 5.837,
+   "y": -1.758,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 273",
+   "kind": "star",
+   "x": 3.301,
+   "y": -2.101,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 274",
+   "kind": "star",
+   "x": -8.002,
+   "y": 7.864,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 276",
+   "kind": "star",
+   "x": -2.561,
+   "y": 15.559,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 277",
+   "kind": "star",
+   "x": -7.65,
+   "y": -5.14,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 278",
+   "kind": "star",
+   "x": -5.459,
+   "y": 6.79,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 279",
+   "kind": "star",
+   "x": -13.575,
+   "y": -13.15,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 280",
+   "kind": "star",
+   "x": 1.071,
+   "y": 13.197,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 282",
+   "kind": "star",
+   "x": -19.997,
+   "y": 18.17,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "OCen 283",
+   "kind": "star",
+   "x": -6.306,
+   "y": 12.52,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 286",
+   "kind": "star",
+   "x": 6.499,
+   "y": 5.844,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 287",
+   "kind": "star",
+   "x": 18.958,
+   "y": -8.029,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 288",
+   "kind": "star",
+   "x": 3.222,
+   "y": 8.979,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 291",
+   "kind": "star",
+   "x": -6.885,
+   "y": -11.956,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 294",
+   "kind": "star",
+   "x": -14.422,
+   "y": 8.168,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 295",
+   "kind": "star",
+   "x": -19.803,
+   "y": -6.214,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 296",
+   "kind": "star",
+   "x": -13.067,
+   "y": -22.219,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 300",
+   "kind": "star",
+   "x": -22.854,
+   "y": 17.601,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 302",
+   "kind": "star",
+   "x": 9.827,
+   "y": -3.861,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 303",
+   "kind": "star",
+   "x": 2.807,
+   "y": 9.952,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 304",
+   "kind": "star",
+   "x": -27.02,
+   "y": -7.153,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 305",
+   "kind": "star",
+   "x": -1.178,
+   "y": -23.36,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 307",
+   "kind": "star",
+   "x": 24.35,
+   "y": -1.693,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 309",
+   "kind": "star",
+   "x": -3.763,
+   "y": 0.997,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 310",
+   "kind": "star",
+   "x": 0.192,
+   "y": 18.98,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 311",
+   "kind": "star",
+   "x": -13.186,
+   "y": 0.847,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 312",
+   "kind": "star",
+   "x": 24.191,
+   "y": -6.696,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "OCen 314",
+   "kind": "star",
+   "x": 7.706,
+   "y": 18.339,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "OCen 317",
+   "kind": "star",
+   "x": 1.865,
+   "y": -6.283,
+   "attrs": {
+    "color": "orange"
+   }
+  }
+ ],
+ "slow_areas": [
+  {
+   "x": 25.705,
+   "y": 16.119,
+   "r": 0.96
+  },
+  {
+   "x": 24.673,
+   "y": 15.989,
+   "r": 0.77
+  },
+  {
+   "x": 24.437,
+   "y": 14.959,
+   "r": 0.99
+  },
+  {
+   "x": 25.445,
+   "y": 14.536,
+   "r": 0.83
+  },
+  {
+   "x": 25.012,
+   "y": 13.67,
+   "r": 0.78
+  },
+  {
+   "x": -23.332,
+   "y": 4.053,
+   "r": 1.38
+  },
+  {
+   "x": -23.987,
+   "y": 2.722,
+   "r": 1.09
+  },
+  {
+   "x": -24.463,
+   "y": 3.82,
+   "r": 0.9
+  },
+  {
+   "x": -25.369,
+   "y": 3.819,
+   "r": 0.61
+  },
+  {
+   "x": -25.522,
+   "y": 3.011,
+   "r": 0.76
+  },
+  {
+   "x": -23.368,
+   "y": -7.038,
+   "r": 1.13
+  },
+  {
+   "x": -24.797,
+   "y": -6.786,
+   "r": 1.29
+  },
+  {
+   "x": -24.579,
+   "y": -8.212,
+   "r": 1.11
+  },
+  {
+   "x": -25.632,
+   "y": -8.14,
+   "r": 0.65
+  },
+  {
+   "x": -25.743,
+   "y": -7.224,
+   "r": 0.89
+  },
+  {
+   "x": -26.67,
+   "y": -14.515,
+   "r": 1.14
+  },
+  {
+   "x": -27.386,
+   "y": -15.609,
+   "r": 1.04
+  },
+  {
+   "x": 26.986,
+   "y": 24.73,
+   "r": 1.04
+  },
+  {
+   "x": 26.835,
+   "y": 25.993,
+   "r": 1.08
+  },
+  {
+   "x": 25.286,
+   "y": -18.888,
+   "r": 1.32
+  },
+  {
+   "x": 26.495,
+   "y": -18.483,
+   "r": 0.8
+  },
+  {
+   "x": 25.302,
+   "y": -18.642,
+   "r": 1.21
+  },
+  {
+   "x": 24.731,
+   "y": -17.411,
+   "r": 1.05
+  },
+  {
+   "x": 24.684,
+   "y": -16.364,
+   "r": 0.7
+  },
+  {
+   "x": -22.495,
+   "y": -4.32,
+   "r": 0.83
+  },
+  {
+   "x": -22.046,
+   "y": -5.413,
+   "r": 1.14
+  },
+  {
+   "x": -23.383,
+   "y": -5.391,
+   "r": 1.09
+  },
+  {
+   "x": -22.29,
+   "y": -5.113,
+   "r": 0.79
+  },
+  {
+   "x": -22.73,
+   "y": -6.236,
+   "r": 1.22
+  },
+  {
+   "x": 22.113,
+   "y": -13.481,
+   "r": 0.85
+  },
+  {
+   "x": 23.169,
+   "y": -13.375,
+   "r": 0.92
+  },
+  {
+   "x": 24.363,
+   "y": -13.065,
+   "r": 1.14
+  },
+  {
+   "x": 23.737,
+   "y": -12.023,
+   "r": 0.89
+  },
+  {
+   "x": -15.712,
+   "y": 0.396,
+   "r": 1.11
+  },
+  {
+   "x": -14.889,
+   "y": -0.339,
+   "r": 0.73
+  },
+  {
+   "x": -15.061,
+   "y": 0.463,
+   "r": 0.64
+  },
+  {
+   "x": -15.485,
+   "y": -0.174,
+   "r": 0.64
+  },
+  {
+   "x": -16.284,
+   "y": -0.091,
+   "r": 0.7
+  },
+  {
+   "x": -15.128,
+   "y": -0.032,
+   "r": 1.23
+  },
+  {
+   "x": 15.106,
+   "y": -11.35,
+   "r": 0.94
+  },
+  {
+   "x": 14.855,
+   "y": -12.427,
+   "r": 0.9
+  },
+  {
+   "x": 15.29,
+   "y": -11.609,
+   "r": 0.64
+  },
+  {
+   "x": 15.045,
+   "y": -10.88,
+   "r": 0.64
+  },
+  {
+   "x": 14.259,
+   "y": -10.09,
+   "r": 1.22
+  },
+  {
+   "x": 27.393,
+   "y": -9.444,
+   "r": 0.92
+  },
+  {
+   "x": 27.347,
+   "y": -10.657,
+   "r": 1.1
+  },
+  {
+   "x": 23.1,
+   "y": 10.909,
+   "r": 1.18
+  },
+  {
+   "x": 22.355,
+   "y": 9.868,
+   "r": 0.95
+  },
+  {
+   "x": 19.669,
+   "y": -10.539,
+   "r": 0.99
+  },
+  {
+   "x": 20.582,
+   "y": -11.184,
+   "r": 0.87
+  },
+  {
+   "x": 20.356,
+   "y": -12.309,
+   "r": 1.04
+  },
+  {
+   "x": 20.261,
+   "y": -11.294,
+   "r": 0.66
+  },
+  {
+   "x": 21.284,
+   "y": -11.805,
+   "r": 1.25
+  },
+  {
+   "x": -19.045,
+   "y": -7.603,
+   "r": 1.11
+  },
+  {
+   "x": -18.667,
+   "y": -6.551,
+   "r": 0.75
+  },
+  {
+   "x": -17.862,
+   "y": -5.934,
+   "r": 0.94
+  },
+  {
+   "x": -17.698,
+   "y": -6.849,
+   "r": 0.61
+  },
+  {
+   "x": -18.027,
+   "y": -5.941,
+   "r": 1
+  },
+  {
+   "x": -17.379,
+   "y": -4.734,
+   "r": 1.28
+  }
+ ],
+ "entries": {
+  "1": [
+   -15.41,
+   -22.206
+  ],
+  "2": [
+   4.957,
+   -30.017
+  ],
+  "3": [
+   19.73,
+   -16.163
+  ],
+  "4": [
+   28.902,
+   10.764
+  ],
+  "5": [
+   15.777,
+   20.202
+  ],
+  "6": [
+   -5.47,
+   25.178
+  ],
+  "7": [
+   -24.094,
+   16.259
+  ],
+  "8": [
+   -27.701,
+   -5.172
+  ]
+ },
+ "homes": {
+  "1": "OCen 107",
+  "2": "OCen 1",
+  "3": "OCen 8",
+  "4": "OCen 128",
+  "5": "OCen 123",
+  "6": "OCen 193",
+  "7": "OCen 282",
+  "8": "OCen 12"
+ },
+ "guarded": "OCen 199"
+}

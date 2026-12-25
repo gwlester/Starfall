@@ -1,0 +1,153 @@
+"""Player orders (intents only) and their JSON parsing.
+
+Reorganization orders (split / merge / dissolve) are applied first, in the order given,
+then move orders. A client names the ids of new fleets itself ("new_id") so later orders
+in the same set can refer to them.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Optional
+
+
+class OrderParseError(ValueError):
+    pass
+
+
+@dataclass
+class SplitOrder:
+    fleet_id: str
+    ships: dict[str, int]          # ships to take out into the new fleet
+    new_id: str
+    name: Optional[str] = None     # name for the new fleet; a default is chosen if omitted
+
+
+@dataclass
+class MergeOrder:
+    fleet_ids: list[str]           # at least two fleets, same hex
+    new_id: str                    # the merged fleet is a task force with this id
+    name: Optional[str] = None
+
+
+@dataclass
+class DissolveOrder:
+    fleet_id: str                  # a task force becomes one plain fleet per ship type
+    new_ids: dict[str, str] = field(default_factory=dict)  # ship type -> new fleet id (optional)
+
+
+@dataclass
+class MoveOrder:
+    fleet_id: str
+    destination: Optional[object]  # star name, or [x, y] (only with Unlimited Ship Communication); None = hold
+    route: Optional[list] = None   # optional waypoints [[x, y], ...] from the fleet to the destination (default: straight, around clouds)
+
+
+@dataclass
+class SkipExploreOrder:
+    stars: list[str]               # names of stars where this player's ships stop but should not explore
+
+
+@dataclass
+class StandingOrder:
+    """Changes to the player's standing orders; fields left None are unchanged. With fleet_id, an override for that
+    fleet only (targeting, withdraw, colony_attack); there the value "default" removes the override."""
+    targeting: Optional[str] = None
+    withdraw: Optional[dict | str] = None
+    colony_attack: Optional[dict | str] = None
+    destroy_factories: Optional[bool] = None
+    fleet_id: Optional[str] = None
+
+
+@dataclass
+class DebarkOrder:
+    """Land colonists from a fleet's transports onto a planet in the fleet's star hex.
+
+    Give either `planet` (index of a planet the player already knows) or `want`, which is resolved
+    after exploration: "terran" (terran only), "sub_terran" (terran or sub-terran) or "any".
+    """
+    fleet_id: str
+    count: int
+    planet: Optional[int] = None
+    want: Optional[str] = None
+
+
+@dataclass
+class RavageOrder:
+    """Kill people of a colony this player holds as conqueror (rule 4.4.10). Each corvette at the star can kill 1 million
+    a turn, each cruiser 3, each dreadnought 5; a larger count is cut to that limit."""
+    star: str
+    planet: int
+    count: int
+
+
+@dataclass
+class DestroyFactoriesOrder:
+    """Destroy factories of a colony this player holds as conqueror (rule 4.4.10), at the end of the turn."""
+    star: str
+    planet: int
+    count: int
+
+
+@dataclass
+class LoadCapitalOrder:
+    """Capture the Flag: put the capital on this fleet (it needs a transport and must be at the capital star)."""
+    fleet_id: str
+
+
+@dataclass
+class LandCapitalOrder:
+    """Capture the Flag: make the colony at this planet of the carrying fleet's star the capital (end of turn)."""
+    fleet_id: str
+    planet: int
+
+
+@dataclass
+class ProductionOrder:
+    """What a player spends in a production phase. `colonies` is a list of dicts, one per colony being spent:
+    {"star": name, "planet": index, "emigrate": n, "ships": {type: n}, "installations": {type: n}, "research": {tech: ip}}
+    (every key but star and planet is optional)."""
+    colonies: list = field(default_factory=list)
+
+
+@dataclass
+class OrderSet:
+    orders: list = field(default_factory=list)
+
+
+def parse(items: list[dict]) -> OrderSet:
+    out = []
+    for i, d in enumerate(items):
+        try:
+            kind = d["type"]
+            if kind == "split":
+                out.append(SplitOrder(d["fleet_id"], {k: int(v) for k, v in d["ships"].items()}, d["new_id"], d.get("name")))
+            elif kind == "merge":
+                out.append(MergeOrder(list(d["fleet_ids"]), d["new_id"], d.get("name")))
+            elif kind == "dissolve":
+                out.append(DissolveOrder(d["fleet_id"], dict(d.get("new_ids", {}))))
+            elif kind == "skip_explore":
+                out.append(SkipExploreOrder(list(d["stars"])))
+            elif kind == "debark":
+                out.append(DebarkOrder(d["fleet_id"], int(d["count"]), d.get("planet"), d.get("want")))
+            elif kind == "standing":
+                out.append(StandingOrder(d.get("targeting"), d.get("withdraw"), d.get("colony_attack"),
+                                         d.get("destroy_factories"), d.get("fleet_id")))
+            elif kind == "ravage":
+                out.append(RavageOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
+            elif kind == "load_capital":
+                out.append(LoadCapitalOrder(str(d["fleet_id"])))
+            elif kind == "land_capital":
+                out.append(LandCapitalOrder(str(d["fleet_id"]), int(d["planet"])))
+            elif kind == "destroy_factories":
+                out.append(DestroyFactoriesOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
+            elif kind == "production":
+                out.append(ProductionOrder([dict(c) for c in d["colonies"]]))
+            elif kind == "move":
+                out.append(MoveOrder(d["fleet_id"], d.get("destination"), d.get("route")))
+            else:
+                raise OrderParseError(f"order {i}: unknown type {kind!r}")
+        except (KeyError, TypeError, ValueError, AttributeError) as e:
+            if isinstance(e, OrderParseError):
+                raise
+            raise OrderParseError(f"order {i}: malformed ({e})") from e
+    return OrderSet(out)

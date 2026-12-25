@@ -1,0 +1,203 @@
+"""Steps in which players give orders: everyone's orders for the round, and purchases before the first one."""
+from __future__ import annotations
+
+from gamekit.state import NOBODY, Group
+from gamekit.blocks import Block, register
+
+
+@register("ask")
+class Ask(Block):
+    """Every acting seat gives its orders for the round; later steps carry them out."""
+
+    def run(self, ctx) -> bool:
+        if not ctx.game.work.get("asked"):
+            ctx.game.work["asked"] = True
+            for s in ctx.acting():
+                ctx.ask(s.id, "orders", default=[], allow=ctx.step.get("allow"))
+        return not ctx.game.requests
+
+    def answer(self, ctx, req, actions) -> bool:
+        from gamekit.engine import Context, Refused
+        from . import capital, produce, sites, travel
+        allow = ctx.step.get("allow")
+        errors = [(i, f"unknown order {a.get('do')!r}") for i, a in enumerate(actions) if allow and a.get("do") not in allow]
+        if not errors:
+            trial = Context(ctx.pack, ctx.game.copy())
+            errors = capital.load(trial, req.seat, actions) + travel.apply_orders(trial, req.seat, actions)
+            errors += sites.check_orders(trial, req.seat, actions) + produce.check_orders(trial, req.seat, actions)
+        if errors:
+            raise Refused(sorted(errors, key=lambda e: e[0]))
+        ctx.game.orders[req.seat] = actions
+        return True
+
+
+@register("buy")
+class Buy(Block):
+    """A purchase before the first round, from a pool of points: units, and payments toward modifiers.
+    Data: pool, units (types for sale), levels (of modifiers that may be paid for)."""
+    needs = ("pool", "units", "levels")
+
+    def run(self, ctx) -> bool:
+        if not ctx.game.work.get("asked"):
+            ctx.game.work["asked"] = True
+            for s in ctx.acting():
+                if ctx.step["pool"] in s.points:
+                    ctx.ask(s.id, "buy", default=[{"do": "buy"}], points=s.points[ctx.step["pool"]])
+        return not ctx.game.requests
+
+    def answer(self, ctx, req, actions) -> bool:
+        from gamekit.engine import Refused
+        from . import produce
+        if len(actions) != 1 or actions[0].get("do") != "buy":
+            raise Refused("one buy action, please")
+        a, seat = actions[0], ctx.game.seat(req.seat)
+        units, pay = dict(a.get("units", {})), dict(a.get("pay", {}))
+        items = ctx.pack.blocks["produce"]["upgrades"]
+        bad = [f"{t} is not for sale" for t in units if t not in ctx.step["units"]]
+        bad += [f"unknown {m!r}" for m in pay if m not in items]
+        bad += ["amounts must be whole numbers, 0 or more" for n in [*units.values(), *pay.values()] if not isinstance(n, int) or n < 0]
+        bad += [f"{t} cannot be built yet" for t, n in units.items() if n and t in ctx.step["units"] and ctx.pack.units[t].get("requires") not in (None, *seat.mods)]
+        bad += [f"{m} cannot be paid for yet" for m in pay if m in items and items[m]["level"] not in ctx.step["levels"]]
+        bad += [f"you already have {m}" for m in pay if m in seat.mods]
+        if bad:
+            raise Refused(bad)
+        total = sum(produce.unit_price(ctx.pack, t, n) for t, n in units.items()) + sum(pay.values())
+        if total > seat.points[ctx.step["pool"]]:
+            raise Refused(f"that costs {total}; you have {seat.points[ctx.step['pool']]}")
+        for m, n in pay.items():
+            if n:
+                paid = seat.banked.get(m, 0) + n
+                if paid >= produce.upgrade_price(ctx.pack, items, seat.mods, m):
+                    seat.mods.append(m)
+                    seat.banked.pop(m, None)
+                else:
+                    seat.banked[m] = paid
+        from .travel import default_name
+        for t in ctx.step["units"]:
+            n = units.get(t, 0)
+            if n:
+                g = next((g for g in ctx.game.groups_of(seat.id) if g.pos is None and list(g.units) == [t]), None)
+                if g:
+                    g.units[t] += n
+                else:
+                    gid = ctx.game.new_group_id(seat.id)
+                    ctx.game.groups[gid] = Group(gid, seat.id, {t: n}, name=default_name(ctx, seat.id, {t: n}), box=str(seat.entry))
+        seat.points[ctx.step["pool"]] = 0
+        return True
+
+
+@register("standing")
+class Standing(Block):
+    """Applies changes to standing orders: a seat's own, or overrides for one of its groups. Runs again after movement
+    ("late") for groups that were made this round.
+    Data: seat_keys, group_keys, choices {key: how to check it}."""
+    needs = ("seat_keys", "group_keys")
+
+    def run(self, ctx) -> bool:
+        late = bool(ctx.step.get("late"))
+        done = ctx.game.marks.setdefault("standing_done", {})
+        if not late:
+            done.clear()
+        for sid in sorted(ctx.game.orders):
+            for i, a in enumerate(ctx.game.orders[sid]):
+                if a["do"] != "standing":
+                    continue
+                key, gid = f"{sid}:{i}", a.get("group")
+                if late and (gid is None or done.get(key)):
+                    continue
+                g = ctx.game.groups.get(gid) if gid else None
+                if gid is not None and (g is None or g.owner != sid):
+                    if late:
+                        ctx.emit("order_rejected", seat=sid, index=i, reason=f"standing order for group {gid!r}: no such group of yours")
+                    continue
+                done[key] = True
+                err = check_standing(ctx, a)
+                if err:
+                    if not late:
+                        ctx.emit("order_rejected", seat=sid, index=i, reason=err)
+                    continue
+                target = g.standing if g is not None else ctx.game.seat(sid).standing
+                for k in ctx.step["group_keys"] if g is not None else ctx.step["seat_keys"]:
+                    v = a.get(k)
+                    if g is not None and v == "default":
+                        target.pop(k, None)
+                    elif v is not None:
+                        target[k] = v
+        if late:
+            ctx.game.marks.pop("standing_done", None)
+        return True
+
+
+def check_standing(ctx, a: dict) -> str | None:
+    step = ctx.pack.blocks["standing"]
+    keys = step["group_keys"] if a.get("group") is not None else step["seat_keys"]
+    for k, v in a.items():
+        if k in ("do", "group") or v is None:
+            continue
+        if k not in keys:
+            return f"{k} cannot be set here"
+        if a.get("group") is not None and v == "default":
+            continue
+        ok = step.get("choices", {}).get(k)
+        if isinstance(ok, list) and v not in ok:
+            return f"{k} must be one of {ok}"
+        if isinstance(ok, dict) and (not isinstance(v, dict) or not set(v) <= set(ok["parts"])):
+            return f"{k} must have the parts {ok['parts']}"
+    return None
+
+
+def standing_of(game, sid: str, gid: str | None = None) -> dict:
+    """A seat's standing orders, with one group's overrides on top."""
+    st, g = game.seat(sid).standing, game.groups.get(gid) if gid else None
+    return {**st, **g.standing} if g is not None and g.standing else st
+
+
+@register("eliminate")
+class Eliminate(Block):
+    """A seat with no groups and no settled sites is out."""
+
+    def run(self, ctx) -> bool:
+        for s in ctx.game.seats:
+            if s.status == "active" and not ctx.game.groups_of(s.id) and not ctx.game.settled(s.id):
+                s.status = "out"
+                ctx.emit("seat_out", seat=s.id, seats=sorted({s.id} | {q.id for q in ctx.game.seats if s.id in q.met}))
+        return True
+
+
+@register("meet")
+class Meet(Block):
+    """Seats meet when they share a site, or appear together in certain events of this round.
+    Data: events {event type: [fields that name seats]}."""
+
+    def run(self, ctx) -> bool:
+        g = ctx.game
+        present: dict[str, set[str]] = {}
+        for x in g.groups.values():
+            if x.site:
+                present.setdefault(x.site, set()).add(x.owner)
+        for s in g.top_sites():
+            for p in g.parts(s):
+                if p.owner:
+                    present.setdefault(s.id, set()).update({p.owner} | ({p.holder} if p.holder else set()))
+        for site, who in sorted(present.items()):
+            self._all(ctx, sorted(set(who) - {NOBODY}), site)
+        for site, who in g.marks.pop("met_in", []):
+            self._all(ctx, [w for w in who if w != NOBODY], site)
+        return True
+
+    @staticmethod
+    def _all(ctx, who, site):
+        for i, a in enumerate(who):
+            for b in who[i + 1:]:
+                for x, y in ((a, b), (b, a)):
+                    s = ctx.game.seat(x)
+                    if y not in s.met:
+                        s.met.append(y)
+                        s.met_at[y] = {"turn": ctx.game.round, "site": site}
+                        ctx.emit("contact", seat=x, other=y, site=site)
+
+
+def met_in(ctx, site: str, *who: str) -> None:
+    """Remember that these seats met in an event, for the "meet" step (the first named hears of it first)."""
+    ctx.game.marks.setdefault("met_in", []).append([site, list(who)])
+

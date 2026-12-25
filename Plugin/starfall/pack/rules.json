@@ -1,0 +1,116 @@
+{
+ "simple_growth": {"name": "Simple growth (no emigration bonus)", "changes": {"blocks": {"produce": {"growth": {"round": "nearest"}, "bonus": {"$is": null}}}}},
+ "groups_of_5": {
+  "name": "Transports and emigrants move in groups of 5",
+  "needs": ["simple_growth"],
+  "changes": {"blocks": {"produce": {"lots": 5}, "land": {"lots": 5}, "move_together": {"lots": {"of": 5, "units": ["transport", "transport_cet"]}}}}
+ },
+ "stronger_class_2": {
+  "name": "Stronger cruisers and advanced missile bases",
+  "changes": {"blocks": {"battle_barrage": {"table": {"2": {"1": {"upto": 3}}}, "judged": {"2": {"1": {"sides": 6, "dice": 1, "upto": 2}}}}}}
+ },
+ "robotic_cap": {"name": "Robotic Industry: at most 4 factories per million", "changes": {"modifiers": {"robotic_industry": {"set": {"install.factory.per_person": 4}}}}},
+ "weaker_shields": {"name": "Weaker planet shields", "changes": {"blocks": {"siege": {"shield_lowers": 1}}}},
+ "range_12": {"name": "Ship range 12 instead of unlimited", "changes": {"modifiers": {"unlimited_ship_range": {"set": {"supply.range": 12}}}}},
+ "research_cap": {"name": "Research: at most 1 IP per million people", "changes": {"blocks": {"produce": {"pay_cap": 1}}}},
+ "guards": {"name": "Guarded star", "text": "Five neutral dreadnoughts guard the map's guarded star until somebody destroys them all and stays there."},
+ "expanded_technology": {
+  "name": "Expanded technology",
+  "changes": {
+   "units": {"corvette": {"requires": "corvette_tech"}},
+   "blocks": {
+    "produce": {
+     "upgrades": {"$is": {"$from": "data/expanded_upgrades.json"}},
+     "units": {"$add": ["patrol_boat", "gunboat", "monitor"]},
+     "install": {
+      "mega_missile_base": {"store": "mega_missile_bases", "cost": 30, "requires": "mega_missile_base_tech"},
+      "climate_control": {
+       "cost": 25,
+       "requires": "planet_climate_control",
+       "max": 1,
+       "becomes": {"type": {"barren": "minimal_terran", "minimal_terran": "sub_terran", "sub_terran": "terran"}}
+      }
+     }
+    }
+   }
+  }
+ },
+ "disasters": {
+  "name": "Random disasters",
+  "changes": {
+   "blocks": {
+    "produce": {
+     "upgrades": {
+      "sanitation": {"track": "medicine", "level": 1, "cost": 20},
+      "vaccines": {"track": "medicine", "level": 2, "cost": 45},
+      "antivirals": {"track": "medicine", "level": 3, "cost": 80},
+      "gene_therapy": {"track": "medicine", "level": 4, "cost": 130},
+      "nanomedicine": {"track": "medicine", "level": 5, "cost": 200}
+     }
+    },
+    "mishaps": {
+     "people": "population",
+     "odds": 60,
+     "mix": [["meteor", 45], ["plague", 30], ["flare", 15], ["asteroid", 10]],
+     "kinds": {
+      "meteor": {
+       "does": "strike",
+       "stopped_by": {"store": "shield", "as": "shield"},
+       "chance": {"stores": ["missile_bases", "adv_missile_bases", "mega_missile_bases"], "die": 3, "as": "missile bases"},
+       "loses": {"population": {"upto": 2, "leave": 1}, "factories": {"upto": 1}}
+      },
+      "asteroid": {
+       "does": "strike",
+       "chance": {"stores": ["adv_missile_bases", "mega_missile_bases"], "die": 3, "as": "advanced missile bases"},
+       "part": 2,
+       "part_with": {"shield": 4},
+       "loses": {"population": {"round": "up", "leave": 1}, "factories": {}, "missile_bases": {}, "adv_missile_bases": {}, "mega_missile_bases": {}}
+      },
+      "flare": {"does": "sweep", "spared_by": "shield", "part": 4, "die": 6},
+      "plague": {"does": "sickness", "levels": [5, 4, 3, 2, 1], "returns_within": 4, "forget": 8, "odds": {"near": 2, "far": 10, "back": 2, "back_other": 20}}
+     }
+    }
+   }
+  }
+ },
+ "disasters_rare": {"name": "Random disasters: rare", "with": ["disasters"], "not_with": ["disasters_often"], "changes": {"blocks": {"mishaps": {"odds": 120}}}},
+ "disasters_often": {"name": "Random disasters: often", "with": ["disasters"], "not_with": ["disasters_rare"], "changes": {"blocks": {"mishaps": {"odds": 30}}}},
+ "capitals": {
+  "name": "Capture the Flag",
+  "text": "Everybody has a capital; who loses it is out; the last one wins.",
+  "ends": true,
+  "changes": {
+   "blocks": {
+    "capital": {
+     "carriers": ["transport", "transport_cet"],
+     "clearance": 1.5,
+     "other_name": "Capital",
+     "names": {
+      "1": "Arxa",
+      "2": "Belcor",
+      "3": "Cindra",
+      "4": "Dorvane",
+      "5": "Eskel",
+      "6": "Faroth",
+      "7": "Gemmary",
+      "8": "Halcyne",
+      "9": "Isspar",
+      "10": "Jessamar",
+      "11": "Kelmora",
+      "12": "Lunessa"
+     },
+     "site": {"kind": "star", "attrs": {"color": "yellow"}, "part": {"kind": "planet", "attrs": {"type": "terran", "capacity": 60, "rich": false}, "stores": {"population": 20}}}
+    }
+   }
+  }
+ },
+ "ten_terran": {"name": "Control 10 terran planets", "ends": true, "changes": {"blocks": {"tally": {"wins": {"ten_terran": {"count": {"terran": 10}}}}}}},
+ "people_500": {"name": "500 million of your own people", "ends": true, "changes": {"blocks": {"tally": {"wins": {"people_500": {"people": 500}}}}}},
+ "guarded_star": {"name": "Take the guarded star from its guards", "with": ["guards"], "ends": true, "changes": {"blocks": {"tally": {"wins": {"guarded_star": {"took": "guards"}}}}}},
+ "secret_target": {
+  "name": "Secret target: win when the player you were given is out",
+  "needs": ["weaker_shields"],
+  "ends": true,
+  "changes": {"blocks": {"tally": {"wins": {"secret_target": {"target": true}}}}}
+ }
+}
