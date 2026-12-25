@@ -143,7 +143,7 @@ export class Orders {
 			this.status = 'saved';
 			this.errors = [];
 			await this.g.refreshView();
-			this.previews = {};
+			if (ver === this.ver) this.previews = {}; // (else a move given meanwhile still needs its own)
 			return true;
 		}
 		this.status = 'error';

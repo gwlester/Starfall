@@ -9,13 +9,13 @@ const base = (process.env.SF_BASE ?? '') as '' | `/${string}`;
 // The local Python server, for `npm run dev` (it answers /api/... and /engine/...).
 const api = process.env.SF_API ?? 'http://localhost:8080';
 
-// The app's version, YYYYMMDD.rrrr: the day of the last commit and the number of commits (SF_VERSION overrides it,
-// for builds without git). Shown on the help page; a new one makes open pages offer to reload.
+// The pages' version, YYYYMMDD.nnnn: the day they were put on AWS and how many times that had been done that day; release.py
+// gives it as SF_VERSION. Any other build has the day of the last commit, and 0000. Shown on the help page together with those
+// of the other parts; a new one makes open pages offer to reload.
 function appVersion(): string {
 	if (process.env.SF_VERSION) return process.env.SF_VERSION;
-	const git = (a: string) => execSync(`git ${a}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 	try {
-		return `${git('log -1 --format=%cd --date=format:%Y%m%d')}.${git('rev-list --count HEAD').padStart(4, '0')}`;
+		return execSync('git log -1 --format=%cd --date=format:%Y%m%d', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() + '.0000';
 	} catch {
 		return new Date().toISOString().slice(0, 10).replaceAll('-', '') + '.0000';
 	}

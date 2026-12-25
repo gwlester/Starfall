@@ -12,6 +12,10 @@
     release.py build     only build the packages, which Terraform needs the first time
     release.py prepare   once, before Terraform first makes the two sites: put the pages in use where the live site will look for them
 
+Every part has a version, YYYYMMDD.nnnn: the day, and how many times that part was put on the test site that day (from 0001). A part that has not
+changed keeps its version. It is in the package (version.txt), so the live site has the versions that were tested. The help page shows them as
+pages/housekeeping/engine/plugin.
+
 The game engine is released by itself, from its own repository. Needs the AWS command line, signed in (`aws login`), and boto3:
 Server/.venv/bin/python Infrastructure/scripts/release.py ...
 """
@@ -38,7 +42,24 @@ CHECKS = {"plugin": {"call": "about"}, "housekeeping": {"starfall": "check"}}
 
 
 # -- building ----------------------------------------------------------------------------------------------------------
-def zipped(parts: list[tuple[Path, str]]) -> bytes:
+def next_version(old: str | None, today: str | None = None) -> str:
+    today = today or time.strftime("%Y%m%d")
+    return f"{today}.{int(old[9:]) + 1 if old and old[:8] == today else 1:04}"
+
+
+def version_in(code: bytes) -> str | None:
+    with zipfile.ZipFile(io.BytesIO(code)) as z:
+        return z.read("version.txt").decode() if "version.txt" in z.namelist() else None
+
+
+def stamped(old: str | None, build, same):
+    """What is here, built with the version in use if that gives the same, else with the next one."""
+    if old and same(made := build(old)):
+        return made
+    return build(next_version(old))
+
+
+def zipped(parts: list[tuple[Path, str]], version: str) -> bytes:
     """(folder, name in the package). The same files always give the same bytes."""
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as z:
@@ -47,27 +68,32 @@ def zipped(parts: list[tuple[Path, str]]) -> bytes:
                 info = zipfile.ZipInfo(str(Path(name) / f.relative_to(folder)), (2026, 1, 1, 0, 0, 0))
                 info.external_attr = 0o644 << 16           # (Lambda must be able to read it)
                 z.writestr(info, f.read_bytes(), zipfile.ZIP_DEFLATED)
+        info = zipfile.ZipInfo("version.txt", (2026, 1, 1, 0, 0, 0))
+        info.external_attr = 0o644 << 16
+        z.writestr(info, version)
     return out.getvalue()
 
 
-def build_plugin() -> bytes:
+def build_plugin(version: str) -> bytes:
     """Starfall's plugin with the part of the game engine that a plugin runs on."""
     if not (ENGINE / "gamekit").is_dir():
         raise SystemExit(f"no game engine at {ENGINE}: set KNG_ENGINE_DIR")
-    return zipped([(ENGINE / "gamekit", "gamekit"), (ROOT / "Plugin" / "starfall", "starfall")])
+    return zipped([(ENGINE / "gamekit", "gamekit"), (ROOT / "Plugin" / "starfall", "starfall")], version)
 
 
-def build_housekeeping() -> bytes:
+def build_housekeeping(version: str) -> bytes:
     """The server, its data, and the one library Lambda's Python lacks (cryptography, for ARM64)."""
     lib = OUT / "lib"
     if not (lib / "cryptography").is_dir():
         subprocess.run(["pip", "install", "--quiet", "--target", lib, *(x for n in ("manylinux_2_28", "manylinux_2_17", "manylinux2014") for x in ("--platform", f"{n}_aarch64")),
                         "--implementation", "cp", "--python-version", "3.14", "--only-binary=:all:", "cryptography>=46", "cffi>=2.0.0"], check=True)
-    return zipped([(lib, "."), *((ROOT / "Server" / p, p) for p in ("app", "board", "aws", "data"))])
+    return zipped([(lib, "."), *((ROOT / "Server" / p, p) for p in ("app", "board", "aws", "data"))], version)
 
 
-def build_pages() -> Path:
-    subprocess.run(["bash", "-c", 'command -v npm >/dev/null || . "${NVM_DIR:-$HOME/.nvm}/nvm.sh"; npm run build'], cwd=ROOT / "Client", check=True)
+def build_pages(version: str) -> Path:
+    subprocess.run(["bash", "-c", 'command -v npm >/dev/null || . "${NVM_DIR:-$HOME/.nvm}/nvm.sh"; npm run build'], cwd=ROOT / "Client", check=True,
+                   env=os.environ | {"SF_VERSION": version}, stdout=subprocess.DEVNULL)
+    (ROOT / "Client" / "build" / "version.txt").write_text(version)
     return ROOT / "Client" / "build"
 
 
@@ -141,6 +167,17 @@ class Pages:
     def _put(self, key: str, f: Path, cache: str) -> None:
         self.s3.put_object(Bucket=self.bucket, Key=key, Body=f.read_bytes(), CacheControl=cache, ContentType=mimetypes.guess_type(f.name)[0] or "application/octet-stream")
 
+    def version(self, folder: str) -> str | None:
+        return self.s3.get_object(Bucket=self.bucket, Key=folder + "version.txt")["Body"].read().decode() if "version.txt" in self.names(folder) else None
+
+    def same(self, build: Path, folder: str) -> bool:
+        """Is this what the folder has?"""
+        files = {str(f.relative_to(build)): f for f in build.rglob("*") if f.is_file()}
+        rest = {k: f for k, f in files.items() if not k.startswith(NEVER)}
+        if set(rest) != self.names(folder) or not {k[len(NEVER):] for k in files if k not in rest} <= self.names(NEVER):
+            return False
+        return all(self.s3.get_object(Bucket=self.bucket, Key=folder + k)["Body"].read() == f.read_bytes() for k, f in rest.items())
+
     def upload(self, build: Path, folder: str) -> None:
         files, have = {str(f.relative_to(build)): f for f in build.rglob("*") if f.is_file()}, self.names(NEVER)
         fixed = {k: f for k, f in files.items() if k.startswith(NEVER)}
@@ -192,7 +229,11 @@ class Release:
         print(f"{stage}: switched over in {time.time() - t0:.0f} s")
 
     def test(self) -> None:
-        code, build = {"plugin": build_plugin(), "housekeeping": build_housekeeping()}, build_pages()
+        code = {}
+        for k, make in (("plugin", build_plugin), ("housekeeping", build_housekeeping)):
+            used = self.f["test"][k].code()
+            code[k] = stamped(version_in(used), make, lambda made, used=used: made == used)
+        build = stamped(self.pages.version("test/"), build_pages, lambda made: self.pages.same(made, "test/"))
         self._switch("test", self._add("test", code), lambda: self.pages.upload(build, "test/"))
         print(f"Try it: {self.made['test_site']}")
 
@@ -214,10 +255,11 @@ class Release:
             print(json.dumps(f["housekeeping"].ask(now, {"starfall": "put_back_old"})))
 
     def status(self) -> None:
-        for fs in self.f.values():
+        for stage, fs in self.f.items():
+            print(f"{stage}: pages {self.pages.version(stage + '/') or 'no release'}")
             for f in fs.values():
                 a = f.used()
-                print(f"{f.name}: version {a['FunctionVersion']} in use, {f.sha()[:10]}; {a.get('Description') or 'none before it'}")
+                print(f"{f.name}: version {a['FunctionVersion']} in use, {version_in(f.code()) or 'no release'}, {f.sha()[:10]}; {a.get('Description') or 'none before it'}")
 
     def prepare(self) -> None:
         names = {n for n in self.pages.names() if not n.startswith((NEVER, *FOLDERS))}
@@ -247,8 +289,8 @@ def session():
 def main(what: str, *more: str) -> None:
     if what == "build":
         OUT.mkdir(exist_ok=True)
-        (OUT / "plugin.zip").write_bytes(build_plugin())
-        (OUT / "housekeeping.zip").write_bytes(build_housekeeping())
+        (OUT / "plugin.zip").write_bytes(build_plugin(next_version(None)))
+        (OUT / "housekeeping.zip").write_bytes(build_housekeeping(next_version(None)))
         return
     made = {k: v["value"] for k, v in json.loads(subprocess.check_output(["terraform", "output", "-json"], cwd=ROOT / "Infrastructure" / "envs" / "prod")).items()}
     r = Release(session(), made)

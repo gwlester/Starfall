@@ -84,6 +84,7 @@ $R status      # what is in use
 - `$R sample` copies the live site's maps, themes and games from before the game engine to the test site, without any accounts.
 - The game engine has its own repository and its own `release.py`, with a test and a live engine. If both change, release the engine first.
 - Changed settings (`terraform apply`) also reach people only with a release. A change to Terraform itself: `$R build` once if `Infrastructure/build/` is empty.
+- Versions: the help page shows `F/H/E/P`, the versions of the pages, the housekeeping server, the game engine and the plugin. Each is `YYYYMMDD.nnnn`: the day that part was put on the test site, and how many times that had been done that day (from `0001`). A part that has not changed keeps its version, and the live site gets the versions that were tested. On a computer the number is `0000`.
 - How it works: each release is a new version of the Lambda functions, and the alias `live` says which is in use. The bucket has the pages in `test/`, `live/` and `before/`.
 - Server log: `aws logs tail /aws/lambda/starfall --follow` (test: `starfall-test`; the rules: `starfall-plugin`).
 - Google and Facebook sign-in (optional): `Docs/aws-social-sign-in.md`.

@@ -30,6 +30,7 @@ from .messages import Messages
 from .terms import VERSION as TERMS_VERSION, Terms
 from .maps import RANDOM_MAP_STARS, Maps, star_odds
 from .themes import Themes
+from .version import Versions
 from .playing import Playing
 from .storage import Storage
 from .talk import Talk
@@ -87,7 +88,7 @@ def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service(Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, Plans, Digest, Messages, Terms):
+class Service(Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, Plans, Digest, Messages, Terms, Versions):
     def __init__(self, store: Storage, log=None, dev: bool = False, cloud=None, engine: Engine | None = None):
         self.store = store
         self.engine = engine                                  # the game engine, which runs the games

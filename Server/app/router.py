@@ -97,6 +97,8 @@ def route(svc, req: Request):
 
 def _get(svc, req: Request):
     p, q = req.path, req.query
+    if p == "/api/version":
+        return svc.versions()
     u = _me(svc, req)
     if u and u.get("guest") and not svc.guest_may("GET", p):
         return (403, {"error": "guests may only play the tutorial; register to do more"})

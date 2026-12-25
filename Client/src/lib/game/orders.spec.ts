@@ -38,6 +38,16 @@ describe('orders', () => {
 		expect(o.status).toBe('saved');
 		expect(g.call).toHaveBeenLastCalledWith('orders', { orders: [{ type: 'move', fleet_id: 'f1', destination: 'Vega' }] });
 	});
+	it('a move given while another change is being saved keeps its route', async () => {
+		const g = fakeGame((p) => (p.startsWith('route') ? { route: [[1, 2]], stops: [[1, 2]] } : { ok: true }));
+		const o = new Orders(g, 1e6);
+		o.sync({ turn: 1, pending: [] });
+		o.setCount('ravage', 'Mira#0', 2);
+		(g as unknown as { refreshView: () => Promise<unknown> }).refreshView = () => o.moveTo('f1', 'Vega');
+		await o.flush();
+		expect(o.previews.f1?.stops).toEqual([[1, 2]]);
+		o.stop();
+	});
 	it('shows the reasons when the server refuses', async () => {
 		const o = new Orders(fakeGame(() => ({ ok: false, errors: [[0, 'already there']] })), 0);
 		o.sync({ turn: 1, pending: [] });

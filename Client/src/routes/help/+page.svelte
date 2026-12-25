@@ -4,12 +4,18 @@
 	import { version } from '$app/env';
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/app.svelte.ts';
+	import { api } from '#lib/api.ts';
 	import HelpTopics from '#lib/help/HelpTopics.svelte';
 	import TryTutorial from '#lib/components/TryTutorial.svelte';
 	import { TOPICS, allowed } from '#lib/help/topics.ts';
 
 	const topics = $derived(TOPICS.filter((t) => allowed(t, app.helpRoles, app.devUsers.length > 0, app.aws ? 'aws' : 'local')));
 	const open = $derived(page.url.hash.startsWith('#help-') ? page.url.hash.slice(6) : null);
+
+	// The page, housekeeping, the game engine and the plugin are released one by one, so each has its own version.
+	let others = $state<Record<string, string | null>>({});
+	$effect(() => void api('/api/version').then((v) => (others = v), () => {}));
+	const versions = $derived([version, ...['housekeeping', 'engine', 'plugin'].map((k) => others[k] ?? '?')].join('/'));
 </script>
 
 <main>
@@ -22,5 +28,9 @@
 		Playing stays free. <a href={resolve('/subscribe')}>{app.onSale ? 'About subscriptions' : 'What a subscription will give'}</a></p>{/if}
 	<HelpTopics {topics} {open} />
 	<p><a href={resolve('/')}>← Games</a> ·{#if app.aws} <a href={resolve('/terms')}>Terms of service</a> ·{/if} <a href={resolve('/privacy')}>Privacy</a> · <a href={resolve('/license')}>License and credits</a></p>
-	<p class="muted ver" data-testid="version">Starfall version {version}</p>
+	<p class="muted ver" data-testid="version" title="The versions of: the pages / the server / the game engine / Starfall's rules">Starfall version {versions}</p>
 </main>
+
+<style>
+	.ver { overflow-wrap: anywhere; }
+</style>

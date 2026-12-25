@@ -18,10 +18,12 @@ release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
 
 
-def zipped(text: str) -> bytes:
+def zipped(text: str, version: str | None = None) -> bytes:
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as z:
-        z.writestr("a.py", text)
+        z.writestr(zipfile.ZipInfo("a.py"), text)
+        if version:
+            z.writestr(zipfile.ZipInfo("version.txt"), version)
     return out.getvalue()
 
 
@@ -52,11 +54,11 @@ def aws(monkeypatch, tmp_path):
         r = release.Release(s, {"site_bucket": "site", "distribution_id": "L", "test_distribution_id": "T", "test_site": "https://test", "table": "a", "test_table": "b"})
         r.fresh = []
         monkeypatch.setattr(r, "_fresh", r.fresh.append)
-        monkeypatch.setattr(release, "build_plugin", lambda: zipped("new plugin"))
-        monkeypatch.setattr(release, "build_housekeeping", lambda: zipped("new housekeeping"))
-        monkeypatch.setattr(release, "build_pages", lambda: client(tmp_path, 2))
+        monkeypatch.setattr(release, "build_plugin", lambda version: zipped("new plugin"))
+        monkeypatch.setattr(release, "build_housekeeping", lambda version: zipped("new housekeeping"))
+        monkeypatch.setattr(release, "build_pages", lambda version: client(tmp_path, 2))
         packages = {"starfall-test": "new housekeeping", "starfall-test-plugin": "new plugin"}
-        monkeypatch.setattr(release.Function, "code", lambda self: zipped(packages[self.name]))
+        monkeypatch.setattr(release.Function, "code", lambda self: zipped(packages.get(self.name, "old")))
         r.asked = []
         monkeypatch.setattr(release.Function, "ask", lambda self, v, e: r.asked.append((self.name, v, self.used()["FunctionVersion"], e)) or {})
         r.page = lambda folder: s3.get_object(Bucket="site", Key=folder + "200.html")["Body"].read().decode()
@@ -85,6 +87,32 @@ def test_test_live_and_back(aws):
     r.back()
     assert r.page("live/") == "page 2" and versions(r) == {"plugin": "2", "housekeeping": "2"}
     r.status()
+
+
+def test_versions_count_the_releases_of_a_day(aws, monkeypatch, tmp_path):
+    assert release.next_version(None, "20270101") == release.next_version("20261231.0007", "20270101") == "20270101.0001"
+    assert release.next_version("20270101.0009", "20270101") == "20270101.0010"
+    text, stored = {"starfall-test-plugin": "p", "starfall-test": "h", "pages": 5}, {}
+
+    def pages(version):
+        at = client(tmp_path / "v", text["pages"])
+        (at / "version.txt").write_text(version)
+        return at
+    monkeypatch.setattr(release, "build_plugin", lambda v: zipped(text["starfall-test-plugin"], v))
+    monkeypatch.setattr(release, "build_housekeeping", lambda v: zipped(text["starfall-test"], v))
+    monkeypatch.setattr(release, "build_pages", pages)
+    add = release.Function.add
+    monkeypatch.setattr(release.Function, "code", lambda self: stored.get(self.name, zipped("before versions")))
+    monkeypatch.setattr(release.Function, "add", lambda self, c: stored.update({self.name: c}) or add(self, c))
+
+    def now():
+        aws.test()
+        return [int(v[9:]) for v in (aws.pages.version("test/"), *(release.version_in(stored[n]) for n in ("starfall-test", "starfall-test-plugin")))]
+    assert now() == [1, 1, 1]
+    text["starfall-test-plugin"] = "p2"
+    assert now() == [1, 1, 2]                                                                                # only what has changed counts on
+    text["pages"] = 6
+    assert now() == [2, 1, 2] == now()
 
 
 def test_what_fails_its_check_is_never_used(aws, monkeypatch):
@@ -129,13 +157,13 @@ def test_the_packages(tmp_path, monkeypatch):
     (tmp_path / "gamekit").mkdir()
     (tmp_path / "gamekit" / "engine.py").write_text("x = 1")
     monkeypatch.setattr(release, "ENGINE", tmp_path)
-    code = release.build_plugin()
+    code = release.build_plugin("20270101.0001")
     names = zipfile.ZipFile(io.BytesIO(code)).namelist()
-    assert "gamekit/engine.py" in names and "starfall/plugin.py" in names and "starfall/pack/game.json" in names and release.build_plugin() == code
+    assert "gamekit/engine.py" in names and "starfall/plugin.py" in names and "starfall/pack/game.json" in names and release.build_plugin("20270101.0001") == code and release.version_in(code) == "20270101.0001"
     assert all(i.external_attr >> 16 == 0o644 for i in zipfile.ZipFile(io.BytesIO(code)).infolist())
     monkeypatch.setattr(release, "ENGINE", tmp_path / "none")
     with pytest.raises(SystemExit, match="KNG_ENGINE_DIR"):
-        release.build_plugin()
+        release.build_plugin("20270101.0001")
 
 
 @pytest.mark.skipif(os.system("command -v node >/dev/null") != 0, reason="needs Node.js")
