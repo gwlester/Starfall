@@ -15,7 +15,7 @@
 	// The page, housekeeping, the game engine and the plugin are released one by one, so each has its own version.
 	let others = $state<Record<string, string | null>>({});
 	$effect(() => void api('/api/version').then((v) => (others = v), () => {}));
-	const versions = $derived([version, ...['housekeeping', 'engine', 'plugin'].map((k) => others[k] ?? '?')].join('/'));
+	const versions = $derived([['F', version], ['H', others.housekeeping], ['E', others.engine], ['P', others.plugin]]);
 </script>
 
 <main>
@@ -28,9 +28,8 @@
 		Playing stays free. <a href={resolve('/subscribe')}>{app.onSale ? 'About subscriptions' : 'What a subscription will give'}</a></p>{/if}
 	<HelpTopics {topics} {open} />
 	<p><a href={resolve('/')}>← Games</a> ·{#if app.aws} <a href={resolve('/terms')}>Terms of service</a> ·{/if} <a href={resolve('/privacy')}>Privacy</a> · <a href={resolve('/license')}>License and credits</a></p>
-	<p class="muted ver" data-testid="version" title="The versions of: the pages / the server / the game engine / Starfall's rules">Starfall version {versions}</p>
+	<div class="muted ver" data-testid="version" title="F: the pages, H: the server, E: the game engine, P: Starfall's rules">
+		Starfall version
+		{#each versions as [part, v] (part)}<div>{part}: {v ?? '?'}</div>{/each}
+	</div>
 </main>
-
-<style>
-	.ver { overflow-wrap: anywhere; }
-</style>

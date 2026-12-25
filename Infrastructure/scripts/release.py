@@ -14,7 +14,7 @@
 
 Every part has a version, YYYYMMDD.nnnn: the day, and how many times that part was put on the test site that day (from 0001). A part that has not
 changed keeps its version. It is in the package (version.txt), so the live site has the versions that were tested. The help page shows them as
-pages/housekeeping/engine/plugin.
+F (pages), H (housekeeping), E (engine) and P (plugin).
 
 The game engine is released by itself, from its own repository. Needs the AWS command line, signed in (`aws login`), and boto3:
 Server/.venv/bin/python Infrastructure/scripts/release.py ...

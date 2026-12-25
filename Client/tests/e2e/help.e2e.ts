@@ -7,7 +7,7 @@ test('help shows each reader only what they may do', async ({ page }) => {
 	await expect(page.locator('[data-topic="dev"]')).toBeAttached();      // this is a test server
 	await expect(page.locator('[data-topic="move"]')).toHaveCount(0);
 	await expect(page.getByText('Sign in to see help on playing.')).toBeVisible();
-	await expect(page.getByTestId('version')).toHaveText(/^Starfall version \d{8}\.\d{4}(\/\d{8}\.\d{4}){3}$/);
+	await expect(page.getByTestId('version')).toHaveText(/^\s*Starfall version\s*F: \d{8}\.\d{4}\s*H: \d{8}\.\d{4}\s*E: \d{8}\.\d{4}\s*P: \d{8}\.\d{4}\s*$/);
 
 	await asDevUser(page, 'player1');                                    // join + creator
 	await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Help' }).click();
