@@ -1988,3 +1988,7 @@ Three buttons above the fleet list, each with its count: Need orders, Has orders
 ## Production boxes stop at what can be paid - 2026-12-25
 
 In the Production window and the opening purchase, no number box goes above what is still affordable after everything else in the plan, by its arrows or by typing (more is cut to the most possible). Also kept: a tech's remaining cost, the research cap, the factory limit, one planet shield, the people there are. Tests in `production.spec.ts` and `production.e2e.ts`.
+
+## Shared research in a game's settings - 2026-12-25
+
+The settings list (Details page, Settings on a game's card, the ⚙ in a game) names the rule as the Create page does: "Colonies share research: on / off", with what it means, just above "Other optional rules". It said "Research: each colony on its own", which was easy to miss.

@@ -22,9 +22,10 @@ describe('lobby helpers', () => {
 		expect(rows['Turn time limit']).toBe('3 days per turn');
 		expect(rows['Missing the time limit']).toBe('the player leaves the game');
 		expect(rows['A player who leaves']).toBe('their empire is frozen');
-		expect(rows['Optional rules']).toBe('A. Simple growth');
-		expect(rows['Research']).toBe('each colony on its own');                     // a game from before the rule
-		expect(settingsText({ ...st, shared_research: true })).toContain('Research: shared by all colonies');
+		expect(rows['Other optional rules']).toBe('A. Simple growth');
+		expect(rows['Colonies share research']).toMatch(/^off /);                     // a game from before the rule
+		expect(settingsText({ ...st, shared_research: true })).toContain('Colonies share research: on (the EDP');
+		expect(settingsText({ ...st, optional_rules: [] })).toContain('Other optional rules: none');
 		const t = settingsText({ ...st, deadline_days: null, deadline_minutes: 5, missed_turn: 'skip' });
 		expect(t).toContain('Turn time limit: 5 minutes per turn (real time)');
 		expect(t).toContain('the turn is skipped');
