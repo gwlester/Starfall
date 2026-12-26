@@ -15,7 +15,7 @@ from gamekit import geometry
 from gamekit.geometry import EPS, Point, dist
 from gamekit.state import Group
 from gamekit.blocks import Block, register
-from . import capital, supply
+from . import capital, plagues, supply
 
 
 def rules(ctx) -> dict:
@@ -126,7 +126,8 @@ def reorganize(ctx, sid: str, a: dict) -> str | None:
 def _ill(*groups) -> dict:
     """What new groups carry on from the old ones (see blocks/mishaps.py)."""
     worst = max(g.flags.get("carries", 0) for g in groups)
-    return {"carries": worst} if worst else {}
+    made = max((g.flags["strain"] for g in groups if g.flags.get("strain")), key=lambda s: s["level"], default=None)
+    return ({"carries": worst} if worst else {}) | ({"strain": made} if made else {})
 
 
 # -- one round's travel along a route -------------------------------------------------------------------
@@ -352,6 +353,7 @@ class MoveTogether(Block):
         for sid in sorted(game.orders):
             for i, why in apply_orders(ctx, sid, game.orders[sid]):
                 ctx.emit("order_rejected", seat=sid, index=i, reason=why)
+        plagues.hold(ctx)
         movers: dict[str, _Mover] = {}
         for gid, g in sorted(game.groups.items()):
             if game.seat(g.owner).status == "removed" or not g.route:

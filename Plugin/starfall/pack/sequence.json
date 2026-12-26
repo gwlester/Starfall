@@ -14,7 +14,9 @@
     {"block": "sight"},
     {"block": "explore"},
     {"block": "battle_barrage"},
+    {"block": "plagues", "act": "visitors", "rule": "bioweapons"},
     {"block": "siege"},
+    {"block": "plagues", "act": "release", "rule": "bioweapons"},
     {"block": "raid", "only": "ravage"},
     {"block": "land"},
     {"block": "capital", "act": "set_down", "rule": "capitals"},
@@ -22,8 +24,10 @@
     {"block": "upkeep"},
     {"block": "guard", "rule": "guards"},
     {"block": "mishaps", "rule": "disasters"},
+    {"block": "plagues", "act": "toll", "rule": "bioweapons"},
     {"block": "capital", "act": "fall", "rule": "capitals"},
     {"block": "produce"},
+    {"block": "plagues", "act": "projects", "rule": "bioweapons"},
     {"block": "meet"},
     {"block": "eliminate"}
   ]

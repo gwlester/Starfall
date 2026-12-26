@@ -1992,3 +1992,10 @@ In the Production window and the opening purchase, no number box goes above what
 ## Shared research in a game's settings - 2026-12-25
 
 The settings list (Details page, Settings on a game's card, the ⚙ in a game) names the rule as the Create page does: "Colonies share research: on / off", with what it means, just above "Other optional rules". It said "Research: each colony on its own", which was easy to miss.
+
+## Bioweapons, and which rules suit a long game - 2026-12-26
+
+- **Bioweapons** (setting `bioweapons`, off by default; rule `bioweapons` in the plugin's pack, `blocks/plagues.py`): research that makes plagues against one species, by chance; any ship releases one, a lone scout too; an optional delay is chosen at the project and the real one differs by up to 25%. Against it: standing orders to turn scouts away (or shoot) and for quarantine, and Medicine. Who made a plague is kept nowhere. Rules: `Docs/turn-resolution.md`, 10g.
+- **Medicine** is a rule of its own now, brought in by random disasters or bioweapons. Prices change only with bioweapons, so games with disasters alone are as before. The recorded games did not change.
+- **Pages:** Research (plagues held, chances), Production (chance, delay), a planet on the star card (Release a plague), standing orders, reports, help topic Bioweapons.
+- **Which rules suit a long game?**: new help topic for creators, and short notes beside the choices on the Create page. The turns come from 24 games of computer players for each choice, up to 100 turns.

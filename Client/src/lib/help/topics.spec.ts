@@ -38,12 +38,12 @@ describe('help topics', () => {
 	});
 	it('in a game, leave out options the game does not use', () => {
 		const t = (id: string) => TOPICS.find((x) => x.id === id)!;
-		const off = { expanded_tech: false, disasters: 'off', capture_the_flag: false, optional_rules: [] };
+		const off = { expanded_tech: false, disasters: 'off', bioweapons: false, capture_the_flag: false, optional_rules: [] };
 		expect(inGame(t('move'), off)).toBe(true);
 		expect(inGame(t('create'), off)).toBe(false);
-		expect(['capital', 'disasters', 'expanded', 'advantages'].map((id) => inGame(t(id), off))).toEqual([false, false, false, false]);
-		const on = { expanded_tech: true, disasters: 'rare', capture_the_flag: true, optional_rules: ['G_racial_advantages'] };
-		expect(['capital', 'disasters', 'expanded', 'advantages'].map((id) => inGame(t(id), on))).toEqual([true, true, true, true]);
+		expect(['capital', 'disasters', 'expanded', 'advantages', 'bioweapons'].map((id) => inGame(t(id), off))).toEqual([false, false, false, false, false]);
+		const on = { expanded_tech: true, disasters: 'rare', bioweapons: true, capture_the_flag: true, optional_rules: ['G_racial_advantages'] };
+		expect(['capital', 'disasters', 'expanded', 'advantages', 'bioweapons'].map((id) => inGame(t(id), on))).toEqual([true, true, true, true, true]);
 	});
 	it('search matches every word, in title or text', () => {
 		expect(search(TOPICS, 'transport colonists').map((t) => t.id)).toContain('colonize');

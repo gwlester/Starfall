@@ -646,3 +646,46 @@ test('small things on the game screen', async ({ page }) => {
 	await page.locator('[data-end]').click();
 	await expect(page.getByRole('status')).toContainText('the game is over');
 });
+
+test('bioweapons: the plagues I hold, a release, a project with a delay, standing orders', async ({ page }) => {
+	const p = await pretendGame(page, (v) => {
+		busy(v);
+		v.game.options.bioweapons = true;
+		v.plagues = { hand: [{ id: 'p1-1', against: 'alp', level: 2, hard: false, delay: 4 }, { id: 'p1-2', against: 'human', level: 1, hard: true, delay: 0 }], delay: {}, chance: { alp: 40 }, delays: [0, 2, 4, 6, 8] };
+		v.research = { ...v.research, tracks: { ...v.research.tracks, projects: [{ id: 'plague_alp', level: 1, effect: 'one try', base_cost: 10, cost: 10, paid: 0, halved: false, by_colony: [], status: 'available' }] } };
+		v.production = { ...v.production, techs: ['xenobiology'], order: null, submitted: false, colonies: [{ star: 'Alcor', planet: 0, type: 'terran', capacity: 60, mineral_rich: false, population: 20, growth: 4, population_after_growth: 24,
+			factories: 0, missile_bases: 0, adv_missile_bases: 0, shield: false, conquered: false, besieged: false, ip: 24, pays_ip: true, bonus_limit: 5, research_cap: null, emigrate_step: 1, can_emigrate: true,
+			ships: [], installations: [], ship_options: [], installation_options: [], techs: [], research: [{ id: 'plague_alp', track: 'projects', level: 1, cost: 10, paid: 0, effect: '', halved: false }], factory_limit: 0, factory_cost: 4 }] };
+	});
+	await p.open();
+	const col = page.locator('[data-colony="Alcor#0"]');
+	await col.getByLabel(/Research for/).selectOption('plague_alp');
+	await expect(col).toContainText('a try works in 40% of cases');
+	await col.getByLabel('Research EDP').fill('10');
+	await col.getByLabel('Breaks out').selectOption('4');
+	await page.locator('[data-submit-production]').click();
+	await expect.poll(() => p.asked.filter((a) => a.path === 'production').at(-1)?.body.colonies).toEqual([{ star: 'Alcor', planet: 0, research: { plague_alp: 10 }, delays: { plague_alp: 4 } }]);
+
+	await page.getByRole('tab', { name: 'Research' }).click();
+	const panel = page.getByRole('tabpanel');
+	await expect(panel.locator('[data-plagues]')).toContainText('level 2 against Alp, breaks out after about 4 turns');
+	await expect(panel.locator('[data-plagues]')).toContainText('level 1 against Humans, hard to cure');
+	await expect(panel).toContainText('Alp 40%');
+	await expect(panel).toContainText('Plague projects');
+
+	await page.locator('[data-star="Alcor"]').click();
+	const card = page.locator('[data-card="Alcor"]'), pick = card.getByLabel('Release a plague');
+	await expect(pick).toHaveCount(1);                                             // only at the Alp's planet, and only the one made for them
+	await expect(pick.locator('option')).toHaveCount(2);
+	await pick.selectOption('p1-1');
+	await expect(card).toContainText("after this turn's fighting");
+	await expect.poll(() => p.asked.filter((a) => a.path === 'orders').at(-1)?.body.orders).toEqual([{ type: 'release', star: 'Alcor', planet: 1, plague: 'p1-1' }]);
+	await pick.selectOption('');
+	await expect.poll(() => p.asked.filter((a) => a.path === 'orders').at(-1)?.body.orders).toEqual([]);
+
+	await page.getByRole('tab', { name: 'More' }).click();
+	await page.getByLabel('Scouts of others at my colonies').selectOption('forbid');
+	await page.getByLabel(/Quarantine/).check();
+	await page.getByRole('button', { name: 'Use these orders' }).click();
+	await expect.poll(() => p.asked.filter((a) => a.path === 'orders').at(-1)?.body.orders[0]).toMatchObject({ type: 'standing', visitors: 'forbid', quarantine: true });
+});

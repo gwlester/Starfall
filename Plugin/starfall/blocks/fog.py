@@ -10,7 +10,7 @@ The view is made from the cut-down copy of the game, never from the game: what i
 from __future__ import annotations
 
 from gamekit.state import Group
-from . import capital, produce, sites, supply, tally, travel
+from . import capital, plagues, produce, sites, supply, tally, travel
 
 FAR = 1_000_000
 
@@ -86,10 +86,14 @@ def known_game(ctx, sid: str):
         new.marks["guards"] = {k: g.marks["guards"][k] for k in ("state", "site")}
     if "capitals" in g.marks:
         new.marks["capitals"] = capital.known(ctx, sid)
+    if (mine := plagues.known(ctx, sid)) is not None:
+        new.marks["plagues"] = mine
     for x in new.groups.values():
-        x.flags.pop("carries", None)
-    for s in new.sites.values():                           # nobody is told that a sickness will come back
-        s.flags.pop("due", None)
+        x.flags.pop("carries", None), x.flags.pop("strain", None)
+    for s in new.sites.values():                           # nobody is told that a sickness will come back, or that somebody made it
+        s.flags.pop("due", None), s.flags.pop("strain_due", None)
+        if made := s.flags.pop("strain", None):
+            s.flags["sick"] = {"level": made["level"], "left": made["left"]}
     return new
 
 
@@ -119,6 +123,9 @@ def view(ctx, sid: str) -> dict:
         out["score"] = tally.score(c, sid)
     if "guards" in g.marks:
         out["guards"] = g.marks["guards"]
+    if "plagues" in g.marks:
+        p = g.marks["plagues"]
+        out["plagues"] = {"hand": p["hands"][sid], "delay": p["delay"][sid], "chance": p["chance"], "delays": p["delays"]}
     if "capital" in c.pack.blocks:
         out["capital"] = capital.of(c, sid)
     if "produce" in has:

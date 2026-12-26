@@ -9,7 +9,12 @@ export const WHY: Record<string, string> = { turns: 'the last turn has been play
 	last_human: 'one human player is left', humans: 'too few human players are left', admin: 'an admin ended it',
 	last_standing: 'one capital is left standing' };
 
-export const nice = (id: string) => id.replace(/_/g, ' ');
+/** A species as a word: of a race, or people without one. */
+export const SPECIES: Record<string, string> = { beavers: 'Beavers', bwbach: 'Bwbach', alp: 'Alp', badgers: 'Badgers', human: 'Humans' };
+export const isProject = (id: string) => id.startsWith('plague_');
+export const nice = (id: string) => (isProject(id) ? `plague against ${SPECIES[id.slice(7)] || id.slice(7)}` : id.replace(/_/g, ' '));
+/** A plague somebody holds, in a few words. */
+export const plagueText = (p: Json) => `level ${p.level} against ${SPECIES[p.against] || p.against}${p.hard ? ', hard to cure' : ''}${p.delay ? `, breaks out after about ${p.delay} turns` : ''}`;
 export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const fmtN = (v: number) => v.toFixed(1).replace('-', '\u2212');
 export const coord = (pt: number[]) => `(${fmtN(pt[0])}, ${fmtN(pt[1])})`;
@@ -133,7 +138,17 @@ export class Words {
 					+ (Object.keys(e.built || {}).length ? `, built ${Object.entries(e.built).map(([k, n]) => n + ' ' + nice(k.replace('_cet', ''))).join(', ')}` : '')
 					+ (Object.keys(e.installed || {}).length ? `, installed ${Object.entries(e.installed).map(([k, n]) => n + ' ' + nice(k)).join(', ')}` : '')
 					+ (e.lost_ip ? `, ${e.lost_ip} EDP lost` : '') + (e.died ? `, ${e.died} million died of overcrowding` : '') + '.'); break;
-				case 'research': lines.push(`Research ${nice(e.tech)}: ${e.paid}/${e.cost} EDP` + (e.acquired ? ' - acquired!' : '.')); break;
+				case 'plague_project': lines.push(e.worked ? `Your scientists made a plague: ${plagueText(e)}. A fleet at a star where they live can release it.`
+					: `The project for a plague against ${SPECIES[e.against] || e.against} failed this time.`); break;
+				case 'plague_released': lines.push(`You released a plague at ${at(e)}${e.delay ? `; it should break out in about ${e.delay} turns` : ''}.`); break;
+				case 'plague_kept': lines.push(`The plague was not released at ${at(e)}: ${e.reason}. You still have it.`); break;
+				case 'scouts_sent_away': {
+					const lost = e.lost ? `; ${plural(e.lost, 'scout')} shot down` : '';
+					lines.push(e.owner === me ? `Your colony at ${at(e)} turned away the scouts of ${side(e.visitor)}${lost}.` : `${side(e.owner)} did not let your scouts land at ${at(e)}${lost}${e.left ? '; they had to leave' : ''}.`); break;
+				}
+				case 'quarantine': lines.push(`Fleet '${e.name}' stays at '${e.star}': your colony there is in quarantine.`); break;
+				case 'research': if (isProject(e.tech) && e.acquired) break;
+					lines.push(`Research ${nice(e.tech)}: ${e.paid}/${e.cost} EDP` + (e.acquired ? ' - acquired!' : '.')); break;
 				case 'order_rejected': lines.push(`Order rejected: ${e.reason}.`); break;
 				case 'ravaged': lines.push(e.by === me ? `Your ships killed ${e.killed} million people at ${at(e)}${e.killed < e.asked ? ` (you asked for ${e.asked})` : ''}; ${e.population} million left.`
 					: `${side(e.by)} killed ${e.killed} million of your people at ${at(e)}; ${e.population} million left.`); break;
@@ -169,7 +184,8 @@ export class Words {
 export const TARGET_TEXT: Record<string, string> = { spread: 'spread fire over the enemy', strongest: 'aim at their strongest ships', weakest: 'aim at their weakest ships' };
 export const withdrawText = (w: Json) => (w.mode === 'never' ? 'never withdraw' : w.mode === 'rounds' ? `withdraw after ${w.n} round${w.n > 1 ? 's' : ''}` : `withdraw when outgunned ${w.ratio} to 1`);
 export const attackText = (c: Json) => (!c.attack ? 'do not attack colonies' : c.stop_after ? `attack colonies, call it off after ${c.stop_after} round${c.stop_after > 1 ? 's' : ''}` : 'attack colonies until they fall');
+export const VISITORS: Record<string, string> = { welcome: 'let scouts of others land', forbid: 'forbid scouts to land', fire: 'forbid scouts to land and shoot at them' };
 export function standingSummary(x: Json): string {
-	return Object.entries(x).filter(([k]) => k !== 'destroy_factories')
+	return Object.entries(x).filter(([k]) => !['destroy_factories', 'visitors', 'quarantine'].includes(k))
 		.map(([k, v]) => (k === 'targeting' ? TARGET_TEXT[v as string] : k === 'withdraw' ? withdrawText(v) : attackText(v))).join('; ');
 }

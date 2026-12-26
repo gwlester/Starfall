@@ -15,7 +15,8 @@ describe('orders', () => {
 		{ type: 'ravage', star: 'Mira', planet: 0, count: 3 },
 		{ type: 'destroy_factories', star: 'Mira', planet: 0, count: 4 },
 		{ type: 'load_capital', fleet_id: 'f3' },
-		{ type: 'standing', targeting: 'weakest' },
+		{ type: 'release', star: 'Mira', planet: 1, plague: 'p1-2' },
+		{ type: 'standing', targeting: 'weakest', visitors: 'forbid', quarantine: true },
 		{ type: 'standing', fleet_id: 'f1', withdraw: { mode: 'never' } },
 		{ type: 'split', fleet_id: 'f1', ships: { scout: 1 }, new_id: 'x' }
 	];
@@ -27,6 +28,16 @@ describe('orders', () => {
 		const back = o.list();
 		expect(back).toHaveLength(pending.length);
 		for (const p of pending) expect(back).toContainEqual(p);
+	});
+	it('releases each plague at one place only', () => {
+		const o = new Orders(fakeGame(() => ({ ok: true })));
+		o.sync({ turn: 1, pending: [] });
+		o.setRelease('Vega#0', 'p1-1');
+		o.setRelease('Mira#2', 'p1-1');
+		expect(o.list()).toEqual([{ type: 'release', star: 'Mira', planet: 2, plague: 'p1-1' }]);
+		o.setRelease('Mira#2', null);
+		expect(o.list()).toEqual([]);
+		o.stop();
 	});
 	it('saves after a change and stops waiting', async () => {
 		const g = fakeGame((p) => (p.startsWith('route') ? { route: [[1, 2]], stops: [[1, 2]] } : { ok: true }));

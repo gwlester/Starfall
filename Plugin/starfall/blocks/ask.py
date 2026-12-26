@@ -5,6 +5,13 @@ from gamekit.state import NOBODY, Group
 from gamekit.blocks import Block, register
 
 
+def allowed(ctx) -> list[str] | None:
+    """The orders there are in this game."""
+    from . import plagues
+    allow = ctx.step.get("allow")
+    return [*allow, "release"] if allow and plagues.data(ctx) else allow
+
+
 @register("ask")
 class Ask(Block):
     """Every acting seat gives its orders for the round; later steps carry them out."""
@@ -13,17 +20,18 @@ class Ask(Block):
         if not ctx.game.work.get("asked"):
             ctx.game.work["asked"] = True
             for s in ctx.acting():
-                ctx.ask(s.id, "orders", default=[], allow=ctx.step.get("allow"))
+                ctx.ask(s.id, "orders", default=[], allow=allowed(ctx))
         return not ctx.game.requests
 
     def answer(self, ctx, req, actions) -> bool:
         from gamekit.engine import Context, Refused
-        from . import capital, produce, sites, travel
-        allow = ctx.step.get("allow")
+        from . import capital, plagues, produce, sites, travel
+        allow = allowed(ctx)
         errors = [(i, f"unknown order {a.get('do')!r}") for i, a in enumerate(actions) if allow and a.get("do") not in allow]
         if not errors:
             trial = Context(ctx.pack, ctx.game.copy())
             errors = capital.load(trial, req.seat, actions) + travel.apply_orders(trial, req.seat, actions)
+            errors += plagues.check_orders(trial, req.seat, actions)
             errors += sites.check_orders(trial, req.seat, actions) + produce.check_orders(trial, req.seat, actions)
         if errors:
             raise Refused(sorted(errors, key=lambda e: e[0]))
@@ -59,6 +67,7 @@ class Buy(Block):
         bad += [f"{t} cannot be built yet" for t, n in units.items() if n and t in ctx.step["units"] and ctx.pack.units[t].get("requires") not in (None, *seat.mods)]
         bad += [f"{m} cannot be paid for yet" for m in pay if m in items and items[m]["level"] not in ctx.step["levels"]]
         bad += [f"you already have {m}" for m in pay if m in seat.mods]
+        bad += [f"{m} cannot be paid for yet" for m in pay if m in items and items[m]["level"] in ctx.step["levels"] and not produce.is_open(ctx, seat.id, m)]
         if bad:
             raise Refused(bad)
         total = sum(produce.unit_price(ctx.pack, t, n) for t, n in units.items()) + sum(pay.values())

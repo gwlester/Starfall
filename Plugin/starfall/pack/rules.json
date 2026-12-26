@@ -36,8 +36,8 @@
    }
   }
  },
- "disasters": {
-  "name": "Random disasters",
+ "medicine": {
+  "name": "Medicine",
   "changes": {
    "blocks": {
     "produce": {
@@ -48,7 +48,15 @@
       "gene_therapy": {"track": "medicine", "level": 4, "cost": 130},
       "nanomedicine": {"track": "medicine", "level": 5, "cost": 200}
      }
-    },
+    }
+   }
+  }
+ },
+ "disasters": {
+  "name": "Random disasters",
+  "with": ["medicine"],
+  "changes": {
+   "blocks": {
     "mishaps": {
      "people": "population",
      "odds": 60,
@@ -70,6 +78,52 @@
       "flare": {"does": "sweep", "spared_by": "shield", "part": 4, "die": 6},
       "plague": {"does": "sickness", "levels": [5, 4, 3, 2, 1], "returns_within": 4, "forget": 8, "odds": {"near": 2, "far": 10, "back": 2, "back_other": 20}}
      }
+    }
+   }
+  }
+ },
+ "bioweapons": {
+  "name": "Bioweapons",
+  "text": "Research that makes plagues against one species. A ship releases them; the victim may forbid landing, keep its ships in, and research Medicine.",
+  "with": ["medicine"],
+  "changes": {
+   "game": {"standing": {"visitors": "welcome", "quarantine": false}},
+   "blocks": {
+    "standing": {
+     "seat_keys": {"$add": ["visitors", "quarantine"]},
+     "choices": {"visitors": ["welcome", "forbid", "fire"], "quarantine": [true, false]}
+    },
+    "produce": {
+     "upgrades": {
+      "sanitation": {"cost": 15},
+      "vaccines": {"cost": 30},
+      "antivirals": {"cost": 50},
+      "gene_therapy": {"cost": 75},
+      "nanomedicine": {"cost": 100},
+      "xenobiology": {"track": "bioweapons", "level": 1, "cost": 15, "needs": ["sanitation"]},
+      "tailored_pathogens": {"track": "bioweapons", "level": 2, "cost": 45},
+      "delayed_onset": {"track": "bioweapons", "level": 2, "cost": 25},
+      "resistant_strains": {"track": "bioweapons", "level": 3, "cost": 70, "needs": ["tailored_pathogens"]},
+      "plague_beavers": {"track": "projects", "level": 1, "cost": 10, "needs": ["xenobiology"], "against": "beavers"},
+      "plague_bwbach": {"track": "projects", "level": 1, "cost": 10, "needs": ["xenobiology"], "against": "bwbach"},
+      "plague_alp": {"track": "projects", "level": 1, "cost": 10, "needs": ["xenobiology"], "against": "alp"},
+      "plague_badgers": {"track": "projects", "level": 1, "cost": 10, "needs": ["xenobiology"], "against": "badgers"},
+      "plague_human": {"track": "projects", "level": 1, "cost": 10, "needs": ["xenobiology"], "against": "human"}
+     }
+    },
+    "plagues": {
+     "people": "population",
+     "species": ["beavers", "bwbach", "alp", "badgers", "human"],
+     "ladder": ["xenobiology", "tailored_pathogens", "resistant_strains"],
+     "late": "delayed_onset",
+     "hard": "resistant_strains",
+     "delays": [2, 4, 6, 8],
+     "spread": 0.25,
+     "sure": 4,
+     "chance": {"base": 10, "level": 10, "known": 2, "known_most": 20, "been": 10, "most": 80},
+     "strains": 2,
+     "odds": 2,
+     "as": "plague"
     }
    }
   }

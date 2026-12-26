@@ -4,7 +4,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import type { Game } from './game.svelte.ts';
-	import { coord, planetText } from './text.ts';
+	import { SPECIES, coord, plagueText, planetText } from './text.ts';
 	import Pic from './Pic.svelte';
 	import Ships from './Ships.svelte';
 
@@ -31,6 +31,11 @@
 	const here = $derived((v?.fleets || []).filter((f: Json) => f.at === name));
 	const cap = $derived(v?.me.capital);
 	const mineAt = (i: number) => (v?.colonies || []).find((c: Json) => c.star === name && c.planet === i);
+	/** The plagues I hold that were made for whoever lives there. */
+	const plaguesFor = (p: Json): Json[] => {
+		const who = p.colony && (v?.players || []).find((x: Json) => x.id === p.colony.owner);
+		return who?.met && !who.me ? (v?.plagues?.hand || []).filter((h: Json) => h.against === (who.race && SPECIES[who.race] ? who.race : 'human')) : [];
+	};
 	function colonyText(p: Json): string {
 		const c = p.colony, mine = c.owner === v.me.id;
 		const who = mine ? (cap && !cap.carrier && cap.star === name && cap.planet === p.index ? '★ Your capital' : 'Your colony') : g.words!.sideName(c.owner) + ' colony';
@@ -85,6 +90,11 @@
 					<div class="planet">
 						<Pic planet={p.type} /> <b>Planet {p.index + 1}</b>: {planetText(p)}
 						{#if p.colony}<br /><span class="ok">{colonyText(p)}</span>{/if}
+						{#if plaguesFor(p).length}
+							<label class="release">Release a plague <select value={o.release[name + '#' + p.index] || ''} onchange={(e) => o.setRelease(name + '#' + p.index, e.currentTarget.value || null)}>
+								<option value="">no</option>{#each plaguesFor(p) as h (h.id)}<option value={h.id}>{plagueText(h)}</option>{/each}</select></label>
+							{#if o.release[name + '#' + p.index]}<div class="ok">Planned. A fleet of yours must be here after this turn's fighting; scouts can be turned away, warships cannot.</div>{/if}
+						{/if}
 						{#if mineAt(p.index)}
 							<br /><span class={g.words!.prodTag(mineAt(p.index)).due ? 'due' : 'muted'}>{g.words!.prodTag(mineAt(p.index)).text}</span>
 							{#if mineAt(p.index).status === 'held'}{@render held(p.index, mineAt(p.index))}{/if}
@@ -106,6 +116,8 @@
 	header { padding: 6px 34px 6px 10px; border-radius: 8px 8px 0 0; position: relative; }
 	.x { position: absolute; right: 4px; top: 3px; padding: 2px 7px; background: none; border: 0; color: var(--muted); }
 	.body { padding: 4px 10px 8px; }
+	.release { display: block; margin: 3px 0; }
+	.release select { max-width: 100%; }
 	.planet { margin: 4px 0; }
 	p { margin: 4px 0; }
 	.due { color: var(--accent); font-weight: 600; }

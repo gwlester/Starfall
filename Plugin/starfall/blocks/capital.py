@@ -164,7 +164,7 @@ class Capital(Block):
             c["fallen"], s.status = g.round, "out"
             for p in g.settled(s.id):
                 p.owner = NOBODY
-                p.flags.pop("due", None)
+                p.flags.pop("due", None), p.flags.pop("strain_due", None)
             for x in g.groups_of(s.id):                    # they finish the way they are on, then stay
                 x.owner, x.standing = NOBODY, {}
             ctx.emit("seat_out", seat=s.id, seats=sorted({s.id} | {q.id for q in g.seats if s.id in q.met}), how="capital", why=why, by=by, site=c.get("site"))

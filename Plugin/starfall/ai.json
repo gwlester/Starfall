@@ -81,6 +81,14 @@
     "badgers": {"first": {"$is": ["speed_3", "corvette_tech", "cruiser_tech"]}}
    }
   },
+  "bioweapons": {
+   "levels": {
+    "cowardly": {"upgrades": {"$add": ["sanitation", "vaccines"]}, "visitors": "forbid"},
+    "cautious": {"upgrades": {"$add": ["sanitation", "vaccines"]}, "visitors": "forbid"},
+    "balanced": {"upgrades": {"$add": ["sanitation", "vaccines"]}, "visitors": "once ill", "plagues": true, "plague_research": {"$is": ["delayed_onset"]}},
+    "aggressive": {"upgrades": {"$add": ["sanitation", "vaccines"]}, "visitors": "fire", "plagues": true}
+   }
+  },
   "disasters": {
    "levels": {
     "cowardly": {"upgrades": {"$add": ["sanitation", "vaccines"]}},

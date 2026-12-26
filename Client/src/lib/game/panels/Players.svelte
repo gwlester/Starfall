@@ -35,7 +35,7 @@
 	<div class="pl" data-player={p.id}>
 		<Emblem race={p.human ? 'human' : p.race} color={g.colorOf(p.id)} /> <b>{p.side_name}</b>
 		<span class="muted">{p.labelled ? `your name for ${p.real_name}` : p.human ? 'Humans' : 'race'}{p.ai ? ' · AI' : ''}{p.status !== 'active' ? ' · ' + p.status : ''}{p.advantage ? ` · advantage: ${ADV[p.advantage] || p.advantage}` : ''}</span>
-		<div class="muted met">{#if p.met_turn != null}First met on turn {p.met_turn}{#if p.met_star} at <button class="link" onclick={() => g.openStar(p.met_star)}>{p.met_star}</button>{/if}.{:else}Met before this game recorded where (see History).{/if}</div>
+		<div class="muted met">{#if p.met_turn != null}First met on turn {p.met_turn}{#if p.met_star}{' '}at <button class="link" onclick={() => g.openStar(p.met_star)}>{p.met_star}</button>{/if}.{:else}Met before this game recorded where (see History).{/if}</div>
 		<div class="row">
 			<input aria-label="Your private name for them" maxlength="24" value={cur(p).name} oninput={(e) => set(p, 'name', e.currentTarget.value)} />
 			<input aria-label="Your private color for them" type="color" value={cur(p).color} oninput={(e) => set(p, 'color', e.currentTarget.value)} />

@@ -8,7 +8,7 @@ import re
 from gamekit.geometry import GameRng
 from gamekit.state import Game, Group, Seat, Site
 
-STANDING = {"targeting": "targeting", "withdraw": "withdraw", "colony_attack": "siege", "destroy_factories": "scorch"}
+STANDING = {"targeting": "targeting", "withdraw": "withdraw", "colony_attack": "siege", "destroy_factories": "scorch", "visitors": "visitors", "quarantine": "quarantine"}
 OLD_STANDING = {v: k for k, v in STANDING.items()}
 STATUS = {"eliminated": "out", "kicked": "frozen"}
 COLORS = {"B": "blue", "F": "green", "G": "yellow", "K": "orange", "M": "red"}
@@ -46,7 +46,7 @@ def options_from_old(settings: dict, own: dict | None = None) -> dict:
 
 def rules_from_old(s: dict) -> list[str]:
     return [RULES[r] for r in s["optional_rules"] if r in RULES] + [WINS[w] for w in s["win_conditions"] if w in WINS] \
-        + [DISASTERS[d] for d in [s.get("disasters", "off")] if d in DISASTERS] + ["expanded_technology"] * bool(s["expanded_tech"]) + ["capitals"] * bool(s.get("capture_the_flag")) \
+        + [DISASTERS[d] for d in [s.get("disasters", "off")] if d in DISASTERS] + ["bioweapons"] * bool(s.get("bioweapons")) + ["expanded_technology"] * bool(s["expanded_tech"]) + ["capitals"] * bool(s.get("capture_the_flag")) \
         + ["shared_research"] * bool(s.get("shared_research"))
 
 
@@ -184,8 +184,9 @@ ORDER = {   # the first engine's order type -> (action, {old field: new field})
     "destroy_factories": ("destroy_factories", {"star": "site", "planet": "part", "count": "count"}),
     "load_capital": ("load_capital", {"fleet_id": "group"}),
     "land_capital": ("land_capital", {"fleet_id": "group", "planet": "part"}),
+    "release": ("release", {"star": "site", "planet": "part", "plague": "plague"}),
 }
-ENTRY = {"star": "site", "planet": "part", "emigrate": "send", "ships": "units", "installations": "install", "research": "pay"}
+ENTRY = {"star": "site", "planet": "part", "emigrate": "send", "ships": "units", "installations": "install", "research": "pay", "delays": "delays"}
 
 
 def order_from_old(o: dict) -> dict:
@@ -227,6 +228,11 @@ EVENT = {   # new type -> (the first engine's type, {new field: old field})
     "capital_landed": ("capital_landed", {"seat": "player", "site": "star", "part": "planet"}),
     "capital_failed": ("capital_failed", {"seat": "player"}),
     "toll": ("plague", {"seats": "participants", "site": "star", "part": "planet", "lost": "killed", "people": "population"}),
+    "released": ("plague_released", {"seat": "player", "site": "star", "part": "planet"}),
+    "not_released": ("plague_kept", {"seat": "player", "site": "star", "part": "planet"}),
+    "sent_away": ("scouts_sent_away", {"seats": "participants", "site": "star", "part": "planet"}),
+    "kept_in": ("quarantine", {"seat": "player", "group": "fleet", "site": "star"}),
+    "project": ("plague_project", {"seat": "player"}),
     "round_end": ("turn_end", {"round": "turn"}),
 }
 REASON = {"the group is not at a site": "fleet is not at a star", "no suitable place": "no suitable planet",
@@ -367,7 +373,7 @@ def view_to_old(v: dict) -> dict:
                    "advantage": info.get("advantage"), "target": info.get("target"), "status": OLD_STATUS.get(me["status"], me["status"]),
                    "speed": me["speed"], "range": me["reach"], "capital": capital_to_old(v.get("capital"))},
             "players": [_player(s, sid, info.get("labels") or {}) for s in v["seats"]], "research": _research(v),
-            "score": score_to_old(v["score"]), "guards": {"star": v["guards"]["site"], "state": v["guards"]["state"]} if "guards" in v else None}
+            "score": score_to_old(v["score"]), "guards": {"star": v["guards"]["site"], "state": v["guards"]["state"]} if "guards" in v else None} | ({"plagues": v["plagues"]} if "plagues" in v else {})
 
 
 def score_to_old(s: dict) -> dict:
@@ -419,7 +425,7 @@ def _research(v: dict) -> dict:
                "by_colony": [{"star": x["site"], "planet": x["part"], "paid": x["paid"]} for x in u["sites"]],
                "status": {"open": "in_progress" if u["paid"] else "available"}.get(u["status"], u["status"])}
         if u["status"] == "locked":
-            row["needs"] = f"a level {u['level'] - 1} item in {u['track'].replace('_', ' ')}"
+            row["needs"] = " and ".join(m.replace("_", " ") for m in u["needs"]) if "needs" in u else "to meet them first" if "against" in u else f"a level {u['level'] - 1} item in {u['track'].replace('_', ' ')}"
         tracks[u["track"]].append(row)
     return {"owned": [{"id": m, "track": ups[m]["track"], "level": ups[m]["level"], "effect": ups[m]["text"]} for m in sorted(ups, key=order) if ups[m]["status"] == "owned"],
             "in_progress": [a for a in avail if a["paid"]], "available": avail, "tracks": tracks, "conquered_techs": v["borrowed"]}

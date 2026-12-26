@@ -3,7 +3,7 @@
 	// where each choice can also be "as the empire". Saved with the turn's orders.
 	import type { Json } from '#lib/api.ts';
 	import type { Game } from './game.svelte.ts';
-	import { TARGET_TEXT, standingSummary } from './text.ts';
+	import { TARGET_TEXT, VISITORS, standingSummary } from './text.ts';
 
 	let { g, fleet }: { g: Game; fleet?: Json } = $props();
 	const o = $derived(g.orders);
@@ -18,7 +18,8 @@
 	const cur = $derived(fleet ? over : empire);
 
 	// the form, filled from the current orders
-	let T = $state(''), W = $state(''), WN = $state(3), C = $state(''), CN = $state(2), F = $state(false);
+	let T = $state(''), W = $state(''), WN = $state(3), C = $state(''), CN = $state(2), F = $state(false), V = $state('welcome'), Q = $state(false);
+	const bio = $derived(!!g.view.game?.options?.bioweapons);
 	$effect(() => {
 		const st = cur, w = st.withdraw, c = st.colony_attack;
 		T = st.targeting || 'default';
@@ -27,6 +28,8 @@
 		C = c ? (!c.attack ? 'no' : c.stop_after ? 'stop' : 'yes') : 'default';
 		CN = c?.stop_after || 2;
 		F = !!empire.destroy_factories;
+		V = empire.visitors || 'welcome';
+		Q = !!empire.quarantine;
 	});
 
 	function read(): Json {
@@ -44,7 +47,7 @@
 			o.setStanding(x, fleet.id);
 			g.say(`Standing orders for '${fleet.name}' changed.`);
 		} else {
-			o.setStanding({ ...x, destroy_factories: F });
+			o.setStanding({ ...x, destroy_factories: F, ...(bio ? { visitors: V, quarantine: Q } : {}) });
 			g.say('Standing orders changed.');
 		}
 	}
@@ -78,6 +81,11 @@
 	<p class="muted">What all your fleets do when they meet enemies, unless a fleet has its own (select the fleet). Now: {summary}.</p>
 	{@render fields()}
 	<div class="row"><label><input type="checkbox" bind:checked={F} /> Destroy my own factories when an attacked colony has lost half its missile bases</label></div>
+	{#if bio}
+		<div class="row"><label>Scouts of others at my colonies <select bind:value={V}>{#each Object.entries(VISITORS) as [k, t] (k)}<option value={k}>{t}</option>{/each}</select></label></div>
+		<div class="muted">Where landing is forbidden nobody can release a plague, unless they have a warship there. Only missile bases can shoot.</div>
+		<div class="row"><label><input type="checkbox" bind:checked={Q} /> Quarantine: my fleets do not leave a colony that has the plague</label></div>
+	{/if}
 	<button data-standing-use onclick={save}>Use these orders</button>
 {/if}
 

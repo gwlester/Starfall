@@ -5,7 +5,7 @@
 	import { errorText } from '#lib/api.ts';
 	import type { Game } from './game.svelte.ts';
 	import Pic from './Pic.svelte';
-	import { PLANET, nice } from './text.ts';
+	import { PLANET, isProject, nice } from './text.ts';
 	import { INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, mostAt, plansFrom, spend, techsAfter, toGo, toOrder, typed, type Plan } from './production.ts';
 
 	let { g, onclose }: { g: Game; onclose: () => void } = $props();
@@ -28,6 +28,8 @@
 		const all = t === 'factory' ? (factoryLimit(hv, c.population_after_growth) ?? Infinity) - c.factories : t === 'planet_shield' ? (c.shield ? 0 : 1) : t === 'climate_control' ? 1 : Infinity;
 		return mostAt(P, plans, c, all, (o, n) => (o[kind][t] = n));
 	};
+	const delays: number[] = untrack(() => g.view.plagues?.delays || [0]);
+	const delayOf = (c: Json) => plans[ckey(c)].delays?.[rtech(c)] ?? g.view.plagues?.delay[rtech(c).slice(7)] ?? 0;
 	function setResearch(c: Json, tech: string, ip: number) {
 		plans[ckey(c)].research = tech && ip ? { [tech]: ip } : tech ? { [tech]: 0 } : {};
 	}
@@ -54,7 +56,7 @@
 		{#each P.colonies as c (ckey(c))}
 			{@render colony(c, plans[ckey(c)], spend(P, plans, c), have(c))}
 		{:else}<p class="muted">You have no colonies, so there is nothing to spend.</p>{/each}
-		<p class="muted">You have: {P.techs.length ? P.techs.map(nice).join(', ') : 'no technology yet'}.{techs.size > P.techs.length ? ` This plan adds: ${[...techs].filter((t) => !P.techs.includes(t)).map(nice).join(', ')}.` : ''}</p>
+		<p class="muted">You have: {P.techs.length ? P.techs.map(nice).join(', ') : 'no technology yet'}.{[...techs].some((t) => !P.techs.includes(t) && !isProject(t)) ? ` This plan adds: ${[...techs].filter((t) => !P.techs.includes(t) && !isProject(t)).map(nice).join(', ')}.` : ''}</p>
 		{#if err}<p class="err" role="alert">{err}</p>{/if}
 		<button class="primary" data-submit-production disabled={busy} onclick={submit}>Submit production</button> <button onclick={onclose}>Close</button>
 	</div>
@@ -85,6 +87,11 @@
 				{#each c.research as r (r.id)}<option value={r.id}>{nice(r.id)} ({toGo(P, plans, c, r)} EDP to go{r.paid ? (P.shared_research ? ', paid so far: ' : ', this colony has paid ') + r.paid : ''})</option>{/each}
 			</select>
 			<input type="number" min="0" max={mostResearch(c)} value={rip(c)} oninput={(e) => setResearch(c, rtech(c), typed(e, mostResearch(c)))} aria-label="Research EDP" /> EDP
+			{#if isProject(rtech(c))}
+				<span class="muted">a try works in {g.view.plagues.chance[rtech(c).slice(7)] ?? 0}% of cases</span>
+				{#if delays.length > 1}<label>Breaks out <select value={delayOf(c)} onchange={(e) => (plans[ckey(c)].delays = { [rtech(c)]: +e.currentTarget.value })}>
+					{#each delays as d (d)}<option value={d}>{d ? `about ${d} turns after release` : 'at once'}</option>{/each}</select></label>{/if}
+			{/if}
 		</div>
 	</section>
 {/snippet}

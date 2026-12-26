@@ -23,11 +23,11 @@ The code: `Server/app/engine.py` (the calls), `Server/app/playing.py` (what hous
 | File | |
 |---|---|
 | `pack/` | The game as data: map, units, technologies, races, optional rules, what happens in a turn |
-| `blocks/` | Rules only Starfall has: guards, disasters, capitals, scoring |
+| `blocks/` | Rules only Starfall has: guards, disasters, bioweapons, capitals, scoring |
 | `play.py`, `orders.py`, `translate.py` | Give views, reports and orders the shapes that the pages use |
 | `settler.py`, `ai.json` | The [computer players](ai.md) |
 
-`Plugin/tests/` needs the engine's folder: `$KNG_ENGINE_DIR`, or a folder next to this repository whose name ends in `GameEngine`. `recorded.json` holds a mark of every turn of 40 whole games and 42 odd positions, written down when the rules gave the same results as Starfall's first server, turn by turn. If you change a rule on purpose, look at what changed and then write them again with `Plugin/tools/record.py`.
+`Plugin/tests/` needs the engine's folder: `$KNG_ENGINE_DIR`, or a folder next to this repository whose name ends in `GameEngine`. `recorded.json` holds a mark of every turn of whole games and of odd positions. Those without bioweapons were written down when the rules gave the same results as Starfall's first server, turn by turn. If you change a rule on purpose, look at what changed and then write them again with `Plugin/tools/record.py`.
 
 A map exists twice: in `Server/data/maps/`, and in the pack's form. After changing one, run `Plugin/tools/bring_maps.py`; a test compares them.
 

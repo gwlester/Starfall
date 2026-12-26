@@ -10,6 +10,8 @@ roomy (how much more than usual a part holds for this seat, factor), send (when 
   research, spend   shares of a site's income: research, then {item to install: share}; the rest buys units
   upgrades, units   what it pays for and builds, best first
   raze              what it destroys at a site it holds when enemies come to take it back
+  plagues           makes bioweapons, where the game has them, and sends them to those it has met
+  visitors          its standing order for scouts of others then; "once ill" (forbidden as soon as a site of its own is sick) or one of the rule's
   timid             keeps away from places near known enemies, and defends only against weaker ones
 With "rules" {rule: changes} the settings are other ones when a game has chosen that rule (as in a pack's own rules).
 """
@@ -18,7 +20,7 @@ from __future__ import annotations
 import copy
 from functools import lru_cache
 
-from .blocks import capital, fog, produce, sites, travel
+from .blocks import capital, fog, plagues, produce, sites, travel
 from gamekit.engine import Context
 from gamekit.geometry import dist
 from gamekit.pack import changed
@@ -106,6 +108,7 @@ class Planner:
         self.orders: list[dict] = []
         self.claimed: set[str] = set()                     # sites some group is already heading for
         self.serial = 0
+        self.need_explorer = False
 
     # -- what it knows ------------------------------------------------------------------------------------------
     def _look(self) -> None:
@@ -264,6 +267,69 @@ class Planner:
                     self.orders.append({"do": "land", "group": x.id, "count": n, "want": self.roles["wants"][special]})
                 return
 
+    # -- bioweapons ---------------------------------------------------------------------------------------------------
+    def _house_rules(self) -> dict:
+        """The standing orders it wants: when to leave a battle and, with bioweapons, whom to let land."""
+        want = {"withdraw": dict(self.level["withdraw"])}
+        if plagues.data(self.ctx):
+            ill, v = any(p.flags.get("sick") for p in self.g.settled(self.sid)), self.level.get("visitors", "once ill")
+            want["quarantine"] = True
+            if v != "once ill" or ill:
+                want["visitors"] = "forbid" if v == "once ill" else v
+        return want
+
+    def deliver(self, groups: list) -> set[str]:
+        """An explorer goes with each plague, and releases it where it arrives. Where explorers were turned away lately, a small armed group
+        goes. Returns the groups that are busy with it."""
+        busy, taken, marks = set(), set(), self.g.marks.get("plagues")
+        if not marks or not self.level.get("plagues"):
+            return busy
+        lone = [x for x in groups if self.free(x) and x.units == {self.roles["explorer"]: 1}]
+        armed = [x for x in groups if self.free(x) and self.armed(x) and x.total() <= 4 and x.site not in self.held]
+        shut = {s for s, n in marks["turned"].get(self.sid, {}).items() if self.g.round - n < 12}
+        for c in marks["hands"].get(self.sid, []):
+            aims = [p for s in sorted(self.theirs) for p in self.g.parts(s) if p.owner in self.g.seat(self.sid).met and p.owner != self.sid and p.id not in taken
+                    and plagues.species(self.ctx, p.owner) == c["against"]]
+            ways = []
+            for x in lone + armed:
+                for p in aims:
+                    if (x in armed) != (p.parent in shut):
+                        continue
+                    way = [] if x.site == p.parent else self.route(x, p.parent)
+                    if way is not None:
+                        n = len(travel.stops(self.trial, x, way)) if way else 0
+                        ways.append((n - p.attrs.get("capacity", 0) / 15, n, x.id, p.id, x, p))                    # a big place is worth a detour
+            if not ways:
+                self.need_explorer |= bool(aims) and not lone
+                continue
+            _, n, _, _, x, p = min(ways, key=lambda w: w[:4])
+            if n:
+                self.orders.append({"do": "move", "group": x.id, "to": p.parent})
+            if n <= 1:
+                self.orders.append({"do": "release", "site": p.parent, "part": p.index, "plague": c["id"]})
+            busy.add(x.id), taken.add(p.id)
+            lone, armed = [y for y in lone if y is not x], [y for y in armed if y is not x]
+        return busy
+
+    def _weapon(self, so_far) -> str | None:
+        """What it pays for next to get a plague."""
+        if not self.level.get("plagues") or not plagues.data(self.ctx) or self.g.round < 6 or self.ctx.rounds - self.g.round < 6:
+            return None
+        mods, marks = so_far.game.seat(self.sid).mods, self.g.marks["plagues"]
+        met, mine = plagues.met(self.ctx, self.sid), plagues.species(self.ctx, self.sid)
+        if not set(met) - {mine}:                          # it makes none against its own kind
+            return None
+        up = next((m for m in ("sanitation", "xenobiology", *self.level.get("plague_research", [])) if m not in mods), None)
+        if up:
+            return up
+        seen = {p.owner for s in self.theirs for p in self.g.parts(s)}
+        known = {sp: sum(p.owner in who for s in self.theirs for p in self.g.parts(s)) for sp, who in met.items() if set(who) & seen and sp != mine}
+        if known and len(marks["hands"].get(self.sid, [])) < 2:
+            sp = max(sorted(known), key=known.get)
+            m = next(m for m, it in produce.rules(self.ctx)["upgrades"].items() if it.get("against") == sp)
+            return None if m in mods else m
+        return next((m for m in plagues.data(self.ctx)["ladder"] if m not in mods), None)
+
     def explore(self, x) -> None:
         if not any(self.go(x, s) for s in self.near(x, self.unknown())):      # everything is known: keep an eye on the enemy
             any(self.go(x, s) for s in self.near(x, [s for s in self.theirs if s not in self.claimed]))
@@ -340,10 +406,19 @@ class Planner:
         people = p.store(r["people"]) + grown
         income = produce.values.amount(r["income"], {**p.stores, r["people"]: people}, p.attrs) if produce.pays(ctx, p) else 0
         mods = so_far.game.seat(sid).mods
-        needs = {m: (produce.price_for(so_far, sid, m), produce.paid(so_far, sid, p, m)) for m in items if m not in mods and produce.ready_for(items, mods, m)}
+        needs = {m: (produce.price_for(so_far, sid, m), produce.paid(so_far, sid, p, m)) for m in items if m not in mods and produce.is_open(so_far, sid, m)}
+        plague = self._weapon(so_far)
+        plague = plague if plague in needs else None
+        first = max(0, needs[plague][0] - needs[plague][1]) if plague else 0
+        needs = {m: n for m, n in needs.items() if m != plague and items[m]["track"] not in ("bioweapons", "projects")}
         up = next((m for m in level["upgrades"] if m in needs), None) or min(needs, key=lambda m: (needs[m][0], m), default=None)
         need = needs[up][0] - needs[up][1] if up else 0
         e, left, most = {}, income, sites.capacity(ctx, p, "capacity")
+        besieged = p.holder is None and any(x.id != sid and sites.armed_at(ctx, p.parent, x.id) for x in g.seats)
+        units, lone = {}, self.roles["explorer"]
+        if self.need_explorer and not besieged and left >= ctx.pack.units[lone]["cost"]:                    # a plague is waiting for one
+            units[lone], self.need_explorer = 1, False
+            left -= ctx.pack.units[lone]["cost"]
         send = self.roles["send"]
         if p.holder is None and self.places_left and g.round <= ctx.rounds - send["stop"] and people > send["over"] * most and most >= send["least_room"]:
             with_bonus = lambda n: n + produce.extra(r, n, grown)          # noqa: E731
@@ -359,9 +434,10 @@ class Planner:
                     self.spare -= with_bonus(n)
                 left -= with_bonus(n)
         cap = produce.pay_cap(r, people)
-        need = need if cap is None else min(need, cap)
-        pay = min(need, int(income * level["research"]))
-        left -= pay
+        first = min(first, int(income * max(0.6, level["research"])), left, first if cap is None else cap)          # (they are cheap)
+        need = need if cap is None else min(need, cap - first)
+        pay = min(need, max(0, int(income * level["research"]) - first))
+        left -= pay + first
         install = {}
         for t, share in level["spend"].items():
             it = r["install"][t]
@@ -379,28 +455,32 @@ class Planner:
         if install:
             e["install"] = install
         usable = set(seat.mods) | (set(g.seat(p.owner).mods) if p.holder == sid else set())
-        besieged = p.holder is None and any(x.id != sid and sites.armed_at(ctx, p.parent, x.id) for x in g.seats)
-        units = {}
         for t in [] if besieged else level["units"]:
             u = ctx.pack.units[t]
             if u.get("requires") in (None, *usable) and left >= u["cost"]:
-                units[t] = left // u["cost"]
-                left -= units[t] * u["cost"]
+                n = left // u["cost"]
+                units[t] = units.get(t, 0) + n
+                left -= n * u["cost"]
         if units:
             e["units"] = units
             left += sum(n * ctx.pack.units[t]["cost"] - produce.unit_price(ctx.pack, t, n) for t, n in units.items())                      # what pairs save
         pay = min(need, pay + max(0, left))                # nothing is wasted
-        if pay > 0:
-            e["pay"] = {up: pay}
+        if pay > 0 or first > 0:
+            e["pay"] = ({plague: first} if first > 0 else {}) | ({up: pay} if pay > 0 else {})
+            if "against" in items.get(plague, {}) and first > 0 and plagues.data(ctx)["late"] in seat.mods:
+                e["delays"] = {plague: 4 if ctx.rounds - g.round > 10 else 2}
         return [e, {"pay": {up: min(income, need)}} if up else {}, {}]
 
     # -- all of it ------------------------------------------------------------------------------------------------------
     def answer(self) -> list[dict]:
-        if self.g.seat(self.sid).standing.get("withdraw") != self.level["withdraw"]:
-            self.orders.append({"do": "standing", "withdraw": dict(self.level["withdraw"])})
+        have = self.g.seat(self.sid).standing
+        if new := {k: v for k, v in self._house_rules().items() if have.get(k) != v}:
+            self.orders.append({"do": "standing", **new})
         self.split()
         self.gather()
         all_mine = self.mine()
+        busy = self.deliver(all_mine)
+        all_mine = [x for x in all_mine if x.id not in busy]
         for x in all_mine:                                 # settlers first: they pick their places before anyone else
             if self.free(x) and self.carried(x):
                 self.settle(x)
@@ -418,7 +498,7 @@ class Planner:
         """Without what would be refused. That should not happen, but an order must never hold up a game."""
         for _ in range(5):
             t = Context(self.ctx.pack, self.g.copy(), self.ctx.step)
-            bad = {i for i, _ in travel.apply_orders(t, self.sid, orders) + sites.check_orders(t, self.sid, orders)}
+            bad = {i for i, _ in travel.apply_orders(t, self.sid, orders) + sites.check_orders(t, self.sid, orders) + plagues.check_orders(t, self.sid, orders)}
             if not bad:
                 return orders
             orders = [a for i, a in enumerate(orders) if i not in bad]

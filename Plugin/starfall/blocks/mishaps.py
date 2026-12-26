@@ -115,7 +115,7 @@ class Mishaps(Block):
 
     # -- sickness ------------------------------------------------------------------------------------------------------
     def _infect(self, ctx, p, level: int, what: str, how: str) -> None:
-        if p.owner is None or p.flags.get("sick"):
+        if p.owner is None or p.flags.get("sick") or p.flags.get("strain"):
             return
         fit = ctx.value("mishaps.resist", 0, p.owner)
         if fit >= 5 or fit > 0 and ctx.game.rng.roll(5, "resisted") <= fit:

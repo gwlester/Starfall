@@ -2,7 +2,9 @@
 // finishes can be used by that colony's own purchases and by the colonies after it, in star-name order).
 import type { Json } from '../api.ts';
 
-export interface Plan { emigrate: number; ships: Record<string, number>; installations: Record<string, number>; research: Record<string, number> }
+export interface Plan { emigrate: number; ships: Record<string, number>; installations: Record<string, number>; research: Record<string, number>;
+	/** For a plague project: after how many turns that plague shall break out. */
+	delays?: Record<string, number> }
 
 export const ckey = (c: Json) => c.star + '#' + c.planet;
 export const SHIP_LABEL: Record<string, string> = { scout: 'Scouts', corvette: 'Corvettes', cruiser: 'Cruisers', dreadnought: 'Dreadnoughts',
@@ -82,7 +84,7 @@ export function plansFrom(P: Json): Record<string, Plan> {
 	const out: Record<string, Plan> = {};
 	for (const c of P.colonies) {
 		const o = (P.order || []).find((x: Json) => x.star === c.star && x.planet === c.planet) || {};
-		out[ckey(c)] = { emigrate: o.emigrate || 0, ships: { ...(o.ships || {}) }, installations: { ...(o.installations || {}) }, research: { ...(o.research || {}) } };
+		out[ckey(c)] = { emigrate: o.emigrate || 0, ships: { ...(o.ships || {}) }, installations: { ...(o.installations || {}) }, research: { ...(o.research || {}) }, ...(o.delays ? { delays: { ...o.delays } } : {}) };
 	}
 	return out;
 }
@@ -96,6 +98,8 @@ export function toOrder(P: Json, plans: Record<string, Plan>): Json[] {
 		if (Object.keys(nz(o.ships)).length) e.ships = nz(o.ships);
 		if (Object.keys(nz(o.installations)).length) e.installations = nz(o.installations);
 		if (Object.keys(nz(o.research)).length) e.research = nz(o.research);
+		const picked = Object.fromEntries(Object.entries(o.delays || {}).filter(([k]) => o.research[k] > 0));
+		if (Object.keys(picked).length) e.delays = picked;
 		return e;
 	});
 }

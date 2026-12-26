@@ -55,6 +55,8 @@ class StandingOrder:
     withdraw: Optional[dict | str] = None
     colony_attack: Optional[dict | str] = None
     destroy_factories: Optional[bool] = None
+    visitors: Optional[str] = None         # bioweapons: "welcome", "forbid" or "fire" (scouts of others at your colonies)
+    quarantine: Optional[bool] = None      # bioweapons: your fleets stay at your sick colonies
     fleet_id: Optional[str] = None
 
 
@@ -102,9 +104,18 @@ class LandCapitalOrder:
 
 
 @dataclass
+class ReleaseOrder:
+    """Bioweapons: release a plague this player holds on the people of a planet, if a fleet of theirs is at the star after the fighting."""
+    star: str
+    planet: int
+    plague: str
+
+
+@dataclass
 class ProductionOrder:
     """What a player spends in a production phase. `colonies` is a list of dicts, one per colony being spent:
-    {"star": name, "planet": index, "emigrate": n, "ships": {type: n}, "installations": {type: n}, "research": {tech: ip}}
+    {"star": name, "planet": index, "emigrate": n, "ships": {type: n}, "installations": {type: n}, "research": {tech: ip},
+    "delays": {plague project: turns}}
     (every key but star and planet is optional)."""
     colonies: list = field(default_factory=list)
 
@@ -131,7 +142,7 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(DebarkOrder(d["fleet_id"], int(d["count"]), d.get("planet"), d.get("want")))
             elif kind == "standing":
                 out.append(StandingOrder(d.get("targeting"), d.get("withdraw"), d.get("colony_attack"),
-                                         d.get("destroy_factories"), d.get("fleet_id")))
+                                         d.get("destroy_factories"), d.get("visitors"), d.get("quarantine"), d.get("fleet_id")))
             elif kind == "ravage":
                 out.append(RavageOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
             elif kind == "load_capital":
@@ -140,6 +151,8 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(LandCapitalOrder(str(d["fleet_id"]), int(d["planet"])))
             elif kind == "destroy_factories":
                 out.append(DestroyFactoriesOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
+            elif kind == "release":
+                out.append(ReleaseOrder(str(d["star"]), int(d["planet"]), str(d["plague"])))
             elif kind == "production":
                 out.append(ProductionOrder([dict(c) for c in d["colonies"]]))
             elif kind == "move":

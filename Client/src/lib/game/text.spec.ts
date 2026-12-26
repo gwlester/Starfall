@@ -174,6 +174,18 @@ describe('every kind of report line', () => {
 		expect(plural(1, 'ship')).toBe('1 ship');
 		expect(plural(2, 'ship')).toBe('2 ships');
 	});
+	it('tells about bioweapons', () => {
+		const bio = (...e: object[]) => w.reportLines(e.map((x) => ({ star: 'Vega', planet: 0, ...x })));
+		expect(bio({ type: 'plague_project', against: 'alp', worked: true, level: 2, delay: 4 })[0]).toContain('level 2 against Alp, breaks out after about 4 turns');
+		expect(bio({ type: 'plague_project', against: 'human', worked: false })[0]).toContain('against Humans failed');
+		expect(bio({ type: 'plague_released', delay: 0 }, { type: 'plague_kept', reason: 'you have no ships there' })).toEqual([
+			"You released a plague at 'Vega' planet 1.", "The plague was not released at 'Vega' planet 1: you have no ships there. You still have it."]);
+		expect(bio({ type: 'scouts_sent_away', owner: 'p1', visitor: 'p2', lost: 1, left: 0 })[0]).toBe("Your colony at 'Vega' planet 1 turned away the scouts of Alp; 1 scout shot down.");
+		expect(bio({ type: 'scouts_sent_away', owner: 'p2', visitor: 'p1', lost: 0, left: 1 })[0]).toBe("Alp did not let your scouts land at 'Vega' planet 1; they had to leave.");
+		expect(bio({ type: 'quarantine', name: 'Scouts' })[0]).toContain('in quarantine');
+		expect(bio({ type: 'research', tech: 'plague_alp', paid: 10, cost: 10, acquired: true })).toEqual([]);         // the project's own line says it
+		expect(standingSummary({ targeting: 'weakest', visitors: 'forbid', quarantine: true })).toBe('aim at their weakest ships');
+	});
 	it('describes standing orders', () => {
 		expect(standingSummary({ targeting: 'weakest', withdraw: { mode: 'rounds', n: 2 }, attack_colonies: { attack: true, stop_after: 1 }, destroy_factories: true }))
 			.toBe('aim at their weakest ships; withdraw after 2 rounds; attack colonies, call it off after 1 round');

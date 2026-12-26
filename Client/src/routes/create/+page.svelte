@@ -31,7 +31,7 @@
 	$effect(() => { if (M?.private || privateLook) vis = 'invite'; });
 	let autoStart = $state(false), race = $state('pick'), side = $state('pick'), vis = $state('public'), dl = $state('3'), missed = $state('kick'); // dl: '' none, '3' days, 'm5' minutes (real time)
 	let turns = $state(44), noLimit = $state(false), wins = $state<string[]>([]);
-	let scenario = $state('standard'), opening = $state(true), expanded = $state(false), sharing = $state(true), ctf = $state(false), disasters = $state('off');
+	let scenario = $state('standard'), opening = $state(true), expanded = $state(false), sharing = $state(true), ctf = $state(false), disasters = $state('off'), bio = $state(false);
 	let kick = $state('ai'), takeover = $state('balanced'), rejoin = $state(0), rules = $state<string[]>([]);
 	let artSet = $state('any');
 	let me = $state<Ident>({ race: null });
@@ -57,7 +57,7 @@
 			seats: seats.slice(0, n).map((s) => ({ kind: s.kind, invite: s.invite, ai_level: s.ai_level, entry: s.entry ? +s.entry : null, race: s.race || null })),
 			me: play && race === 'pick' ? me : null,
 			settings: { map_id: map === RANDOM ? 'original' : map, random_map: randomMap, shared_races: shared, deadline_days: dl && !dl.startsWith('m') ? +dl : null, deadline_minutes: dl.startsWith('m') ? +dl.slice(1) : null, missed_turn: missed, turns: noLimit ? null : turns, win_conditions: wins, scenario, opening_purchase: opening,
-				expanded_tech: expanded, shared_research: sharing, disasters, capture_the_flag: ctf, kicked_policy: kick, race_choice: race, takeover_level: takeover,
+				expanded_tech: expanded, shared_research: sharing, disasters, bioweapons: bio, capture_the_flag: ctf, kicked_policy: kick, race_choice: race, takeover_level: takeover,
 				rejoin_limit: rejoin, optional_rules: rules }
 		};
 		const r = await api('/api/games', body);
@@ -126,18 +126,21 @@
 			<span class="lab">Ways to win</span>
 			<span>
 				{#each O.win_conditions as w (w.id)}<label class="blk"><input type="checkbox" checked={wins.includes(w.id)} onchange={(e) => toggleWin(w.id, e.currentTarget.checked)} /> {w.name} (first to reach it wins)</label>{/each}
-				<span class="muted">Optional with a turn limit (the game can end early); a game with no turn limit needs at least one. Points decide otherwise: 3 per terran planet you control, 1 per sub-terran.</span>
+				<span class="muted">Optional with a turn limit (the game can end early); a game with no turn limit needs at least one. Points decide otherwise: 3 per terran planet you control, 1 per sub-terran.
+					<b>Better with no turn limit:</b> all of these; they are rarely reached in 44 turns.</span>
 			</span>
 			<label for="cScen">Scenario</label>
 			<span><select id="cScen" bind:value={scenario}><option value="standard">standard (enter from the edge)</option><option value="space_gamer_2">quick start (home colonies)</option></select>
 				<label class="inl"><input type="checkbox" bind:checked={opening} disabled={scenario !== 'standard'} /> opening purchase (25 EDP)</label></span>
 			<span class="lab">Technology</span>
-			<label class="inl"><input type="checkbox" bind:checked={expanded} /> expanded technology variant (patrol boats, gunboats, monitors, mega missile bases, climate control, Improved Defense; corvettes need research)</label>
+			<span><label class="inl"><input type="checkbox" bind:checked={expanded} /> expanded technology variant (patrol boats, gunboats, monitors, mega missile bases, climate control, Improved Defense; corvettes need research).</label> <span class="muted"><b>Better in long games:</b> it has more to pay for, and most of level 3 and 4 comes after turn 44.</span></span>
 			<span class="lab">Capture the Flag</span>
-			<label class="inl"><input type="checkbox" bind:checked={ctf} /> each player gets a capital (a new star by their entry point, 20 million colony); lose it and your empire falls; the last capital standing wins</label>
+			<span><label class="inl"><input type="checkbox" bind:checked={ctf} /> each player gets a capital (a new star by their entry point, 20 million colony); lose it and your empire falls; the last capital standing wins.</label> <span class="muted"><b>Better with no turn limit:</b> hardly any such game is decided by turn 44.</span></span>
 			<label for="cDis">Random disasters</label>
 			<span><select id="cDis" bind:value={disasters}>{#each O.disasters || ['off'] as d (d)}<option>{d}</option>{/each}</select>
-				<span class="muted">meteors, asteroids, solar flares and plague (normal: about 1 in 60 per colony each turn); adds Medicine research</span></span>
+				<span class="muted">meteors, asteroids, solar flares and plague (normal: about 1 in 60 per colony each turn); adds Medicine research. Fine at any length; the higher Medicine levels need a long game.</span></span>
+			<span class="lab">Bioweapons</span>
+			<span><label class="inl"><input type="checkbox" bind:checked={bio} /> research that makes plagues against one species, released by ships; adds Medicine research (cheaper than with disasters alone), and standing orders to turn scouts away and for quarantine.</label> <span class="muted"><b>Better in long games:</b> 36 turns or more; the first plagues come out around turn 30. With random disasters nobody can be sure that a plague was made.</span></span>
 			<label for="cKick">A player who leaves</label>
 			<span><select id="cKick" bind:value={kick}><option value="ai">an AI takes over</option><option value="freeze">empire frozen</option><option value="remove">empire removed</option></select>
 				{#if kick === 'ai'}<select aria-label="AI level that takes over" bind:value={takeover}>{#each O.ai_levels as l (l)}<option>{l}</option>{/each}</select>{/if}</span>
@@ -146,6 +149,7 @@
 				<span class="muted">(missed the time limit or resigned; not after "empire removed")</span></span>
 			<fieldset class="group">
 				<legend>Optional rules</legend>
+				<p class="muted hint">C, D and E are about late technologies: they need 44 turns or more. <a href={resolve('/help') + '#help-length'} target="_blank" rel="noopener">Which rules suit a long game?</a></p>
 				<div class="rules">
 				<label class="blk" title="What any colony pays for a technology counts for your whole empire. Without this rule each colony pays for its own, and the first to pay in full gives it to all."><input type="checkbox" bind:checked={sharing} /> Colonies share research</label>
 				{#each O.optional_rules.filter((r: Json) => r.id !== 'H_victory' && (!r.parent || r.parent === 'H_victory')) as r (r.id)}

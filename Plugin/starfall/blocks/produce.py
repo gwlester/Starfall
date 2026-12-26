@@ -38,6 +38,13 @@ def ready_for(items: dict, mods, m: str) -> bool:
     return it["level"] <= 1 or any(o in items and items[o]["track"] == it["track"] and items[o]["level"] >= it["level"] - 1 for o in mods)
 
 
+def is_open(ctx, sid: str, m: str, mods=None) -> bool:
+    """`ready_for`, and all else it needs: the upgrades in `needs`, and for a project `against` a species, to have met it."""
+    from . import plagues
+    it, mods = rules(ctx)["upgrades"][m], ctx.game.seat(sid).mods if mods is None else mods
+    return ready_for(rules(ctx)["upgrades"], mods, m) and all(n in mods for n in it.get("needs", [])) and ("against" not in it or it["against"] in plagues.met(ctx, sid))
+
+
 def mine(ctx, sid: str, due: bool = False) -> list[Site]:
     """Sites this seat produces with: its own free ones and those it holds."""
     out = []
@@ -112,12 +119,16 @@ def outlook(ctx, sid: str) -> dict:
                "text": ctx.pack.modifiers.get(m, {}).get("text")}
         if m in seat.mods:
             row |= {"status": "owned", "cost": None}
-        elif ready_for(items, seat.mods, m):
+        elif is_open(ctx, sid, m):
             row |= {"status": "open", "cost": price_for(ctx, sid, m), "halved": m in lent,
                     "paid": max([paid(ctx, sid, p, m) for p in sites] or [seat.banked.get(m, 0)]),
                     "sites": [{"site": p.parent, "part": p.index, "paid": paid(ctx, sid, p, m)} for p in sites if p.paid.get(sid, {}).get(m)]}
         else:
             row["status"] = "locked"
+            if more := [n for n in it.get("needs", []) if n not in seat.mods]:
+                row["needs"] = more
+        if "against" in it:
+            row["against"] = it["against"]
         out[m] = row
     return out
 
@@ -141,7 +152,7 @@ def offers(ctx, sid: str) -> list[dict]:
                     "units": [] if besieged else [t for t in r["units"] if free(ctx.pack.units[t], usable)],
                     "install": [] if held else [t for t, it in r["install"].items() if free(it, seat.mods) and fits(it, p)], "most": most,
                     "costs": {t: ctx.value(f"install.{t}.cost", it["cost"], sid) for t, it in r["install"].items()},
-                    "upgrades": {m: {"cost": price_for(ctx, sid, m), "paid": paid(ctx, sid, p, m)} for m in r["upgrades"] if m not in seat.mods and ready_for(r["upgrades"], seat.mods, m)}})
+                    "upgrades": {m: {"cost": price_for(ctx, sid, m), "paid": paid(ctx, sid, p, m)} for m in r["upgrades"] if m not in seat.mods and is_open(ctx, sid, m)}})
     return out
 
 
@@ -171,6 +182,8 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
                 bad.append(f"you already have {m}")
         elif not ready_for(items, seat.mods, m):
             bad.append(f"{m} needs a level {items[m]['level'] - 1} item in the same track first")
+        elif not is_open(ctx, sid, m):
+            bad.append(next((f"{m} needs {x} first" for x in items[m].get("needs", []) if x not in seat.mods), f"{m}: you have not met them"))
         else:
             cost, before = price_for(ctx, sid, m), paid(ctx, sid, p, m)
             if before + n > cost:
@@ -190,6 +203,9 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
             else:
                 p.paid.setdefault(sid, {})[m] = p.paid.get(sid, {}).get(m, 0) + n
             ctx.emit("upgrade", seat=sid, site=p.parent, part=p.index, item=m, paid=before + n, cost=cost, acquired=got)
+    if e.get("delays"):
+        from . import plagues
+        bad += plagues.pick_delays(ctx, sid, e["delays"])
     cap, asked = pay_cap(r, p.store(people)), sum(n for n in pay.values() if isinstance(n, int) and n > 0)
     if cap is not None and asked > cap:
         bad.append(f"at most {cap} may go into upgrades here")
@@ -276,7 +292,7 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
 def fallback(ctx, sid: str, p: Site) -> dict:
     """Without a valid entry, a site's income goes on paying for what it paid for last."""
     items, m = rules(ctx)["upgrades"], p.last_paid.get(sid)
-    if not m or m in ctx.game.seat(sid).mods or not ready_for(items, ctx.game.seat(sid).mods, m) or not pays(ctx, p):
+    if not m or m in ctx.game.seat(sid).mods or not is_open(ctx, sid, m) or not pays(ctx, p):
         return {}
     r = rules(ctx)
     income = values.amount(r["income"], {**p.stores, r["people"]: p.store(r["people"]) + growth(ctx, p)}, p.attrs)

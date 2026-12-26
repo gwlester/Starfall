@@ -75,6 +75,12 @@ describe('production', () => {
 		expect(planSummary(P, pl, P.colonies[1])).toBe('Vega planet 2: 3 scout, 2 factory (16 of 40 EDP)');
 		expect(planSummary(P, pl, P.colonies[0])).toBe('Alcor planet 1: nothing (0 of 30 EDP)');
 	});
+	it('sends the delay of a plague project only while it is paid for', () => {
+		const pl = plansFrom({ ...P, order: [{ star: 'Alcor', planet: 0, research: { plague_alp: 5 }, delays: { plague_alp: 4 } }] });
+		expect(toOrder(P, pl)[0]).toEqual({ star: 'Alcor', planet: 0, research: { plague_alp: 5 }, delays: { plague_alp: 4 } });
+		pl['Alcor#0'].research = { speed_3: 5 };
+		expect(toOrder(P, pl)[0]).toEqual({ star: 'Alcor', planet: 0, research: { speed_3: 5 } });
+	});
 	it('prices the opening purchase', () => {
 		expect(openingCost(3, 1, { speed_3: 5 })).toBe(5 + 3 + 8 + 5);
 	});

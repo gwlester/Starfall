@@ -26,6 +26,7 @@ A corvette is worth 1, a cruiser 3, a dreadnought 6.
 - **Research limit:** they plan within it and spend the rest elsewhere.
 - **Expanded technology:** those who attack research corvettes first.
 - **Disasters:** they add medicine to their research.
+- **Bioweapons:** they add medicine too, and keep their fleets at a sick colony. Cowardly and cautious ones forbid scouts to land; balanced ones once a colony of theirs is sick; aggressive ones shoot at them. Balanced and aggressive ones make plagues, up to two at a time, and send a scout with each, or a small armed fleet where scouts were turned away in the last 12 turns. Balanced ones choose a delay.
 
 ## Races
 

@@ -4,7 +4,7 @@
 /** Who may see a topic: anyone (even signed out), a role, or only on a dev server. */
 export type Need = 'anyone' | 'join' | 'view' | 'creator' | 'admin' | 'dev';
 /** A game option a topic is about; the in-game help leaves it out when the game does not use it. */
-export type Option = 'capture_the_flag' | 'disasters' | 'expanded_tech' | 'G_racial_advantages';
+export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages';
 
 /** Where a topic applies: the local server (our own sign-in) or AWS (Cognito, subscriptions). Unset: both. */
 export type Mode = 'local' | 'aws';
@@ -190,6 +190,16 @@ While it travels, only the carrying fleet takes new orders (unless you have Unli
 	{ id: 'disasters', section: 'Fighting', title: 'Random disasters', need: 'join', game: true, option: 'disasters', body: `
 <p>Meteors, asteroids, solar flares and plague can strike colonies. Missile bases and shields help against impacts; Medicine research fights plague.
 Fleets can carry plague from star to star.</p>` },
+	{ id: 'bioweapons', section: 'Fighting', title: 'Bioweapons', need: 'join', game: true, option: 'bioweapons', body: `
+<p>In this game you can make plagues. Each works against <b>one species</b> only (a race, or Humans), wherever its people live: also people of yours, if you are of that species.</p>
+<ul><li><b>Research:</b> first Medicine's <i>sanitation</i>, then <i>xenobiology</i>. It opens a <b>project</b> for every species you have met (10 EDP a try). Tailored pathogens and resistant strains make plagues deadlier;
+against resistant strains the victim's Medicine counts one level less.</li>
+<li><b>Projects</b> work by chance: better with more research, the longer you have known them, and once you have been at a world of theirs. After three failures the fourth works. The Research panel shows your chances and the plagues you hold; you can keep them as long as you like.</li>
+<li><b>Release:</b> open the star, choose <b>Release a plague</b> at the planet, and have any ship there after the turn's fighting. A lone scout will do. Each plague works once. Medicine may stop it, and you are only told how it went if you have ships there.</li>
+<li><b>Delayed onset</b> (needs only xenobiology) lets you choose at the project when that plague breaks out: about 2, 4, 6 or 8 turns after its release. The real time is up to a quarter shorter or longer, and nobody is told. Your scout can be far away by then.</li></ul>
+<p><b>To protect yourself</b>, see <b>More → Standing orders</b>: forbid scouts of others to land at your colonies (then nobody can release a plague there, unless they have a warship at the star), let missile bases shoot at them, or order
+<b>quarantine</b>, which keeps your fleets from carrying a plague on. Medicine makes plagues less likely and shorter.</p>
+<p>A plague that was made looks like any other. With random disasters in the game you cannot be sure which it was.</p>` },
 
 	// ---- Other players ----
 	{ id: 'players', section: 'Other players', title: 'Meeting other empires', need: 'join', game: true, body: `
@@ -215,11 +225,23 @@ A private map can only be used in a game for invited users (players are AI or in
 <li><b>A player who misses the time limit:</b> leaves the game (see <i>A player who leaves</i>), or is skipped (their turn is played as if they had ended it without orders).</li>
 <li><b>Game length</b> (10 to 44 turns, or no limit) and <b>ways to win</b>; a game with no turn limit needs at least one.</li>
 <li><b>Scenario:</b> standard (fleets enter from the edge, optional 25 EDP opening purchase) or quick start (home colonies).</li>
-<li>Options: expanded technology, Capture the Flag, random disasters, and the optional rules (hover one for a summary). The guarded-star rule (H2) needs a map with a guarded star.</li>
+<li>Options: expanded technology, Capture the Flag, random disasters, bioweapons, and the optional rules (hover one for a summary). The guarded-star rule (H2) needs a map with a guarded star.</li>
 <li><b>A player who leaves</b>: taken over by an AI, frozen, or removed; and how many times you may let someone back in.</li>
 <li><b>Look:</b> <i>Account look</i> (each player's own), or one you pick, which every player then sees in this game.</li></ul>
 <p><b>Quick solo game</b> (next to <b>Create a game</b> on the Games page) makes and starts a game for you alone against 1 to 7 AIs in one press:
 AIs of random levels, races assigned at random, a map made for the game, standard rules and no turn time limit. It is named with the date and time you made it, and is invitation only, so nobody else can join.</p>` },
+	{ id: 'length', section: 'Creating games', title: 'Which rules suit a long game?', need: 'creator', body: `
+<p>A full game has 44 turns. Some rules only show what they can do in a long game, or one with <b>no turn limit</b>:</p>
+<table><thead><tr><th>Rule</th><th>Best length</th><th>Why</th></tr></thead><tbody>
+<tr><td>Ways to win: 10 terran planets, 500 million people, guarded star, secret target</td><td>no turn limit</td><td>They need a big empire. Nobody got there within 60 turns: 500 million people took about 80, 10 terran planets usually more than 100. The guarded star and the secret target depend on somebody going for them.</td></tr>
+<tr><td>Capture the Flag</td><td>no turn limit</td><td>The last capital seldom stands alone by turn 44; half of such games were decided by about turn 60.</td></tr>
+<tr><td>Expanded technology</td><td>44 turns or no limit</td><td>There is more to research. Mega missile bases, monitors and climate control come after turn 44.</td></tr>
+<tr><td>Bioweapons</td><td>36 turns or more</td><td>First you must meet others and do the research; the first plagues come out around turn 30. Resistant strains need still longer.</td></tr>
+<tr><td>Random disasters</td><td>any</td><td>They strike from the start, but the higher levels of Medicine need a long game.</td></tr>
+<tr><td>E. Ship range 12</td><td>no turn limit</td><td>It changes Unlimited Ship Range, which is hardly researched before turn 44.</td></tr>
+<tr><td>C. Robotic Industry limit, D. weaker planet shields</td><td>44 turns or no limit</td><td>These technologies come late: around turn 44 and after.</td></tr>
+<tr><td>Colonies share research, simple growth, stronger cruisers, research limit, racial advantages</td><td>any</td><td>They matter from the first turns on.</td></tr></tbody></table>
+<p>The turns were measured in games of computer players; people may be quicker. Short games (up to 20 turns) are best with few options.</p>` },
 	{ id: 'manage', section: 'Creating games', title: 'Run your game', need: 'creator', body: `
 <ul><li>On your game's <b>Details</b> page, press <b>Start the game</b> when you are ready; empty seats can go to AI players. Nobody can join after that.</li>
 <li><b>Delete</b> removes a game that has not started. Games nobody starts are deleted after 30 days, and finished games 90 days after they end.</li>
@@ -354,9 +376,10 @@ export function allowed(t: Topic, roles: string[] | null, dev: boolean, mode: Mo
 }
 
 /** The game options a topic depends on are on in this game (`options` from the game view). */
-export function inGame(t: Topic, options: { expanded_tech?: boolean; disasters?: string; capture_the_flag?: boolean; optional_rules?: string[] } | null | undefined): boolean {
+export function inGame(t: Topic, options: { expanded_tech?: boolean; disasters?: string; bioweapons?: boolean; capture_the_flag?: boolean; optional_rules?: string[] } | null | undefined): boolean {
 	if (!t.game) return false;
 	if (!t.option || !options) return true;
+	if (t.option === 'bioweapons') return !!options.bioweapons;
 	if (t.option === 'disasters') return !!options.disasters && options.disasters !== 'off';
 	if (t.option === 'G_racial_advantages') return (options.optional_rules || []).includes(t.option);
 	return !!options[t.option];

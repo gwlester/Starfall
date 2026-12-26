@@ -32,6 +32,7 @@ class Settings:
     expanded_tech: bool = False
     shared_research: bool = False         # colonies add up what they pay for a tech. New games have it unless switched off; those from before it do not
     disasters: str = "off"                # off | rare | normal | often 
+    bioweapons: bool = False              # research that makes plagues against one species (brings Medicine, as disasters do)
     capture_the_flag: bool = False        # capitals; the last capital standing wins 
     optional_rules: list[str] = field(default_factory=list)  # ids from optional_rules.json
     turns: Optional[int] = 44             # None = no turn limit (then win_conditions must name one way to win)

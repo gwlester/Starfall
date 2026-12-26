@@ -65,6 +65,7 @@ export function settingsList(st: Json, map?: Json, names: Names = {}): [string, 
 	rows.push(['Technology', st.expanded_tech ? 'expanded variant' : 'standard']);
 	rows.push(['Capture the Flag', st.capture_the_flag ? 'on' : 'off']);
 	rows.push(['Random disasters', st.disasters || 'off']);
+	rows.push(['Bioweapons', st.bioweapons ? 'on' : 'off']);
 	rows.push(['A player who leaves', LEAVE[st.kicked_policy] || `an AI (${st.takeover_level || 'balanced'}) takes over`]);
 	rows.push(['Times a player may be let back in', String(st.rejoin_limit || 0)]);
 	rows.push(['Colonies share research', st.shared_research ? 'on (the EDP they pay for a technology adds up)' : 'off (each colony pays for a technology alone)']);

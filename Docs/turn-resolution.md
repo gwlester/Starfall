@@ -238,10 +238,26 @@ Creation option: off (default), rare (1 in 120 per colony per turn), normal (1 i
 - **Asteroid:** half the people (rounded up), factories and bases (rounded down). Each advanced or mega missile base stops it on 1-in-3; a shield makes it a quarter instead.
 - **Solar flare** (the whole star, once a turn): each unshielded colony loses a quarter of its people (rounded up); each ship there is lost on a 1-in-6 roll.
 - Meteors, asteroids and flares never empty a colony (at least 1 million is left).
-- **Plague:** level 1-5 (weights 5,4,3,2,1). Lasts max(1, 1 + level − Medicine) turns and kills (1 + level) million each of them, starting the turn it breaks out. Each Medicine level (Sanitation 20, Vaccines 45, Antivirals 80, Gene Therapy 130, Nanomedicine 200 EDP; a research track only in games with disasters) stops an outbreak or infection on a 1-in-5 roll per level; level 5 stops all.
+- **Plague:** level 1-5 (weights 5,4,3,2,1). Lasts max(1, 1 + level − Medicine) turns and kills (1 + level) million each of them, starting the turn it breaks out. Each Medicine level (Sanitation 20, Vaccines 45, Antivirals 80, Gene Therapy 130, Nanomedicine 200 EDP; a research track only in games with disasters or bioweapons, and cheaper with bioweapons) stops an outbreak or infection on a 1-in-5 roll per level; level 5 stops all.
 - **Spread:** a fleet at a plague star at the end of a turn that is elsewhere at the end of a later turn carries the plague (splits and merges keep it). At its next star with colonies, each colony of the fleet's owner catches it 1 in 2, any other 1 in 10; then it carries no more.
 - **Coming back:** a colony the plague empties is abandoned. A colony founded on that planet within 8 turns: the plague returns (same level) 1 to 4 turns later, 1 in 2 for the same player, 1 in 20 for another.
 - **Who hears:** the owner, and players with ships at that star (History). The owner also gets an announcement.
+
+## 10g. Bioweapons (`Plugin/starfall/blocks/plagues.py`)
+
+Creation option, off by default. Only in the plugin: the old server never had it. A plague is made against one species (a race; Humans are everybody without one) and can be kept until it is used.
+
+- **Research:** Medicine comes in, at 15, 30, 50, 75 and 100 EDP (also when random disasters are on). The track Bioweapons: Xenobiology 15 (needs Sanitation), Tailored Pathogens 45, Delayed Onset 25 (needs only Xenobiology), Resistant Strains 70 (needs Tailored Pathogens).
+- **Projects:** with Xenobiology, one per species met, 10 EDP a try, any number of times. Paid in full, it works at the end of that turn with a chance of 10% + 10% per level of the three (Xenobiology, Tailored, Resistant) + 2% per turn since the meeting (at most 20%) + 10% after exploring a world of theirs, at most 80%. After three failures the fourth works. The player alone sees the chances.
+- **The plague:** level = the number of the three technologies known, or one more (1 in 2). With Resistant Strains it is hard to cure: the victim's Medicine counts one level less.
+- **Delayed onset** is chosen when the project is paid for: none, 2, 4, 6 or 8 turns. The real delay is rolled at the release, up to 25% shorter or longer (rounded outward), and nobody is told.
+- **Release** (order `release`: star, planet, plague): after the turn's battles. It needs a fleet of the player's at the star, somebody of that species living there, and, if the owner forbids landing, a warship. If it fails, the plague is kept. The player is told whether it was released, not whether Medicine stopped it.
+- **Outbreak:** each Medicine level stops it on a 1-in-5 roll per level. It lasts max(1, 1 + level − Medicine) turns and kills (1 + level) million in each, as a natural plague does. It is reported as an ordinary plague, and who made it is written down nowhere, not even in the saved game.
+- **Spread:** a fleet that leaves a sick star carries it to the next star where that species lives; each colony there catches it 1 in 2. It does not strike other species.
+- **Standing order `visitors`** (whole empire): `welcome` (default), `forbid` or `fire`. Unless welcome, fleets of only scouts have to leave the star, if their owner has no warship there. With `fire` each missile base first shoots once at them.
+- **Standing order `quarantine`** (off by default): the player's own fleets do not leave a star where a colony of theirs is sick. Checked after the turn's orders, before movement.
+- **Views:** a player sees their own plagues, delays and chances. Nobody sees that a colony has a plague waiting to break out, not even its owner.
+- **AI:** cowardly and cautious forbid landing and make none. Balanced forbids it once a colony is sick, aggressive shoots; both make plagues and send scouts, or small armed fleets where scouts were turned away. All use quarantine.
 
 ## 10f. Capture the Flag (`engine/capital.py`)
 

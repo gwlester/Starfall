@@ -20,6 +20,8 @@ export class Orders {
 	debarks = $state<Record<string, Debark[]>>({});
 	ravage = $state<Record<string, number>>({});
 	wreck = $state<Record<string, number>>({});
+	/** Plagues to release: "star#planet" -> which one. */
+	release = $state<Record<string, string>>({});
 	capital = $state<Json[]>([]);
 	standing = $state<Json | null>(null);
 	fstand = $state<Record<string, Json>>({});
@@ -83,6 +85,7 @@ export class Orders {
 		this.debarks = {};
 		this.ravage = {};
 		this.wreck = {};
+		this.release = {};
 		this.capital = [];
 		this.standing = null;
 		this.fstand = {};
@@ -92,10 +95,11 @@ export class Orders {
 			else if (o.type === 'debark') this.debarks[o.fleet_id] = [...(this.debarks[o.fleet_id] ?? []), { count: o.count, planet: o.planet ?? null, want: o.want ?? null }];
 			else if (o.type === 'ravage') this.ravage[o.star + '#' + o.planet] = o.count;
 			else if (o.type === 'destroy_factories') this.wreck[o.star + '#' + o.planet] = o.count;
+			else if (o.type === 'release') this.release[o.star + '#' + o.planet] = o.plague;
 			else if (o.type === 'load_capital' || o.type === 'land_capital') this.capital.push(o);
 			else if (o.type === 'standing') {
 				const x: Json = {};
-				for (const k of ['targeting', 'withdraw', 'colony_attack', 'destroy_factories']) if (o[k] != null) x[k] = o[k];
+				for (const k of ['targeting', 'withdraw', 'colony_attack', 'destroy_factories', 'visitors', 'quarantine']) if (o[k] != null) x[k] = o[k];
 				if (o.fleet_id) this.fstand[o.fleet_id] = x;
 				else this.standing = x;
 			} else if (PASS.includes(o.type)) this.other.push(o);
@@ -113,6 +117,10 @@ export class Orders {
 		for (const [k, count] of Object.entries(this.wreck)) {
 			const [star, planet] = k.split('#');
 			out.push({ type: 'destroy_factories', star, planet: +planet, count });
+		}
+		for (const [k, plague] of Object.entries(this.release)) {
+			const [star, planet] = k.split('#');
+			out.push({ type: 'release', star, planet: +planet, plague });
 		}
 		out.push(...this.capital);
 		if (this.standing) out.push({ type: 'standing', ...this.standing });
@@ -213,6 +221,13 @@ export class Orders {
 	setCount(kind: 'ravage' | 'wreck', key: string, n: number): void {
 		if (n > 0) this[kind][key] = n;
 		else delete this[kind][key];
+		this.changed();
+	}
+	/** Release a plague there this turn (null: do not). One plague can only be released once. */
+	setRelease(key: string, plague: string | null): void {
+		for (const k of Object.keys(this.release)) if (this.release[k] === plague) delete this.release[k];
+		if (plague) this.release[key] = plague;
+		else delete this.release[key];
 		this.changed();
 	}
 	loadCapital(fid: string): void {

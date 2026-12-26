@@ -23,11 +23,11 @@ from gamekit.plugin import Plugin, Problem
 from gamekit.state import Group, Site
 
 from . import orders, translate as tr
-from .blocks import explore, fog, produce, tally, travel
+from .blocks import ask, explore, fog, produce, tally, travel
 
 TYPES = {"MoveOrder": "move", "DebarkOrder": "debark", "SplitOrder": "split", "MergeOrder": "merge", "DissolveOrder": "dissolve", "StandingOrder": "standing",
          "SkipExploreOrder": "skip_explore", "RavageOrder": "ravage", "ProductionOrder": "production", "DestroyFactoriesOrder": "destroy_factories",
-         "LoadCapitalOrder": "load_capital", "LandCapitalOrder": "land_capital"}
+         "LoadCapitalOrder": "load_capital", "LandCapitalOrder": "land_capital", "ReleaseOrder": "release"}
 WIN_NAMES = {"terran10": "Control 10 terran planets", "pop500": "500 million of your own people",
              "guarded_system": "Take the guarded star (Draconis on the original map) from its 5 neutral guards (turns the guards on)",
              "secret_target": "Secret target: win when the player you were given is eliminated (needs rule D)"}
@@ -536,7 +536,7 @@ class Starfall(Plugin):
         if s.status == "frozen":
             s.status = "active"
             if t.phase == "orders":
-                t.ctx.ask(seat, "orders", default=[], allow=t.ctx.step.get("allow"))
+                t.ctx.ask(seat, "orders", default=[], allow=ask.allowed(t.ctx))
         t.shout({"type": "player_back", "participants": t.audience(seat), "player": seat, "turn": t.g.round})
         return {"ok": True}
 
