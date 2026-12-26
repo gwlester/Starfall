@@ -231,6 +231,7 @@ EVENT = {   # new type -> (the first engine's type, {new field: old field})
     "released": ("plague_released", {"seat": "player", "site": "star", "part": "planet"}),
     "not_released": ("plague_kept", {"seat": "player", "site": "star", "part": "planet"}),
     "sent_away": ("scouts_sent_away", {"seats": "participants", "site": "star", "part": "planet"}),
+    "told": ("charts_traded", {"seat": "player", "site": "star", "sites": "stars"}),
     "kept_in": ("quarantine", {"seat": "player", "group": "fleet", "site": "star"}),
     "project": ("plague_project", {"seat": "player"}),
     "round_end": ("turn_end", {"round": "turn"}),

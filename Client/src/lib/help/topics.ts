@@ -194,10 +194,12 @@ Fleets can carry plague from star to star.</p>` },
 <p>In this game you can make plagues. Each works against <b>one species</b> only (a race, or Humans), wherever its people live: also people of yours, if you are of that species.</p>
 <ul><li><b>Research:</b> first Medicine's <i>sanitation</i>, then <i>xenobiology</i>. It opens a <b>project</b> for every species you have met (10 EDP a try). Tailored pathogens and resistant strains make plagues deadlier;
 against resistant strains the victim's Medicine counts one level less.</li>
-<li><b>Projects</b> work by chance: better with more research, the longer you have known them, and once you have been at a world of theirs. After three failures the fourth works. The Research panel shows your chances and the plagues you hold; you can keep them as long as you like.</li>
+<li><b>Projects</b> work by chance: better with more research, the longer you have known them, and once you know a world of theirs. After three failures the fourth works. The Research panel shows your chances and the plagues you hold; you can keep them as long as you like.</li>
 <li><b>Release:</b> open the star, choose <b>Release a plague</b> at the planet, and have any ship there after the turn's fighting. A lone scout will do. Each plague works once. Medicine may stop it, and you are only told how it went if you have ships there.</li>
 <li><b>Delayed onset</b> (needs only xenobiology) lets you choose at the project when that plague breaks out: about 2, 4, 6 or 8 turns after its release. The real time is up to a quarter shorter or longer, and nobody is told. Your scout can be far away by then.</li></ul>
-<p><b>To protect yourself</b>, see <b>More → Standing orders</b>: forbid scouts of others to land at your colonies (then nobody can release a plague there, unless they have a warship at the star), let missile bases shoot at them, or order
+<p><b>Star charts:</b> when scouts or colony ships of others may land at a colony, both sides learn something. The colony's owner learns every star those ships have been to; the visitor learns every star the ship that founded the colony had been to.
+You then know the planets there as if you had explored them. Ships that travel together share what they know. Warships do not trade, and nobody trades while a warship of the visitor is at the star.</p>
+<p><b>To protect yourself</b>, see <b>More → Standing orders</b>: forbid scouts of others to land at your colonies (then nobody can release a plague there, unless they have a warship at the star; but you trade no star charts either), let missile bases shoot at them, or order
 <b>quarantine</b>, which keeps your fleets from carrying a plague on. Medicine makes plagues less likely and shorter.</p>
 <p>A plague that was made looks like any other. With random disasters in the game you cannot be sure which it was.</p>` },
 

@@ -83,7 +83,7 @@
 	<div class="row"><label><input type="checkbox" bind:checked={F} /> Destroy my own factories when an attacked colony has lost half its missile bases</label></div>
 	{#if bio}
 		<div class="row"><label>Scouts of others at my colonies <select bind:value={V}>{#each Object.entries(VISITORS) as [k, t] (k)}<option value={k}>{t}</option>{/each}</select></label></div>
-		<div class="muted">Where landing is forbidden nobody can release a plague, unless they have a warship there. Only missile bases can shoot.</div>
+		<div class="muted">Scouts and colony ships that may land trade star charts with your colony: you learn where they have been, they learn where the ship that founded the colony had been. Where landing is forbidden there is no trade, and nobody can release a plague unless they have a warship there. Only missile bases can shoot.</div>
 		<div class="row"><label><input type="checkbox" bind:checked={Q} /> Quarantine: my fleets do not leave a colony that has the plague</label></div>
 	{/if}
 	<button data-standing-use onclick={save}>Use these orders</button>

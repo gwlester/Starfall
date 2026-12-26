@@ -5,11 +5,14 @@ Data ("plagues"): people (store), species (all there are; a seat without one is 
 up to so much shorter or longer), sure (after so many tries one works), chance (in percent: base, level, known (for each round since
 meeting), known_most, been (at a site of theirs), most), strains (a plague's level is the research's, or up to so many less one more),
 odds (a group brings it to a site of that species one time in so many), as (what the reports call it: the same as the natural sickness).
+logs (units that keep a log; armed ones never do).
 Upgrades with `against` are projects: they need somebody of that species to be met, and when they are paid for, dice decide.
 
 Steps ("act"):
   visitors    scouts have to leave sites whose owners' standing order `visitors` is not "welcome"; "fire": the defences shoot at them first
   release     what was ordered: it works if a group is still there, and the owner does not forbid it or the group is armed
+  log         groups with scouts or carriers write down the sites they are at
+  trade       such a group that may land tells what it wrote down, and hears what the carrier that settled the place had written down
   toll        spread, onset, deaths
   projects    what was paid for this round: did it work?
 `hold` keeps groups at sick sites whose owner wants quarantine; the movement step calls it.
@@ -17,6 +20,7 @@ Steps ("act"):
 Marks "plagues": hands {seat: [{id, against, level, hard, delay}]}, delay {seat: {species: rounds}}, tries {seat: {species: n}}, made {seat: n},
 turned {seat: {site: round}} (where its scouts or plagues were refused last),
 exposed {group: [site, strain]}. A part's flags "strain" {level, left, hard, against} and "strain_due" {.., round}; a group's flag "strain".
+Flags "log" [sites]: of a group, where it has been; of a part, where the group that settled it had been.
 Who made a plague is kept nowhere.
 """
 from __future__ import annotations
@@ -147,14 +151,17 @@ def hold(ctx) -> None:
 
 # -- the steps --------------------------------------------------------------------------------------------------------------------
 
+ACTS = ("visitors", "log", "release", "trade", "toll", "projects")
+
+
 @register("plagues")
 class Plagues(Block):
-    needs = ("act", "people", "species", "ladder", "late", "hard", "delays", "spread", "sure", "chance", "strains", "odds", "as")
+    needs = ("act", "people", "species", "ladder", "late", "hard", "delays", "spread", "sure", "chance", "strains", "odds", "as", "logs")
 
     def check(self, pack, step) -> list[str]:
         items = pack.blocks["produce"]["upgrades"]
         return super().check(pack, step) + [f"no upgrade {m!r}" for m in [*step.get("ladder", []), step.get("late"), step.get("hard")] if m not in items] \
-            + ([] if step.get("act") in ("visitors", "release", "toll", "projects") else ["act must be visitors, release, toll or projects"])
+            + ([] if step.get("act") in ACTS else [f"act must be one of {ACTS}"])
 
     def run(self, ctx) -> bool:
         getattr(self, f"_{ctx.step['act']}")(ctx)
@@ -207,6 +214,34 @@ class Plagues(Block):
                     p.flags["strain_due"] = strain | {"round": g.round + low + g.rng.roll(high - low + 1, "onset") - 1}
                 else:
                     self._infect(ctx, p, strain, "outbreak")
+
+    def _log(self, ctx) -> None:
+        g = ctx.game
+        for _, x in sorted(g.groups.items()):
+            if not any(x.count(u) for u in ctx.step["logs"]):
+                x.flags.pop("log", None)                    # what a scout knew does not stay with the warships that flew with it
+            elif x.site and x.owner in g.sites[x.site].known_by and x.site not in x.flags.get("log", []):
+                x.flags["log"] = [*x.flags.get("log", []), x.site]
+
+    def _trade(self, ctx) -> None:
+        from . import barrage
+        g = ctx.game
+        for site in g.top_sites():
+            hosts: dict[str, set] = {}
+            for p in g.parts(site):
+                if p.owner not in (None, NOBODY) and p.holder is None and not forbids(ctx, p):
+                    hosts.setdefault(p.owner, set()).update(p.flags.get("log", []))
+            guests: dict[str, set] = {}
+            for x in g.groups_at(site.id) if hosts else []:
+                if x.owner != NOBODY and "log" in x.flags and not barrage.armed_at(ctx, site.id, x.owner):
+                    guests.setdefault(x.owner, set()).update(x.flags["log"])
+            told = [(to, frm, log) for h in sorted(hosts) for o in sorted(guests) if o != h for to, frm, log in ((h, o, guests[o]), (o, h, hosts[h]))]            # (nothing heard now is passed on now)
+            for n, (to, frm, log) in enumerate(told):
+                new = sorted(s for s in log if to not in g.sites[s].known_by)
+                for s in new:
+                    g.sites[s].known_by.append(to)
+                if new:
+                    ctx.emit("told", seat=to, site=site.id, by=frm, sites=new, guest=n % 2 == 1)
 
     def _infect(self, ctx, p, strain: dict, how: str) -> None:
         """It looks like the natural one: the same report, with nothing in it that says otherwise."""

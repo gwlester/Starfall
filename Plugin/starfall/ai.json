@@ -84,7 +84,7 @@
   "bioweapons": {
    "levels": {
     "cowardly": {"upgrades": {"$add": ["sanitation", "vaccines"]}, "visitors": "forbid"},
-    "cautious": {"upgrades": {"$add": ["sanitation", "vaccines"]}, "visitors": "forbid"},
+    "cautious": {"upgrades": {"$add": ["sanitation", "vaccines"]}, "visitors": "once ill"},
     "balanced": {"upgrades": {"$add": ["sanitation", "vaccines"]}, "visitors": "once ill", "plagues": true, "plague_research": {"$is": ["delayed_onset"]}},
     "aggressive": {"upgrades": {"$add": ["sanitation", "vaccines"]}, "visitors": "fire", "plagues": true}
    }

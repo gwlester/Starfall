@@ -140,7 +140,7 @@
 			<span><select id="cDis" bind:value={disasters}>{#each O.disasters || ['off'] as d (d)}<option>{d}</option>{/each}</select>
 				<span class="muted">meteors, asteroids, solar flares and plague (normal: about 1 in 60 per colony each turn); adds Medicine research. Fine at any length; the higher Medicine levels need a long game.</span></span>
 			<span class="lab">Bioweapons</span>
-			<span><label class="inl"><input type="checkbox" bind:checked={bio} /> research that makes plagues against one species, released by ships; adds Medicine research (cheaper than with disasters alone), and standing orders to turn scouts away and for quarantine.</label> <span class="muted"><b>Better in long games:</b> 36 turns or more; the first plagues come out around turn 30. With random disasters nobody can be sure that a plague was made.</span></span>
+			<span><label class="inl"><input type="checkbox" bind:checked={bio} /> research that makes plagues against one species, released by ships; adds Medicine research (cheaper than with disasters alone), and standing orders to turn scouts away and for quarantine. Scouts that may land trade star charts with the colony.</label> <span class="muted"><b>Better in long games:</b> 36 turns or more; the first plagues come out around turn 30. With random disasters nobody can be sure that a plague was made.</span></span>
 			<label for="cKick">A player who leaves</label>
 			<span><select id="cKick" bind:value={kick}><option value="ai">an AI takes over</option><option value="freeze">empire frozen</option><option value="remove">empire removed</option></select>
 				{#if kick === 'ai'}<select aria-label="AI level that takes over" bind:value={takeover}>{#each O.ai_levels as l (l)}<option>{l}</option>{/each}</select>{/if}</span>

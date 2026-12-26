@@ -124,10 +124,11 @@ def reorganize(ctx, sid: str, a: dict) -> str | None:
 
 
 def _ill(*groups) -> dict:
-    """What new groups carry on from the old ones (see blocks/mishaps.py)."""
+    """What new groups carry on from the old ones (see blocks/mishaps.py and plagues.py)."""
     worst = max(g.flags.get("carries", 0) for g in groups)
     made = max((g.flags["strain"] for g in groups if g.flags.get("strain")), key=lambda s: s["level"], default=None)
-    return ({"carries": worst} if worst else {}) | ({"strain": made} if made else {})
+    log = list(dict.fromkeys(s for g in groups for s in g.flags.get("log", [])))
+    return ({"carries": worst} if worst else {}) | ({"strain": made} if made else {}) | ({"log": log} if log else {})
 
 
 # -- one round's travel along a route -------------------------------------------------------------------

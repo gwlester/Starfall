@@ -182,6 +182,8 @@ describe('every kind of report line', () => {
 			"You released a plague at 'Vega' planet 1.", "The plague was not released at 'Vega' planet 1: you have no ships there. You still have it."]);
 		expect(bio({ type: 'scouts_sent_away', owner: 'p1', visitor: 'p2', lost: 1, left: 0 })[0]).toBe("Your colony at 'Vega' planet 1 turned away the scouts of Alp; 1 scout shot down.");
 		expect(bio({ type: 'scouts_sent_away', owner: 'p2', visitor: 'p1', lost: 0, left: 1 })[0]).toBe("Alp did not let your scouts land at 'Vega' planet 1; they had to leave.");
+		expect(bio({ type: 'charts_traded', by: 'p2', guest: true, stars: ['Mira', 'Deneb', 'Indi'] }, { type: 'charts_traded', by: 'p2', guest: false, stars: ['Mira'] })).toEqual([
+			"The colony of Alp at 'Vega' told your crew about the stars 'Mira', 'Deneb' and 'Indi'.", "Visitors from Alp told your colony at 'Vega' about the star 'Mira'."]);
 		expect(bio({ type: 'quarantine', name: 'Scouts' })[0]).toContain('in quarantine');
 		expect(bio({ type: 'research', tech: 'plague_alp', paid: 10, cost: 10, acquired: true })).toEqual([]);         // the project's own line says it
 		expect(standingSummary({ targeting: 'weakest', visitors: 'forbid', quarantine: true })).toBe('aim at their weakest ships');

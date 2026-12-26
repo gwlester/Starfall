@@ -146,6 +146,7 @@ export class Words {
 					const lost = e.lost ? `; ${plural(e.lost, 'scout')} shot down` : '';
 					lines.push(e.owner === me ? `Your colony at ${at(e)} turned away the scouts of ${side(e.visitor)}${lost}.` : `${side(e.owner)} did not let your scouts land at ${at(e)}${lost}${e.left ? '; they had to leave' : ''}.`); break;
 				}
+				case 'charts_traded': lines.push(e.guest ? `The colony of ${side(e.by)} at '${e.star}' told your crew about ${stars(e.stars)}.` : `Visitors from ${side(e.by)} told your colony at '${e.star}' about ${stars(e.stars)}.`); break;
 				case 'quarantine': lines.push(`Fleet '${e.name}' stays at '${e.star}': your colony there is in quarantine.`); break;
 				case 'research': if (isProject(e.tech) && e.acquired) break;
 					lines.push(`Research ${nice(e.tech)}: ${e.paid}/${e.cost} EDP` + (e.acquired ? ' - acquired!' : '.')); break;
@@ -184,6 +185,10 @@ export class Words {
 export const TARGET_TEXT: Record<string, string> = { spread: 'spread fire over the enemy', strongest: 'aim at their strongest ships', weakest: 'aim at their weakest ships' };
 export const withdrawText = (w: Json) => (w.mode === 'never' ? 'never withdraw' : w.mode === 'rounds' ? `withdraw after ${w.n} round${w.n > 1 ? 's' : ''}` : `withdraw when outgunned ${w.ratio} to 1`);
 export const attackText = (c: Json) => (!c.attack ? 'do not attack colonies' : c.stop_after ? `attack colonies, call it off after ${c.stop_after} round${c.stop_after > 1 ? 's' : ''}` : 'attack colonies until they fall');
+/** "the stars A, B and C" */
+function stars(l: string[]): string {
+	return (l.length > 1 ? 'the stars ' : 'the star ') + l.map((s) => `'${s}'`).join(', ').replace(/, ([^,]*)$/, ' and $1');
+}
 export const VISITORS: Record<string, string> = { welcome: 'let scouts of others land', forbid: 'forbid scouts to land', fire: 'forbid scouts to land and shoot at them' };
 export function standingSummary(x: Json): string {
 	return Object.entries(x).filter(([k]) => !['destroy_factories', 'visitors', 'quarantine'].includes(k))

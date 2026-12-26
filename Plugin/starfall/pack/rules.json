@@ -123,7 +123,8 @@
      "chance": {"base": 10, "level": 10, "known": 2, "known_most": 20, "been": 10, "most": 80},
      "strains": 2,
      "odds": 2,
-     "as": "plague"
+     "as": "plague",
+     "logs": ["scout", "transport", "transport_cet"]
     }
    }
   }

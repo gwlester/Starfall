@@ -77,7 +77,7 @@ class Land(Block):
                 if p is None or n < 1:
                     ctx.emit("land_failed", seat=sid, group=x.id, name=x.name, reason=why or "no carriers available")
                     continue
-                left = n
+                left, log = n, x.flags.get("log")
                 for c in usable:                           # ordinary carriers first
                     k = min(left, x.count(c["unit"]))
                     if k:
@@ -88,6 +88,8 @@ class Land(Block):
                 new = p.owner is None
                 if new:
                     p.owner, p.since = sid, g.round
+                    if log:                                # (blocks/plagues.py)
+                        p.flags["log"] = list(log)
                 p.stores[s["people"]] = p.store(s["people"]) + n
                 ctx.emit("landed", seat=sid, group=x.id, name=x.name, site=p.parent, part=p.index, count=n, new=new, people=p.store(s["people"]))
         return True

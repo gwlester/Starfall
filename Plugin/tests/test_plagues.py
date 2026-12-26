@@ -3,9 +3,10 @@ import json
 
 import pytest
 from gamekit.engine import Context, Refused
+from gamekit.state import Group
 from games import ENGINE, RACES, later, new, turn
 from starfall import translate as tr
-from starfall.blocks import fog, plagues, produce
+from starfall.blocks import fog, plagues, produce, travel
 from starfall.plugin import AI, PLUGIN
 
 
@@ -234,3 +235,63 @@ def test_computer_players_use_them():
             assert not any(e["type"] == "order_rejected" for e in ev)
     assert made >= 3 and used >= 1
     assert AI["rules"]["bioweapons"]["levels"]["aggressive"]["plagues"]
+
+
+def visit(units: dict, log: list, standing: str = "welcome"):
+    """p2 has a colony whose founder had been to B; a group of p1 is there. (the game, the site, stars only p1 / only p2 has been to)"""
+    g = later(12, 2, "bio", races=True)
+    home = max(g.settled("p2"), key=lambda p: p.store("population"))
+    a, b = [s.id for s in g.top_sites() if s.id != home.parent][:2]
+    for s, who in ((a, ["p1"]), (b, ["p2"]), (home.parent, ["p1", "p2"])):
+        g.sites[s].opened, g.sites[s].known_by = True, list(who)
+    for p in g.parts(g.sites[home.parent]):
+        if p is not home:
+            p.clear()
+    home.flags["log"], g.seat("p2").standing["visitors"] = [b, home.parent], standing
+    g.groups = {"v": Group("v", "p1", units, g.sites[home.parent].pos, home.parent, flags={"log": [a, home.parent]} if log else {})}
+    return g, home, a, b
+
+
+@pytest.mark.parametrize("units, log, standing, trades", [
+    ({"scout": 1}, True, "welcome", True), ({"transport": 2}, True, "welcome", True), ({"scout": 1}, True, "forbid", False), ({"scout": 1}, True, "fire", False),
+    ({"corvette": 1}, False, "welcome", False), ({"scout": 1, "corvette": 1}, True, "welcome", False)])
+def test_scouts_and_colony_ships_that_may_land_trade_charts(units, log, standing, trades):
+    g, home, a, b = visit(units, log, standing)
+    ev = run(g, "trade")
+    assert ("p2" in g.sites[a].known_by, "p1" in g.sites[b].known_by) == (trades, trades)
+    assert [(e["seat"], e["by"], e["sites"], e["guest"]) for e in ev] == ([("p2", "p1", [a], False), ("p1", "p2", [b], True)] if trades else [])
+    assert all(e["type"] == "told" and fog.may_read(None, e["seat"], e) and not fog.may_read(None, e["by"], e) for e in ev)
+    assert run(g, "trade") == [] and "p3" not in g.sites[a].known_by                        # once is enough
+
+
+def test_a_held_colony_trades_nothing():
+    g, home, a, b = visit({"scout": 1}, True)
+    home.holder = "p3"
+    assert run(g, "trade") == []
+
+
+def test_ships_write_down_where_they_were_and_the_colony_keeps_it():
+    g, home, a, b = visit({"scout": 1, "corvette": 1}, True)
+    c = next(s.id for s in g.top_sites() if s.id not in (a, b, home.parent))
+    g.sites[c].known_by = []
+    g.groups["v"].site = c
+    run(g, "log")
+    assert c not in g.groups["v"].flags["log"]                                                # it was not explored
+    g.sites[c].known_by = ["p1"]
+    run(g, "log"), run(g, "log")
+    assert g.groups["v"].flags["log"] == [a, home.parent, c]
+    ctx = Context(ENGINE.pack, g, {"block": "ask"})
+    assert travel.apply_orders(ctx, "p1", [{"do": "split", "group": "v", "new_id": "w", "units": {"corvette": 1}}]) == []
+    run(g, "log")
+    assert g.groups["v"].flags["log"] == [a, home.parent, c] and "log" not in g.groups["w"].flags          # warships keep none
+    g.groups["t"] = Group("t", "p1", {"transport": 1}, g.groups["v"].pos, c, flags={"log": [b]})
+    assert travel.apply_orders(ctx, "p1", [{"do": "merge", "groups": ["v", "t"], "new_id": "m"}]) == []
+    assert g.groups["m"].flags["log"] == [a, home.parent, c, b]
+
+
+def test_a_colony_remembers_its_founders_and_games_without_the_rule_do_not():
+    g = later(20, 2, "bio", races=True)
+    new_ones = [p for s in g.seats for p in g.settled(s.id) if p.since > 0]
+    assert new_ones and all(p.parent in p.flags["log"] for p in new_ones if p.since > 1)
+    g = later(12, 2, "plain", races=True)
+    assert not any("log" in x.flags for x in [*g.groups.values(), *g.sites.values()])
