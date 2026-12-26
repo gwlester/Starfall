@@ -107,7 +107,7 @@ export function planSummary(P: Json, plans: Record<string, Plan>, c: Json): stri
 	for (const [k, n] of Object.entries(o.ships)) if (n) bits.push(`${n} ${k.replace(/_/g, ' ')}`);
 	for (const [k, n] of Object.entries(o.installations)) if (n) bits.push(`${n} ${k.replace(/_/g, ' ')}`);
 	for (const [k, n] of Object.entries(o.research)) if (n) bits.push(`${n} EDP to ${k.replace(/_/g, ' ')}`);
-	return `${c.star} ${c.planet + 1}: ${bits.join(', ') || 'nothing'} (${spend(P, plans, c).total} of ${c.ip} EDP)`;
+	return `${c.star} planet ${c.planet + 1}: ${bits.join(', ') || 'nothing'} (${spend(P, plans, c).total} of ${c.ip} EDP)`;
 }
 
 /** Opening purchase: scouts 3 each or 5 a pair, corvettes 8, plus level 1 research. */

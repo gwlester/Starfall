@@ -72,8 +72,8 @@ describe('production', () => {
 		const pl = plansFrom(P);
 		pl['Vega#1'].installations.missile_base = 0;
 		expect(toOrder(P, pl)).toEqual([{ star: 'Alcor', planet: 0 }, { star: 'Vega', planet: 1, ships: { scout: 3 }, installations: { factory: 2 } }]);
-		expect(planSummary(P, pl, P.colonies[1])).toBe('Vega 2: 3 scout, 2 factory (16 of 40 EDP)');
-		expect(planSummary(P, pl, P.colonies[0])).toBe('Alcor 1: nothing (0 of 30 EDP)');
+		expect(planSummary(P, pl, P.colonies[1])).toBe('Vega planet 2: 3 scout, 2 factory (16 of 40 EDP)');
+		expect(planSummary(P, pl, P.colonies[0])).toBe('Alcor planet 1: nothing (0 of 30 EDP)');
 	});
 	it('prices the opening purchase', () => {
 		expect(openingCost(3, 1, { speed_3: 5 })).toBe(5 + 3 + 8 + 5);
