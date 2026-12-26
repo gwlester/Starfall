@@ -249,7 +249,7 @@ AIs of random levels, races assigned at random, a map made for the game, standar
 <tr><td>Bioweapons</td><td>36 turns or more</td><td>First you must meet others and do the research; the first plagues come out around turn 30. Resistant strains need still longer.</td></tr>
 <tr><td>Random disasters</td><td>any</td><td>They strike from the start, but the higher levels of Medicine need a long game.</td></tr>
 <tr><td>E. Ship range 12</td><td>no turn limit</td><td>It changes Unlimited Ship Range, which is hardly researched before turn 44.</td></tr>
-<tr><td>I. Enhanced life support</td><td>44 turns or no limit</td><td>Level 2 pays for itself in most games. Level 3 needs about 30 more turns to do so, and level 4 at least 40.</td></tr>
+<tr><td>I. Enhanced life support</td><td>44 turns or no limit</td><td>There are three levels to research, one after the other.</td></tr>
 <tr><td>C. Robotic Industry limit, D. weaker planet shields</td><td>44 turns or no limit</td><td>These technologies come late: around turn 44 and after.</td></tr>
 <tr><td>Colonies share research, simple growth, stronger cruisers, research limit, racial advantages</td><td>any</td><td>They matter from the first turns on.</td></tr></tbody></table>
 <p>The turns were measured in games of computer players; people may be quicker. Short games (up to 20 turns) are best with few options.</p>` },
