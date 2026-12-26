@@ -9,6 +9,7 @@ It needs the game engine, which is not in this repository ([game-engine.md](game
 - Add `--https` to either: HTTPS with a self-signed certificate (made once in `Server/local/tls/`). Accept the browser warning once per device.
 - Demo seats: `STARFALL_SEATS="player1,ai:cowardly,ai:aggressive" ./run.sh dev`.
 - Try the AWS screens and subscription rules (ToDo 6, 7) without AWS: `STARFALL_MODE=aws ./run.sh dev` (dev users only; Cognito sign-in is off and nothing is sent to AWS).
+- `run` and `dev` serve a copy of the built pages (`Server/local/site/`), so tests and releases can build in `Client/build` while the server is up. Tests use ports and databases of their own.
 - Port: `PORT=8090 ./run.sh run`. Only for this computer: `STARFALL_HOST=127.0.0.1`.
 
 ## First sign-in

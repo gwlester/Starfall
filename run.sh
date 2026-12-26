@@ -62,6 +62,10 @@ run() {
   if [ -f "$CLIENT/package.json" ]; then
     say "Client build (the local server serves it at /)"
     (cd "$CLIENT" && npm run build --silent)
+    # a copy of its own: tests and releases build anew in Client/build while this server runs
+    export STARFALL_PAGES="$SERVER/local/site"
+    rm -rf "$STARFALL_PAGES"
+    cp -r "$CLIENT/build" "$STARFALL_PAGES"
   fi
   trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT INT TERM
   if [ -f "$SERVER/local/server.py" ]; then

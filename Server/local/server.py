@@ -37,7 +37,7 @@ from local.engine import NoEngine, Running
 ROOT = Path(__file__).resolve().parents[2]
 LOG_PATH = Path(os.environ.get("STARFALL_LOG", ROOT / "Server" / "local" / "logs" / "server.log"))
 DB_PATH = Path(os.environ.get("STARFALL_DB", ROOT / "Server" / "local" / "data" / "starfall.db"))
-APP_DIR = ROOT / "Client" / "build"          # the Svelte client (npm run build in Client/), served at /
+APP_DIR = Path(os.environ.get("STARFALL_PAGES", ROOT / "Client" / "build"))          # the Svelte client (npm run build in Client/), served at /
 TLS_DIR = ROOT / "Server" / "local" / "tls"
 # Demo game seats in dev mode: dev user names or "ai:<level>".
 SEATS = [x.strip() for x in os.environ.get("STARFALL_SEATS", "player1,player2,player3,ai:balanced").split(",") if x.strip()]

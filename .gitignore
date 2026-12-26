@@ -35,6 +35,7 @@ Server/local/logs/
 Server/local/feedback/
 Server/local/data/
 Server/local/tls/
+Server/local/site/
 
 # test coverage data
 .coverage
