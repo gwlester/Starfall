@@ -72,7 +72,8 @@
 	});
 	const starList = $derived(g.geo ? (g.map.stars as Json[]).map((st) => ({
 		st, s: sc(st.pos), explored: g.systems.has(st.name),
-		ph: (hash01(st.name, 5) * -6).toFixed(2), per: (2.2 + hash01(st.name, 9) * 3.8).toFixed(2)
+		// each star pulses on its own rhythm: 2.2 to 6 s from bright to bright; --per is one way, half of that
+		ph: (hash01(st.name, 5) * -6).toFixed(2), per: (1.1 + hash01(st.name, 9) * 1.9).toFixed(2)
 	})) : []);
 	const colonies = $derived.by(() => {
 		const out: { key: string; s: XY; color: string; due: boolean }[] = [];
@@ -215,7 +216,10 @@
 			{#each starList as x (x.st.name)}
 				<g class="star" data-star={x.st.name} transform="translate({x.s.x} {x.s.y})">
 					<circle r={16 * sz} fill="transparent" />
-					<g class="glyph" style="--ph:{x.ph}s;--per:{x.per}s" transform="scale({sz})">{@html A.star(x.st.color, 6)}</g>
+					<g class="pulse" style="--ph:{x.ph}s;--per:{x.per}s" transform="scale({sz})">
+						<circle class="glow" r="6" fill={A.starColors[x.st.color]} />
+						<g class="glyph">{@html A.star(x.st.color, 6)}</g>
+					</g>
 					{#if x.explored}<circle r={11 * sz} fill="none" stroke={A.ui.text} stroke-opacity=".45" stroke-width="1" />{/if}
 					{#if g.starSel === x.st.name}<circle r={15 * sz} fill="none" stroke={A.ui.accent} stroke-width="2" />{/if}
 				</g>
@@ -251,9 +255,12 @@
 	.star, .fleet { cursor: pointer; }
 	.fleet.dim { opacity: 0.55; }
 	.label, .clouds, .range, .route, .entry { pointer-events: none; }
+	/* The star swells and brightens, and a glow grows out of it. Sizes are transforms, so they follow the zoom. */
 	.glyph { animation: pulse var(--per) ease-in-out var(--ph) infinite alternate; }
-	@keyframes pulse { from { opacity: 0.72; } to { opacity: 1; } }
-	@media (prefers-reduced-motion: reduce) { .glyph { animation: none; } }
+	.glow { opacity: 0; animation: glow var(--per) ease-in-out var(--ph) infinite alternate; }
+	@keyframes pulse { from { opacity: 0.72; transform: scale(0.9); } to { opacity: 1; transform: scale(1.1); } }
+	@keyframes glow { from { opacity: 0; transform: scale(1.5); } to { opacity: 0.22; transform: scale(2.4); } }
+	@media (prefers-reduced-motion: reduce) { .glyph, .glow { animation: none; } }
 	.zoom { position: absolute; left: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
 	.zoom button { width: 34px; height: 34px; padding: 0; font-size: 18px; line-height: 1; opacity: 0.85; }
 	.card { position: absolute; width: min(300px, calc(100% - 8px)); max-height: calc(100% - 8px); overflow: auto; z-index: 5;

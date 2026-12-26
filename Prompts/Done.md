@@ -1957,3 +1957,7 @@ Left:
 - Check before building: FastSpring's fee for subscriptions in KnG's terms; the privacy page updated for payments (FastSpring as seller), and checked.
 - Built: 2026-12-24: on sale on FastSpring's live store (US$12 a year); billing Lambda in the private VCM repo (starfall_billing/). The open checks in Left (first real purchase, pause, real and failed renewal, FastSpring's fee) are left to the owner.
 - Closed 2026-12-24 (testing by the user continues; problems come back as new items).
+
+## Fix: the stars pulse again - 2026-12-25
+
+The first viewer's stars swelled and glowed, each on its own rhythm (2026-12-22, above). The Svelte map kept only a faint fade, at half the speed, so they looked still. Swell, glow and speed (2.2 to 6 s a pulse) are back in every look; a browser test (`look.e2e.ts`) now guards them. Players whose device asks for less motion still get still stars.
