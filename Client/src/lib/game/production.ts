@@ -50,6 +50,33 @@ export function spend(P: Json, plans: Record<string, Plan>, c: Json): { total: n
 	return { total: t, transports: e + bonus, bonus };
 }
 
+/** The most of something, up to `limit`, whose cost does not go over `have`. `cost` never falls as the number grows. */
+export function most(have: number, limit: number, cost: (n: number) => number): number {
+	let lo = 0, hi = Math.max(0, Math.floor(limit));
+	while (lo < hi) {
+		const mid = Math.ceil((lo + hi) / 2);
+		if (cost(mid) <= have) lo = mid;
+		else hi = mid - 1;
+	}
+	return lo;
+}
+
+/** How far a colony can go with one thing (`set` puts a number of it in a plan), after all else in its plan. */
+export function mostAt(P: Json, plans: Record<string, Plan>, c: Json, limit: number, set: (o: Plan, n: number) => void): number {
+	return most(c.ip, Math.min(limit, c.ip), (n) => {
+		const o = plans[ckey(c)], mine: Plan = { emigrate: o.emigrate, ships: { ...o.ships }, installations: { ...o.installations }, research: { ...o.research } };
+		set(mine, n);
+		return spend(P, { ...plans, [ckey(c)]: mine }, c).total;
+	});
+}
+
+/** What was typed into a number box, as a whole number from 0 to `max`; the box shows it when more was typed. */
+export function typed(e: Event & { currentTarget: HTMLInputElement }, max: number): number {
+	const n = Math.max(0, Math.round(+e.currentTarget.value || 0));
+	if (n > max) e.currentTarget.value = String(max);
+	return Math.min(n, max);
+}
+
 /** The plans as saved on the server (or empty ones). */
 export function plansFrom(P: Json): Record<string, Plan> {
 	const out: Record<string, Plan> = {};

@@ -332,13 +332,13 @@ test('ending a turn: production not submitted, waiting, refused and skipped turn
 	const alcor = dlg.locator('[data-colony="Alcor#0"]');
 	await alcor.getByLabel('Emigrants (millions)').fill('3');
 	await expect(alcor).toContainText('→ 4 transports (1 bonus)');
-	await alcor.getByLabel('Research EDP').fill('5');
 	await alcor.getByLabel('Research for Alcor 1').selectOption('cruiser_tech');
 	await alcor.getByLabel('Research EDP').fill('10');
 	await expect(alcor).toContainText("unlocked by this plan's research");
 	await expect(dlg).toContainText('This plan adds: cruiser tech');
 	await alcor.getByLabel('Scouts').fill('9');
-	await expect(alcor).toContainText('too much');
+	await expect(alcor.getByLabel('Scouts')).toHaveValue('2');                    // 6 of the 20 are left
+	await expect(alcor).toContainText('1 left over');
 	await alcor.getByLabel('Research for Alcor 1').selectOption('');
 	p.answers.production = { errors: ['too much spent'] };
 	await dlg.locator('[data-submit-production]').click();

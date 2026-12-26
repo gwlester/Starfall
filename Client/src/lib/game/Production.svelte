@@ -6,19 +6,28 @@
 	import type { Game } from './game.svelte.ts';
 	import Pic from './Pic.svelte';
 	import { PLANET, nice } from './text.ts';
-	import { INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, plansFrom, spend, techsAfter, toGo, toOrder, type Plan } from './production.ts';
+	import { INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, mostAt, plansFrom, spend, techsAfter, toGo, toOrder, typed, type Plan } from './production.ts';
 
 	let { g, onclose }: { g: Game; onclose: () => void } = $props();
 	const P = untrack(() => g.view.production);
 	let plans = $state<Record<string, Plan>>(plansFrom(P));
 	let err = $state(''), busy = $state(false);
 	const mine = $derived(g.colorOf(g.view.me.id));
-	const num = (x: string) => Math.max(0, Math.round(+x || 0));
 	const techs = $derived(techsAfter(P, plans));
 	const gained = (c: Json, t: string) => !P.techs.includes(t) && !c.techs.includes(t);
 	const have = (c: Json) => new Set([...techsAfter(P, plans, ckey(c)), ...c.techs]);
 	const rtech = (c: Json) => Object.keys(plans[ckey(c)].research)[0] || '';
 	const rip = (c: Json) => Object.values(plans[ckey(c)].research)[0] || 0;
+	/** The most each box can take: what the colony can still pay for, and no more than the rules allow. */
+	const mostPeople = (c: Json) => mostAt(P, plans, c, c.population_after_growth, (o, n) => (o.emigrate = n));
+	const mostResearch = (c: Json, tech = rtech(c)) => {
+		const r = c.research.find((x: Json) => x.id === tech);
+		return r ? mostAt(P, plans, c, Math.min(toGo(P, plans, c, r), c.research_cap ?? Infinity), (o, n) => (o.research = { [tech]: n })) : 0;
+	};
+	const mostToBuy = (c: Json, kind: 'ships' | 'installations', t: string, hv: Set<string>) => {
+		const all = t === 'factory' ? (factoryLimit(hv, c.population_after_growth) ?? Infinity) - c.factories : t === 'planet_shield' ? (c.shield ? 0 : 1) : t === 'climate_control' ? 1 : Infinity;
+		return mostAt(P, plans, c, all, (o, n) => (o[kind][t] = n));
+	};
 	function setResearch(c: Json, tech: string, ip: number) {
 		plans[ckey(c)].research = tech && ip ? { [tech]: ip } : tech ? { [tech]: 0 } : {};
 	}
@@ -59,30 +68,30 @@
 		{#if !c.pays_ip}<span class="err">no EDP this time (recently conquered)</span>{/if}
 		<div>EDP: <b>{c.ip}</b> <span class={c.ip - s.total < 0 ? 'err' : 'muted'} data-testid="spend">spending {s.total}, {c.ip - s.total >= 0 ? `${c.ip - s.total} left over (lost)` : `${s.total - c.ip} too much`}</span></div>
 		{#if c.can_emigrate}
-			<div class="row">Emigrate <input type="number" min="0" max={c.population_after_growth} value={o.emigrate} oninput={(e) => (o.emigrate = num(e.currentTarget.value))} aria-label="Emigrants (millions)" /> million
+			<div class="row">Emigrate <input type="number" min="0" max={mostPeople(c)} value={o.emigrate} oninput={(e) => (o.emigrate = typed(e, mostPeople(c)))} aria-label="Emigrants (millions)" /> million
 				<span class="muted">{o.emigrate ? `→ ${s.transports} transports (${s.bonus} bonus)` : ''} (bonus limit {c.bonus_limit})</span></div>
 		{/if}
 		{#each c.ship_options as t (t)}
-			{@render buyRow(SHIP_LABEL[t] || t, o.ships, t, P.costs.requires.ships[t], hv, c,
+			{@render buyRow(SHIP_LABEL[t] || t, 'ships', t, P.costs.requires.ships[t], hv, c,
 				`${P.costs.ships[t].cost} EDP each${P.costs.ships[t].pair ? `, ${P.costs.ships[t].pair} per pair` : ''}`)}
 		{/each}
 		{#each c.installation_options as t (t)}
-			{@render buyRow(INST_LABEL[t] || t, o.installations, t, P.costs.requires.installations[t], hv, c,
+			{@render buyRow(INST_LABEL[t] || t, 'installations', t, P.costs.requires.installations[t], hv, c,
 				`${t === 'factory' ? factoryCost(hv) : P.costs.installations[t]} EDP each${t === 'factory' && hv.has(P.costs.requires.installations[t]) && factoryLimit(hv, c.population_after_growth) != null ? `, at most ${factoryLimit(hv, c.population_after_growth)} in total (${c.factories} now)` : ''}`)}
 		{/each}
 		<div class="row" data-research>Research
-			<select value={rtech(c)} onchange={(e) => setResearch(c, e.currentTarget.value, rip(c))} aria-label="Research for {c.star} {c.planet + 1}">
+			<select value={rtech(c)} onchange={(e) => setResearch(c, e.currentTarget.value, Math.min(rip(c), mostResearch(c, e.currentTarget.value)))} aria-label="Research for {c.star} {c.planet + 1}">
 				<option value="">(none)</option>
 				{#each c.research as r (r.id)}<option value={r.id}>{nice(r.id)} ({toGo(P, plans, c, r)} EDP to go{r.paid ? (P.shared_research ? ', paid so far: ' : ', this colony has paid ') + r.paid : ''})</option>{/each}
 			</select>
-			<input type="number" min="0" value={rip(c)} oninput={(e) => setResearch(c, rtech(c), num(e.currentTarget.value))} aria-label="Research EDP" /> EDP
+			<input type="number" min="0" max={mostResearch(c)} value={rip(c)} oninput={(e) => setResearch(c, rtech(c), typed(e, mostResearch(c)))} aria-label="Research EDP" /> EDP
 		</div>
 	</section>
 {/snippet}
 
-{#snippet buyRow(label: string, m: Record<string, number>, t: string, req: string | null, hv: Set<string>, c: Json, note: string)}
+{#snippet buyRow(label: string, kind: 'ships' | 'installations', t: string, req: string | null, hv: Set<string>, c: Json, note: string)}
 	<div class={['row', { off: req && !hv.has(req) }]}>
-		<Pic ship={t} color={mine} /> {label} <input type="number" min="0" value={m[t] || 0} disabled={!!req && !hv.has(req)} oninput={(e) => (m[t] = num(e.currentTarget.value))} aria-label={label} />
+		<Pic ship={t} color={mine} /> {label} <input type="number" min="0" max={mostToBuy(c, kind, t, hv)} value={plans[ckey(c)][kind][t] || 0} disabled={!!req && !hv.has(req)} oninput={(e) => (plans[ckey(c)][kind][t] = typed(e, mostToBuy(c, kind, t, hv)))} aria-label={label} />
 		<span class="muted">{note}{req && !hv.has(req) ? ` · needs ${nice(req)}` : req && gained(c, req) ? " · unlocked by this plan's research" : ''}</span>
 	</div>
 {/snippet}

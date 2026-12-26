@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { factoryCost, factoryLimit, openingCost, planSummary, plansFrom, shipCost, spend, techsAfter, toGo, toOrder } from './production.ts';
+import { factoryCost, factoryLimit, most, mostAt, openingCost, planSummary, plansFrom, shipCost, spend, techsAfter, toGo, toOrder } from './production.ts';
 
 const P = {
 	techs: ['industrial_technology'],
@@ -47,6 +47,19 @@ describe('production', () => {
 			pl['Alcor#0'].research = { speed_3: 30 };
 			expect(toGo(Q, pl, Q.colonies[1], speed)).toBe(shared_research ? 0 : 11);
 		}
+	});
+	it('says how much of a thing can still be paid for', () => {
+		expect(most(25, 100, (n) => openingCost(n, 0, {}))).toBe(10);                // 5 pairs
+		expect(most(24, 100, (n) => openingCost(n, 0, {}))).toBe(9);
+		expect(most(25, 4, (n) => n)).toBe(4);
+		expect(most(0, 9, (n) => n)).toBe(0);
+		expect(most(5, -3, (n) => n)).toBe(0);
+		const pl = plansFrom(P), [alcor, vega] = P.colonies;                         // Vega: 40, with 3 scouts and 2 factories for 16
+		expect(mostAt(P, pl, vega, Infinity, (o, n) => (o.ships.corvette = n))).toBe(3);
+		expect(mostAt(P, pl, vega, Infinity, (o, n) => (o.ships.scout = n))).toBe(12);  // instead of the three: 32 left
+		expect(mostAt(P, pl, alcor, 15, (o, n) => (o.research = { robotic_industry: n }))).toBe(15);
+		expect(mostAt(P, pl, { ...alcor, ip: 1 }, 15, (o, n) => (o.research = { robotic_industry: n }))).toBe(1);
+		expect(pl).toEqual(plansFrom(P));                                            // only asked, not changed
 	});
 	it('limits factories by technology', () => {
 		expect(factoryLimit(new Set(), 10)).toBe(0);

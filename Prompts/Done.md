@@ -1984,3 +1984,7 @@ Three buttons above the fleet list, each with its count: Need orders, Has orders
 
 - **Shared research** (setting `shared_research`): what any colony pays for a technology goes into one fund of the empire; paid in full, everybody has it. An optional rule on the Create page, on unless the creator switches it off; also on in quick games and lessons. Games begun before it keep research per colony: they stay on the plugin that began them. In the plugin: rule `shared_research` in `pack/rules.json` (`produce.pooled`), and the fund is the seat's `banked`, which the opening purchase already used. Computer players plan for it. The recorded games without the rule did not change.
 - **Industrial points (IP)** are called **Excess Domestic Product (EDP)** everywhere players read it. Names in the code and in saved games (`ip`, `pays_ip`) stay.
+
+## Production boxes stop at what can be paid - 2026-12-25
+
+In the Production window and the opening purchase, no number box goes above what is still affordable after everything else in the plan, by its arrows or by typing (more is cut to the most possible). Also kept: a tech's remaining cost, the research cap, the factory limit, one planet shield, the people there are. Tests in `production.spec.ts` and `production.e2e.ts`.

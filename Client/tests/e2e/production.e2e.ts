@@ -9,9 +9,9 @@ test('the opening purchase is bought before turn 1', async ({ page, request }) =
 	const dlg = page.getByRole('dialog', { name: 'Opening purchase' });
 	await expect(dlg).toBeVisible();
 	await dlg.getByLabel('Scouts').fill('3');
-	await dlg.getByLabel('Corvettes').fill('9');
-	await expect(dlg.getByTestId('opening-total')).toHaveClass(/err/);
-	await expect(dlg.getByRole('button', { name: 'Buy' })).toBeDisabled();
+	await dlg.getByLabel('Corvettes').fill('9');                                  // 25 EDP, 8 for the scouts: two at most
+	await expect(dlg.getByLabel('Corvettes')).toHaveValue('2');
+	await expect(dlg.getByTestId('opening-total')).toHaveText(/Spending 24 of 25/);
 	await dlg.getByLabel('Corvettes').fill('1');
 	await expect(dlg.getByTestId('opening-total')).toHaveText(/Spending 16 of/);
 	await dlg.getByRole('button', { name: 'Buy' }).click();
@@ -28,9 +28,19 @@ test('production opens by itself when due, adds up the EDP, and is submitted', a
 	await dlg.getByLabel('Scouts').fill('3');
 	await expect(dlg.getByTestId('spend')).toHaveText('spending 28, 20 left over (lost)');
 	await dlg.getByLabel('Corvettes').fill('9');
-	await expect(dlg.getByTestId('spend')).toHaveText('spending 100, 52 too much');
-	await dlg.getByRole('button', { name: 'Submit production' }).click();
-	await expect(dlg.getByRole('alert')).toBeVisible();
+	await expect(dlg.getByLabel('Corvettes')).toHaveValue('2');                   // no more than can be paid
+	await expect(dlg.getByTestId('spend')).toHaveText('spending 44, 4 left over (lost)');
+	const research = dlg.getByLabel('Research EDP');
+	await dlg.getByLabel(/^Research for/).selectOption({ index: 1 });
+	await research.focus();
+	for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowUp');             // the spinner stops at the 4 that are left
+	await expect(research).toHaveValue('4');
+	await research.fill('44');
+	await expect(research).toHaveValue('4');
+	await expect(dlg.getByTestId('spend')).toHaveText('spending 48, 0 left over (lost)');
+	await dlg.getByLabel('Emigrants (millions)').fill('5');
+	await expect(dlg.getByLabel('Emigrants (millions)')).toHaveValue('0');
+	await dlg.getByLabel(/^Research for/).selectOption('');
 	await dlg.getByLabel('Corvettes').fill('2');
 	await dlg.getByRole('button', { name: 'Submit production' }).click();
 	await expect(dlg).toHaveCount(0);
