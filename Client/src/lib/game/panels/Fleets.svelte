@@ -11,6 +11,12 @@
 	const me = $derived(v?.players.find((p: Json) => p.me));
 	const seen = $derived((v?.fleets || []).filter((f: Json) => !f.mine));
 
+	const FILTERS = [['need', 'Need orders'], ['has', 'Has orders'], ['all', 'All']] as const;
+	const told = $derived(new Set(g.mine.filter((f: Json) => g.words!.hasOrders(f, g.orders)).map((f: Json) => f.id)));
+	const count = $derived({ need: g.mine.length - told.size, has: told.size, all: g.mine.length });
+	/** The open fleet stays listed, so its card does not vanish when it gets an order. */
+	const shown = $derived(g.mine.filter((f: Json) => g.fleetFilter === 'all' || g.selected === f.id || told.has(f.id) === (g.fleetFilter === 'has')));
+
 	// A card that opens (from the list or the map) scrolls into view, whole; one taller than the list shows from its top.
 	let list: HTMLElement | undefined = $state();
 	$effect(() => {
@@ -23,9 +29,15 @@
 </script>
 
 {#if v}
-	{#if !g.mine.length}<p class="muted">You have no fleets.</p>{/if}
+	{#if !g.mine.length}<p class="muted">You have no fleets.</p>
+	{:else}
+		<div class="filter" role="group" aria-label="Which fleets to list">
+			{#each FILTERS as [id, label] (id)}<button class={{ on: g.fleetFilter === id }} aria-pressed={g.fleetFilter === id} data-filter={id} onclick={() => (g.fleetFilter = id)}>{label} ({count[id]})</button>{/each}
+		</div>
+		{#if !shown.length}<p class="muted">{g.fleetFilter === 'need' ? 'Every fleet has its orders.' : 'No fleet has orders yet.'}</p>{/if}
+	{/if}
 	<div bind:this={list}>
-	{#each g.mine as f (f.id)}
+	{#each shown as f (f.id)}
 		<div class={["fleet", { sel: g.selected === f.id }]} data-fleet-row={f.id}>
 			<button class="row" onclick={() => g.selectFleet(g.selected === f.id ? null : f.id)} aria-pressed={g.selected === f.id}>
 				<Emblem race={me?.human ? 'human' : me?.race} color={g.colorOf(f.owner)} />
@@ -48,6 +60,9 @@
 	.fleet.sel { border-color: var(--accent); }
 	.row { display: flex; flex-wrap: nowrap; gap: 8px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; color: var(--text); padding: 6px 8px; font: inherit; }
 	.row > :global(*:last-child) { flex: 1; min-width: 0; }
+	.filter { display: flex; gap: 4px; margin-bottom: 6px; }
+	.filter button { flex: 1; padding: 4px 6px; font-size: 0.88em; white-space: nowrap; background: none; color: var(--muted); border: 1px solid var(--border); }
+	.filter button.on { color: var(--text); border-color: var(--accent); }
 	.plan { color: var(--ok); margin-left: 6px; font-size: 0.93em; }
 	h3 { margin: 12px 0 4px; }
 </style>

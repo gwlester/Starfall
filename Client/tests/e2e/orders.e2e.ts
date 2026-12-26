@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { openDemo } from './util.ts';
+import { newGame, openDemo, openGame } from './util.ts';
 
 // Step 3 of the new client (R40-2, R40-4): fleet orders. Every change saves itself; there is no "Send orders" button.
 
@@ -88,6 +88,38 @@ test("a closed fleet card shows this turn's order, and the map its route, also a
 	await card.getByRole('button', { name: 'Stop here' }).click();
 	await card.locator('button.row').click();
 	await expect(plan).toHaveText('holds');
+});
+
+test('the fleet list can show only the fleets that need orders, or only those that have them', async ({ page, request }) => {
+	await openGame(page, await newGame(request, 'Filters', { opening_purchase: false }));
+	const rows = page.locator('[data-fleet-row]'), button = (id: string) => page.locator(`[data-filter="${id}"]`);
+	const n = await rows.count();
+	expect(n).toBeGreaterThan(1);
+	await expect(button('all')).toHaveAttribute('aria-pressed', 'true');
+	await expect(button('need')).toHaveText(`Need orders (${n})`);
+	await button('has').click();
+	await expect(page.getByText('No fleet has orders yet.')).toBeVisible();
+	await button('need').click();
+	await expect(rows).toHaveCount(n);
+	const name = (await rows.first().innerText()).split("'")[1], card = rows.filter({ hasText: `'${name}'` });
+	await card.locator('button.row').click();
+	const near = await page.locator('g.fleet').first().boundingBox(), stars = await page.locator('[data-star]').all();
+	const far = await Promise.all(stars.map(async (s) => { const b = (await s.boundingBox())!; return Math.hypot(b.x - near!.x, b.y - near!.y); }));
+	await stars[far.indexOf(Math.min(...far))].click({ button: 'right', force: true });
+	await expect(button('has')).toHaveText('Has orders (1)');
+	await expect(rows).toHaveCount(n);                                             // the open card stays
+	await card.locator('button.row').click();
+	await expect(rows).toHaveCount(n - 1);
+	await expect(card).toHaveCount(0);
+	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/filter.png` });
+	await button('has').click();
+	await expect(rows).toHaveCount(1);
+	await expect(card).toHaveCount(1);
+	await page.getByRole('tab', { name: 'Colonies' }).click();
+	await page.getByRole('tab', { name: 'Fleets' }).click();
+	await expect(button('has')).toHaveAttribute('aria-pressed', 'true');           // remembered between tabs
+	await button('all').click();
+	await expect(rows).toHaveCount(n);
 });
 
 for (const [screen, width, height] of [['a computer', 1200, 620], ['a phone', 390, 844]] as const)

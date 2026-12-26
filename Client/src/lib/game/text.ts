@@ -58,6 +58,10 @@ export class Words {
 		if (o.fstand[f.id]) out.push('own standing orders');
 		return out;
 	}
+	/** Is this fleet told what to do: an order this turn, or still on its way? (Standing orders only say how it fights.) */
+	hasOrders(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital'>): boolean {
+		return f.id in o.moves || !!o.debarks[f.id]?.length || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length;
+	}
 	prodTag(c: Json): { text: string; due: boolean } {
 		if (c.next_production == null) return { text: 'no more production', due: false };
 		if (c.due_now) return { text: 'produces at the end of this turn', due: true };

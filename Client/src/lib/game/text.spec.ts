@@ -138,6 +138,16 @@ describe('every kind of report line', () => {
 		expect(say({ capital: [{ type: 'load_capital', fleet_id: 'f' }, { type: 'land_capital', fleet_id: 'x', planet: 0 }] })).toEqual(['loads the capital']);
 		expect(say({ capital: [{ type: 'land_capital', fleet_id: 'f', planet: 1 }], fstand: { f: { targeting: 'weakest' } } })).toEqual(['lands the capital on planet 2', 'own standing orders']);
 	});
+	it('knows which fleets still need orders', () => {
+		const none = { moves: {}, debarks: {}, capital: [] }, has = (f: object, o: object = {}) => new Words(v).hasOrders({ id: 'f', ...f }, { ...none, ...o });
+		expect(has({})).toBe(false);
+		expect(has({ route: [], destination: null }, { moves: { x: 'Vega' }, debarks: { f: [] }, capital: [{ type: 'load_capital', fleet_id: 'x' }] })).toBe(false);
+		expect(has({ destination: 'Vega' })).toBe(true);
+		expect(has({ route: [[1, 1]] })).toBe(true);
+		expect(has({}, { moves: { f: null } })).toBe(true);
+		expect(has({}, { debarks: { f: [{ count: 1, planet: 0, want: null }] } })).toBe(true);
+		expect(has({}, { capital: [{ type: 'load_capital', fleet_id: 'f' }] })).toBe(true);
+	});
 	it('says where fleets are and how colonies do', () => {
 		const words = new Words(v);
 		expect(words.fleetName('gone')).toBe('gone');

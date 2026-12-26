@@ -29,6 +29,8 @@ export class Game {
 	error = $state('');
 	/** The selected fleet (one of mine) and the star whose card is open. */
 	selected = $state<string | null>(null);
+	/** Which of my fleets the Fleets panel lists. */
+	fleetFilter = $state<'need' | 'has' | 'all'>('all');
 	starSel = $state<string | null>(null);
 	msg = $state('');
 	/** The game's chat (R28): messages, unread count, who I may write to privately. */

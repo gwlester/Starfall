@@ -1969,3 +1969,7 @@ With many fleets, a card opened near the bottom of the list ran off the screen. 
 ## A closed fleet card shows its orders - 2026-12-25
 
 Next to its ships, a closed fleet card says what the fleet is ordered to do this turn: `→ 'Scorpii' (3 turns)`, `holds`, `lands 3 on planet 1`, loading or landing the capital, standing orders of its own. Found with it and fixed: a planned route and its number of turns vanished from the map and the card once the order was saved; they now stay, also after a reload. Tests in `orders.spec.ts`, `text.spec.ts` and `orders.e2e.ts`.
+
+## Fleet list filters - 2026-12-25
+
+Three buttons above the fleet list, each with its count: Need orders, Has orders, All. A fleet has orders when it was given a move (also "stop here"), a landing or a capital order this turn, or is still on its way. The open fleet stays listed until its card is closed. The choice is kept while the game page is open. Tests in `text.spec.ts` and `orders.e2e.ts`.

@@ -112,7 +112,7 @@ or your turn is just skipped (played as if you had ended it without orders; your
 	{ id: 'move', section: 'Playing', title: 'Move a fleet', need: 'join', game: true, body: `
 <ol><li>Tap your fleet on the map, or in the <b>Fleets</b> panel.</li>
 <li>Tap the star to go to and press <b>Send '<i>fleet</i>' here</b>. Shortcut: right-click the star (computer) or long-press it (touch screen).</li></ol>
-<p>The planned route is drawn on the map, with the number of turns. The fleet's card in the <b>Fleets</b> panel shows this turn's orders next to its ships. <b>Undo</b> takes back a new move; <b>Stop here</b> makes the fleet hold.</p>
+<p>The planned route is drawn on the map, with the number of turns. The fleet's card in the <b>Fleets</b> panel shows this turn's orders next to its ships; the buttons above the list show only the fleets that <b>need orders</b>, or only those that have them (a fleet still on its way has). <b>Undo</b> takes back a new move; <b>Stop here</b> makes the fleet hold.</p>
 <ul><li><b>Speed</b> (top bar) is how far ships go each turn. Research raises it.</li>
 <li><b>Range:</b> ships other than scouts must end each turn within range (top bar) of one of your colonies or your entry point. The circles on the map show it.</li>
 <li>A fleet can only be given a new destination while it is at a star (until you research Unlimited Ship Communication).</li>
