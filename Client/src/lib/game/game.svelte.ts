@@ -31,6 +31,9 @@ export class Game {
 	selected = $state<string | null>(null);
 	/** Which of my fleets the Fleets panel lists. */
 	fleetFilter = $state<'need' | 'has' | 'all'>('all');
+	fitsFilter(f: Json): boolean {
+		return this.fleetFilter === 'all' || this.words!.hasOrders(f, this.orders) === (this.fleetFilter === 'has');
+	}
 	starSel = $state<string | null>(null);
 	msg = $state('');
 	/** The game's chat (R28): messages, unread count, who I may write to privately. */

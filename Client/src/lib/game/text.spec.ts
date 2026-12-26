@@ -148,6 +148,9 @@ describe('every kind of report line', () => {
 		expect(has({ route: [[1, 1]] })).toBe(true);
 		expect(has({}, { moves: { f: null } })).toBe(true);
 		expect(has({}, { debarks: { f: [{ count: 1, planet: 0, want: null }] } })).toBe(true);
+		const nine = { ships: { transport: 5, transport_cet: 4 } }, land = (...n: number[]) => ({ debarks: { f: n.map((count, planet) => ({ count, planet, want: null })) } });
+		expect(has(nine, land(3, 3))).toBe(false);                                 // three still to be told where
+		expect(has(nine, land(3, 3, 3))).toBe(true);
 		expect(has({}, { capital: [{ type: 'load_capital', fleet_id: 'f' }] })).toBe(true);
 		expect(has({}, { stays: () => true })).toBe(true);
 		const idle = (techs: string[]) => new Words({ ...v, me: { ...v.me, techs } }).idle([{ id: 'a', at: 'Vega', pos: [1, 1] }, { id: 'b', pos: null }, { id: 'c', pos: [2, 2] }, { id: 'd', at: 'Vega', pos: [1, 1], destination: 'Mira' }], none).map((f) => f.id);

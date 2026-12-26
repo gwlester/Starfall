@@ -79,6 +79,17 @@
 			g.load(true).then(() => { if (g.view && g.view.turn !== t) g.say(`Time is up. It is now turn ${g.view.turn}.`); });
 		}
 	});
+	// The fleet list shows just what its filter says. The open fleet closes when it no longer fits (it got its order, or another
+	// filter was chosen); a fleet picked elsewhere, as on the map, that does not fit turns the filter off.
+	let open: string | null = null;
+	$effect(() => {
+		const f = g.selected ? g.mine.find((x: Json) => x.id === g.selected) : null;
+		if (f && !g.fitsFilter(f)) {
+			if (open === f.id) g.selectFleet(null);
+			else g.fleetFilter = 'all';
+		}
+		open = f?.id ?? null;
+	});
 	let showSettings = $state(false);
 	const canEnd = $derived(!!v && !v.me.left && v.phase !== 'finished' && v.phase !== 'opening');
 

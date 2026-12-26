@@ -107,10 +107,24 @@ test('the fleet list can show only the fleets that need orders, or only those th
 	const far = await Promise.all(stars.map(async (s) => { const b = (await s.boundingBox())!; return Math.hypot(b.x - near!.x, b.y - near!.y); }));
 	await stars[far.indexOf(Math.min(...far))].click({ button: 'right', force: true });
 	await expect(button('has')).toHaveText('Has orders (1)');
-	await expect(rows).toHaveCount(n);                                             // the open card stays
-	await card.locator('button.row').click();
-	await expect(rows).toHaveCount(n - 1);
+	await expect(button('need')).toHaveText(`Need orders (${n - 1})`);
+	await expect(rows).toHaveCount(n - 1);                                         // it has its order: closed, and off this list
 	await expect(card).toHaveCount(0);
+	await expect(page.locator('[data-fleet-row].sel')).toHaveCount(0);
+	const at = (await page.locator('g[data-fleet]').evaluateAll((all) => all.map((e) => e.getAttribute('data-fleet')))), listed = await rows.evaluateAll((all) => all.map((e) => e.getAttribute('data-fleet-row')));
+	const hidden = at.find((id) => !listed.includes(id))!;
+	await page.locator(`g[data-fleet="${hidden}"]`).click();                       // picked on the map: shown, with the filter off
+	await expect(card).toHaveClass(/sel/);
+	await expect(button('all')).toHaveAttribute('aria-pressed', 'true');
+	await button('need').click();                                                  // the open one does not fit: closed
+	await expect(page.locator('[data-fleet-row].sel')).toHaveCount(0);
+	await expect(rows).toHaveCount(n - 1);
+	await rows.first().locator('button.row').click();
+	await rows.first().getByRole('button', { name: 'Stay here' }).click();
+	await expect(rows).toHaveCount(n - 2);
+	await button('has').click();
+	await rows.filter({ hasText: 'stays here' }).locator('button.row').click();
+	await page.locator('[data-fleet-row].sel').getByRole('button', { name: 'Undo' }).click();
 	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/filter.png` });
 	await button('has').click();
 	await expect(rows).toHaveCount(1);

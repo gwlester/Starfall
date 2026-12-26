@@ -59,9 +59,11 @@ export class Words {
 		if (o.fstand[f.id]) out.push('own standing orders');
 		return out;
 	}
-	/** Is this fleet told what to do: an order this turn, to stay, or still on its way? (Standing orders only say how it fights.) */
+	/** Is this fleet told what to do: an order this turn, to stay, or still on its way? (Standing orders only say how it fights.)
+	 *  One that lands only some of its transports still waits to hear about the others. */
 	hasOrders(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'>): boolean {
-		return f.id in o.moves || !!o.debarks[f.id]?.length || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length || o.stays(f);
+		const landing = (o.debarks[f.id] ?? []).reduce((n, d) => n + d.count, 0), carried = (f.ships?.transport || 0) + (f.ships?.transport_cet || 0);
+		return f.id in o.moves || (landing > 0 && landing >= carried) || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length || o.stays(f);
 	}
 	/** Fleets that could be given an order now and have none: one in open space takes none without Unlimited Ship Communication. */
 	idle(fleets: Json[], o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'>): Json[] {

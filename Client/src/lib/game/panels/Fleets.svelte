@@ -14,8 +14,7 @@
 	const FILTERS = [['need', 'Need orders'], ['has', 'Has orders'], ['all', 'All']] as const;
 	const told = $derived(new Set(g.mine.filter((f: Json) => g.words!.hasOrders(f, g.orders)).map((f: Json) => f.id)));
 	const count = $derived({ need: g.mine.length - told.size, has: told.size, all: g.mine.length });
-	/** The open fleet stays listed, so its card does not vanish when it gets an order. */
-	const shown = $derived(g.mine.filter((f: Json) => g.fleetFilter === 'all' || g.selected === f.id || told.has(f.id) === (g.fleetFilter === 'has')));
+	const shown = $derived(g.mine.filter((f: Json) => g.fitsFilter(f)));
 
 	// A card that opens (from the list or the map) scrolls into view, whole; one taller than the list shows from its top.
 	let list: HTMLElement | undefined = $state();

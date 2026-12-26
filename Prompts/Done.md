@@ -1972,7 +1972,7 @@ Next to its ships, a closed fleet card says what the fleet is ordered to do this
 
 ## Fleet list filters - 2026-12-25
 
-Three buttons above the fleet list, each with its count: Need orders, Has orders, All. A fleet has orders when it was given a move (also "stop here"), a landing or a capital order this turn, or is still on its way. The open fleet stays listed until its card is closed. The choice is kept while the game page is open. Tests in `text.spec.ts` and `orders.e2e.ts`.
+Three buttons above the fleet list, each with its count: Need orders, Has orders, All. A fleet has orders when it was given a move (also "stop here"), a landing or a capital order this turn, or is still on its way. A fleet that lands only some of its transports still needs orders. The list shows just what the filter says: an open card closes when its fleet no longer fits, and picking a hidden fleet on the map turns the filter to All. The choice is kept while the game page is open. Tests in `text.spec.ts` and `orders.e2e.ts`.
 
 ## Stay here, and a question before an empty turn - 2026-12-25
 
