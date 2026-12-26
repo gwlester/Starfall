@@ -16,6 +16,9 @@ export const factoryLimit = (techs: Set<string>, pop: number): number | null =>
 	techs.has('robotic_industry') ? null : !techs.has('industrial_technology') ? 0 : pop * (techs.has('improved_industrial_technology') ? 2 : 1);
 export const factoryCost = (techs: Set<string>) => (techs.has('robotic_industry') ? 3 : 4);
 
+/** Million people a transport built now can hold (rule Enhanced life support). */
+export const holds = (techs: Set<string>) => (techs.has('life_support_4') ? 8 : techs.has('life_support_3') ? 4 : techs.has('life_support_2') ? 2 : 1);
+
 export function shipCost(P: Json, t: string, n: number): number {
 	const c = P.costs.ships[t];
 	return c.pair ? Math.floor(n / 2) * c.pair + (n % 2) * c.cost : n * c.cost;
@@ -44,12 +47,13 @@ export function toGo(P: Json, plans: Record<string, Plan>, c: Json, r: Json): nu
 
 export function spend(P: Json, plans: Record<string, Plan>, c: Json): { total: number; transports: number; bonus: number } {
 	const o = plans[ckey(c)], e = o.emigrate || 0, bonus = e ? Math.min(Math.floor(e / 3), c.bonus_limit) : 0;
-	let t = e + bonus;
+	const have = techsAfter(P, plans, ckey(c)), transports = Math.ceil((e + bonus) / holds(have));
+	let t = transports;
 	for (const [k, n] of Object.entries(o.ships)) t += shipCost(P, k, n);
-	const fc = factoryCost(techsAfter(P, plans, ckey(c)));
+	const fc = factoryCost(have);
 	for (const [k, n] of Object.entries(o.installations)) t += n * (k === 'factory' ? fc : P.costs.installations[k]);
 	for (const ip of Object.values(o.research)) t += ip;
-	return { total: t, transports: e + bonus, bonus };
+	return { total: t, transports, bonus };
 }
 
 /** The most of something, up to `limit`, whose cost does not go over `have`. `cost` never falls as the number grows. */
@@ -65,7 +69,7 @@ export function most(have: number, limit: number, cost: (n: number) => number): 
 
 /** How far a colony can go with one thing (`set` puts a number of it in a plan), after all else in its plan. */
 export function mostAt(P: Json, plans: Record<string, Plan>, c: Json, limit: number, set: (o: Plan, n: number) => void): number {
-	return most(c.ip, Math.min(limit, c.ip), (n) => {
+	return most(c.ip, Math.min(limit, c.ip * 8), (n) => {
 		const o = plans[ckey(c)], mine: Plan = { emigrate: o.emigrate, ships: { ...o.ships }, installations: { ...o.installations }, research: { ...o.research } };
 		set(mine, n);
 		return spend(P, { ...plans, [ckey(c)]: mine }, c).total;

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, register
+from . import holds
 
 
 def pick(rng, weights, purpose: str) -> int:
@@ -107,7 +108,7 @@ class Mishaps(Block):
             for t in sorted(x.units):
                 gone = sum(g.rng.roll(k["die"], "swept away") == 1 for _ in range(x.count(t)))
                 if gone:
-                    x.lose(t, gone)
+                    holds.tell(ctx, x.owner, site.id, holds.lose(ctx, x, t, gone))
                     mine = ev["units"].setdefault(x.owner, {})
                     mine[t] = mine.get(t, 0) + gone
             if not x.units:

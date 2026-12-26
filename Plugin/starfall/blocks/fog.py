@@ -109,7 +109,8 @@ def view(ctx, sid: str) -> dict:
         else:
             mine.append({"id": i, "name": x.name, "units": x.units, "pos": x.pos, "site": x.site, "goal": x.goal, "route": x.route, "left": x.left,
                          "merged": x.merged, "arrived": x.arrived, "standing": x.standing,
-                         "stops": travel.stops(c, x, x.route) if x.route and "move_together" in has else []})
+                         "stops": travel.stops(c, x, x.route) if x.route and "move_together" in has else []}
+                        | ({"loads": x.flags["loads"]} if "loads" in x.flags else {}))
     out = {"me": {"id": sid, "name": me.name, "entry": me.entry, "status": me.status, "mods": me.mods, "points": me.points, "banked": me.banked,
                   "standing": me.standing, "info": me.info},
            "seats": [_seat(d, me, s) | {"traits": _traits(ctx, s)} for s in g.seats], "mine": mine, "others": others,

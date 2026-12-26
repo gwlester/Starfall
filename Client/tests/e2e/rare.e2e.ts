@@ -689,3 +689,22 @@ test('bioweapons: the plagues I hold, a release, a project with a delay, standin
 	await page.getByRole('button', { name: 'Use these orders' }).click();
 	await expect.poll(() => p.asked.filter((a) => a.path === 'orders').at(-1)?.body.orders[0]).toMatchObject({ type: 'standing', visitors: 'forbid', quarantine: true });
 });
+
+test('enhanced life support: how many are aboard, landing people instead of ships', async ({ page }) => {
+	const p = await pretendGame(page, (v) => {
+		busy(v);
+		v.me.techs = ['life_support_2'];
+		v.fleets[0] = { ...v.fleets[0], ships: { transport: 3 }, loads: { transport: [8, 8, 3] } };
+	});
+	await p.open();
+	await page.getByRole('button', { name: /Fleet 'Settlers'/ }).click();
+	await expect(page.getByRole('tabpanel')).toContainText('(19 million aboard)');
+	const box = page.locator('[data-colonize]');
+	await expect(box).toContainText('3 transports, 19 million colonists: 8, 8, 3');
+	await expect(box.getByLabel('Colonists')).toHaveValue('19');
+	await box.getByLabel('Where to land').selectOption('p:2');
+	await box.getByLabel('Colonists').fill('12');
+	await box.getByRole('button', { name: 'Colonize' }).click();
+	await expect(box).toContainText('7 million people left');
+	await expect.poll(() => p.asked.filter((a) => a.path === 'orders').at(-1)?.body.orders).toEqual([{ type: 'debark', fleet_id: 'a', count: 12, planet: 2, want: null }]);
+});

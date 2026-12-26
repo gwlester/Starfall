@@ -18,7 +18,7 @@ STORES = ("population", "factories", "missile_bases", "adv_missile_bases", "mega
 
 
 RULES = {"A_simple_growth": "simple_growth", "A_groups_of_5": "groups_of_5", "B_stronger_class2": "stronger_class_2", "C_robotic_cap": "robotic_cap",
-         "D_weaker_shields": "weaker_shields", "E_range_12": "range_12", "F_research_cap": "research_cap", "H2_draconis_guards": "guards"}                   # (G, the race advantages, is a trait of each seat)
+         "D_weaker_shields": "weaker_shields", "E_range_12": "range_12", "F_research_cap": "research_cap", "H2_draconis_guards": "guards", "I_life_support": "life_support"}                   # (G, the race advantages, is a trait of each seat)
 WINS = {"terran10": "ten_terran", "pop500": "people_500", "guarded_system": "guarded_star", "secret_target": "secret_target"}
 OLD_WINS = {v: k for k, v in WINS.items()}
 DISASTERS = {"rare": "disasters_rare", "normal": "disasters", "often": "disasters_often"}
@@ -231,6 +231,7 @@ EVENT = {   # new type -> (the first engine's type, {new field: old field})
     "released": ("plague_released", {"seat": "player", "site": "star", "part": "planet"}),
     "not_released": ("plague_kept", {"seat": "player", "site": "star", "part": "planet"}),
     "sent_away": ("scouts_sent_away", {"seats": "participants", "site": "star", "part": "planet"}),
+    "people_lost": ("people_lost", {"seat": "player", "site": "star"}),
     "told": ("charts_traded", {"seat": "player", "site": "star", "sites": "stars"}),
     "kept_in": ("quarantine", {"seat": "player", "group": "fleet", "site": "star"}),
     "project": ("plague_project", {"seat": "player"}),
@@ -349,7 +350,7 @@ def view_to_old(v: dict) -> dict:
     sid = me["id"]
     fleets = [{"id": x["id"], "name": x["name"], "owner": sid, "mine": True, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "destination": x["goal"],
                "route": [_pt(p) for p in x["route"]], "stops": [_pt(p) for p in x["stops"]], "task_force": x["merged"], "last_star": x["left"],
-               "standing": _ren(x["standing"], OLD_STANDING)} for x in v["mine"]]
+               "standing": _ren(x["standing"], OLD_STANDING)} | ({"loads": x["loads"]} if x.get("loads") else {}) for x in v["mine"]]
     fleets += [{"id": None, "owner": x["owner"], "mine": False, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "task_force": False} for x in v["others"]]
     systems, colonies = [], []
     for s in v["sites"]:

@@ -19,6 +19,7 @@ SETS = {
     "everything": {"optional_rules": ["A_simple_growth", "A_groups_of_5", "B_stronger_class2", "C_robotic_cap", "D_weaker_shields", "E_range_12", "F_research_cap", "H2_draconis_guards"],
                    "disasters": "often", "expanded_tech": True, "capture_the_flag": True, "win_conditions": ["terran10", "pop500", "guarded_system", "secret_target"], "turns": None},
     "shared": {"shared_research": True}, "bio": {"bioweapons": True}, "bio+disasters": {"bioweapons": True, "disasters": "normal"},
+    "life": {"optional_rules": ["I_life_support"]}, "life+": {"optional_rules": ["A_simple_growth", "A_groups_of_5", "I_life_support"], "shared_research": True, "expanded_tech": True, "disasters": "often"},
 }
 RACES = ("beavers", "alp", "bwbach", "badgers")
 ENGINE = PLUGIN.engine

@@ -2000,3 +2000,9 @@ The settings list (Details page, Settings on a game's card, the ⚙ in a game) n
 - **Pages:** Research (plagues held, chances), Production (chance, delay), a planet on the star card (Release a plague), standing orders, reports, help topic Bioweapons.
 - **Which rules suit a long game?**: new help topic for creators, and short notes beside the choices on the Create page. The turns come from 24 games of computer players for each choice, up to 100 turns.
 - **Star charts** (with bioweapons): scouts and colony ships that may land trade what they know with the colony, so that letting them land is worth something. The colony's owner learns every star those ships have been to, the visitor every star the founding ship had been to. Warships do not trade. Cautious computer players now let scouts land until they were struck once.
+
+## Enhanced life support - 2026-12-26
+
+Optional rule I (`I_life_support`, off by default): research makes new transports carry 2, 4 and 8 million people for the same 1 EDP. A fleet keeps how many are in each transport (`blocks/holds.py`); landing counts people, and a lost ship takes everybody aboard with it. Rules: `Docs/turn-resolution.md`, 10h. Games without the rule did not change.
+
+In games of computer players nobody gains or loses much by it. Over 44 turns level 2 saves about three times its price, level 3 hardly pays, level 4 does not; over 90 turns the fares of all four fell to about a quarter.

@@ -5,15 +5,15 @@
 	import { errorText } from '#lib/api.ts';
 	import type { Game } from './game.svelte.ts';
 	import Pic from './Pic.svelte';
-	import { PLANET, isProject, nice } from './text.ts';
-	import { INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, mostAt, plansFrom, spend, techsAfter, toGo, toOrder, typed, type Plan } from './production.ts';
+	import { PLANET, isProject, nice, plural } from './text.ts';
+	import { INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, holds, mostAt, plansFrom, spend, techsAfter, toGo, toOrder, typed, type Plan } from './production.ts';
 
 	let { g, onclose }: { g: Game; onclose: () => void } = $props();
 	const P = untrack(() => g.view.production);
 	let plans = $state<Record<string, Plan>>(plansFrom(P));
 	let err = $state(''), busy = $state(false);
 	const mine = $derived(g.colorOf(g.view.me.id));
-	const techs = $derived(techsAfter(P, plans));
+	const techs = $derived(techsAfter(P, plans)), hold = $derived(holds(techs));
 	const gained = (c: Json, t: string) => !P.techs.includes(t) && !c.techs.includes(t);
 	const have = (c: Json) => new Set([...techsAfter(P, plans, ckey(c)), ...c.techs]);
 	const rtech = (c: Json) => Object.keys(plans[ckey(c)].research)[0] || '';
@@ -51,8 +51,8 @@
 		<h2 id="prTitle">Production at the end of turn {P.production_turn}</h2>
 		<p class="muted">Each colony spends only its own Excess Domestic Product (EDP); unspent EDP is lost. {P.shared_research
 				? 'Your colonies share research: what any of them pays for a tech adds up, and once paid in full all have it.'
-				: 'Research progress belongs to the colony that pays it; the first colony to pay a tech in full gives it to all your colonies.'} Growth is added first. Emigrants leave in transports (1 EDP each); every 3 emigrants
-			bring 1 extra person (up to the limit shown), who needs a transport too. Population over a planet's capacity at the end dies.</p>
+				: 'Research progress belongs to the colony that pays it; the first colony to pay a tech in full gives it to all your colonies.'} Growth is added first. Emigrants leave in transports (1 EDP each{hold > 1 ? `, for ${hold} million people` : ''}); every 3 emigrants
+			bring 1 extra person (up to the limit shown), who needs {hold > 1 ? 'room' : 'a transport'} too. Population over a planet's capacity at the end dies.</p>
 		{#each P.colonies as c (ckey(c))}
 			{@render colony(c, plans[ckey(c)], spend(P, plans, c), have(c))}
 		{:else}<p class="muted">You have no colonies, so there is nothing to spend.</p>{/each}
@@ -71,7 +71,7 @@
 		<div>EDP: <b>{c.ip}</b> <span class={c.ip - s.total < 0 ? 'err' : 'muted'} data-testid="spend">spending {s.total}, {c.ip - s.total >= 0 ? `${c.ip - s.total} left over (lost)` : `${s.total - c.ip} too much`}</span></div>
 		{#if c.can_emigrate}
 			<div class="row">Emigrate <input type="number" min="0" max={mostPeople(c)} value={o.emigrate} oninput={(e) => (o.emigrate = typed(e, mostPeople(c)))} aria-label="Emigrants (millions)" /> million
-				<span class="muted">{o.emigrate ? `→ ${s.transports} transports (${s.bonus} bonus)` : ''} (bonus limit {c.bonus_limit})</span></div>
+				<span class="muted">{o.emigrate ? `→ ${plural(s.transports, 'transport')} (${s.bonus} bonus)` : ''} (bonus limit {c.bonus_limit})</span></div>
 		{/if}
 		{#each c.ship_options as t (t)}
 			{@render buyRow(SHIP_LABEL[t] || t, 'ships', t, P.costs.requires.ships[t], hv, c,

@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from gamekit.geometry import dist
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, register
+from . import holds
 from .ask import met_in, standing_of
 
 
@@ -135,8 +136,12 @@ def aim(ctx, units: list[Unit], enemies: list[Unit], mode_of, spread_key) -> dic
 
 
 def remove(ctx, dead: list[Unit]) -> None:
+    gone: dict = {}
     for u in dead:
-        ctx.game.groups[u.group].lose(u.type)
+        x = ctx.game.groups[u.group]
+        gone[x.owner, x.site] = gone.get((x.owner, x.site), 0) + holds.lose(ctx, x, u.type)
+    for (owner, site), n in gone.items():
+        holds.tell(ctx, owner, site, n)
     for gid in {u.group for u in dead}:
         if not ctx.game.groups[gid].units:
             del ctx.game.groups[gid]

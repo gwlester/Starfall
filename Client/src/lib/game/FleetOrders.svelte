@@ -5,7 +5,7 @@
 	import { errorText } from '#lib/api.ts';
 	import { untrack, type Snippet } from 'svelte';
 	import type { Game } from './game.svelte.ts';
-	import { PLANET, placeDest, planetText } from './text.ts';
+	import { PLANET, aboard, placeDest, planetText, plural } from './text.ts';
 	import ManageFleets from './ManageFleets.svelte';
 
 	let { g, f, extra }: { g: Game; f: Json; extra?: Snippet<[Json]> } = $props();
@@ -18,7 +18,9 @@
 	let managing = $state(false);
 
 	// ---- colonize ----
-	const tr = $derived((f.ships.transport || 0) + (f.ships.transport_cet || 0));
+	/** Million people on board. */
+	const tr = $derived(aboard(f)), carriers = $derived((f.ships.transport || 0) + (f.ships.transport_cet || 0));
+	const each = $derived(Object.values((f.loads || {}) as Record<string, number[]>).flat().join(', '));
 	const sys = $derived(f.at ? g.systems.get(f.at) : null);
 	const landings = $derived(o.debarks[f.id] ?? []);
 	const key = (d: { planet: number | null; want: string | null }) => (d.planet != null ? 'p:' + d.planet : 'w:' + (d.want ?? 'any'));
@@ -27,14 +29,14 @@
 	let count = $state(0), target = $state('');
 	const picked = $derived(sys?.planets.find((p: Json) => 'p:' + p.index === target));
 	const deb = $derived(landings.find((d) => key(d) === target));
-	/** Transports not yet promised to another landing. */
+	/** People not yet promised to another landing. */
 	const free = $derived(Math.max(0, tr - landings.reduce((n, d) => n + (key(d) === target ? 0 : d.count), 0)));
 	const plans = $derived(JSON.stringify([f.id, f.at, tr, landings]));
 	function pick(t: string) {
 		target = t;
 		count = deb ? deb.count : free;
 	}
-	// Whenever the plan changes, offer the next planet for the transports that are left.
+	// Whenever the plan changes, offer the next planet for the people who are left.
 	$effect(() => {
 		void plans;
 		untrack(() => {
@@ -88,7 +90,7 @@
 
 	{#if tr && !capitalOrBlocked}
 		<div class="box" data-colonize>
-			<b>Colonize</b> <span class="muted">({tr} transport{tr > 1 ? 's' : ''}, 1 million colonists each)</span>
+			<b>Colonize</b> <span class="muted">({plural(carriers, 'transport')}, {f.loads ? `${tr} million colonists: ${each}` : '1 million colonists each'})</span>
 			{#if !f.at}
 				<div class="muted">Colonists land only when the fleet is at a star.</div>
 			{:else}
@@ -114,7 +116,7 @@
 					<button class="small" onclick={() => o.setDebark(f.id, { ...d, count: 0 })}>Cancel</button></div>
 			{/each}
 			{#if f.at && landings.length}
-				<div class="muted">{free && !deb ? `${free} transport${free > 1 ? 's' : ''} left: you can land on another planet too.` : !free ? 'Every transport has a landing. Change or cancel one to land here.' : ''}</div>
+				<div class="muted">{free && !deb ? `${f.loads ? `${free} million people` : plural(free, 'transport')} left: you can land on another planet too.` : !free ? (f.loads ? 'Everybody aboard' : 'Every transport') + ' has a landing. Change or cancel one to land here.' : ''}</div>
 			{/if}
 		</div>
 	{/if}

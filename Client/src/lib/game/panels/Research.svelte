@@ -5,7 +5,7 @@
 
 	let { g }: { g: Game } = $props();
 	const R = $derived(g.view?.research);
-	const TRACKS = [['ship_speed', 'Ship speed'], ['weapons', 'Weapons'], ['technology', 'Technology'], ['medicine', 'Medicine'], ['bioweapons', 'Bioweapons'], ['projects', 'Plague projects']];
+	const TRACKS = [['ship_speed', 'Ship speed'], ['weapons', 'Weapons'], ['technology', 'Technology'], ['life_support', 'Life support'], ['medicine', 'Medicine'], ['bioweapons', 'Bioweapons'], ['projects', 'Plague projects']];
 	const ICON: Record<string, string> = { owned: '✓', in_progress: '◐', available: '○', locked: '✕' };
 	const open = new Set<string>();
 </script>

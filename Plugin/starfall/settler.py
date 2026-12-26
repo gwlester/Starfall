@@ -12,6 +12,7 @@ roomy (how much more than usual a part holds for this seat, factor), send (when 
   raze              what it destroys at a site it holds when enemies come to take it back
   plagues           makes bioweapons, where the game has them, and sends them to those it has met
   visitors          its standing order for scouts of others then; "once ill" (forbidden as soon as a site of its own is sick) or one of the rule's
+  (roles) worth_it  {upgrade: rounds that must be left for it to pay for itself}
   timid             keeps away from places near known enemies, and defends only against weaker ones
 With "rules" {rule: changes} the settings are other ones when a game has chosen that rule (as in a pack's own rules).
 """
@@ -20,7 +21,7 @@ from __future__ import annotations
 import copy
 from functools import lru_cache
 
-from .blocks import capital, fog, plagues, produce, sites, travel
+from .blocks import capital, fog, holds, plagues, produce, sites, travel
 from gamekit.engine import Context
 from gamekit.geometry import dist
 from gamekit.pack import changed
@@ -135,7 +136,7 @@ class Planner:
         return x.total() > 0 and all(t in self.roles["value"] for t in x.units)
 
     def carried(self, x) -> int:
-        return sum(x.count(t) for t in self.plain + self.able)
+        return holds.people(self.ctx, x)
 
     def room(self, site: str, special: bool) -> list[tuple]:
         """(part, people that can still go there) for every part of a known site that is worth settling."""
@@ -225,8 +226,9 @@ class Planner:
             for _ in range(x.count(lone) if x.total() > x.count(lone) else x.count(lone) - 1):
                 self.reorganize({"do": "split", "group": x.id, "units": {lone: 1}, "new_id": self.new_id()})
             while self.carried(x) > group:
-                t = next((t for t in self.able if x.count(t) >= group), self.plain[0])
-                units = {t: min(group, x.count(t))}
+                ships = max(1, group * sum(x.count(t) for t in self.plain + self.able) // self.carried(x))
+                t = next((t for t in self.able if x.count(t) >= ships), self.plain[0])
+                units = {t: min(ships, x.count(t))}
                 guard = next((w for w in self.roles["value"] if x.count(w) > 1), None)
                 if guard:
                     units[guard] = 1
@@ -410,7 +412,8 @@ class Planner:
         plague = self._weapon(so_far)
         plague = plague if plague in needs else None
         first = max(0, needs[plague][0] - needs[plague][1]) if plague else 0
-        needs = {m: n for m, n in needs.items() if m != plague and items[m]["track"] not in ("bioweapons", "projects")}
+        needs = {m: n for m, n in needs.items() if m != plague and items[m]["track"] not in ("bioweapons", "projects")
+                 and ctx.rounds - g.round >= self.roles.get("worth_it", {}).get(m, 0)}
         up = next((m for m in level["upgrades"] if m in needs), None) or min(needs, key=lambda m: (needs[m][0], m), default=None)
         need = needs[up][0] - needs[up][1] if up else 0
         e, left, most = {}, income, sites.capacity(ctx, p, "capacity")
@@ -423,7 +426,9 @@ class Planner:
         if p.holder is None and self.places_left and g.round <= ctx.rounds - send["stop"] and people > send["over"] * most and most >= send["least_room"]:
             with_bonus = lambda n: n + produce.extra(r, n, grown)          # noqa: E731
             n = people - min(int(send["keep"] * most), int(send.get("leave", 1) * people))
-            while n > 0 and with_bonus(n) > left * send.get("share", 0.5) // 1:
+            hold = holds.size(so_far, sid)
+            fare = lambda n: -(-with_bonus(n) // hold)                     # noqa: E731
+            while n > 0 and with_bonus(n) > left * send.get("share", 0.5) // 1:            # (cheaper ships are no reason to send away more)
                 n -= 1
             if self.level.get("room_first"):
                 n = min(n, max(0, self.spare))
@@ -432,7 +437,7 @@ class Planner:
                 e["send"] = n
                 if self.level.get("room_first"):
                     self.spare -= with_bonus(n)
-                left -= with_bonus(n)
+                left -= fare(n)
         cap = produce.pay_cap(r, people)
         first = min(first, int(income * max(0.6, level["research"])), left, first if cap is None else cap)          # (they are cheap)
         need = need if cap is None else min(need, cap - first)

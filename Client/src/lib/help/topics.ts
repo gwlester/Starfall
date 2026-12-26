@@ -4,7 +4,7 @@
 /** Who may see a topic: anyone (even signed out), a role, or only on a dev server. */
 export type Need = 'anyone' | 'join' | 'view' | 'creator' | 'admin' | 'dev';
 /** A game option a topic is about; the in-game help leaves it out when the game does not use it. */
-export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages';
+export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages' | 'I_life_support';
 
 /** Where a topic applies: the local server (our own sign-in) or AWS (Cognito, subscriptions). Unset: both. */
 export type Mode = 'local' | 'aws';
@@ -203,6 +203,14 @@ You then know the planets there as if you had explored them. Ships that travel t
 <b>quarantine</b>, which keeps your fleets from carrying a plague on. Medicine makes plagues less likely and shorter.</p>
 <p>A plague that was made looks like any other. With random disasters in the game you cannot be sure which it was.</p>` },
 
+	{ id: 'life-support', section: 'Production and research', title: 'Enhanced life support', need: 'join', game: true, option: 'I_life_support', body: `
+<p>In this game research makes transports bigger. A transport costs 1 EDP at any size.</p>
+<ul><li><b>Life support 2, 3 and 4</b> (15, 30 and 60 EDP) let new transports carry 2, 4 and then 8 million people instead of 1. Those built before keep their size.</li>
+<li>Ships are filled one after the other; the last may be part full. Your fleet list shows how many people are aboard, and <b>Colonize</b> how many are in each transport.</li>
+<li><b>Landing:</b> you choose how many people land, not how many ships. The emptiest transports go first; a transport is used up when it is empty.</li>
+<li><b>Splitting a fleet:</b> the fullest transports go to the new fleet first.</li>
+<li><b>Mind the risk:</b> when a transport is lost, everybody aboard is lost with it. Explore first, or send a warship along.</li></ul>` },
+
 	// ---- Other players ----
 	{ id: 'players', section: 'Other players', title: 'Meeting other empires', need: 'join', game: true, body: `
 <p>Empires you have not met show as gray <i>Unknown</i>. You meet one when your ships or colonies share a star, or you fight or see their ships; then their real name and color show.</p>
@@ -241,6 +249,7 @@ AIs of random levels, races assigned at random, a map made for the game, standar
 <tr><td>Bioweapons</td><td>36 turns or more</td><td>First you must meet others and do the research; the first plagues come out around turn 30. Resistant strains need still longer.</td></tr>
 <tr><td>Random disasters</td><td>any</td><td>They strike from the start, but the higher levels of Medicine need a long game.</td></tr>
 <tr><td>E. Ship range 12</td><td>no turn limit</td><td>It changes Unlimited Ship Range, which is hardly researched before turn 44.</td></tr>
+<tr><td>I. Enhanced life support</td><td>44 turns or no limit</td><td>Level 2 pays for itself in most games. Level 3 needs about 30 more turns to do so, and level 4 at least 40.</td></tr>
 <tr><td>C. Robotic Industry limit, D. weaker planet shields</td><td>44 turns or no limit</td><td>These technologies come late: around turn 44 and after.</td></tr>
 <tr><td>Colonies share research, simple growth, stronger cruisers, research limit, racial advantages</td><td>any</td><td>They matter from the first turns on.</td></tr></tbody></table>
 <p>The turns were measured in games of computer players; people may be quicker. Short games (up to 20 turns) are best with few options.</p>` },
@@ -383,7 +392,7 @@ export function inGame(t: Topic, options: { expanded_tech?: boolean; disasters?:
 	if (!t.option || !options) return true;
 	if (t.option === 'bioweapons') return !!options.bioweapons;
 	if (t.option === 'disasters') return !!options.disasters && options.disasters !== 'off';
-	if (t.option === 'G_racial_advantages') return (options.optional_rules || []).includes(t.option);
+	if (t.option === 'G_racial_advantages' || t.option === 'I_life_support') return (options.optional_rules || []).includes(t.option);
 	return !!options[t.option];
 }
 

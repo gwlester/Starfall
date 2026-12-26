@@ -3,13 +3,14 @@
 Data: people, every, growth {per {kind: divisor}, round}, income (terms), bonus {per, plus} or null, pay_cap (most points for upgrades,
 for each person), pooled (payments for upgrades add up over all of a seat's sites), lots (people leave in lots of so many, or all), units (types for sale),
 send_unit, install {item: {store or becomes {attribute: {from: to}}, cost, requires, max, per_person}}, upgrades {modifier: {level, track, cost, cost_with}}.
-Values modifiers may change: growth.per.<kind>, produce.send_unit, install.<item>.cost, install.<item>.per_person.
+Values modifiers may change: growth.per.<kind>, produce.send_unit, carrier.holds (people in each such unit), install.<item>.cost, install.<item>.per_person.
 """
 from __future__ import annotations
 
 from gamekit import values
 from gamekit.state import Group, Site
 from gamekit.blocks import Block, register
+from . import holds
 from .barrage import armed_at
 from .sites import capacity, kind_for
 
@@ -224,7 +225,8 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
     if r.get("lots") and send % r["lots"] and send != p.store(people):
         return [f"people leave in groups of {r['lots']} (or all of them)"]
     bonus = extra(r, send, grown)
-    spent += send + bonus
+    aboard = holds.fill(send + bonus, holds.size(ctx, sid))              # (in ships as good as the seat can build them now)
+    spent += len(aboard)
     p.stores[people] -= send
     besieged = p.holder is None and any(x.id != p.owner and armed_at(ctx, p.parent, x.id) for x in g.seats)
     built, installed = {}, {}
@@ -269,11 +271,13 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
     if bad:
         return bad
     from .travel import default_name
-    arrivals = {ctx.value("produce.send_unit", r["send_unit"], sid): send + bonus} if send + bonus else {}
+    arrivals = {ctx.value("produce.send_unit", r["send_unit"], sid): len(aboard)} if aboard else {}
     arrivals.update(built)
     for t, n in sorted(arrivals.items()):
         gid = g.new_group_id(sid)
-        g.groups[gid] = Group(gid, sid, {t: n}, ctx.map.pos[p.parent], p.parent, name=default_name(ctx, sid, {t: n}))
+        x = g.groups[gid] = Group(gid, sid, {t: n}, ctx.map.pos[p.parent], p.parent, name=default_name(ctx, sid, {t: n}))
+        if t not in built:
+            holds.put(x, t, aboard)
     for t, n in installed.items():
         it = r["install"][t]
         if "store" in it:

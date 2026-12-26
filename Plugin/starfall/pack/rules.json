@@ -36,6 +36,20 @@
    }
   }
  },
+ "life_support": {
+  "name": "Enhanced life support",
+  "changes": {
+   "blocks": {
+    "produce": {
+     "upgrades": {
+      "life_support_2": {"track": "life_support", "level": 1, "cost": 15},
+      "life_support_3": {"track": "life_support", "level": 2, "cost": 30},
+      "life_support_4": {"track": "life_support", "level": 3, "cost": 60}
+     }
+    }
+   }
+  }
+ },
  "medicine": {
   "name": "Medicine",
   "changes": {

@@ -7,6 +7,7 @@ from __future__ import annotations
 from gamekit import values
 from gamekit.state import Site
 from gamekit.blocks import Block, register
+from . import holds
 
 
 @register("explore")
@@ -20,17 +21,18 @@ class Explore(Block):
         risky = sorted((u for u, d in ctx.pack.units.items() if s["at_risk"] in d.get("tags", [])), key=list(ctx.pack.units).index)
         for sid, name in sorted(jobs - skip):
             site, here = g.sites[name], [x for x in g.groups_at(name) if x.owner == sid]
-            new, lost = sid not in site.known_by, {}
+            new, lost, gone = sid not in site.known_by, {}, 0
             if new and not any(ctx.has_unit(x, s["escort"]) for x in here):
                 for x in here:
                     for t in risky:
                         for _ in range(x.count(t)):
                             if g.rng.roll(s["die"], "explore") <= s["lost_upto"]:
-                                x.lose(t)
+                                gone += holds.lose(ctx, x, t)
                                 lost[t] = lost.get(t, 0) + 1
                     if not x.units:
                         del g.groups[x.id]
                 here = [x for x in here if x.units]
+                holds.tell(ctx, sid, name, gone)
             if not here:
                 ctx.emit("explore_failed", seat=sid, site=name, lost=lost)
                 continue

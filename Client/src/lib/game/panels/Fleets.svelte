@@ -40,7 +40,7 @@
 		<div class={["fleet", { sel: g.selected === f.id }]} data-fleet-row={f.id}>
 			<button class="row" onclick={() => g.selectFleet(g.selected === f.id ? null : f.id)} aria-pressed={g.selected === f.id}>
 				<Emblem race={me?.human ? 'human' : me?.race} color={g.colorOf(f.owner)} />
-				<span>{g.words!.fleetStatus(f)}<br /><span class="muted"><Ships ships={f.ships} color={g.colorOf(f.owner)} /></span>
+				<span>{g.words!.fleetStatus(f)}<br /><span class="muted"><Ships ships={f.ships} loads={f.loads} color={g.colorOf(f.owner)} /></span>
 					{#if g.selected !== f.id}{#each g.words!.fleetPlan(f, g.orders) as what (what)}<span class="plan" data-plan>{what}</span>{' '}{/each}{/if}</span>
 			</button>
 			{#if g.selected === f.id}{@render selectedExtra?.(f)}{/if}

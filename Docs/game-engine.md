@@ -23,7 +23,7 @@ The code: `Server/app/engine.py` (the calls), `Server/app/playing.py` (what hous
 | File | |
 |---|---|
 | `pack/` | The game as data: map, units, technologies, races, optional rules, what happens in a turn |
-| `blocks/` | Rules only Starfall has: guards, disasters, bioweapons, capitals, scoring |
+| `blocks/` | Rules only Starfall has: guards, disasters, bioweapons, people aboard transports, capitals, scoring |
 | `play.py`, `orders.py`, `translate.py` | Give views, reports and orders the shapes that the pages use |
 | `settler.py`, `ai.json` | The [computer players](ai.md) |
 

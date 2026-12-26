@@ -260,6 +260,15 @@ Creation option, off by default. Only in the plugin: the old server never had it
 - **Views:** a player sees their own plagues, delays and chances. Nobody sees that a colony has a plague waiting to break out, not even its owner.
 - **AI:** cowardly forbids landing, cautious and balanced once a colony is sick, aggressive shoots. Balanced and aggressive make plagues and send scouts, or small armed fleets where scouts were turned away. All use quarantine.
 
+## 10h. Optional rule I: enhanced life support (`Plugin/starfall/blocks/holds.py`)
+
+- **Research:** a track of its own, Life Support 2, 3 and 4 (15, 30, 60 EDP), with expanded technology too. New transports, also those that can settle barren planets, carry 2, 4 or 8 million people for the same 1 EDP. Like Controlled Environment, it counts at once at the colony that pays for it.
+- **Production:** emigrants and those who come along for the bonus fill the ships one by one; the last may be part full. The bonus is counted on the emigrants, as always.
+- **Who is where:** a group keeps the people in each transport (flag `loads`) as soon as one has more than one; the owner sees it, others see only ships. Merges join the lists; a split takes the fullest.
+- **Landing** counts people, from the emptiest ship on; an empty transport is used up. Rule A's groups of 5 count people here, and transports with more than one aboard may be split in any number.
+- **Losses:** which transport is lost is rolled when they are not all alike; everybody aboard dies (event `people_lost`).
+- **AI:** all research level 2, and higher levels only while enough turns are left (30 and 40). They send away as many people as before, in fewer ships.
+
 ## 10f. Capture the Flag (`engine/capital.py`)
 
 Creation option. Counts as a way to win for a game with no turn limit.

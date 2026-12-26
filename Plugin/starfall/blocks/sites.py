@@ -8,7 +8,7 @@ Data ("upkeep"): people (store), capacity (attribute), by (attribute of the whol
 from __future__ import annotations
 
 from gamekit.blocks import Block, register
-from . import capital
+from . import capital, holds
 from .ask import met_in
 from .barrage import armed_at
 
@@ -50,7 +50,7 @@ def check_land(ctx, sid: str, a: dict, landing: int = 0) -> str | None:
     if a.get("want") is not None and a["want"] not in ctx.pack.blocks["land"]["wants"]:
         return f"want must be one of {sorted(ctx.pack.blocks['land']['wants'])}"
     lots = ctx.pack.blocks["land"].get("lots")
-    if lots and a["count"] % lots and a["count"] < sum(g.count(c["unit"]) for c in ctx.pack.blocks["land"]["carriers"]) - landing:
+    if lots and a["count"] % lots and a["count"] < holds.people(ctx, g) - landing:
         return f"people land in groups of {lots} (or all that the group carries)"
     return None
 
@@ -73,16 +73,13 @@ class Land(Block):
                     continue
                 p, why = self._choose(ctx, sid, x, a)
                 usable = [c for c in s["carriers"] if p is not None and (kind_for(ctx, sid, p) not in s["special"] or c.get("special"))]
-                n = min(a["count"], sum(x.count(c["unit"]) for c in usable))
+                n = min(a["count"], sum(sum(holds.loads(x, c["unit"])) for c in usable))
                 if p is None or n < 1:
                     ctx.emit("land_failed", seat=sid, group=x.id, name=x.name, reason=why or "no carriers available")
                     continue
                 left, log = n, x.flags.get("log")
                 for c in usable:                           # ordinary carriers first
-                    k = min(left, x.count(c["unit"]))
-                    if k:
-                        x.lose(c["unit"], k)
-                        left -= k
+                    left -= holds.leave(x, c["unit"], left)
                 if not x.units:
                     del g.groups[x.id]
                 new = p.owner is None

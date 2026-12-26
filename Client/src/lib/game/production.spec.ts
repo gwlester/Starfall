@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { factoryCost, factoryLimit, most, mostAt, openingCost, planSummary, plansFrom, shipCost, spend, techsAfter, toGo, toOrder } from './production.ts';
+import { ckey, factoryCost, factoryLimit, most, mostAt, openingCost, planSummary, plansFrom, shipCost, spend, techsAfter, toGo, toOrder } from './production.ts';
 
 const P = {
 	techs: ['industrial_technology'],
@@ -74,6 +74,17 @@ describe('production', () => {
 		expect(toOrder(P, pl)).toEqual([{ star: 'Alcor', planet: 0 }, { star: 'Vega', planet: 1, ships: { scout: 3 }, installations: { factory: 2 } }]);
 		expect(planSummary(P, pl, P.colonies[1])).toBe('Vega planet 2: 3 scout, 2 factory (16 of 40 EDP)');
 		expect(planSummary(P, pl, P.colonies[0])).toBe('Alcor planet 1: nothing (0 of 30 EDP)');
+	});
+	it('fills bigger transports, as soon as the research is paid', () => {
+		const pl = plansFrom(P), c = { ...P.colonies[0], ip: 10, bonus_limit: 5, research: [{ id: 'life_support_3', cost: 5, paid: 0 }] };
+		const Q = { ...P, techs: ['life_support_2'], colonies: [c] }, o = pl[ckey(c)];
+		Object.assign(o, { emigrate: 9, ships: {}, installations: {}, research: {} });
+		expect(spend(Q, pl, c)).toEqual({ total: 6, transports: 6, bonus: 3 });
+		o.research = { life_support_3: 5 };
+		expect(spend(Q, pl, c)).toEqual({ total: 8, transports: 3, bonus: 3 });
+		o.research = {};
+		expect(mostAt(Q, pl, c, 100, (x, n) => (x.emigrate = n))).toBe(15);
+		expect(mostAt({ ...Q, techs: ['life_support_4'] }, pl, c, 100, (x, n) => (x.emigrate = n))).toBe(75);
 	});
 	it('sends the delay of a plague project only while it is paid for', () => {
 		const pl = plansFrom({ ...P, order: [{ star: 'Alcor', planet: 0, research: { plague_alp: 5 }, delays: { plague_alp: 4 } }] });

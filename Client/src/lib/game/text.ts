@@ -22,6 +22,8 @@ export const placeStar = (n: string) => `'${n}'`;
 /** A destination is a star name or a point. */
 export const placeDest = (d: string | number[] | null | undefined) => (!d ? '?' : typeof d === 'string' ? placeStar(d) : coord(d));
 export const shipCount = (ships: Record<string, number>) => Object.values(ships).reduce((a, b) => a + b, 0);
+/** How many million people a fleet of mine carries: one in each transport, unless the server says who is in which. */
+export const aboard = (f: Json): number => ['transport', 'transport_cet'].reduce((n, t) => n + (f.loads?.[t]?.reduce((a: number, b: number) => a + b, 0) ?? (f.ships?.[t] || 0)), 0);
 export const shipsText = (ships: Record<string, number>) =>
 	Object.entries(ships).map(([t, n]) => `${n} ${nice(t.replace('_cet', ''))}`).join(', ');
 
@@ -67,7 +69,7 @@ export class Words {
 	/** Is this fleet told what to do: an order this turn, to stay, or still on its way? (Standing orders only say how it fights.)
 	 *  One that lands only some of its transports still waits to hear about the others. */
 	hasOrders(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'>): boolean {
-		const landing = (o.debarks[f.id] ?? []).reduce((n, d) => n + d.count, 0), carried = (f.ships?.transport || 0) + (f.ships?.transport_cet || 0);
+		const landing = (o.debarks[f.id] ?? []).reduce((n, d) => n + d.count, 0), carried = aboard(f);
 		return f.id in o.moves || (landing > 0 && landing >= carried) || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length || o.stays(f);
 	}
 	/** Fleets that could be given an order now and have none: one in open space takes none without Unlimited Ship Communication. */
@@ -146,6 +148,7 @@ export class Words {
 					const lost = e.lost ? `; ${plural(e.lost, 'scout')} shot down` : '';
 					lines.push(e.owner === me ? `Your colony at ${at(e)} turned away the scouts of ${side(e.visitor)}${lost}.` : `${side(e.owner)} did not let your scouts land at ${at(e)}${lost}${e.left ? '; they had to leave' : ''}.`); break;
 				}
+				case 'people_lost': lines.push(`${e.count} million people went down with their transports at '${e.star}'.`); break;
 				case 'charts_traded': lines.push(e.guest ? `The colony of ${side(e.by)} at '${e.star}' told your crew about ${stars(e.stars)}.` : `Visitors from ${side(e.by)} told your colony at '${e.star}' about ${stars(e.stars)}.`); break;
 				case 'quarantine': lines.push(`Fleet '${e.name}' stays at '${e.star}': your colony there is in quarantine.`); break;
 				case 'research': if (isProject(e.tech) && e.acquired) break;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Words, attackText, coord, plural, standingSummary, withdrawText, placeDest, planetText, shipsText, shipCount } from './text.ts';
+import { aboard, Words, attackText, coord, plural, standingSummary, withdrawText, placeDest, planetText, shipsText, shipCount } from './text.ts';
 
 const view = {
 	turn: 5,
@@ -187,6 +187,11 @@ describe('every kind of report line', () => {
 		expect(bio({ type: 'quarantine', name: 'Scouts' })[0]).toContain('in quarantine');
 		expect(bio({ type: 'research', tech: 'plague_alp', paid: 10, cost: 10, acquired: true })).toEqual([]);         // the project's own line says it
 		expect(standingSummary({ targeting: 'weakest', visitors: 'forbid', quarantine: true })).toBe('aim at their weakest ships');
+	});
+	it('counts who is aboard', () => {
+		expect(aboard({ ships: { transport: 3, scout: 1 } })).toBe(3);
+		expect(aboard({ ships: { transport: 3, transport_cet: 2 }, loads: { transport: [8, 8, 3] } })).toBe(21);
+		expect(w.reportLines([{ type: 'people_lost', star: 'Vega', count: 8 }])).toEqual(["8 million people went down with their transports at 'Vega'."]);
 	});
 	it('describes standing orders', () => {
 		expect(standingSummary({ targeting: 'weakest', withdraw: { mode: 'rounds', n: 2 }, attack_colonies: { attack: true, stop_after: 1 }, destroy_factories: true }))

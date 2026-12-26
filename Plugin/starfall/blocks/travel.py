@@ -15,7 +15,7 @@ from gamekit import geometry
 from gamekit.geometry import EPS, Point, dist
 from gamekit.state import Group
 from gamekit.blocks import Block, register
-from . import capital, plagues, supply
+from . import capital, holds, plagues, supply
 
 
 def rules(ctx) -> dict:
@@ -79,9 +79,10 @@ def reorganize(ctx, sid: str, a: dict) -> str | None:
         if name and taken(ctx, sid, name):
             return f"you already have a group called '{name}'"
         same = all(g.standing == gs[0].standing for g in gs)
-        G[a["new_id"]] = Group(a["new_id"], sid, units, gs[0].pos, gs[0].site, gs[0].box, left=gs[0].left, merged=True,
+        new = G[a["new_id"]] = Group(a["new_id"], sid, units, gs[0].pos, gs[0].site, gs[0].box, left=gs[0].left, merged=True,
                                arrived=max((g.arrived or 0) for g in gs) or None, flags=_ill(*gs),
                                name=name or default_name(ctx, sid, units, merged=True), standing=dict(gs[0].standing) if same else {})
+        holds.join(new, gs)
         return None
     g = G.get(a["group"])
     if g is None or g.owner != sid:
@@ -98,7 +99,7 @@ def reorganize(ctx, sid: str, a: dict) -> str | None:
         if sum(units.values()) == g.total():
             return "cannot split off everything"
         lots = rules(ctx).get("lots")
-        if lots and any(units.get(t, 0) % lots["of"] and units[t] != g.count(t) for t in lots["units"]):
+        if lots and "loads" not in g.flags and any(units.get(t, 0) % lots["of"] and units[t] != g.count(t) for t in lots["units"]):
             return f"carriers move in groups of {lots['of']}"
         try:
             name = clean_name(a["name"]) if a.get("name") else None
@@ -108,8 +109,9 @@ def reorganize(ctx, sid: str, a: dict) -> str | None:
             return f"you already have a group called '{name}'"
         for t, n in units.items():
             g.lose(t, n)
-        G[a["new_id"]] = Group(a["new_id"], sid, dict(units), g.pos, g.site, g.box, g.goal, list(g.route), g.left, False, g.arrived,
+        new = G[a["new_id"]] = Group(a["new_id"], sid, dict(units), g.pos, g.site, g.box, g.goal, list(g.route), g.left, False, g.arrived,
                                name or default_name(ctx, sid, units), dict(g.standing), _ill(g))
+        holds.part(g, new, units)
         return None
     if not g.merged:
         return "only a merged group can be dissolved"
@@ -120,6 +122,8 @@ def reorganize(ctx, sid: str, a: dict) -> str | None:
     for t, n in g.units.items():
         G[ids[t]] = Group(ids[t], sid, {t: n}, g.pos, g.site, g.box, left=g.left, arrived=g.arrived,
                           name=default_name(ctx, sid, {t: n}), standing=dict(g.standing), flags=_ill(g))
+        if t in g.flags.get("loads", {}):
+            holds.put(G[ids[t]], t, holds.loads(g, t))
     return None
 
 
