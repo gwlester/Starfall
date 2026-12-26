@@ -47,7 +47,7 @@ def relying_party(origin: str | None) -> tuple[str | None, str | None]:
     host = u.hostname or ""
     try:
         ipaddress.ip_address(host)
-        return None, "passkeys need the server's name in the address (like https://myhost.local:8080), not an IP address"
+        return None, "passkeys need the server's name in the address (like https://myhost.local:8200), not an IP address"
     except ValueError:
         pass
     if u.scheme != "https" and host != "localhost":

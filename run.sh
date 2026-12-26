@@ -65,7 +65,7 @@ run() {
   fi
   trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT INT TERM
   if [ -f "$SERVER/local/server.py" ]; then
-    say "Local server (port 8080, reachable on the LAN)"
+    say "Local server (port 8200, reachable on the LAN)"
     (cd "$SERVER" && "$PY" -m local.server "$@") &
     pids+=($!)
   else

@@ -10,7 +10,7 @@ SF_COVERAGE=1 npm run build --silent >"$OUT/build.log" 2>&1
 pids=()
 SF_COVERAGE="$OUT/raw/unit" npx vitest --run --coverage >"$OUT/unit.log" 2>&1 & pids+=($!)
 for i in 1 2 3 4 5; do
-	SF_COVERAGE="$OUT/raw/e2e$i" SF_E2E_PORT=$((8201 + i * 10)) npx playwright test --shard=$i/5 --output="$OUT/results$i" \
+	SF_COVERAGE="$OUT/raw/e2e$i" SF_E2E_PORT=$((8301 + i * 10)) npx playwright test --shard=$i/5 --output="$OUT/results$i" \
 		>"$OUT/e2e$i.log" 2>&1 & pids+=($!)
 done
 failed=0

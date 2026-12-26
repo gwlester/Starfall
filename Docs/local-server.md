@@ -4,7 +4,7 @@ It needs the game engine, which is not in this repository ([game-engine.md](game
 
 ## Start
 
-- `./run.sh run`: accounts, lobby, games. Open http://localhost:8080.
+- `./run.sh run`: accounts, lobby, games. Open http://localhost:8200.
 - `./run.sh dev`: same, plus test users player1–player3 (picker at the top right) and a started demo game. Anyone on the LAN can act as the test users.
 - Add `--https` to either: HTTPS with a self-signed certificate (made once in `Server/local/tls/`). Accept the browser warning once per device.
 - Demo seats: `STARFALL_SEATS="player1,ai:cowardly,ai:aggressive" ./run.sh dev`.
@@ -21,7 +21,7 @@ It needs the game engine, which is not in this repository ([game-engine.md](game
 - Anyone can create an account on the sign-in page. New accounts get `join` only.
 - Admin page (link at the top right): role check boxes, "system password" (sign in with this computer's account password through PAM), disable, reset password, feedback list.
 - PAM can check only the password of the account the server runs as, unless the server runs as root.
-- Passkeys (Account page): need `pip --python Server/.venv/bin/python install -r Server/requirements.txt` (`./run.sh setup` does it), and an address with a host name: `http://localhost:8080` on this computer, or `--https` and `https://<host name>:8080` from other devices (not a bare IP address). A passkey works only at the address it was made at.
+- Passkeys (Account page): need `pip --python Server/.venv/bin/python install -r Server/requirements.txt` (`./run.sh setup` does it), and an address with a host name: `http://localhost:8200` on this computer, or `--https` and `https://<host name>:8200` from other devices (not a bare IP address). A passkey works only at the address it was made at.
 
 ## Announcements and chat
 

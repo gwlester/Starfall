@@ -113,10 +113,10 @@ def test_a_passkey_made_for_another_site_or_page_is_refused(svc):
 
 
 def test_addresses_passkeys_work_at(svc):
-    assert passkeys.relying_party("https://myhost.local:8080") == ("myhost.local", None)
+    assert passkeys.relying_party("https://myhost.local:8200") == ("myhost.local", None)
     assert passkeys.relying_party("http://localhost:8111") == ("localhost", None)
-    assert passkeys.relying_party("https://192.168.1.5:8080")[1].startswith("passkeys need the server's name")
-    assert "https" in passkeys.relying_party("http://myhost.local:8080")[1]
+    assert passkeys.relying_party("https://192.168.1.5:8200")[1].startswith("passkeys need the server's name")
+    assert "https" in passkeys.relying_party("http://myhost.local:8200")[1]
 
 
 def test_a_disabled_user_cannot_sign_in_with_a_passkey(svc):

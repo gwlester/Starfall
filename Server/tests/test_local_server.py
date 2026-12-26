@@ -198,7 +198,7 @@ def test_starting_the_server(start, capsys):
     svc = start()
     out = capsys.readouterr().out
     assert not svc.dev and svc.cloud is None and svc.mailer is None
-    assert "First user created" in out and "http://localhost:8080" in out and "DEV MODE" not in out
+    assert "First user created" in out and "http://localhost:8200" in out and "DEV MODE" not in out
 
 
 @needs_engine

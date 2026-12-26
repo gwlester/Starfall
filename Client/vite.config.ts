@@ -7,7 +7,7 @@ import { execSync } from 'node:child_process';
 // Where the client is served from: the site's root. SF_BASE=/x serves it under /x.
 const base = (process.env.SF_BASE ?? '') as '' | `/${string}`;
 // The local Python server, for `npm run dev` (it answers /api/... and /engine/...).
-const api = process.env.SF_API ?? 'http://localhost:8080';
+const api = process.env.SF_API ?? 'http://localhost:8200';
 
 // The pages' version, YYYYMMDD.nnnn: the day they were put on AWS and how many times that had been done that day; release.py
 // gives it as SF_VERSION. Any other build has the day of the last commit, and 0000. Shown on the help page together with those

@@ -1,7 +1,7 @@
 """Local server: the API and the built client (Client/build), on plain HTTP. It also starts the game engine (engine.py) and hands
 /engine/... on to it, as CloudFront does on AWS.
 
-Run: ./run.sh run          (listens on 0.0.0.0:8080; PORT and STARFALL_HOST override)
+Run: ./run.sh run          (listens on 0.0.0.0:8200; PORT and STARFALL_HOST override)
      ./run.sh dev          (adds the player1..player3 picker and a demo game; anyone on the LAN can act as them)
      add --https (or STARFALL_HTTPS=1) to serve HTTPS with a self-signed certificate made on first use
      (Server/local/tls/); browsers warn once about it.
@@ -240,7 +240,7 @@ def deadline_loop(svc: Service):
 def main():
     global LOG
     dev = "--dev" in sys.argv or os.environ.get("STARFALL_DEV") == "1"
-    port = int(os.environ.get("PORT", "8080"))
+    port = int(os.environ.get("PORT", "8200"))
     LOG = JsonLog(LOG_PATH)
     cloud = None
     if os.environ.get("STARFALL_MODE") == "aws":          # try the AWS screens and subscription rules (dev users only)
