@@ -1,7 +1,7 @@
 <script lang="ts">
 	// My fleets (tap one to select it; the map marks it) and the enemy ships I can see.
 	import type { Json } from '#lib/api.ts';
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import type { Game } from '../game.svelte.ts';
 	import Ships from '../Ships.svelte';
 	import Emblem from '../Emblem.svelte';
@@ -10,10 +10,21 @@
 	const v = $derived(g.view);
 	const me = $derived(v?.players.find((p: Json) => p.me));
 	const seen = $derived((v?.fleets || []).filter((f: Json) => !f.mine));
+
+	// A card that opens (from the list or the map) scrolls into view, whole; one taller than the list shows from its top.
+	let list: HTMLElement | undefined = $state();
+	$effect(() => {
+		const id = g.selected;
+		if (id) void tick().then(() => {
+			const card = list?.querySelector<HTMLElement>('.fleet.sel'), room = list?.parentElement?.clientHeight ?? 0;
+			card?.scrollIntoView({ block: card.offsetHeight + 12 > room ? 'start' : 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+		});
+	});
 </script>
 
 {#if v}
 	{#if !g.mine.length}<p class="muted">You have no fleets.</p>{/if}
+	<div bind:this={list}>
 	{#each g.mine as f (f.id)}
 		<div class={["fleet", { sel: g.selected === f.id }]} data-fleet-row={f.id}>
 			<button class="row" onclick={() => g.selectFleet(g.selected === f.id ? null : f.id)} aria-pressed={g.selected === f.id}>
@@ -23,6 +34,7 @@
 			{#if g.selected === f.id}{@render selectedExtra?.(f)}{/if}
 		</div>
 	{/each}
+	</div>
 	<h3>Enemy ships seen ({seen.length})</h3>
 	{#each seen as f (f.id)}
 		<div class="muted"><Emblem race={v.players.find((p: Json) => p.id === f.owner)?.race} color={g.colorOf(f.owner)} size={13} />
@@ -31,7 +43,7 @@
 {/if}
 
 <style>
-	.fleet { border: 1px solid var(--border); border-radius: 6px; margin: 4px 0; }
+	.fleet { border: 1px solid var(--border); border-radius: 6px; margin: 4px 0; scroll-margin: 6px; }
 	.fleet.sel { border-color: var(--accent); }
 	.row { display: flex; flex-wrap: nowrap; gap: 8px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; color: var(--text); padding: 6px 8px; font: inherit; }
 	.row > :global(*:last-child) { flex: 1; min-width: 0; }

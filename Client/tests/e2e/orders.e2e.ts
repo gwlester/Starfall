@@ -66,3 +66,28 @@ test('manage fleets: split five transports into a new fleet', async ({ page }) =
 	await expect(page.locator('[data-fleet-row]')).toHaveCount(4);
 	await expect(page.getByRole('button', { name: /Fleet 'Settlers'/ })).toContainText('5 transport');
 });
+
+for (const [screen, width, height] of [['a computer', 1200, 620], ['a phone', 390, 844]] as const)
+	test(`a fleet card that opens scrolls wholly into view on ${screen}`, async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		await openDemo(page);
+		/** How far the open card sticks out of the list, above and below; a card taller than the list may stick out below. */
+		const out = () => page.evaluate(() => {
+			const c = document.querySelector('[data-fleet-row].sel')!.getBoundingClientRect(), l = document.querySelector('.content')!.getBoundingClientRect();
+			return Math.max(0, l.top - c.top, c.height + 12 > l.height ? 0 : c.bottom - l.bottom);
+		});
+		const rows = page.locator('[data-fleet-row]'), n = await rows.count();
+		const scroll = (top: number) => page.locator('.content').evaluate((c, top) => { c.scrollTop = top; }, top);
+		// room for the cards to open below the edge, as with many fleets
+		await rows.first().evaluate((e) => { (e.parentElement as HTMLElement).style.paddingTop = `${document.querySelector('.content')!.clientHeight - 90}px`; });
+		for (const i of [0, n - 1]) {
+			await scroll(i ? 9999 : 0);
+			await rows.nth(i).locator('button.row').click();
+			await expect.poll(out).toBe(0);
+		}
+		await rows.nth(n - 1).locator('button.row').click();                    // closed again
+		await scroll(0);
+		await page.locator('g[data-fleet]').first().click({ timeout: 5000 });                 // and opened from the map
+		await expect(page.locator('[data-fleet-row].sel')).toHaveCount(1);
+		await expect.poll(out).toBe(0);
+	});

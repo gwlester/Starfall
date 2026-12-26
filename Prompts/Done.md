@@ -1961,3 +1961,7 @@ Left:
 ## Fix: the stars pulse again - 2026-12-25
 
 The first viewer's stars swelled and glowed, each on its own rhythm (2026-12-22, above). The Svelte map kept only a faint fade, at half the speed, so they looked still. Swell, glow and speed (2.2 to 6 s a pulse) are back in every look; a browser test (`look.e2e.ts`) now guards them. Players whose device asks for less motion still get still stars.
+
+## Fleet cards open fully in view - 2026-12-25
+
+With many fleets, a card opened near the bottom of the list ran off the screen. The list now scrolls so that the opened card is wholly visible, whether it was opened from the list or from the map; a card taller than the list shows from its top. Tests in `orders.e2e.ts`, at a computer's and a phone's size.
