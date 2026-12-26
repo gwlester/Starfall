@@ -63,7 +63,7 @@ run() {
     say "Client build (the local server serves it at /)"
     (cd "$CLIENT" && npm run build --silent)
     # a copy of its own: tests and releases build anew in Client/build while this server runs
-    export STARFALL_PAGES="$SERVER/local/site"
+    export STARFALL_PAGES="${STARFALL_PAGES:-$SERVER/local/site}"
     rm -rf "$STARFALL_PAGES"
     cp -r "$CLIENT/build" "$STARFALL_PAGES"
   fi
