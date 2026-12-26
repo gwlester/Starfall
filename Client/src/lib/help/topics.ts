@@ -100,7 +100,7 @@ The link opens the game; a friend without an account signs in or registers there
 	// ---- Playing ----
 	{ id: 'screen', section: 'Playing', title: 'The game screen', need: 'join', game: true, body: `
 <ul><li><b>Top bar:</b> your race, the turn, your ships' speed and range, a 📣 count of announcements, whether your orders are saved, and <b>End turn</b>.</li>
-<li><b>Map:</b> drag to move, pinch or scroll to zoom, the ⤢ button fits the whole map. Tap a star to see what you know about it.</li>
+<li><b>Map:</b> drag to move. To zoom, use the <b>+</b> and <b>−</b> buttons on the map, the scroll wheel of your mouse, or pinch with two fingers on a touch screen. The <b>⤢</b> button shows the whole map. Tap a star to see what you know about it.</li>
 <li><b>Panels</b> (on a phone, drag the bar at the bottom up): Fleets, Colonies, Stars, Research, Chat, History, and More (score, standing orders, players, feedback, resign).</li></ul>` },
 	{ id: 'turn', section: 'Playing', title: 'Orders and ending your turn', need: 'join', game: true, body: `
 <p>Every order you give is <b>saved by itself</b> (the top bar says <i>Orders saved</i>); there is no send button. Change your mind as often as you like until the turn is played.</p>
@@ -245,7 +245,7 @@ Stars are scattered as thickly as real stars near the Sun, seen from above, and 
 Tick <i>let the generator pick…</i> to have it place the entry points (evenly along the edge), home stars, the guarded star and clouds too.
 Or upload a map file instead (see <i>The map file</i>), or <b>Copy to my maps</b> to start from another map.</li>
 <li>Change it with the tools above the map:
-<ul><li><b>Look:</b> drag to move; wheel, + and − to zoom.</li>
+<ul><li><b>Look:</b> drag to move. To zoom, use the <b>+</b> and <b>−</b> buttons on the map or the scroll wheel of your mouse.</li>
 <li><b>Paint cloud</b> (press and drag; the slider sets the brush) and <b>Erase cloud</b>. Clouds never cover a star or an entry point.</li>
 <li><b>Entry points:</b> click near the edge to add one, click one to remove it. The map takes one player per entry point.</li>
 <li><b>Home stars:</b> pick the entry, then click its star (it becomes type G).</li>
