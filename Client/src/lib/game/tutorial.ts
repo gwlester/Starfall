@@ -82,7 +82,7 @@ export function judge(step: Step, c: Ctx): Verdict {
 			const P = v.production;
 			if (!P?.submitted) return { done: false };
 			const short = Object.entries(step.research || {}).find(([t, ip]) => (P.order || []).reduce((a: number, e: Json) => a + (+(e.research || {})[t] || 0), 0) < ip);
-			return short ? { done: false, hint: `Put at least ${short[1]} IP into ${short[0].replace(/_/g, ' ')}, then submit again.` } : { done: true };
+			return short ? { done: false, hint: `Put at least ${short[1]} EDP into ${short[0].replace(/_/g, ' ')}, then submit again.` } : { done: true };
 		}
 		case 'standing': {
 			const want = Object.entries(step.want || {});

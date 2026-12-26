@@ -18,6 +18,7 @@ SETS = {
     "target": {"optional_rules": ["D_weaker_shields"], "win_conditions": ["secret_target", "guarded_system"]},
     "everything": {"optional_rules": ["A_simple_growth", "A_groups_of_5", "B_stronger_class2", "C_robotic_cap", "D_weaker_shields", "E_range_12", "F_research_cap", "H2_draconis_guards"],
                    "disasters": "often", "expanded_tech": True, "capture_the_flag": True, "win_conditions": ["terran10", "pop500", "guarded_system", "secret_target"], "turns": None},
+    "shared": {"shared_research": True},
 }
 RACES = ("beavers", "alp", "bwbach", "badgers")
 ENGINE = PLUGIN.engine

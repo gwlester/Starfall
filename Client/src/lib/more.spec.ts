@@ -62,7 +62,7 @@ describe('production plans without orders', () => {
 		const plans = plansFrom(P), line = planSummary(P, plans, P.colonies[0]);
 		expect(line).toContain('3 emigrate');
 		expect(line).toContain('2 scout');
-		expect(line).toContain('4 IP to speed 3');
+		expect(line).toContain('4 EDP to speed 3');
 		expect(line).not.toContain('corvette');
 		expect(line).not.toContain('cruiser');
 		expect(openingCost(0, 0, { speed_3: 0 })).toBe(0);

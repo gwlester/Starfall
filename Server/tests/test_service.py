@@ -329,7 +329,7 @@ def test_creator_chooses_the_art_set_players_see(svc):
     assert svc.start(boss, gid)[1]["ok"]
     assert page(svc, boss, gid, "view", {})[1]["game"]["art_set"] == "parchment"
     opts = page(svc, boss, gid, "view", {})[1]["game"]["options"]          # for the in-game help
-    assert opts == {"expanded_tech": False, "disasters": "off", "capture_the_flag": False, "optional_rules": []}
+    assert opts == {"expanded_tech": False, "shared_research": True, "disasters": "off", "capture_the_flag": False, "optional_rules": []}
     out = svc.create_game(boss, {"seats": [{"kind": "open"}, {"kind": "ai"}], "art_set": "<script>"})[1]    # unknown: refused
     assert "look: unknown look" in out["errors"]
 

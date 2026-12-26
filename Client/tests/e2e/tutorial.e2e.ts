@@ -149,11 +149,11 @@ test('the research lesson: pay for Speed 4 at production and move faster', async
 	await at('pay');
 	await page.getByTestId('production').getByRole('button').click();
 	await prod.getByLabel('Research for Scorpii 3').selectOption('speed_4');
-	await prod.getByLabel('Research IP').fill('20');
+	await prod.getByLabel('Research EDP').fill('20');
 	await prod.getByRole('button', { name: 'Submit production' }).click();
-	await expect(coach.getByRole('alert')).toContainText('at least 30 IP into speed 4');
+	await expect(coach.getByRole('alert')).toContainText('at least 30 EDP into speed 4');
 	await page.getByTestId('production').getByRole('button').click();
-	await prod.getByLabel('Research IP').fill('30');
+	await prod.getByLabel('Research EDP').fill('30');
 	await prod.getByRole('button', { name: 'Submit production' }).click();
 	await at('end1');
 	await page.locator('[data-end]').click();

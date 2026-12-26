@@ -272,7 +272,7 @@ class Playing:
         out = {"id": gid, "name": m["name"], "turn": m["turn"], "phase": m["phase"], "deadline": m.get("deadline"), "status": m["status"],
                "can_force": bool(self.dev and self._may_manage(u, m)), "kicked_policy": s.kicked_policy, "settings": s.to_dict(),
                "map": self._map_summary(m), "art_set": self._look(m), "notices": self.notice_count(u), "chat_unread": self.chat_unread(u, gid, pid),
-               "options": {"expanded_tech": s.expanded_tech, "disasters": s.disasters, "capture_the_flag": s.capture_the_flag, "optional_rules": list(s.optional_rules)}}
+               "options": {"expanded_tech": s.expanded_tech, "shared_research": s.shared_research, "disasters": s.disasters, "capture_the_flag": s.capture_the_flag, "optional_rules": list(s.optional_rules)}}
         if m["status"] == "finished":                      # who was who is told at the end
             out["people"] = {f"p{i + 1}": {"user": x.get("user"), "display": self.display_of(x.get("user"))} for i, x in enumerate(m["seats"])}
         if m.get("tutorial"):
@@ -399,7 +399,7 @@ class Playing:
                 self._drop(old["id"])
             gid = secrets.token_hex(4)
             settings = Settings(turns=sc["settings"]["turns"], scenario=sc["settings"]["scenario"],
-                                entries=list(sc["settings"]["entries"]), opening_purchase=False)
+                                entries=list(sc["settings"]["entries"]), opening_purchase=False, shared_research=True)
             me, ai_ = sc["me"], sc["ai"]
             seats = [{"kind": "invite", "user": u["name"], "invite": u["name"], "ai_level": None, "entry": settings.entries[0],
                       "race": me["race"], "human_name": me["name"], "human_color": me["color"]},

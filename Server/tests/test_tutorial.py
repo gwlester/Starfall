@@ -155,7 +155,7 @@ def test_research_lesson(svc):
     assert v["turn"] == 4 and v["production"]["colonies"] and v["me"]["speed"] == 3        # begins at production
     assert next_(svc, joe, gid)["ok"] and next_(svc, joe, gid)["ok"]
     play(svc, joe, gid, "production", {"colonies": [{"star": "Scorpii", "planet": 2, "research": {"speed_4": 20}}]})
-    assert "30 IP into speed 4" in next_(svc, joe, gid)["errors"][0]
+    assert "30 EDP into speed 4" in next_(svc, joe, gid)["errors"][0]
     play(svc, joe, gid, "production", {"colonies": [{"star": "Scorpii", "planet": 2, "research": {"speed_4": 30}, "ships": {"corvette": 2}}]})
     assert next_(svc, joe, gid)["ok"] and play(svc, joe, gid, "end_turn")["ok"]
     assert play(svc, joe, gid, "view")["me"]["speed"] == 4

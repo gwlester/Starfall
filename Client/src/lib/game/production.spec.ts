@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { factoryCost, factoryLimit, openingCost, planSummary, plansFrom, shipCost, spend, techsAfter, toOrder } from './production.ts';
+import { factoryCost, factoryLimit, openingCost, planSummary, plansFrom, shipCost, spend, techsAfter, toGo, toOrder } from './production.ts';
 
 const P = {
 	techs: ['industrial_technology'],
@@ -35,6 +35,19 @@ describe('production', () => {
 		pl['Alcor#0'].research = { robotic_industry: 14 };
 		expect(techsAfter(P, pl).has('robotic_industry')).toBe(false);
 	});
+	it('adds up what colonies pay for a tech where they share research', () => {
+		const speed = { id: 'speed_3', cost: 15, paid: 4 }, two = { ...P, order: [], colonies: P.colonies.map((c) => ({ ...c, research: [speed] })) };
+		for (const shared_research of [false, true]) {
+			const Q = { ...two, shared_research }, pl = plansFrom(Q);
+			pl['Alcor#0'].research = { speed_3: 5 };
+			pl['Vega#1'].research = { speed_3: 6 };
+			expect(techsAfter(Q, pl).has('speed_3')).toBe(shared_research);
+			expect(techsAfter(Q, pl, 'Alcor#0').has('speed_3')).toBe(false);      // not before the second has paid
+			expect(toGo(Q, pl, Q.colonies[1], speed)).toBe(shared_research ? 6 : 11);
+			pl['Alcor#0'].research = { speed_3: 30 };
+			expect(toGo(Q, pl, Q.colonies[1], speed)).toBe(shared_research ? 0 : 11);
+		}
+	});
 	it('limits factories by technology', () => {
 		expect(factoryLimit(new Set(), 10)).toBe(0);
 		expect(factoryLimit(new Set(['industrial_technology']), 10)).toBe(10);
@@ -46,8 +59,8 @@ describe('production', () => {
 		const pl = plansFrom(P);
 		pl['Vega#1'].installations.missile_base = 0;
 		expect(toOrder(P, pl)).toEqual([{ star: 'Alcor', planet: 0 }, { star: 'Vega', planet: 1, ships: { scout: 3 }, installations: { factory: 2 } }]);
-		expect(planSummary(P, pl, P.colonies[1])).toBe('Vega 2: 3 scout, 2 factory (16 of 40 IP)');
-		expect(planSummary(P, pl, P.colonies[0])).toBe('Alcor 1: nothing (0 of 30 IP)');
+		expect(planSummary(P, pl, P.colonies[1])).toBe('Vega 2: 3 scout, 2 factory (16 of 40 EDP)');
+		expect(planSummary(P, pl, P.colonies[0])).toBe('Alcor 1: nothing (0 of 30 EDP)');
 	});
 	it('prices the opening purchase', () => {
 		expect(openingCost(3, 1, { speed_3: 5 })).toBe(5 + 3 + 8 + 5);

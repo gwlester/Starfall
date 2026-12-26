@@ -19,7 +19,7 @@ test('the opening purchase is bought before turn 1', async ({ page, request }) =
 	await expect(page.getByRole('status')).toContainText('Purchase made.');
 });
 
-test('production opens by itself when due, adds up the IP, and is submitted', async ({ page, request }) => {
+test('production opens by itself when due, adds up the EDP, and is submitted', async ({ page, request }) => {
 	const id = await newGame(request, 'Production', { scenario: 'space_gamer_2' }, 3);
 	await openGame(page, id);
 	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ });
@@ -35,7 +35,7 @@ test('production opens by itself when due, adds up the IP, and is submitted', as
 	await dlg.getByRole('button', { name: 'Submit production' }).click();
 	await expect(dlg).toHaveCount(0);
 	await expect(page.getByTestId('production')).toContainText('submitted');
-	await expect(page.getByTestId('production')).toContainText('3 scout, 2 corvette, 5 factory (44 of 48 IP)');
+	await expect(page.getByTestId('production')).toContainText('3 scout, 2 corvette, 5 factory (44 of 48 EDP)');
 
 	// it does not open by itself again this turn
 	await page.reload();

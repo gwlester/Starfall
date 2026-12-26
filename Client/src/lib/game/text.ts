@@ -128,12 +128,12 @@ export class Words {
 				case 'guards_defeated': lines.push(`The ${e.star} guards have fallen to ${e.by.map((x: string) => (x === me ? 'you' : side(x))).join(' and ')}.`); break;
 				case 'contact': lines.push(`First contact with ${side(e.other)}${e.star ? ` at '${e.star}'` : ''}. Their name and color now show; you can rename them for yourself in Players.`); break;
 				case 'sighting': lines.push(`Ships of ${side(e.fleet_owner)} (${shipsText(e.ships)}) were seen at '${e.star}'.`); break;
-				case 'production': lines.push(`Production at ${at(e)}: growth +${e.growth}, ${e.ip} IP, spent ${e.spent}`
+				case 'production': lines.push(`Production at ${at(e)}: growth +${e.growth}, ${e.ip} EDP, spent ${e.spent}`
 					+ (e.emigrated ? `, ${e.emigrated} million emigrated (+${e.bonus} bonus)` : '')
 					+ (Object.keys(e.built || {}).length ? `, built ${Object.entries(e.built).map(([k, n]) => n + ' ' + nice(k.replace('_cet', ''))).join(', ')}` : '')
 					+ (Object.keys(e.installed || {}).length ? `, installed ${Object.entries(e.installed).map(([k, n]) => n + ' ' + nice(k)).join(', ')}` : '')
-					+ (e.lost_ip ? `, ${e.lost_ip} IP lost` : '') + (e.died ? `, ${e.died} million died of overcrowding` : '') + '.'); break;
-				case 'research': lines.push(`Research ${nice(e.tech)}: ${e.paid}/${e.cost} IP` + (e.acquired ? ' - acquired!' : '.')); break;
+					+ (e.lost_ip ? `, ${e.lost_ip} EDP lost` : '') + (e.died ? `, ${e.died} million died of overcrowding` : '') + '.'); break;
+				case 'research': lines.push(`Research ${nice(e.tech)}: ${e.paid}/${e.cost} EDP` + (e.acquired ? ' - acquired!' : '.')); break;
 				case 'order_rejected': lines.push(`Order rejected: ${e.reason}.`); break;
 				case 'ravaged': lines.push(e.by === me ? `Your ships killed ${e.killed} million people at ${at(e)}${e.killed < e.asked ? ` (you asked for ${e.asked})` : ''}; ${e.population} million left.`
 					: `${side(e.by)} killed ${e.killed} million of your people at ${at(e)}; ${e.population} million left.`); break;

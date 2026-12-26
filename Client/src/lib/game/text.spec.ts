@@ -50,7 +50,7 @@ describe('words', () => {
 		expect(lines).toContain("Fleet 'Big' arrived at 'Vega'.");
 		expect(lines).toContain("Explored 'Vega': terran, up to 60 million.");
 		expect(lines).toContain("Battle at 'Vega': 2 round(s). Alp lost 3 scout.");
-		expect(lines).toContain('Research speed 3: 15/15 IP - acquired!');
+		expect(lines).toContain('Research speed 3: 15/15 EDP - acquired!');
 		expect(lines).toContain("Meteor impact at 'Vega' planet 1 (Alp): 3 million died, 1 factories destroyed.");
 		expect(lines).toHaveLength(6);
 	});
@@ -90,11 +90,11 @@ describe('every kind of report line', () => {
 		["First contact with Alp at 'Vega'. Their name and color now show; you can rename them for yourself in Players.", { type: 'contact', other: 'p2' }],
 		['First contact with Alp. Their name and color now show; you can rename them for yourself in Players.', { type: 'contact', other: 'p2', star: null }],
 		["Ships of Alp (3 corvette) were seen at 'Vega'.", { type: 'sighting', fleet_owner: 'p2', ships: { corvette: 3 } }],
-		["Production at 'Vega' planet 1: growth +5, 9 IP, spent 7.", { type: 'production', growth: 5, ip: 9, spent: 7 }],
-		["Production at 'Vega' planet 1: growth +5, 9 IP, spent 7, 2 million emigrated (+1 bonus), built 1 transport, installed 1 missile base, 2 IP lost, 3 million died of overcrowding.",
+		["Production at 'Vega' planet 1: growth +5, 9 EDP, spent 7.", { type: 'production', growth: 5, ip: 9, spent: 7 }],
+		["Production at 'Vega' planet 1: growth +5, 9 EDP, spent 7, 2 million emigrated (+1 bonus), built 1 transport, installed 1 missile base, 2 EDP lost, 3 million died of overcrowding.",
 			{ type: 'production', growth: 5, ip: 9, spent: 7, emigrated: 2, bonus: 1, built: { transport_cet: 1 }, installed: { missile_base: 1 }, lost_ip: 2, died: 3 }],
-		['Research speed 4: 5/9 IP.', { type: 'research', tech: 'speed_4', paid: 5, cost: 9 }],
-		['Research speed 4: 9/9 IP - acquired!', { type: 'research', tech: 'speed_4', paid: 9, cost: 9, acquired: true }],
+		['Research speed 4: 5/9 EDP.', { type: 'research', tech: 'speed_4', paid: 5, cost: 9 }],
+		['Research speed 4: 9/9 EDP - acquired!', { type: 'research', tech: 'speed_4', paid: 9, cost: 9, acquired: true }],
 		['Order rejected: no fuel.', { type: 'order_rejected', reason: 'no fuel' }],
 		["Your ships killed 3 million people at 'Vega' planet 1 (you asked for 5); 7 million left.", { type: 'ravaged', by: 'p1', killed: 3, asked: 5, population: 7 }],
 		["Your ships killed 5 million people at 'Vega' planet 1; 7 million left.", { type: 'ravaged', by: 'p1', killed: 5, asked: 5, population: 7 }],

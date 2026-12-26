@@ -7,7 +7,7 @@ from gamekit.engine import Context, Refused
 from gamekit.state import Group
 from games import ENGINE, LEVELS, later, new, shake, turn
 from starfall import translate as tr
-from starfall.blocks import fog, sites
+from starfall.blocks import fog, produce, sites
 from starfall.plugin import AI, PLUGIN, settler
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -113,3 +113,54 @@ def test_one_group_settles_several_planets_in_a_turn(rules, counts, refused):
         happened += more
     assert [(e["part"], e["count"]) for e in happened if e["type"] == "landed" and e["group"] == gid] == [(p.index, n) for p, n in zip(parts, counts)]
     assert gid not in g.groups
+
+
+def two_colonies(rules):
+    """p1 has two colonies that produce this round, with 10 people each."""
+    g = later(4, 1, rules)
+    if not g.requests:
+        ENGINE.run(g)
+    for p in g.sites.values():
+        if p.owner == "p1":
+            p.owner = None
+    parts = [p for s in g.top_sites() for p in g.parts(s)][:2]
+    for p in parts:
+        p.clear()
+        p.owner, p.since, p.stores, p.attrs = "p1", g.round - 4, {"population": 10}, p.attrs | {"type": "terran", "capacity": 60, "rich": False}
+    g.groups = {k: x for k, x in g.groups.items() if x.owner == "p1"}
+    me = g.seat("p1")
+    me.mods, me.banked = [m for m in me.mods if m not in ENGINE.pack.blocks["produce"]["upgrades"]], {}
+    return g, me, parts
+
+
+def test_colonies_may_share_what_they_pay_for_research():
+    pay = lambda p, n: {"site": p.parent, "part": p.index, "pay": {"speed_3": n}}                            # noqa: E731
+    cost = ENGINE.pack.blocks["produce"]["upgrades"]["speed_3"]["cost"]
+    for rules, together in (("plain", False), ("shared", True)):
+        g, me, (a, b) = two_colonies(rules)
+        ctx = PLUGIN._context(g)
+        half = cost // 2
+        assert not produce.produce(ctx, "p1", a, pay(a, half)) and "speed_3" not in me.mods
+        assert produce.paid(ctx, "p1", b, "speed_3") == (half if together else 0)
+        row = produce.outlook(ctx, "p1")["speed_3"]
+        assert row["paid"] == half and bool(row["sites"]) != together
+        if together:
+            assert produce.produce(PLUGIN._context(g.copy()), "p1", b, pay(b, cost - half + 1)) == [f"speed_3 needs only {cost - half} more"]
+        assert not produce.produce(ctx, "p1", b, pay(b, cost - half))
+        assert ("speed_3" in me.mods) == together and "speed_3" not in me.banked
+
+
+def test_with_shared_research_nothing_is_paid_twice():
+    """A tech one colony completes takes nothing from the next; a computer player plans for that."""
+    cost = ENGINE.pack.blocks["produce"]["upgrades"]["speed_3"]["cost"]
+    for rules, bad in (("plain", 0), ("shared", 1)):
+        g, _, parts = two_colonies(rules)
+        for p in parts:
+            p.stores["population"] = 40
+        a = {"do": "produce", "sites": [{"site": p.parent, "part": p.index, "pay": {"speed_3": cost}} for p in parts]}
+        assert len(produce.check_orders(PLUGIN._context(g.copy()), "p1", [a])) == bad
+    g, _, parts = two_colonies("shared")
+    r = next(r for r in g.requests if r.seat == "p1")
+    plan = next(a for a in PLUGIN.ai["balanced"](ENGINE, "p1", None)[0](g, r) if a["do"] == "produce")
+    assert not produce.check_orders(PLUGIN._context(g.copy()), "p1", [plan])
+    assert len(plan["sites"]) == 2 and all(len(e) > 2 for e in plan["sites"])                               # neither colony's income is lost

@@ -239,3 +239,14 @@ def test_the_lesson_moves_on_one_step_at_a_time(api):
     api.svc.store.put_game(rec)
     assert api.ok(n, "ann", {"step": "x"})["step"] == 999                            # finished already
     api.refused(f"/api/g/{api.game('ann', start=True)}/tutorial_next", "ann", {"step": "x"}, "not a tutorial")
+
+
+def test_colonies_share_research_unless_the_creator_says_no(api):
+    """New games have the rule; one from before it, whose settings do not name it, has not."""
+    from board.settings import Settings
+    for given, on in (({}, True), ({"shared_research": True}, True), ({"shared_research": False}, False)):
+        gid = api.ok("/api/games", "ann", {"name": "R", "seats": [{"kind": "open"}, {"kind": "ai"}], "settings": given | {"scenario": "space_gamer_2"}})["id"]
+        api.ok(f"/api/games/{gid}/start", "ann")
+        assert api.get(f"/api/g/{gid}/view", "ann")[1]["production"]["shared_research"] is on          # as the rules engine has it
+        assert api.svc.store.get_game(gid)["meta"]["settings"]["shared_research"] is on
+    assert Settings.from_dict({"turns": 44}).shared_research is False

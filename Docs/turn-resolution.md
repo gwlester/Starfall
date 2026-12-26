@@ -159,7 +159,7 @@ Debark orders are applied after combat and colony attacks.
 ## 8. End of turn
 
 - **Capacity.** Population over a planet's capacity dies.
-- **Sieges and conquest.** Status is updated. A conquered colony with no conqueror warship left in its hex reverts to its owner. A third player who now holds the hex becomes the conqueror, and the "no IP in the next production" rule applies.
+- **Sieges and conquest.** Status is updated. A conquered colony with no conqueror warship left in its hex reverts to its owner. A third player who now holds the hex becomes the conqueror, and the "no EDP in the next production" rule applies.
 - **Abandoned colonies** (no population) are removed and their factories destroyed.
 - **Draconis guards** (rule H2): no state change here; they are replenished at production.
 - The turn counter advances. If the turn number is a multiple of 4 (and not the final turn), the production phase follows.
@@ -172,19 +172,20 @@ There is no global production phase. Each colony has its own cycle of four turns
 - No colony produces at the end of the last turn. A colony keeps its cycle after conquest.
 - Production happens at the end of the turn, after combat, colony attacks and landing. The player's production entries are sent together with that turn's orders.
 
-1. **Server publishes**, for each colony due this turn: growth, IP, emigration bonus limit, capacity, what can be bought and research progress.
-2. **Player submits** one entry per due colony: emigrants (transports are auto-loaded), ships, installations, research IP.
+1. **Server publishes**, for each colony due this turn: growth, EDP, emigration bonus limit, capacity, what can be bought and research progress.
+2. **Player submits** one entry per due colony: emigrants (transports are auto-loaded), ships, installations, research EDP.
 3. **Validation (per colony).**
-   - A colony can't spend more than its own IP.
+   - A colony can't spend more than its own EDP.
    - Items need their tech, but a tech completed earlier in the same turn counts: first by the same colony's research, then for colonies after it (ordered by star name, planet).
    - An invalid entry falls back to the default for that colony only.
-4. **Applied per colony in order:** growth, IP, research, emigration and bonus, purchases.
-   - Unspent IP is lost. Population over capacity that hasn't emigrated is lost.
-   - Conquered colonies yield no IP in the first production after conquest (when it is at least four turns after the conquest), and do not grow.
-5. **Research belongs to the colony that paid it.** Progress at different colonies is not added together. The first colony to pay a tech in full gives it to the player and to every colony at once (R23-4). The other colonies lose their progress on it, and IP they pay into it the same turn is lost.
+4. **Applied per colony in order:** growth, EDP, research, emigration and bonus, purchases.
+   - Unspent EDP is lost. Population over capacity that hasn't emigrated is lost.
+   - Conquered colonies yield no EDP in the first production after conquest (when it is at least four turns after the conquest), and do not grow.
+5. **Colonies share research** (option `shared_research`, on for new games unless the creator switches it off): what any colony pays for a tech adds up in one fund of the player, in the order above; when it is paid in full, every colony has it at once. More than is still needed is refused.
+   **Without that option research belongs to the colony that paid it.** Progress at different colonies is not added together. The first colony to pay a tech in full gives it to the player and to every colony at once (R23-4). The other colonies lose their progress on it, and EDP they pay into it the same turn is lost.
 6. **New ships** appear at the colony's star.
 
-The default for a missed entry: that colony's IP goes to the research it funded most recently, or is lost if there is none.
+The default for a missed entry: that colony's EDP goes to the research it funded most recently, or is lost if there is none.
 
 ## 10. What each player sees
 
@@ -223,10 +224,10 @@ Nothing else leaves the server. AI players get the same view.
 - **C:** Robotic Industry allows at most 4 factories per million people.
 - **D, weaker shields:** a shield moves attacking ships one row down the attack table (corvette as scout, so it cannot hit; cruiser as corvette; dreadnought as cruiser) instead of blocking; defending fire is unchanged; the shield falls when the last base does (at once if there are none).
 - **E:** Unlimited Ship Range gives range 12.
-- **F:** a colony may put at most 1 IP per million people into research each production.
+- **F:** a colony may put at most 1 EDP per million people into research each production.
 - **H2, Draconis guards** (`engine/neutral.py`): 5 neutral dreadnoughts at Draconis that never move, never withdraw and fight anyone who arrives. At the end of each turn they come back to 5, unless all were destroyed and some player has a warship there: then they are gone for good. Neutrals use the owner id `neutral` (not a player: no production, no contact, no score).
 - **Ways to win added:** "guarded system" (turns the guards on): the player holding Draconis with a warship when the guards fall wins; "secret target" (needs rule D): each player is secretly given another player at the start and wins when that player is eliminated.
-- **Expanded tech variant** (creation option): its own research tree. Corvettes need Corvette research (also for the opening purchase). Patrol boats, gunboats and monitors (warship classes 1, 2, 3) can be built but never leave their star (split them off to move the rest) and never withdraw. Mega missile bases (30 IP, class 3) defend colonies. Climate control (25 IP, once) turns a non-terran planet terran. Scout Speed +1 adds 1 to fleets of only scouts. Advanced Ship Range gives range 12. Improved Defense: a ship firing at that player gets no second shot from Improved Ship Weaponry, and a ship without it loses its shot on 1-3.
+- **Expanded tech variant** (creation option): its own research tree. Corvettes need Corvette research (also for the opening purchase). Patrol boats, gunboats and monitors (warship classes 1, 2, 3) can be built but never leave their star (split them off to move the rest) and never withdraw. Mega missile bases (30 EDP, class 3) defend colonies. Climate control (25 EDP, once) turns a non-terran planet terran. Scout Speed +1 adds 1 to fleets of only scouts. Advanced Ship Range gives range 12. Improved Defense: a ship firing at that player gets no second shot from Improved Ship Weaponry, and a ship without it loses its shot on 1-3.
 
 ## 10e. Random disasters (`engine/disasters.py`)
 
@@ -237,7 +238,7 @@ Creation option: off (default), rare (1 in 120 per colony per turn), normal (1 i
 - **Asteroid:** half the people (rounded up), factories and bases (rounded down). Each advanced or mega missile base stops it on 1-in-3; a shield makes it a quarter instead.
 - **Solar flare** (the whole star, once a turn): each unshielded colony loses a quarter of its people (rounded up); each ship there is lost on a 1-in-6 roll.
 - Meteors, asteroids and flares never empty a colony (at least 1 million is left).
-- **Plague:** level 1-5 (weights 5,4,3,2,1). Lasts max(1, 1 + level − Medicine) turns and kills (1 + level) million each of them, starting the turn it breaks out. Each Medicine level (Sanitation 20, Vaccines 45, Antivirals 80, Gene Therapy 130, Nanomedicine 200 IP; a research track only in games with disasters) stops an outbreak or infection on a 1-in-5 roll per level; level 5 stops all.
+- **Plague:** level 1-5 (weights 5,4,3,2,1). Lasts max(1, 1 + level − Medicine) turns and kills (1 + level) million each of them, starting the turn it breaks out. Each Medicine level (Sanitation 20, Vaccines 45, Antivirals 80, Gene Therapy 130, Nanomedicine 200 EDP; a research track only in games with disasters) stops an outbreak or infection on a 1-in-5 roll per level; level 5 stops all.
 - **Spread:** a fleet at a plague star at the end of a turn that is elsewhere at the end of a later turn carries the plague (splits and merges keep it). At its next star with colonies, each colony of the fleet's owner catches it 1 in 2, any other 1 in 10; then it carries no more.
 - **Coming back:** a colony the plague empties is abandoned. A colony founded on that planet within 8 turns: the plague returns (same level) 1 to 4 turns later, 1 in 2 for the same player, 1 in 20 for another.
 - **Who hears:** the owner, and players with ships at that star (History). The owner also gets an announcement.
@@ -255,7 +256,7 @@ Creation option. Counts as a way to win for a game with no turn limit.
 ## 10c. Optional rule G: racial advantages (`engine/advantages.py`)
 
 Off by default. Each race carries one advantage; Humans have none.
-- **Beavers:** own Industrial Technology from the start; factories always cost 3 IP.
+- **Beavers:** own Industrial Technology from the start; factories always cost 3 EDP.
 - **Bwbach:** their own colonies hold more: red and orange stars +10 million, yellow +5. Another player's colony on the same planet holds the normal amount.
 - **Alp:** terran planets grow by population/4. Every other type counts one type worse for growth and settling: sub-terran does not grow, minimal-terran needs CET transports, barren can never be settled. Capacity, industry and points use the real type.
 - **Badgers:** fire first in every barrage round (ship battles and colony attacks, attacking or defending); what they destroy does not fire that round.
@@ -272,7 +273,7 @@ Off by default. Each race carries one advantage; Humans have none.
 
 ## 11. Alliances and diplomacy (game option)
 
-Off by default; the creator can turn it on. The message board (public and private messages) is always available. There is no trading of IP, techs or planets in v1. AI players never ally and ignore messages.
+Off by default; the creator can turn it on. The message board (public and private messages) is always available. There is no trading of EDP, techs or planets in v1. AI players never ally and ignore messages.
 
 When alliances are allowed:
 

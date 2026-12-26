@@ -82,7 +82,7 @@ def check(step: dict, now: dict) -> str | None:
             return "submit production"
         for tech, ip in (step.get("research") or {}).items():
             if sum(int((e.get("research") or {}).get(tech, 0)) for e in made) < ip:
-                return f"put at least {ip} IP into {tech.replace('_', ' ')}"
+                return f"put at least {ip} EDP into {tech.replace('_', ' ')}"
         return None
     if kind == "standing":
         want = step["want"]

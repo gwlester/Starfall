@@ -63,6 +63,7 @@ export function settingsList(st: Json, map?: Json, names: Names = {}): [string, 
 	rows.push(['Opening purchase', st.opening_purchase ? 'on' : 'off']);
 	rows.push(['Races', `${RACE_MODES[st.race_choice] || st.race_choice || 'each player picks'}${st.shared_races ? '; players may share a race' : ''}`]);
 	rows.push(['Technology', st.expanded_tech ? 'expanded variant' : 'standard']);
+	rows.push(['Research', st.shared_research ? 'shared by all colonies' : 'each colony on its own']);
 	rows.push(['Capture the Flag', st.capture_the_flag ? 'on' : 'off']);
 	rows.push(['Random disasters', st.disasters || 'off']);
 	rows.push(['A player who leaves', LEAVE[st.kicked_policy] || `an AI (${st.takeover_level || 'balanced'}) takes over`]);

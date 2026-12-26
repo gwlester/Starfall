@@ -583,6 +583,7 @@ class Service(Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Ac
                 scenario=st.get("scenario", "standard"),
                 optional_rules=list(st.get("optional_rules", [])), kicked_policy=st.get("kicked_policy", "ai"),
                 opening_purchase=bool(st.get("opening_purchase", True)), expanded_tech=bool(st.get("expanded_tech", False)),
+                shared_research=bool(st.get("shared_research", True)),
                 disasters=str(st.get("disasters") or "off"), capture_the_flag=bool(st.get("capture_the_flag", False)),
                 race_choice=st.get("race_choice", "pick"), takeover_level=st.get("takeover_level", "balanced"),
                 rejoin_limit=int(st.get("rejoin_limit", 0) or 0))

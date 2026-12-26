@@ -1,5 +1,5 @@
 {
-  "_doc": "Tutorial mode (ToDo 8): lessons, each its own practice game. `setup` fixes star systems (`systems`: {star: [[type, capacity, mineral rich]]}, as planets are otherwise rolled when first explored) and adds other players' fleets and colonies (stars by name, planet by index) and `start_turn` plays empty turns first. Each step is written once and used by both sides: the screen shows `say`, highlights `highlight` (CSS selectors; {fleet} becomes the ids of fleets matching `fleet`) and checks the step at once; the server checks the steps that change orders or fleets (`do` = split, merge, move, debark, production, standing) when asked to go on and again at End turn. `do` kinds: next (a Next button), open_star, select_fleet, open_tab, split, merge, move, debark, production (optional `research`: {tech: at least IP}), standing (`want`: {field or dotted path: value}; with `fleet`, that fleet's override), end_turn, finish. `fleet` picks fleets by their ships: {\"only\": type} or {\"has\": [types]}. A fixed seed makes every learner see the same cluster; the AI gives no orders.",
+  "_doc": "Tutorial mode (ToDo 8): lessons, each its own practice game. `setup` fixes star systems (`systems`: {star: [[type, capacity, mineral rich]]}, as planets are otherwise rolled when first explored) and adds other players' fleets and colonies (stars by name, planet by index) and `start_turn` plays empty turns first. Each step is written once and used by both sides: the screen shows `say`, highlights `highlight` (CSS selectors; {fleet} becomes the ids of fleets matching `fleet`) and checks the step at once; the server checks the steps that change orders or fleets (`do` = split, merge, move, debark, production, standing) when asked to go on and again at End turn. `do` kinds: next (a Next button), open_star, select_fleet, open_tab, split, merge, move, debark, production (optional `research`: {tech: at least EDP}), standing (`want`: {field or dotted path: value}; with `fleet`, that fleet's override), end_turn, finish. `fleet` picks fleets by their ships: {\"only\": type} or {\"has\": [types]}. A fixed seed makes every learner see the same cluster; the AI gives no orders.",
   "lessons": [
     {
       "id": "basics",
@@ -190,7 +190,7 @@
             "[data-testid='production'] button",
             "[data-submit-production]"
           ],
-          "say": "Production is due at Scorpii. Press <b>Open production…</b> in the box above the fleets. In the dialog, spend its industrial points (IP): try some corvettes, factories and research, watching the total. Then press <b>Submit production</b>."
+          "say": "Production is due at Scorpii. Press <b>Open production…</b> in the box above the fleets. In the dialog, spend its Excess Domestic Product (EDP): try some corvettes, factories and research, watching the total. Then press <b>Submit production</b>."
         },
         {
           "id": "end4",
@@ -374,7 +374,7 @@
         {
           "id": "welcome",
           "do": "next",
-          "say": "It is turn 4 and your home colony at Scorpii produces this turn. Some of its industrial points (IP) can go into <b>research</b>: new technologies make ships faster, give better warships and defenses, and open up new planets."
+          "say": "It is turn 4 and your home colony at Scorpii produces this turn. Some of its Excess Domestic Product (EDP) can go into <b>research</b>: new technologies make ships faster, give better warships and defenses, and open up new planets."
         },
         {
           "id": "tracks",
@@ -396,7 +396,7 @@
             "[data-research]",
             "[data-submit-production]"
           ],
-          "say": "You own <b>Speed 3</b>, so <b>Speed 4</b> costs only 30 IP. Press <b>Open production…</b> (above the fleets), choose <b>speed 4</b> as Scorpii's research, put <b>30</b> IP into it, spend the rest as you like, and press <b>Submit production</b>."
+          "say": "You own <b>Speed 3</b>, so <b>Speed 4</b> costs only 30 EDP. Press <b>Open production…</b> (above the fleets), choose <b>speed 4</b> as Scorpii's research, put <b>30</b> EDP into it, spend the rest as you like, and press <b>Submit production</b>."
         },
         {
           "id": "end1",
@@ -417,7 +417,7 @@
         {
           "id": "done",
           "do": "finish",
-          "say": "That is the research lesson. A good habit: every production, put some IP into what you will need next."
+          "say": "That is the research lesson. A good habit: every production, put some EDP into what you will need next."
         }
       ]
     },

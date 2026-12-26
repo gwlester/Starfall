@@ -17,7 +17,7 @@ WIN_CONDITIONS = {
                       "requires": "D_weaker_shields"},
 }
 ADVANTAGES = {
-    "beavers": "Starts with Industrial Technology; factories always cost 3 IP.",
+    "beavers": "Starts with Industrial Technology; factories always cost 3 EDP.",
     "bwbach": "Own colonies hold more people: red and orange stars +10 million, yellow +5.",
     "alp": "Terran planets grow by a quarter (not a fifth); every other planet type counts as one type worse; "
            "barren planets can never be settled.",
@@ -30,6 +30,7 @@ class Settings:
     map_id: str = "original"
     scenario: str = "standard"            # "standard" or "space_gamer_2"
     expanded_tech: bool = False
+    shared_research: bool = False         # colonies add up what they pay for a tech. New games have it unless switched off; those from before it do not
     disasters: str = "off"                # off | rare | normal | often 
     capture_the_flag: bool = False        # capitals; the last capital standing wins 
     optional_rules: list[str] = field(default_factory=list)  # ids from optional_rules.json
@@ -48,7 +49,7 @@ class Settings:
     racial_advantages: str = "by_seat"    # superseded by race_choice (kept so old saved games load)
     race_choice: str = "pick"             # "pick" (each seat picks a race or Human), "by_seat" (race of the entry point), "random"
     shared_races: bool = False            # several players may play the same race (each gets their own name and color)
-    opening_purchase: bool = True         # standard scenario: players spend the 25 bonus IP before turn 1 (else it is skipped)
+    opening_purchase: bool = True         # standard scenario: players spend the 25 bonus EDP before turn 1 (else it is skipped)
 
     def to_dict(self) -> dict:
         return asdict(self)

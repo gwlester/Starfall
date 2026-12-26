@@ -46,7 +46,8 @@ def options_from_old(settings: dict, own: dict | None = None) -> dict:
 
 def rules_from_old(s: dict) -> list[str]:
     return [RULES[r] for r in s["optional_rules"] if r in RULES] + [WINS[w] for w in s["win_conditions"] if w in WINS] \
-        + [DISASTERS[d] for d in [s.get("disasters", "off")] if d in DISASTERS] + ["expanded_technology"] * bool(s["expanded_tech"]) + ["capitals"] * bool(s.get("capture_the_flag"))
+        + [DISASTERS[d] for d in [s.get("disasters", "off")] if d in DISASTERS] + ["expanded_technology"] * bool(s["expanded_tech"]) + ["capitals"] * bool(s.get("capture_the_flag")) \
+        + ["shared_research"] * bool(s.get("shared_research"))
 
 
 def _marks_from_old(o: dict, raw: dict) -> dict:
@@ -251,12 +252,12 @@ SAYS = [(re.compile(a), b) for a, b in (                   # the general engine'
     (r"only a merged group can be dissolved", "only a task force can be dissolved"), (r"at most (\d+) merged groups", r"at most \1 task forces"),
     (r"give either a part or a want", "give either a planet or a want"), (r"you know nothing of (.+)", r"you know no planets at \1"), (r"nobody lives there", "there is no colony there"),
     (r"you cannot do that to your own people", "you cannot do that to your own colony"), (r"someone else holds it", "that colony is held by someone else"),
-    (r"^(.+) (\d+): ", r"\1 planet \2: "), (r"payments must be whole numbers", "research amounts must be whole numbers"), (r"needs only (\d+) more$", r"needs only \1 more IP"),
+    (r"^(.+) (\d+): ", r"\1 planet \2: "), (r"payments must be whole numbers", "research amounts must be whole numbers"), (r"needs only (\d+) more$", r"needs only \1 more EDP"),
     (r"send must be", "emigrate must be"), (r"a captured site sends nobody", "a conquered colony cannot send emigrants"), (r"only (\d+) to send", r"only \1 million people to send"),
     (r"a besieged site cannot build units", "a besieged colony cannot build ships"), (r"you cannot build (\w+) yet", r"you do not have the technology for \1"),
     (r"nothing can be installed at a captured site", "a conquered colony cannot build installations"), (r"at most 1 planet_shield", "one planet shield per planet"),
-    (r"at most (\d+) factory", r"at most \1 factories"), (r"spends (\d+) but makes only", r"spends \1 IP but makes only"), (r"does not produce this round", "does not produce this turn"),
-    (r"that costs (\d+); you have (\d+)", r"spending \1 IP, only \2 available"), (r"group", "fleet"), (r"\bsite\b", "star"))]
+    (r"at most (\d+) factory", r"at most \1 factories"), (r"spends (\d+) but makes only", r"spends \1 EDP but makes only"), (r"does not produce this round", "does not produce this turn"),
+    (r"that costs (\d+); you have (\d+)", r"spending \1 EDP, only \2 available"), (r"group", "fleet"), (r"\bsite\b", "star"))]
 
 
 def words(text) -> str:
@@ -390,7 +391,7 @@ def production_to_old(v: dict, pack) -> dict:
                      "ship_options": [] if o["besieged"] else list(ships), "installation_options": [] if o["held"] else list(inst), "techs": o["usable"],
                      "research": research, "factory_limit": o["most"]["factory"], "factory_cost": o["costs"]["factory"]})
     costs = {t: x["costs"] for x in v["producing"][:1] for t in ("x",)}.get("x") or {t: it["cost"] for t, it in inst.items()}
-    return {"production_turn": v["round"], "colonies": rows, "techs": techs,
+    return {"production_turn": v["round"], "colonies": rows, "techs": techs, "shared_research": bool(pack.blocks["produce"].get("pooled")),
             "costs": {"ships": {t: {"cost": pack.units[t]["cost"], "pair": pack.units[t].get("cost_pair"), "mobile": "immobile" not in pack.units[t]["tags"]} for t in ships}, "installations": costs,
                       "requires": {"ships": {t: pack.units[t].get("requires") for t in ships}, "installations": {t: it.get("requires") for t, it in inst.items()}}}}
 

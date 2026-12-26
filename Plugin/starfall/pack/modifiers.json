@@ -23,7 +23,7 @@
   "nanomedicine": {"kind": "tech", "text": "no plague", "raise": {"mishaps.resist": 5}},
 
   "beavers": {"kind": "trait", "starts_with": ["industrial_technology"], "set": {"install.factory.cost": 3},
-    "text": "Starts with Industrial Technology; factories always cost 3 IP."},
+    "text": "Starts with Industrial Technology; factories always cost 3 EDP."},
   "bwbach": {"kind": "trait", "add": {"site.capacity.red": 10, "site.capacity.orange": 10, "site.capacity.yellow": 5},
     "text": "Own colonies hold more people: red and orange stars +10 million, yellow +5."},
   "alp": {"kind": "trait", "set": {"growth.per.terran": 4, "site.counts_as.sub_terran": "minimal_terran", "site.counts_as.minimal_terran": "barren", "site.counts_as.barren": null},

@@ -64,7 +64,7 @@ describe('the later lessons on screen', () => {
 	});
 	it('research paid at production', () => {
 		const pay: Step = { id: 'p', do: 'production', say: '', research: { speed_4: 30 } };
-		expect(judge(pay, c()).hint).toContain('at least 30 IP into speed 4');
+		expect(judge(pay, c()).hint).toContain('at least 30 EDP into speed 4');
 		const ok = { ...w, production: { submitted: true, order: [{ research: { speed_4: 30 } }] } };
 		expect(judge(pay, c({ v: ok })).done).toBe(true);
 	});

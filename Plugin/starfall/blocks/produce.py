@@ -1,7 +1,7 @@
 """Growth, income and spending at settled sites, each on its own cycle.
 
 Data: people, every, growth {per {kind: divisor}, round}, income (terms), bonus {per, plus} or null, pay_cap (most points for upgrades,
-for each person), lots (people leave in lots of so many, or all), units (types for sale),
+for each person), pooled (payments for upgrades add up over all of a seat's sites), lots (people leave in lots of so many, or all), units (types for sale),
 send_unit, install {item: {store or becomes {attribute: {from: to}}, cost, requires, max, per_person}}, upgrades {modifier: {level, track, cost, cost_with}}.
 Values modifiers may change: growth.per.<kind>, produce.send_unit, install.<item>.cost, install.<item>.per_person.
 """
@@ -167,7 +167,7 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
         elif not n:
             continue
         elif m in seat.mods:
-            if m in had:
+            if m in had or r.get("pooled"):
                 bad.append(f"you already have {m}")
         elif not ready_for(items, seat.mods, m):
             bad.append(f"{m} needs a level {items[m]['level'] - 1} item in the same track first")
@@ -185,6 +185,8 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
                 seat.banked.pop(m, None)
                 for q in g.sites.values():                  # the first site to finish wins; the others lose their progress
                     q.paid.get(sid, {}).pop(m, None)
+            elif r.get("pooled"):
+                seat.banked[m] = seat.banked.get(m, 0) + n
             else:
                 p.paid.setdefault(sid, {})[m] = p.paid.get(sid, {}).get(m, 0) + n
             ctx.emit("upgrade", seat=sid, site=p.parent, part=p.index, item=m, paid=before + n, cost=cost, acquired=got)

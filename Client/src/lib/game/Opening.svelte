@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The opening purchase: bonus IP before turn 1 for scouts, corvettes and level 1 research.
+	// The opening purchase: bonus EDP before turn 1 for scouts, corvettes and level 1 research.
 	import { untrack } from 'svelte';
 	import type { Json } from '#lib/api.ts';
 	import { errorText } from '#lib/api.ts';
@@ -32,14 +32,14 @@
 <div class="overlay">
 	<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="opTitle">
 		<h2 id="opTitle">Opening purchase</h2>
-		<p class="muted">Before turn 1 you have {ip} IP to spend on scouts (3 each, 5 a pair), corvettes (8) and level 1 research. Unspent IP is lost.</p>
+		<p class="muted">Before turn 1 you have {ip} EDP (Excess Domestic Product) to spend on scouts (3 each, 5 a pair), corvettes (8) and level 1 research. Unspent EDP is lost.</p>
 		<div class="row"><label><Pic ship="scout" color={g.colorOf(v.me.id)} /> Scouts <input type="number" min="0" bind:value={scouts} /></label></div>
 		<div class="row"><label><Pic ship="corvette" color={g.colorOf(v.me.id)} /> Corvettes <input type="number" min="0" bind:value={corvettes} /></label></div>
 		{#each lvl1 as t (t.id)}
 			<div class="row"><label>{nice(t.id)} <input type="number" min="0" max={t.cost} value={research[t.id] || 0} oninput={(e) => (research[t.id] = Math.max(0, Math.round(+e.currentTarget.value || 0)))} /></label>
-				<span class="muted">of {t.cost} IP{t.effect ? ' · ' + t.effect : ''}</span></div>
+				<span class="muted">of {t.cost} EDP{t.effect ? ' · ' + t.effect : ''}</span></div>
 		{/each}
-		<p><b class={total > ip ? 'err' : ''} data-testid="opening-total">Spending {total} of {ip} IP</b></p>
+		<p><b class={total > ip ? 'err' : ''} data-testid="opening-total">Spending {total} of {ip} EDP</b></p>
 		{#if err}<p class="err" role="alert">{err}</p>{/if}
 		<button class="primary" disabled={busy || total > ip} onclick={buy}>Buy</button>
 	</div>

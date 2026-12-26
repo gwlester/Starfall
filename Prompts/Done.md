@@ -1979,3 +1979,8 @@ Three buttons above the fleet list, each with its count: Need orders, Has orders
 - **Stay here** on a fleet's open card: it no longer counts as needing orders, on later turns too, until it is sent somewhere (or is driven off). Kept on the player's device: a fleet without a move stays anyway, so the server need not know.
 - **End turn** asks first when no order at all was given this turn (nor production sent) and a fleet could take one. Not in lessons, and not when every fleet is travelling or told to stay.
 - The second click of a double-click on End turn cannot end the next turn: the button rests until 0.7 s after the new turn is shown.
+
+## Colonies share research, and IP is now EDP - 2026-12-25
+
+- **Shared research** (setting `shared_research`): what any colony pays for a technology goes into one fund of the empire; paid in full, everybody has it. An optional rule on the Create page, on unless the creator switches it off; also on in quick games and lessons. Games begun before it keep research per colony: they stay on the plugin that began them. In the plugin: rule `shared_research` in `pack/rules.json` (`produce.pooled`), and the fund is the seat's `banked`, which the opening purchase already used. Computer players plan for it. The recorded games without the rule did not change.
+- **Industrial points (IP)** are called **Excess Domestic Product (EDP)** everywhere players read it. Names in the code and in saved games (`ip`, `pays_ip`) stay.

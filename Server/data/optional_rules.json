@@ -34,8 +34,8 @@
   },
   {
    "id": "F_research_cap",
-   "summary": "A colony may put at most 1 IP per million population into research each production turn.",
-   "name": "F. Research: at most 1 IP per million people"
+   "summary": "A colony may put at most 1 EDP per million population into research each production turn.",
+   "name": "F. Research: at most 1 EDP per million people"
   },
   {
    "id": "G_racial_advantages",
@@ -44,7 +44,7 @@
     {
      "id": "beavers",
      "entry": 1,
-     "summary": "Starts with Industrial Technology researched; factories cost 3 IP whatever the industrial level."
+     "summary": "Starts with Industrial Technology researched; factories cost 3 EDP whatever the industrial level."
     },
     {
      "id": "bwbach",

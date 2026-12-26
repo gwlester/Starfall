@@ -18,11 +18,11 @@
 			{#each R.tracks[tr] as t (t.id)}
 				<details class="tech {t.status}" open={open.has(t.id)} ontoggle={(e) => (e.currentTarget.open ? open.add(t.id) : open.delete(t.id))}>
 					<summary><span class="ti">{ICON[t.status]}</span> {nice(t.id)}
-						<span class="muted">level {t.level} · {t.status === 'owned' ? 'owned' : t.status === 'in_progress' ? `${t.paid}/${t.cost} IP` : t.status === 'available' ? `${t.cost} IP${t.halved ? ' (half price)' : ''}` : 'locked'}</span>
+						<span class="muted">level {t.level} · {t.status === 'owned' ? 'owned' : t.status === 'in_progress' ? `${t.paid}/${t.cost} EDP` : t.status === 'available' ? `${t.cost} EDP${t.halved ? ' (half price)' : ''}` : 'locked'}</span>
 						{#if t.status === 'in_progress'}<span class="bar"><span style="width:{Math.min(100, Math.round((100 * t.paid) / t.cost))}%"></span></span>{/if}
 					</summary>
 					<div class="muted">{t.effect ? t.effect : ''}
-						{#if t.status === 'locked'}Needs {t.needs}. Cost {t.cost} IP (less with its prerequisite).{:else if t.status === 'owned'}You have this.{:else}Cost {t.cost} IP{t.base_cost !== t.cost ? ` (normally ${t.base_cost})` : ''}.{/if}</div>
+						{#if t.status === 'locked'}Needs {t.needs}. Cost {t.cost} EDP (less with its prerequisite).{:else if t.status === 'owned'}You have this.{:else}Cost {t.cost} EDP{t.base_cost !== t.cost ? ` (normally ${t.base_cost})` : ''}.{/if}</div>
 				</details>
 			{/each}
 		{/if}

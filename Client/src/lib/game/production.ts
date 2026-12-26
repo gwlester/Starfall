@@ -21,16 +21,23 @@ export function shipCost(P: Json, t: string, n: number): number {
 
 /** Techs the plans complete, up to and including colony `upto` (all colonies when omitted). */
 export function techsAfter(P: Json, plans: Record<string, Plan>, upto?: string): Set<string> {
-	const done = new Set<string>(P.techs);
+	const done = new Set<string>(P.techs), before: Record<string, number> = {};     // before: paid by the colonies before this one, where they share
 	for (const c of P.colonies) {
 		const o = plans[ckey(c)];
 		for (const [t, ip] of Object.entries(o?.research || {})) {
 			const r = c.research.find((x: Json) => x.id === t);
-			if (r && !done.has(t) && ip > 0 && r.paid + ip >= r.cost) done.add(t);
+			if (r && !done.has(t) && ip > 0 && r.paid + (before[t] || 0) + ip >= r.cost) done.add(t);
+			if (P.shared_research) before[t] = (before[t] || 0) + ip;
 		}
 		if (upto && ckey(c) === upto) break;
 	}
 	return done;
+}
+
+/** What a tech still costs at a colony; where colonies share research, less what the others are to pay in these plans. */
+export function toGo(P: Json, plans: Record<string, Plan>, c: Json, r: Json): number {
+	const others = P.shared_research ? P.colonies.filter((x: Json) => ckey(x) !== ckey(c)).reduce((n: number, x: Json) => n + (plans[ckey(x)]?.research[r.id] || 0), 0) : 0;
+	return Math.max(0, r.cost - r.paid - others);
 }
 
 export function spend(P: Json, plans: Record<string, Plan>, c: Json): { total: number; transports: number; bonus: number } {
@@ -72,8 +79,8 @@ export function planSummary(P: Json, plans: Record<string, Plan>, c: Json): stri
 	if (o.emigrate) bits.push(`${o.emigrate} emigrate`);
 	for (const [k, n] of Object.entries(o.ships)) if (n) bits.push(`${n} ${k.replace(/_/g, ' ')}`);
 	for (const [k, n] of Object.entries(o.installations)) if (n) bits.push(`${n} ${k.replace(/_/g, ' ')}`);
-	for (const [k, n] of Object.entries(o.research)) if (n) bits.push(`${n} IP to ${k.replace(/_/g, ' ')}`);
-	return `${c.star} ${c.planet + 1}: ${bits.join(', ') || 'nothing'} (${spend(P, plans, c).total} of ${c.ip} IP)`;
+	for (const [k, n] of Object.entries(o.research)) if (n) bits.push(`${n} EDP to ${k.replace(/_/g, ' ')}`);
+	return `${c.star} ${c.planet + 1}: ${bits.join(', ') || 'nothing'} (${spend(P, plans, c).total} of ${c.ip} EDP)`;
 }
 
 /** Opening purchase: scouts 3 each or 5 a pair, corvettes 8, plus level 1 research. */

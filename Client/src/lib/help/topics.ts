@@ -152,17 +152,18 @@ or when it is empty and you have ships there (and no enemy is there, if you only
 	// ---- Production and research ----
 	{ id: 'production', section: 'Production and research', title: 'Production', need: 'join', game: true, body: `
 <p>Each colony produces <b>every 4 turns</b>, counted from the turn it was settled. When some are due, a banner shows and the <b>Production</b> dialog opens.
-Each colony gets <b>industrial points (IP)</b>: 1 per million people and 1 per factory (doubled on a mineral-rich planet). It spends only its own IP; what is left is lost.</p>
-<ul><li><b>Emigrants</b> leave in new transports (1 IP each) at that star, ready to settle elsewhere. Every 3 emigrants bring 1 extra person, up to the limit shown.</li>
+Each colony gets <b>Excess Domestic Product (EDP)</b>: 1 per million people and 1 per factory (doubled on a mineral-rich planet). It spends only its own EDP; what is left is lost.</p>
+<ul><li><b>Emigrants</b> leave in new transports (1 EDP each) at that star, ready to settle elsewhere. Every 3 emigrants bring 1 extra person, up to the limit shown.</li>
 <li><b>Ships</b> appear at the colony's star.</li>
-<li><b>Installations:</b> factories (more IP), missile bases and planet shields (defense).</li>
-<li><b>Research:</b> IP put into a technology.</li></ul>
-<p>The dialog adds up what each colony spends. Press <b>Submit production</b>; you can change it until the turn is played. A colony with no plan puts its IP into the research it paid for last.</p>` },
+<li><b>Installations:</b> factories (more EDP), missile bases and planet shields (defense).</li>
+<li><b>Research:</b> EDP put into a technology.</li></ul>
+<p>The dialog adds up what each colony spends. Press <b>Submit production</b>; you can change it until the turn is played. A colony with no plan puts its EDP into the research it paid for last.</p>` },
 	{ id: 'opening', section: 'Production and research', title: 'The opening purchase', need: 'join', game: true, body: `
-<p>In some games you spend 25 IP on ships before turn 1. A dialog asks for it; the total must not go over 25.</p>` },
+<p>In some games you spend 25 EDP on ships before turn 1. A dialog asks for it; the total must not go over 25.</p>` },
 	{ id: 'research', section: 'Production and research', title: 'Research', need: 'join', game: true, body: `
 <p>The <b>Research</b> panel shows every technology: ✓ owned, ◐ being paid for, ○ available, ✕ needs another first. Tap one to see what it does and costs.</p>
-<p>Pay for research in the Production dialog. Progress belongs to the colony that paid it; the first colony to pay a technology in full gives it to your whole empire.
+<p>Pay for research in the Production dialog. Your colonies <b>share research</b>: what any of them pays for a technology adds up, and once it is paid in full your whole empire has it.
+The game's creator can switch this rule off (press ⚙ to see); then progress belongs to the colony that paid it, and the first one to pay a technology in full gives it to all.
 Speed, range, better warships, defenses and new kinds of planet to settle all come from research.</p>` },
 	{ id: 'expanded', section: 'Production and research', title: 'Expanded technology', need: 'join', game: true, option: 'expanded_tech', body: `
 <p>This game uses the expanded research tree. Corvettes need research first. Patrol boats, gunboats and monitors are cheap guards that never leave their star (split them off to move the rest).
@@ -213,7 +214,7 @@ A private map can only be used in a game for invited users (players are AI or in
 <li><b>Turn time limit:</b> how long players have for each turn: 1 to 30 days, or 1 to 15 minutes for a <i>real-time</i> game where everyone plays at once; <i>none</i> for test games.</li>
 <li><b>A player who misses the time limit:</b> leaves the game (see <i>A player who leaves</i>), or is skipped (their turn is played as if they had ended it without orders).</li>
 <li><b>Game length</b> (10 to 44 turns, or no limit) and <b>ways to win</b>; a game with no turn limit needs at least one.</li>
-<li><b>Scenario:</b> standard (fleets enter from the edge, optional 25 IP opening purchase) or quick start (home colonies).</li>
+<li><b>Scenario:</b> standard (fleets enter from the edge, optional 25 EDP opening purchase) or quick start (home colonies).</li>
 <li>Options: expanded technology, Capture the Flag, random disasters, and the optional rules (hover one for a summary). The guarded-star rule (H2) needs a map with a guarded star.</li>
 <li><b>A player who leaves</b>: taken over by an AI, frozen, or removed; and how many times you may let someone back in.</li>
 <li><b>Look:</b> <i>Account look</i> (each player's own), or one you pick, which every player then sees in this game.</li></ul>

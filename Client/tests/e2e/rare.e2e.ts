@@ -243,7 +243,7 @@ test('research at every stage, and a full history', async ({ page }) => {
 	await page.getByRole('tab', { name: 'Research' }).click();
 	const panel = page.getByRole('tabpanel');
 	await expect(panel).toContainText('1 owned. Usable at conquered colonies');
-	await expect(panel).toContainText('5/20 IP');
+	await expect(panel).toContainText('5/20 EDP');
 	await expect(panel).toContainText('(half price)');
 	for (const d of await panel.locator('details.tech > summary').all()) await d.click();
 	await expect(panel).toContainText('Needs speed 4.');
@@ -332,9 +332,9 @@ test('ending a turn: production not submitted, waiting, refused and skipped turn
 	const alcor = dlg.locator('[data-colony="Alcor#0"]');
 	await alcor.getByLabel('Emigrants (millions)').fill('3');
 	await expect(alcor).toContainText('→ 4 transports (1 bonus)');
-	await alcor.getByLabel('Research IP').fill('5');
+	await alcor.getByLabel('Research EDP').fill('5');
 	await alcor.getByLabel('Research for Alcor 1').selectOption('cruiser_tech');
-	await alcor.getByLabel('Research IP').fill('10');
+	await alcor.getByLabel('Research EDP').fill('10');
 	await expect(alcor).toContainText("unlocked by this plan's research");
 	await expect(dlg).toContainText('This plan adds: cruiser tech');
 	await alcor.getByLabel('Scouts').fill('9');

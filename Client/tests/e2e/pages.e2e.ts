@@ -229,7 +229,9 @@ test('creating a game with every choice', async ({ page }) => {
 	await page.getByLabel('AI level that takes over').selectOption('cautious');
 	await page.getByLabel('A player who leaves', { exact: true }).selectOption('freeze');
 	await page.getByLabel('Times a player may be let back in').selectOption('2');
-	const rules = page.locator('fieldset.group');
+	const rules = page.locator('fieldset.group'), share = rules.getByLabel('Colonies share research');
+	await expect(share).toBeChecked();                                             // on unless switched off
+	await share.uncheck();
 	const parent = rules.locator('label.blk:has(+ label.sub) input').first(), sub = rules.locator('label.sub input').first();
 	await parent.check();
 	await sub.check();
@@ -241,7 +243,7 @@ test('creating a game with every choice', async ({ page }) => {
 	await expect(page.getByRole('alert')).toHaveText('the name is taken');
 	const b = asked.find((x) => x.path === '/api/games')!.body;
 	expect(b.settings.random_map.stars.length).toBe(40);
-	expect(b.settings).toMatchObject({ deadline_minutes: 5, deadline_days: null, turns: null, missed_turn: 'skip', kicked_policy: 'freeze', rejoin_limit: 2, expanded_tech: true, capture_the_flag: true, opening_purchase: false });
+	expect(b.settings).toMatchObject({ deadline_minutes: 5, deadline_days: null, turns: null, missed_turn: 'skip', kicked_policy: 'freeze', rejoin_limit: 2, expanded_tech: true, shared_research: false, capture_the_flag: true, opening_purchase: false });
 	expect(b.seats[1]).toMatchObject({ kind: 'invite', invite: 'player2' });
 	expect(b.seats[0].entry).toBe(2);
 	expect(b.me).toMatchObject({ race: 'human', name: 'Terrans', color: '#123456' });

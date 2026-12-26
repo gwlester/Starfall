@@ -128,7 +128,7 @@
 		const quiet = !G.ready && !G.tutorial && !P?.submitted && !g.orders.list().length, idle = quiet ? g.words!.idle(g.mine, g.orders).length : 0;
 		const none = idle ? `You have given no orders this turn, and ${idle} fleet${idle > 1 ? 's' : ''} could take some. ` : '';
 		if (P?.colonies.length && !P.submitted) {
-			if (!confirm(`${none}You have not submitted production for ${P.colonies.length} colon${P.colonies.length > 1 ? 'ies' : 'y'} that produce this turn. Unspent IP goes to each colony's most recent research, or is lost. End the turn anyway?`)) return;
+			if (!confirm(`${none}You have not submitted production for ${P.colonies.length} colon${P.colonies.length > 1 ? 'ies' : 'y'} that produce this turn. Unspent EDP goes to each colony's most recent research, or is lost. End the turn anyway?`)) return;
 		} else if (none && !confirm(`${none}Are you sure you want to end the turn without giving orders?`)) return;
 		await g.endTurn();
 	}

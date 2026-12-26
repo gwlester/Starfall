@@ -324,7 +324,7 @@ class Planner:
             self.spare = sum(n for s in self.known if self.good(s, special) and not self.scary(s) for _, n in self.room(s, special)) - sum(self.carried(x) for x in self.g.groups_of(self.sid))
         done, had, out = Context(self.ctx.pack, self.g.copy(), self.ctx.step), set(self.g.seat(self.sid).mods), []
         for p in rows:                                     # each is planned on what is so now, and checked after those before it
-            for e in self._plans(p):
+            for e in self._plans(p, done if produce.rules(self.ctx).get("pooled") else self.ctx):
                 t = Context(done.pack, done.game.copy(), done.step)
                 if not produce.produce(t, self.sid, t.game.sites[p.id], e, had):
                     done = t
@@ -332,14 +332,15 @@ class Planner:
             out.append({"site": p.parent, "part": p.index, **e})
         return {"do": "produce", "sites": out}
 
-    def _plans(self, p):
-        """What to do with one site's income: the plan, then simpler ones in case that is refused."""
+    def _plans(self, p, so_far):
+        """What to do with one site's income: the plan, then simpler ones in case that is refused. `so_far`: what is paid for upgrades by now."""
         ctx, sid, level, r = self.ctx, self.sid, self.level, produce.rules(self.ctx)
         g, seat, items = self.g, self.g.seat(sid), r["upgrades"]
         grown = produce.growth(ctx, p)
         people = p.store(r["people"]) + grown
         income = produce.values.amount(r["income"], {**p.stores, r["people"]: people}, p.attrs) if produce.pays(ctx, p) else 0
-        needs = {m: (produce.price_for(ctx, sid, m), produce.paid(ctx, sid, p, m)) for m in items if m not in seat.mods and produce.ready_for(items, seat.mods, m)}
+        mods = so_far.game.seat(sid).mods
+        needs = {m: (produce.price_for(so_far, sid, m), produce.paid(so_far, sid, p, m)) for m in items if m not in mods and produce.ready_for(items, mods, m)}
         up = next((m for m in level["upgrades"] if m in needs), None) or min(needs, key=lambda m: (needs[m][0], m), default=None)
         need = needs[up][0] - needs[up][1] if up else 0
         e, left, most = {}, income, sites.capacity(ctx, p, "capacity")

@@ -12,7 +12,8 @@
  "robotic_cap": {"name": "Robotic Industry: at most 4 factories per million", "changes": {"modifiers": {"robotic_industry": {"set": {"install.factory.per_person": 4}}}}},
  "weaker_shields": {"name": "Weaker planet shields", "changes": {"blocks": {"siege": {"shield_lowers": 1}}}},
  "range_12": {"name": "Ship range 12 instead of unlimited", "changes": {"modifiers": {"unlimited_ship_range": {"set": {"supply.range": 12}}}}},
- "research_cap": {"name": "Research: at most 1 IP per million people", "changes": {"blocks": {"produce": {"pay_cap": 1}}}},
+ "shared_research": {"name": "Colonies share research", "text": "What any colony pays for a technology counts for the whole empire.", "changes": {"blocks": {"produce": {"pooled": true}}}},
+ "research_cap": {"name": "Research: at most 1 EDP per million people", "changes": {"blocks": {"produce": {"pay_cap": 1}}}},
  "guards": {"name": "Guarded star", "text": "Five neutral dreadnoughts guard the map's guarded star until somebody destroys them all and stays there."},
  "expanded_technology": {
   "name": "Expanded technology",

@@ -31,7 +31,7 @@
 	$effect(() => { if (M?.private || privateLook) vis = 'invite'; });
 	let autoStart = $state(false), race = $state('pick'), side = $state('pick'), vis = $state('public'), dl = $state('3'), missed = $state('kick'); // dl: '' none, '3' days, 'm5' minutes (real time)
 	let turns = $state(44), noLimit = $state(false), wins = $state<string[]>([]);
-	let scenario = $state('standard'), opening = $state(true), expanded = $state(false), ctf = $state(false), disasters = $state('off');
+	let scenario = $state('standard'), opening = $state(true), expanded = $state(false), sharing = $state(true), ctf = $state(false), disasters = $state('off');
 	let kick = $state('ai'), takeover = $state('balanced'), rejoin = $state(0), rules = $state<string[]>([]);
 	let artSet = $state('any');
 	let me = $state<Ident>({ race: null });
@@ -57,7 +57,7 @@
 			seats: seats.slice(0, n).map((s) => ({ kind: s.kind, invite: s.invite, ai_level: s.ai_level, entry: s.entry ? +s.entry : null, race: s.race || null })),
 			me: play && race === 'pick' ? me : null,
 			settings: { map_id: map === RANDOM ? 'original' : map, random_map: randomMap, shared_races: shared, deadline_days: dl && !dl.startsWith('m') ? +dl : null, deadline_minutes: dl.startsWith('m') ? +dl.slice(1) : null, missed_turn: missed, turns: noLimit ? null : turns, win_conditions: wins, scenario, opening_purchase: opening,
-				expanded_tech: expanded, disasters, capture_the_flag: ctf, kicked_policy: kick, race_choice: race, takeover_level: takeover,
+				expanded_tech: expanded, shared_research: sharing, disasters, capture_the_flag: ctf, kicked_policy: kick, race_choice: race, takeover_level: takeover,
 				rejoin_limit: rejoin, optional_rules: rules }
 		};
 		const r = await api('/api/games', body);
@@ -130,7 +130,7 @@
 			</span>
 			<label for="cScen">Scenario</label>
 			<span><select id="cScen" bind:value={scenario}><option value="standard">standard (enter from the edge)</option><option value="space_gamer_2">quick start (home colonies)</option></select>
-				<label class="inl"><input type="checkbox" bind:checked={opening} disabled={scenario !== 'standard'} /> opening purchase (25 IP)</label></span>
+				<label class="inl"><input type="checkbox" bind:checked={opening} disabled={scenario !== 'standard'} /> opening purchase (25 EDP)</label></span>
 			<span class="lab">Technology</span>
 			<label class="inl"><input type="checkbox" bind:checked={expanded} /> expanded technology variant (patrol boats, gunboats, monitors, mega missile bases, climate control, Improved Defense; corvettes need research)</label>
 			<span class="lab">Capture the Flag</span>
@@ -147,6 +147,7 @@
 			<fieldset class="group">
 				<legend>Optional rules</legend>
 				<div class="rules">
+				<label class="blk" title="What any colony pays for a technology counts for your whole empire. Without this rule each colony pays for its own, and the first to pay in full gives it to all."><input type="checkbox" bind:checked={sharing} /> Colonies share research</label>
 				{#each O.optional_rules.filter((r: Json) => r.id !== 'H_victory' && (!r.parent || r.parent === 'H_victory')) as r (r.id)}
 					<label class="blk" title={r.summary}><input type="checkbox" checked={rules.includes(r.id)} onchange={(e) => toggleRule(r.id, e.currentTarget.checked)} /> {r.name || r.id}</label>
 					{#each subRules(r.id) as sr (sr.id)}
