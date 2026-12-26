@@ -126,6 +126,18 @@ describe('every kind of report line', () => {
 	it.each(cases)('%s', (line, event) => {
 		expect(say(event)).toBe(line);
 	});
+	it("says a fleet's orders for this turn in a few words", () => {
+		const none = { moves: {}, debarks: {}, capital: [], fstand: {}, previews: {} }, say = (o: object) => new Words(v).fleetPlan({ id: 'f' }, { ...none, ...o });
+		expect(say({})).toEqual([]);
+		expect(say({ moves: { f: 'Vega' } })).toEqual(["→ 'Vega'"]);
+		expect(say({ moves: { f: 'Vega' }, previews: { f: { route: [], stops: [[1, 1]] } } })).toEqual(["→ 'Vega' (1 turn)"]);
+		expect(say({ moves: { f: [1, 2] }, previews: { f: { route: [], stops: [[1, 1], [1, 2]] } } })).toEqual(['→ (1.0, 2.0) (2 turns)']);
+		expect(say({ moves: { f: null } })).toEqual(['holds']);
+		expect(say({ debarks: { f: [{ count: 3, planet: 0, want: null }, { count: 2, planet: null, want: 'sub_terran' }, { count: 1, planet: null, want: 'any' }] } }))
+			.toEqual(['lands 3 on planet 1', 'lands 2 on the best sub-terran planet', 'lands 1 on the best planet']);
+		expect(say({ capital: [{ type: 'load_capital', fleet_id: 'f' }, { type: 'land_capital', fleet_id: 'x', planet: 0 }] })).toEqual(['loads the capital']);
+		expect(say({ capital: [{ type: 'land_capital', fleet_id: 'f', planet: 1 }], fstand: { f: { targeting: 'weakest' } } })).toEqual(['lands the capital on planet 2', 'own standing orders']);
+	});
 	it('says where fleets are and how colonies do', () => {
 		const words = new Words(v);
 		expect(words.fleetName('gone')).toBe('gone');

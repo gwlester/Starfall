@@ -1965,3 +1965,7 @@ The first viewer's stars swelled and glowed, each on its own rhythm (2026-12-22,
 ## Fleet cards open fully in view - 2026-12-25
 
 With many fleets, a card opened near the bottom of the list ran off the screen. The list now scrolls so that the opened card is wholly visible, whether it was opened from the list or from the map; a card taller than the list shows from its top. Tests in `orders.e2e.ts`, at a computer's and a phone's size.
+
+## A closed fleet card shows its orders - 2026-12-25
+
+Next to its ships, a closed fleet card says what the fleet is ordered to do this turn: `→ 'Scorpii' (3 turns)`, `holds`, `lands 3 on planet 1`, loading or landing the capital, standing orders of its own. Found with it and fixed: a planned route and its number of turns vanished from the map and the card once the order was saved; they now stay, also after a reload. Tests in `orders.spec.ts`, `text.spec.ts` and `orders.e2e.ts`.

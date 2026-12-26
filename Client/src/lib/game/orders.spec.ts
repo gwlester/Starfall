@@ -86,4 +86,31 @@ describe('orders', () => {
 		expect(Object.keys(o.moves)).toEqual(['f1']);
 		o.stop();
 	});
+	it('keeps the route of a move after saving, and finds it again when the page is opened later', async () => {
+		const g = fakeGame((p) => (p.startsWith('route') ? { route: [[1, 2]], stops: [[0, 1], [1, 2]] } : { ok: true }));
+		const o = new Orders(g, 1e6);
+		o.sync({ turn: 1, pending: [] });
+		await o.moveTo('f1', 'Vega');
+		await o.flush();
+		expect(o.previews.f1.stops).toHaveLength(2);
+		const later = new Orders(g, 1e6);
+		later.sync({ turn: 1, pending: [{ type: 'move', fleet_id: 'f1', destination: [1, 2] }, { type: 'move', fleet_id: 'f2', destination: null }] });
+		await vi.waitFor(() => expect(later.previews.f1?.stops).toHaveLength(2));
+		expect(g.call).toHaveBeenLastCalledWith('route?fleet=f1&to=1%2C2');
+		expect(later.previews.f2).toBeUndefined();
+		later.sync({ turn: 2, pending: [] });
+		expect(later.previews).toEqual({});
+	});
+	it('a route that comes too late, or not at all, is left out', async () => {
+		let answer = (_: unknown) => {};
+		const g = fakeGame((p) => (p.includes('fleet=f1') ? new Promise((f) => (answer = f)) : Promise.reject(new Error('away'))));
+		const o = new Orders(g, 1e6);
+		o.sync({ turn: 1, pending: [{ type: 'move', fleet_id: 'f1', destination: 'Vega' }, { type: 'move', fleet_id: 'f2', destination: 'Vega' }] });
+		o.cancelMove('f1');
+		answer({ route: [[1, 2]], stops: [[1, 2]] });
+		await new Promise((f) => setTimeout(f, 5));
+		expect(o.previews).toEqual({});
+		expect(o.moves.f2).toBe('Vega');
+		o.stop();
+	});
 });

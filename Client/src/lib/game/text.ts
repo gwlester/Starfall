@@ -1,5 +1,6 @@
 // Words for what the server sends: places, ships, planets, fleets and the turn reports. Plain text (Svelte escapes it).
 import type { Json } from '../api.ts';
+import type { Orders } from './orders.svelte.ts';
 
 export const PLANET: Record<string, string> = { terran: 'terran', sub_terran: 'sub-terran', minimal_terran: 'minimal-terran', barren: 'barren' };
 export const ADV: Record<string, string> = { beavers: 'cheap factories', bwbach: 'bigger colonies at red, orange and yellow stars',
@@ -46,6 +47,16 @@ export class Words {
 		if (f.at) return f.destination ? `${nm} at ${placeStar(f.at)} heading for ${placeDest(f.destination)}` : `${nm} at ${placeStar(f.at)}`;
 		const to = f.destination ? placeDest(f.destination) : f.route?.length ? coord(f.route[f.route.length - 1]) : null;
 		return to ? `${nm} at ${coord(f.pos)} in transit to ${to}` : `${nm} at ${coord(f.pos)}`;
+	}
+	/** This turn's orders for a fleet, in a few words each (for its closed card). */
+	fleetPlan(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'fstand' | 'previews'>): string[] {
+		const out: string[] = [], to = o.moves[f.id], n = o.previews[f.id]?.stops.length;
+		if (to) out.push(`→ ${placeDest(to)}${n ? ` (${n} turn${n > 1 ? 's' : ''})` : ''}`);
+		else if (to === null) out.push('holds');
+		for (const d of o.debarks[f.id] ?? []) out.push(`lands ${d.count} on ${d.planet != null ? `planet ${d.planet + 1}` : `the best ${d.want === 'any' ? '' : (d.want ?? '').replace('_', '-') + ' '}planet`}`);
+		for (const c of o.capital) if (c.fleet_id === f.id) out.push(c.type === 'load_capital' ? 'loads the capital' : `lands the capital on planet ${c.planet + 1}`);
+		if (o.fstand[f.id]) out.push('own standing orders');
+		return out;
 	}
 	prodTag(c: Json): { text: string; due: boolean } {
 		if (c.next_production == null) return { text: 'no more production', due: false };

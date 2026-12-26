@@ -6,7 +6,7 @@
 	import Ships from '../Ships.svelte';
 	import Emblem from '../Emblem.svelte';
 
-	let { g, selectedExtra, fleetNote }: { g: Game; selectedExtra?: Snippet<[Json]>; fleetNote?: Snippet<[Json]> } = $props();
+	let { g, selectedExtra }: { g: Game; selectedExtra?: Snippet<[Json]> } = $props();
 	const v = $derived(g.view);
 	const me = $derived(v?.players.find((p: Json) => p.me));
 	const seen = $derived((v?.fleets || []).filter((f: Json) => !f.mine));
@@ -29,7 +29,8 @@
 		<div class={["fleet", { sel: g.selected === f.id }]} data-fleet-row={f.id}>
 			<button class="row" onclick={() => g.selectFleet(g.selected === f.id ? null : f.id)} aria-pressed={g.selected === f.id}>
 				<Emblem race={me?.human ? 'human' : me?.race} color={g.colorOf(f.owner)} />
-				<span>{g.words!.fleetStatus(f)}{@render fleetNote?.(f)}<br /><span class="muted"><Ships ships={f.ships} color={g.colorOf(f.owner)} /></span></span>
+				<span>{g.words!.fleetStatus(f)}<br /><span class="muted"><Ships ships={f.ships} color={g.colorOf(f.owner)} /></span>
+					{#if g.selected !== f.id}{#each g.words!.fleetPlan(f, g.orders) as what (what)}<span class="plan" data-plan>{what}</span>{' '}{/each}{/if}</span>
 			</button>
 			{#if g.selected === f.id}{@render selectedExtra?.(f)}{/if}
 		</div>
@@ -47,5 +48,6 @@
 	.fleet.sel { border-color: var(--accent); }
 	.row { display: flex; flex-wrap: nowrap; gap: 8px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; color: var(--text); padding: 6px 8px; font: inherit; }
 	.row > :global(*:last-child) { flex: 1; min-width: 0; }
+	.plan { color: var(--ok); margin-left: 6px; font-size: 0.93em; }
 	h3 { margin: 12px 0 4px; }
 </style>

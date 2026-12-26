@@ -67,6 +67,29 @@ test('manage fleets: split five transports into a new fleet', async ({ page }) =
 	await expect(page.getByRole('button', { name: /Fleet 'Settlers'/ })).toContainText('5 transport');
 });
 
+test("a closed fleet card shows this turn's order, and the map its route, also after saving and a reload", async ({ page }) => {
+	await openDemo(page);
+	const card = page.locator('[data-fleet-row]').filter({ hasText: "Fleet 'Corvettes'" });
+	await card.locator('button.row').click();
+	await page.locator('[data-star="Scorpii"]').click({ button: 'right' });
+	await expect(page.getByTestId('save')).toHaveText('Orders saved');
+	await expect(card).toContainText(/Going to 'Scorpii' \(\d+ turns?\)/);        // open: said in full
+	await expect(card.locator('[data-plan]')).toHaveCount(0);
+	await card.locator('button.row').click();                                     // closed: in short
+	const plan = card.locator('[data-plan]');
+	await expect(plan).toHaveText(/^→ 'Scorpii' \(\d+ turns?\)$/);
+	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/plan.png` });
+	const routes = await page.locator('.route').count();
+	expect(routes).toBeGreaterThan(0);
+	await page.reload();
+	await expect(plan).toHaveText(/^→ 'Scorpii' \(\d+ turns?\)$/);
+	await expect(page.locator('.route')).toHaveCount(routes);
+	await card.locator('button.row').click();
+	await card.getByRole('button', { name: 'Stop here' }).click();
+	await card.locator('button.row').click();
+	await expect(plan).toHaveText('holds');
+});
+
 for (const [screen, width, height] of [['a computer', 1200, 620], ['a phone', 390, 844]] as const)
 	test(`a fleet card that opens scrolls wholly into view on ${screen}`, async ({ page }) => {
 		await page.setViewportSize({ width, height });

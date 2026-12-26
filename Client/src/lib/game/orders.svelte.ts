@@ -9,6 +9,7 @@ export type Dest = string | Pt | null;
 export interface Debark { count: number; planet: number | null; want: string | null }
 /** Two landings of one fleet at the same place are one landing. */
 export const samePlace = (a: Omit<Debark, 'count'>, b: Omit<Debark, 'count'>) => a.planet === b.planet && a.want === b.want;
+const routeCall = (fid: string, dest: string | Pt) => `route?fleet=${encodeURIComponent(fid)}&to=${encodeURIComponent(String(dest))}`;
 export type Status = 'saved' | 'saving' | 'waiting' | 'offline' | 'error';
 
 const PASS = ['split', 'merge', 'dissolve', 'skip_explore']; // orders this screen does not edit but keeps
@@ -23,7 +24,7 @@ export class Orders {
 	standing = $state<Json | null>(null);
 	fstand = $state<Record<string, Json>>({});
 	other: Json[] = [];
-	/** Routes worked out for moves the view does not show yet. */
+	/** The routes of this turn's moves: the server's view has a fleet's route only once the turn is played. */
 	previews = $state<Record<string, { route: Pt[]; stops: Pt[] }>>({});
 	status = $state<Status>('saved');
 	errors = $state<string[]>([]);
@@ -50,6 +51,7 @@ export class Orders {
 				this.fromList(JSON.parse(queued));
 				this.status = 'waiting';
 				this.schedule(0);
+				void this.findRoutes();
 				return;
 			} catch {
 				pref(this.key, null);
@@ -58,6 +60,18 @@ export class Orders {
 		this.fromList(v.pending || []);
 		this.status = 'saved';
 		this.errors = [];
+		void this.findRoutes();
+	}
+
+	/** Ask for the routes of moves that were given before this page was opened, or (`anew`) of all: other ships, another speed. */
+	async findRoutes(anew = false): Promise<void> {
+		const turn = this.turn;
+		if (anew) this.previews = {};
+		await Promise.all(Object.entries(this.moves).map(async ([fid, dest]) => {
+			if (dest === null || this.previews[fid]) return;
+			const r = await this.g.call(routeCall(fid, dest)).catch(() => ({}) as Json);     // only a picture: the order stands without it
+			if (r.route && this.turn === turn && String(this.moves[fid]) === String(dest) && !this.previews[fid]) this.previews[fid] = { route: r.route, stops: r.stops };
+		}));
 	}
 
 	fromList(list: Json[]): void {
@@ -143,7 +157,6 @@ export class Orders {
 			this.status = 'saved';
 			this.errors = [];
 			await this.g.refreshView();
-			if (ver === this.ver) this.previews = {}; // (else a move given meanwhile still needs its own)
 			return true;
 		}
 		this.status = 'error';
@@ -163,8 +176,7 @@ export class Orders {
 			this.changed();
 			return null;
 		}
-		const q = typeof dest === 'string' ? dest : dest.join(',');
-		const r = await this.g.call(`route?fleet=${encodeURIComponent(fid)}&to=${encodeURIComponent(q)}`);
+		const r = await this.g.call(routeCall(fid, dest));
 		if (r.error) return r.error;
 		this.moves[fid] = dest;
 		delete this.debarks[fid];
