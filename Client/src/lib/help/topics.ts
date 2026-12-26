@@ -105,6 +105,7 @@ The link opens the game; a friend without an account signs in or registers there
 	{ id: 'turn', section: 'Playing', title: 'Orders and ending your turn', need: 'join', game: true, body: `
 <p>Every order you give is <b>saved by itself</b> (the top bar says <i>Orders saved</i>); there is no send button. Change your mind as often as you like until the turn is played.</p>
 <p>When you are done, press <b>End turn</b>. The turn is played when everyone has ended it, or when its time limit runs out.
+If you gave no orders at all and a fleet could take some, you are asked first, in case the click was a slip.
 The ⏱ at the top shows the time left: minutes and seconds in a real-time game, days and hours in others (it is also on the Games page).
 <b>If you miss the time limit</b>, the creator chose what happens: either you leave the game and your empire is handled as they chose (an AI, frozen or removed),
 or your turn is just skipped (played as if you had ended it without orders; your standing orders still act). Press ⚙ to see this game's settings.</p>
@@ -112,7 +113,7 @@ or your turn is just skipped (played as if you had ended it without orders; your
 	{ id: 'move', section: 'Playing', title: 'Move a fleet', need: 'join', game: true, body: `
 <ol><li>Tap your fleet on the map, or in the <b>Fleets</b> panel.</li>
 <li>Tap the star to go to and press <b>Send '<i>fleet</i>' here</b>. Shortcut: right-click the star (computer) or long-press it (touch screen).</li></ol>
-<p>The planned route is drawn on the map, with the number of turns. The fleet's card in the <b>Fleets</b> panel shows this turn's orders next to its ships; the buttons above the list show only the fleets that <b>need orders</b>, or only those that have them (a fleet still on its way has). <b>Undo</b> takes back a new move; <b>Stop here</b> makes the fleet hold.</p>
+<p>The planned route is drawn on the map, with the number of turns. The fleet's card in the <b>Fleets</b> panel shows this turn's orders next to its ships; the buttons above the list show only the fleets that <b>need orders</b>, or only those that have them (a fleet still on its way has). <b>Stay here</b> marks a fleet you want to leave where it is, so it no longer counts as needing orders until you send it somewhere. <b>Undo</b> takes back a new move; <b>Stop here</b> makes the fleet hold.</p>
 <ul><li><b>Speed</b> (top bar) is how far ships go each turn. Research raises it.</li>
 <li><b>Range:</b> ships other than scouts must end each turn within range (top bar) of one of your colonies or your entry point. The circles on the map show it.</li>
 <li>A fleet can only be given a new destination while it is at a star (until you research Unlimited Ship Communication).</li>

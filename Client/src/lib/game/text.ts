@@ -49,18 +49,23 @@ export class Words {
 		return to ? `${nm} at ${coord(f.pos)} in transit to ${to}` : `${nm} at ${coord(f.pos)}`;
 	}
 	/** This turn's orders for a fleet, in a few words each (for its closed card). */
-	fleetPlan(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'fstand' | 'previews'>): string[] {
+	fleetPlan(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'fstand' | 'previews' | 'stays'>): string[] {
 		const out: string[] = [], to = o.moves[f.id], n = o.previews[f.id]?.stops.length;
 		if (to) out.push(`→ ${placeDest(to)}${n ? ` (${n} turn${n > 1 ? 's' : ''})` : ''}`);
 		else if (to === null) out.push('holds');
+		else if (!f.destination && !f.route?.length && o.stays(f)) out.push('stays here');
 		for (const d of o.debarks[f.id] ?? []) out.push(`lands ${d.count} on ${d.planet != null ? `planet ${d.planet + 1}` : `the best ${d.want === 'any' ? '' : (d.want ?? '').replace('_', '-') + ' '}planet`}`);
 		for (const c of o.capital) if (c.fleet_id === f.id) out.push(c.type === 'load_capital' ? 'loads the capital' : `lands the capital on planet ${c.planet + 1}`);
 		if (o.fstand[f.id]) out.push('own standing orders');
 		return out;
 	}
-	/** Is this fleet told what to do: an order this turn, or still on its way? (Standing orders only say how it fights.) */
-	hasOrders(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital'>): boolean {
-		return f.id in o.moves || !!o.debarks[f.id]?.length || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length;
+	/** Is this fleet told what to do: an order this turn, to stay, or still on its way? (Standing orders only say how it fights.) */
+	hasOrders(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'>): boolean {
+		return f.id in o.moves || !!o.debarks[f.id]?.length || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length || o.stays(f);
+	}
+	/** Fleets that could be given an order now and have none: one in open space takes none without Unlimited Ship Communication. */
+	idle(fleets: Json[], o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'>): Json[] {
+		return fleets.filter((f) => (f.at || !f.pos || this.v.me.techs?.includes('unlimited_ship_communication')) && !this.hasOrders(f, o));
 	}
 	prodTag(c: Json): { text: string; due: boolean } {
 		if (c.next_production == null) return { text: 'no more production', due: false };

@@ -111,8 +111,14 @@
 	const SAVE: Record<string, string> = { saved: 'Orders saved', saving: 'Saving…', waiting: 'Saving…', offline: 'Offline: orders wait on this device', error: 'Orders not saved' };
 
 	async function endTurn() {
+		if (g.ending) return;
 		const P = v.production;
-		if (P?.colonies.length && !P.submitted && !confirm(`You have not submitted production for ${P.colonies.length} colon${P.colonies.length > 1 ? 'ies' : 'y'} that produce this turn. Unspent IP goes to each colony's most recent research, or is lost. End the turn anyway?`)) return;
+		// nothing done this turn although something could be: a slip of the finger, or a second click?
+		const quiet = !G.ready && !G.tutorial && !P?.submitted && !g.orders.list().length, idle = quiet ? g.words!.idle(g.mine, g.orders).length : 0;
+		const none = idle ? `You have given no orders this turn, and ${idle} fleet${idle > 1 ? 's' : ''} could take some. ` : '';
+		if (P?.colonies.length && !P.submitted) {
+			if (!confirm(`${none}You have not submitted production for ${P.colonies.length} colon${P.colonies.length > 1 ? 'ies' : 'y'} that produce this turn. Unspent IP goes to each colony's most recent research, or is lost. End the turn anyway?`)) return;
+		} else if (none && !confirm(`${none}Are you sure you want to end the turn without giving orders?`)) return;
 		await g.endTurn();
 	}
 	async function restartTutorial() {
@@ -161,7 +167,7 @@
 		{#if G.notices}<a href={resolve('/')} title="Announcements waiting in the lobby">📣 {G.notices}</a>{/if}
 		{#if v && canEnd}<span class={['save', g.orders.status]} data-testid="save" title={g.orders.errors.join('; ')}>{SAVE[g.orders.status]}</span>{/if}
 		{#if G.can_force && v?.phase !== 'finished'}<button onclick={forceTurn} title="Dev server: resolve the turn now without waiting for the others">Force turn</button>{/if}
-		<button class="primary" data-end disabled={!canEnd} onclick={endTurn}>{G.ready ? 'Turn ended' : 'End turn'}</button>
+		<button class="primary" data-end disabled={!canEnd || g.ending} onclick={endTurn}>{G.ready ? 'Turn ended' : 'End turn'}</button>
 	</div>
 	<Banner />
 	{#if g.orders.status === 'error'}<div class="msg err" role="alert">Your last change was not saved: {g.orders.errors.join('; ')}</div>{/if}

@@ -113,4 +113,19 @@ describe('orders', () => {
 		expect(o.moves.f2).toBe('Vega');
 		o.stop();
 	});
+	it('a fleet told to stay does so until it is sent somewhere, or is found elsewhere', async () => {
+		const o = new Orders(fakeGame((p) => (p.startsWith('route') ? { route: [[1, 2]], stops: [[1, 2]] } : { ok: true })), 1e6), f = { id: 'f1', at: 'Vega' };
+		o.sync({ turn: 1, pending: [] });
+		expect(o.stays(f)).toBe(false);
+		o.setStay(f, true);
+		o.setStay({ id: 'f2', at: null }, true);                                  // not on the map yet
+		expect(o.list()).toEqual([]);                                             // nothing to tell the server
+		o.sync({ turn: 2, pending: [] });
+		expect(o.stays(f)).toBe(true);
+		expect(o.stays({ id: 'f1', at: 'Mira' })).toBe(false);                    // it was driven off
+		expect(o.stays({ id: 'f2', at: null })).toBe(true);
+		await o.moveTo('f1', 'Mira');
+		expect(o.stays(f)).toBe(false);
+		o.stop();
+	});
 });

@@ -74,7 +74,8 @@
 		{:else if going}
 			<span class="ok">Going to {placeDest(going)}{turns ? ` (${turns} turn${turns > 1 ? 's' : ''})` : ''}.</span>
 		{:else}
-			<span class="muted">No move order.</span>
+			{#if o.stays(f)}<span class="ok">Stays here until you send it somewhere.</span> <button class="small" onclick={() => o.setStay(f, false)}>Undo</button>
+			{:else}<span class="muted">No move order.</span> <button class="small" onclick={() => o.setStay(f, true)}>Stay here</button>{/if}
 		{/if}
 		{#if changed}<button class="small" onclick={() => o.cancelMove(f.id)}>Undo</button>{/if}
 		{#if going}<button class="small" onclick={() => o.moveTo(f.id, null)}>Stop here</button>{/if}

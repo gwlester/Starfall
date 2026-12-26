@@ -26,6 +26,9 @@ export class Orders {
 	other: Json[] = [];
 	/** The routes of this turn's moves: the server's view has a fleet's route only once the turn is played. */
 	previews = $state<Record<string, { route: Pt[]; stops: Pt[] }>>({});
+	/** Fleets the player wants to stay where they are until sent somewhere, and that place. Kept on this device: a fleet without a
+	 *  move stays anyway, so this only tells which fleets still wait for the player. */
+	stay = $state<Record<string, string>>({});
 	status = $state<Status>('saved');
 	errors = $state<string[]>([]);
 	turn = -1;
@@ -42,6 +45,7 @@ export class Orders {
 	/** After the view loads: a new turn starts from what the server holds, or from orders still waiting on this device. */
 	sync(v: Json): void {
 		if (v.turn === this.turn) return;
+		if (this.turn < 0) this.stay = JSON.parse(pref(`stay:${this.g.id}`) || '{}');
 		if (this.turn >= 0) pref(`orders:${this.g.id}:${this.turn}`, null);
 		this.turn = v.turn;
 		this.previews = {};
@@ -169,6 +173,14 @@ export class Orders {
 	}
 
 	// ---- changes ----
+	stays(f: Json): boolean {
+		return this.stay[f.id] === (f.at ?? '');
+	}
+	setStay(f: Json, on: boolean): void {
+		if (on) this.stay[f.id] = f.at ?? '';
+		else delete this.stay[f.id];
+		pref(`stay:${this.g.id}`, Object.keys(this.stay).length ? JSON.stringify(this.stay) : null);
+	}
 	async moveTo(fid: string, dest: Dest): Promise<string | null> {
 		if (dest === null) {
 			this.moves[fid] = null;
@@ -179,6 +191,7 @@ export class Orders {
 		const r = await this.g.call(routeCall(fid, dest));
 		if (r.error) return r.error;
 		this.moves[fid] = dest;
+		this.setStay({ id: fid }, false);
 		delete this.debarks[fid];
 		this.previews[fid] = { route: r.route, stops: r.stops };
 		this.changed();

@@ -1973,3 +1973,9 @@ Next to its ships, a closed fleet card says what the fleet is ordered to do this
 ## Fleet list filters - 2026-12-25
 
 Three buttons above the fleet list, each with its count: Need orders, Has orders, All. A fleet has orders when it was given a move (also "stop here"), a landing or a capital order this turn, or is still on its way. The open fleet stays listed until its card is closed. The choice is kept while the game page is open. Tests in `text.spec.ts` and `orders.e2e.ts`.
+
+## Stay here, and a question before an empty turn - 2026-12-25
+
+- **Stay here** on a fleet's open card: it no longer counts as needing orders, on later turns too, until it is sent somewhere (or is driven off). Kept on the player's device: a fleet without a move stays anyway, so the server need not know.
+- **End turn** asks first when no order at all was given this turn (nor production sent) and a fleet could take one. Not in lessons, and not when every fleet is travelling or told to stay.
+- The second click of a double-click on End turn cannot end the next turn: the button rests until 0.7 s after the new turn is shown.

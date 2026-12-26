@@ -127,19 +127,21 @@ describe('every kind of report line', () => {
 		expect(say(event)).toBe(line);
 	});
 	it("says a fleet's orders for this turn in a few words", () => {
-		const none = { moves: {}, debarks: {}, capital: [], fstand: {}, previews: {} }, say = (o: object) => new Words(v).fleetPlan({ id: 'f' }, { ...none, ...o });
+		const none = { moves: {}, debarks: {}, capital: [], fstand: {}, previews: {}, stays: () => false }, say = (o: object) => new Words(v).fleetPlan({ id: 'f' }, { ...none, ...o });
 		expect(say({})).toEqual([]);
 		expect(say({ moves: { f: 'Vega' } })).toEqual(["→ 'Vega'"]);
 		expect(say({ moves: { f: 'Vega' }, previews: { f: { route: [], stops: [[1, 1]] } } })).toEqual(["→ 'Vega' (1 turn)"]);
 		expect(say({ moves: { f: [1, 2] }, previews: { f: { route: [], stops: [[1, 1], [1, 2]] } } })).toEqual(['→ (1.0, 2.0) (2 turns)']);
 		expect(say({ moves: { f: null } })).toEqual(['holds']);
+		expect(say({ stays: () => true })).toEqual(['stays here']);
+		expect(say({ stays: () => true, moves: { f: 'Vega' } })).toEqual(["→ 'Vega'"]);
 		expect(say({ debarks: { f: [{ count: 3, planet: 0, want: null }, { count: 2, planet: null, want: 'sub_terran' }, { count: 1, planet: null, want: 'any' }] } }))
 			.toEqual(['lands 3 on planet 1', 'lands 2 on the best sub-terran planet', 'lands 1 on the best planet']);
 		expect(say({ capital: [{ type: 'load_capital', fleet_id: 'f' }, { type: 'land_capital', fleet_id: 'x', planet: 0 }] })).toEqual(['loads the capital']);
 		expect(say({ capital: [{ type: 'land_capital', fleet_id: 'f', planet: 1 }], fstand: { f: { targeting: 'weakest' } } })).toEqual(['lands the capital on planet 2', 'own standing orders']);
 	});
 	it('knows which fleets still need orders', () => {
-		const none = { moves: {}, debarks: {}, capital: [] }, has = (f: object, o: object = {}) => new Words(v).hasOrders({ id: 'f', ...f }, { ...none, ...o });
+		const none = { moves: {}, debarks: {}, capital: [], stays: () => false }, has = (f: object, o: object = {}) => new Words(v).hasOrders({ id: 'f', ...f }, { ...none, ...o });
 		expect(has({})).toBe(false);
 		expect(has({ route: [], destination: null }, { moves: { x: 'Vega' }, debarks: { f: [] }, capital: [{ type: 'load_capital', fleet_id: 'x' }] })).toBe(false);
 		expect(has({ destination: 'Vega' })).toBe(true);
@@ -147,6 +149,10 @@ describe('every kind of report line', () => {
 		expect(has({}, { moves: { f: null } })).toBe(true);
 		expect(has({}, { debarks: { f: [{ count: 1, planet: 0, want: null }] } })).toBe(true);
 		expect(has({}, { capital: [{ type: 'load_capital', fleet_id: 'f' }] })).toBe(true);
+		expect(has({}, { stays: () => true })).toBe(true);
+		const idle = (techs: string[]) => new Words({ ...v, me: { ...v.me, techs } }).idle([{ id: 'a', at: 'Vega', pos: [1, 1] }, { id: 'b', pos: null }, { id: 'c', pos: [2, 2] }, { id: 'd', at: 'Vega', pos: [1, 1], destination: 'Mira' }], none).map((f) => f.id);
+		expect(idle([])).toEqual(['a', 'b']);
+		expect(idle(['unlimited_ship_communication'])).toEqual(['a', 'b', 'c']);
 	});
 	it('says where fleets are and how colonies do', () => {
 		const words = new Words(v);

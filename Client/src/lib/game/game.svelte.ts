@@ -181,7 +181,18 @@ export class Game {
 		this.starSel = name;
 	}
 
+	/** The turn is being ended, or the next has only just come: a second click of a double-click must not end that one too. */
+	ending = $state(false);
 	async endTurn(): Promise<void> {
+		if (this.ending) return;
+		this.ending = true;
+		try {
+			await this.sendEnd();
+		} finally {
+			setTimeout(() => (this.ending = false), 700);
+		}
+	}
+	private async sendEnd(): Promise<void> {
 		if (!(await this.orders.flush())) return this.say('Your orders are not saved yet, so the turn was not ended. ' + (this.orders.errors.join('; ') || 'The server cannot be reached.'), true);
 		const r = await this.call('end_turn', {});
 		await this.load();

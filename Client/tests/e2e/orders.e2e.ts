@@ -122,6 +122,42 @@ test('the fleet list can show only the fleets that need orders, or only those th
 	await expect(rows).toHaveCount(n);
 });
 
+test('ending a turn without any order asks first; fleets told to stay need none; a double click ends one turn only', async ({ page, request }) => {
+	await openGame(page, await newGame(request, 'Slips', { opening_purchase: false }));
+	const end = page.locator('[data-end]'), status = page.getByTestId('status'), rows = page.locator('[data-fleet-row]'), n = await rows.count();
+	const asked: string[] = [];
+	let yes = false, ended = 0;
+	page.on('dialog', (d) => { asked.push(d.message()); return yes ? d.accept() : d.dismiss(); });
+	page.on('request', (r) => { if (r.url().includes('end_turn')) ended++; });
+	await end.click();
+	expect(asked).toEqual([`You have given no orders this turn, and ${n} fleets could take some. Are you sure you want to end the turn without giving orders?`]);
+	expect(ended).toBe(0);
+
+	for (let i = 0; i < n; i++) {                                                  // every fleet stays: nothing is left to ask about
+		await rows.nth(i).locator('button.row').click();
+		await rows.nth(i).getByRole('button', { name: 'Stay here' }).click();
+		await expect(rows.nth(i)).toContainText('Stays here until you send it somewhere.');
+	}
+	await rows.nth(n - 1).locator('button.row').click();
+	await expect(page.locator('[data-plan]')).toHaveText(Array(n).fill('stays here'));
+	await expect(page.locator('[data-filter="need"]')).toHaveText('Need orders (0)');
+	await page.reload();
+	await expect(page.locator('[data-plan]')).toHaveCount(n);
+	await end.dblclick();
+	await expect(status).toContainText('Turn 2');
+	expect(asked).toHaveLength(1);
+	expect(ended).toBe(1);
+	await expect(page.locator('[data-plan]')).toHaveCount(n);                      // and next turn as well
+
+	await rows.first().locator('button.row').click();
+	await rows.first().getByRole('button', { name: 'Undo' }).click();
+	yes = true;
+	await end.click();                                                             // yes, really
+	await expect(status).toContainText('Turn 3');
+	expect(asked[1]).toContain('and 1 fleet could take some.');
+	expect(ended).toBe(2);
+});
+
 for (const [screen, width, height] of [['a computer', 1200, 620], ['a phone', 390, 844]] as const)
 	test(`a fleet card that opens scrolls wholly into view on ${screen}`, async ({ page }) => {
 		await page.setViewportSize({ width, height });
