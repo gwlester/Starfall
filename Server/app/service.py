@@ -341,19 +341,23 @@ class Service(Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Ac
         return 200, {"ok": self.store.set_feedback_done(int(fid), done)}
 
     def admin_games(self, u):
-        """Running games, for ending one that runs too long (R31-3)."""
+        """Running games, for ending one that runs too long (R31-3), and those not started, people's own before the quick games."""
         if not has(u, "admin"):
             return 403, {"error": "admin only"}
-        out = []
+        out, waiting, now = [], [], _now()
         for rec in self.store.list_games():
             m = rec["meta"]
+            if m["status"] == "lobby" and not self._expired_lobby(m, now):
+                waiting.append({"id": rec["id"], "name": m["name"], "creator": m["creator"], "created": m["created"], "quick": bool(m.get("quick")), "public": m["visibility"] == "public",
+                                "players": [self.display_of(s["user"]) for s in m["seats"] if s.get("user")], "ais": sum(s["kind"] == "ai" for s in m["seats"]),
+                                "free": sum(s["kind"] != "ai" and not s.get("user") for s in m["seats"]), "delete_at": self._delete_at(m)})
             if m["status"] != "running" or m.get("tutorial"):
                 continue
             out.append({"id": rec["id"], "name": m["name"], "creator": m["creator"], "turn": m.get("turn"),
                         "turns": m["settings"].get("turns"), "started": m.get("started"),
                         "last_turn_at": m.get("last_turn_at") or m.get("started"),
                         "players": [self.display_of(s.get("user")) or f"AI ({s.get('ai_level')})" for s in m["seats"]]})
-        return 200, {"games": out}
+        return 200, {"games": out, "waiting": sorted(waiting, key=lambda g: (g["quick"], not g["players"], g["created"]))}
 
     def feedback(self, u, gid: str | None, body: dict):
         if not u:

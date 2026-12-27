@@ -36,7 +36,7 @@ Terraform makes the table (`Infrastructure/modules/site/data.tf`), once for the 
 |---|---|---|---|
 | `user#<name>` | `user` / name | the account (`subscribed_until`: a subscription set by an admin; `bought_until`: a copy of the bought one's end, `bought_id`: its number, `sale_told`: the number the admins were emailed about) | last sign-in (or a bought subscription's end) + 6 months; none for admins, the first user and the system user |
 | `session#<token>` | `session` / `<user>#<token>` | a guest's or local session | its end |
-| `game#<id>` | `game` / id | the lobby record (meta): seats, status, deadline, `timer_at` | not started: created + 30 days; finished: ended + 90 days |
+| `game#<id>` | `game` / id | the lobby record (meta): seats, status, deadline, `timer_at` | not started: created + 30 days (never, if made by `starfall`); finished: ended + 90 days |
 | `gamebody#<id>` | (none) | gz: the game's own map and theme, and where it stands as the engine last said. The game itself is in the engine's table | the same as its game |
 | `oldgame#<id>` | (none) | gz: the record of a game from before the engine, as it was then | 30 days |
 | `chat#<n>` | `chat:<game>` / n | a chat message | (deleted with the game) |

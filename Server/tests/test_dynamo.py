@@ -36,6 +36,9 @@ def test_games_lock_compress_and_list_without_bodies(store):
     item = store.t.get_item(Key={"pk": "gamebody#ab12"})["Item"]
     assert len(bytes(item["b"].value)) < 2000                                            # gzip
     assert int(store.t.get_item(Key={"pk": "game#ab12"})["Item"]["expires"]) == 1000 + 30 * 86400
+    got = store.get_game("ab12")
+    store.put_game(got | {"meta": got["meta"] | {"creator": "starfall"}}, expect_version=got["version"])                    # Starfall's own games wait on
+    assert all("expires" not in store.t.get_item(Key={"pk": f"{k}#ab12"})["Item"] for k in ("game", "gamebody"))
     store.delete_game("ab12")
     assert store.get_game("ab12") is None and store.list_games() == []
 

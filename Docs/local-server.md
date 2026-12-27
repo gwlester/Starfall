@@ -27,7 +27,7 @@ It needs the game engine, which is not in this repository ([game-engine.md](game
 ## Announcements and chat
 
 - Lobby: "Announcements" at the top (game started or over, removed for missing a deadline, let back in, eliminated, your turn is ready). Dismiss each one. The game page shows a 📣 count.
-- Admin page, Running games: "End now" ends a game that runs too long; it is scored as it stands.
+- Admin page, Running games: "End now" ends a game that runs too long; it is scored as it stands. Not started: the games still waiting, with "Delete".
 - Admin page, Announcements: a message for everyone with an optional start and end time, shown as a banner on every page until dismissed.
 - Game page, Chat panel: one channel for the game plus private messages to players you have met. Senders you have not met show as "Unknown n". Turn-numbered event lines (start, resign, removal, rejoin, elimination, game over). 500 characters, 10 a minute. The creator and admins can remove a comment; anyone can mute a player for themselves. Checked every 15 seconds; unread counts on the panel and in the lobby.
 
@@ -51,7 +51,7 @@ Optional. With these set when the server starts, all admins with an email addres
 - The games being played, and the engine's log: the folder `engine/` beside the database.
 - Log: `Server/local/logs/server.log` (JSON lines, emptied at each start).
 - Turn time limits are checked every 5 seconds (and whenever a player looks at a game).
-- Daily housekeeping runs at startup and at 00:00 UTC: games not started within 30 days are deleted, accounts with no sign-in for 6 months are deleted (not admins or the first user).
+- Daily housekeeping runs at startup and at 00:00 UTC: games not started within 30 days are deleted (not Starfall's own), accounts with no sign-in for 6 months are deleted (not admins or the first user).
 
 ## Sessions
 

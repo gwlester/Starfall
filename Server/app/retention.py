@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 DAY = 86400
+SYSTEM_USER = "starfall"              # who makes the quick games
 LOBBY_DAYS = 30                       # unstarted games are deleted after this (R25-3)
 FINISHED_DAYS = 90                    # finished games are deleted this long after they end (decided 2026-12-23)
 INACTIVE_DAYS = 183                   # accounts with no sign-in for about 6 months (R44-7)
@@ -9,11 +10,12 @@ INACTIVE_DAYS = 183                   # accounts with no sign-in for about 6 mon
 
 def game_delete_at(m: dict) -> float | None:
     """When a game is deleted by the clean-up: unstarted games LOBBY_DAYS after they were made, finished ones
-    FINISHED_DAYS after they ended; lesson games never this way (they go with their player)."""
+    FINISHED_DAYS after they ended; lesson games never this way (they go with their player), nor Starfall's own games
+    that wait for players."""
     if m.get("tutorial"):
         return None
     if m.get("status") == "lobby":
-        return m["created"] + LOBBY_DAYS * DAY
+        return None if m.get("creator") == SYSTEM_USER else m["created"] + LOBBY_DAYS * DAY
     if m.get("status") == "finished" and m.get("finished"):
         return m["finished"] + FINISHED_DAYS * DAY
     return None

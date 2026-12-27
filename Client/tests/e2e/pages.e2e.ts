@@ -20,8 +20,10 @@ const now = Date.now() / 1000;
 test('admin: passwords, ending games and reviews, with second thoughts and refusals', async ({ page }) => {
 	const m = (id: string, more = {}) => ({ id, name: `Map ${id}`, owner: 'player1', author_display: null, stars: 20, max_players: 3, pictures: 2, description: 'small', ...more });
 	const a: Record<string, object> = {
-		'/api/admin/games': { games: [{ id: 'g1', name: 'Long war', creator: 'player1', turn: 9, turns: null, players: ['player1'], started: now, last_turn_at: null }, { id: 'g2', name: 'Short', creator: 'x', turn: 1, turns: 44, players: [], started: now, last_turn_at: now }] },
-		'/api/admin/games/g1/end': { ok: true },
+		'/api/admin/games': { games: [{ id: 'g1', name: 'Long war', creator: 'player1', turn: 9, turns: null, players: ['player1'], started: now, last_turn_at: null }, { id: 'g2', name: 'Short', creator: 'x', turn: 1, turns: 44, players: [], started: now, last_turn_at: now }],
+			waiting: [{ id: 'aa', name: 'Slow start', creator: 'player1', created: now, quick: false, public: false, players: ['Ann'], ais: 2, free: 1, delete_at: now + 9999 },
+				{ id: 'bb', name: 'Quick game for 2', creator: 'starfall', created: now, quick: true, public: true, players: [], ais: 0, free: 2, delete_at: now + 9999 }] },
+		'/api/admin/games/g1/end': { ok: true }, '/api/games/aa/delete': { ok: true }, '/api/games/bb/delete': { error: 'no such game' },
 		'/api/admin/maps': { pending: [m('a'), m('b', { author_display: 'Ann', description: '' })], public: [m('c')] },
 		'/api/admin/maps/a/review': { ok: true, status: 'public' }, '/api/admin/maps/b/review': { ok: true, status: 'rejected' }, '/api/admin/maps/c/review': { error: 'gone' },
 		'/api/admin/themes': { pending: [m('a'), m('b', { author_display: 'Ann', description: '' })], public: [m('c'), m('d', { author_display: 'Dee' })] },
@@ -32,7 +34,7 @@ test('admin: passwords, ending games and reviews, with second thoughts and refus
 	const asked = await answer(page, a);
 	await page.goto('/admin');
 	const note = page.locator('main > p[role=status]'), row = page.locator('[data-user="player2"]');
-	const said = dialogs(page, false, true, true, false, true, true, false, 'too small', 'changed my mind', false, 'too bright', 'changed my mind');
+	const said = dialogs(page, false, true, true, false, true, true, false, true, true, false, 'too small', 'changed my mind', false, 'too bright', 'changed my mind');
 	await row.getByRole('button', { name: 'Reset password' }).click();
 	expect(asked.some((x) => x.path.endsWith('/reset'))).toBe(false);
 	await row.getByRole('button', { name: 'Reset password' }).click();
@@ -49,6 +51,18 @@ test('admin: passwords, ending games and reviews, with second thoughts and refus
 	a['/api/admin/games/g1/end'] = { error: 'already over' };
 	await games.getByRole('button', { name: 'End now' }).first().click();
 	await expect(note).toHaveText('already over');
+
+	const waiting = page.locator('[data-section="waiting"]');
+	await expect(waiting.locator('tbody tr').first()).toContainText('Slow start (by invitation)');
+	await expect(waiting.locator('tbody tr').first()).toContainText('Ann, 2 AIs');
+	await expect(waiting.locator('tbody tr').last()).toContainText('nobody');
+	await expect(waiting.getByRole('link', { name: 'Slow start' })).toHaveAttribute('href', /\/games\/aa$/);
+	await waiting.getByRole('button', { name: 'Delete' }).first().click();               // cancelled
+	expect(asked.some((x) => x.path.endsWith('/delete'))).toBe(false);
+	await waiting.getByRole('button', { name: 'Delete' }).first().click();
+	await expect(note).toHaveText("Deleted 'Slow start'.");
+	await waiting.getByRole('button', { name: 'Delete' }).last().click();
+	await expect(note).toHaveText('no such game');
 
 	for (const kind of ['maps', 'themes']) {
 		const sec = page.locator(`[data-section="${kind}"]`);

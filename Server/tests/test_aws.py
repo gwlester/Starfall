@@ -468,7 +468,7 @@ def test_games_are_kept_open(aws):
     assert kinds() == want and aws.keep_games_open() == {"made": 0}                # one half full still counts
     aws.admin_quick_games(aws.store.get_user("boss"), [{"ais": 3}, {"players": 4}], "d7")                 # other kinds do not count
     assert aws.keep_games_open() == {"made": 0}
-    assert aws.keep_games_open(now=time.time() + 31 * 86400)["made"] == 15           # old ones are about to be deleted
+    assert aws.keep_games_open(now=time.time() + 31 * 86400)["made"] == 0            # they wait as long as it takes
 
 
 class Box:

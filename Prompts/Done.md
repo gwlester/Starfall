@@ -2014,3 +2014,9 @@ In games of computer players nobody gains or loses much by it. Over 44 turns lev
 - **Enhanced life support** (rule I) adds its three levels to the path Life support; each needs the one before, as Controlled Environment is level 1 too.
 - Games already running keep the paths they began with; the Research panel still shows those.
 - Of the 50 recorded games 43 went exactly as before; the others changed only through Extended Ship Range and through the levels that no longer open each other.
+
+## Admin page: games not started - 2026-12-26
+
+A section **Not started** under Running games: every game that waits for players or its creator, who joined, free seats, when it will be deleted, a link to its Details page, and **Delete**. People's games come before the quick games. (`/api/admin/games` sends them as `waiting`.)
+
+**Clean-up:** games that Starfall made (quick games) are no longer deleted when they have not started after 30 days.

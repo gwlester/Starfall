@@ -17,8 +17,8 @@ import time
 from board.settings import AI_LEVELS
 
 from .engine import EngineError
+from .retention import SYSTEM_USER
 
-SYSTEM_USER = "starfall"
 QUICK_MAX = 10
 QUICK_PLAYERS = (2, 8)
 SOLO_AIS = (1, 11)                       # AIs in a solo quick game; the map's entry points limit it further
@@ -129,7 +129,7 @@ class Quick:
 
     def keep_games_open(self, rnd: random.Random | None = None, now: float | None = None) -> dict:
         """Make the quick games missing from the admin's list: when it is saved, when a game starts or is deleted, and
-        once a day (old unstarted games are deleted by the daily run, on AWS by the database itself). A game counts whoever made it, if it
+        once a day. A game counts whoever made it, if it
         has that many seats, none of them an AI's, and that time limit. New ones go on the smallest built-in maps that
         seat the players, other maps than the open ones of the same kind where there are enough."""
         keep = self.quick_settings()["keep"]

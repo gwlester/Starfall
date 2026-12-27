@@ -217,6 +217,19 @@ def test_ending_a_running_game(api, game):
     assert api.svc.store.get_game(game)["meta"]["status"] == "finished"
 
 
+def test_admins_see_the_games_not_started(api, game):
+    mine, quick = api.game("ann"), api.svc.admin_quick_games(api.svc.store.get_user("boss"), [{"players": 2}], "d3")[1]["made"][0]
+    out = api.get("/api/admin/games", "boss")[1]
+    assert [g["id"] for g in out["games"]] == [game] and [g["id"] for g in out["waiting"]] == [mine, quick]
+    g, q = out["waiting"]
+    m = api.svc.store.get_game(mine)["meta"]
+    assert (g["quick"], q["quick"], q["players"], q["free"]) == (False, True, [], 2) and g["delete_at"] > g["created"]
+    assert len(g["players"]) + g["ais"] + g["free"] == len(m["seats"])
+    assert api.get("/api/admin/games", "ann")[0] == 403
+    api.ok(f"/api/games/{mine}/delete", "boss")
+    assert [g["id"] for g in api.get("/api/admin/games", "boss")[1]["waiting"]] == [quick]
+
+
 def test_the_opening_purchase(api):
     gid = api.game("ann", settings={"opening_purchase": True}, start=True)
     assert api.svc.store.get_game(gid)["meta"]["phase"] == "opening"

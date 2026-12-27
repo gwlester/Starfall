@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Admin: users and their roles, running games, star maps waiting for review, announcements, feedback.
+	// Admin: users and their roles, running games and those not started, star maps waiting for review, announcements, feedback.
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { api, errorText, type Json } from '#lib/api.ts';
@@ -21,7 +21,7 @@
 	}
 	let MP = $state<Json>({ pending: [], public: [] });
 	let TH = $state<Json>({ pending: [], public: [] });
-	let U = $state<Json | null>(null), G = $state<Json[]>([]), A = $state<Json[]>([]), F = $state<Json[]>([]);
+	let U = $state<Json | null>(null), G = $state<Json[]>([]), W = $state<Json[]>([]), A = $state<Json[]>([]), F = $state<Json[]>([]);
 	let msg = $state(''), bad = $state(false);
 	let annText = $state(''), annStart = $state(''), annEnd = $state(''), annMsg = $state('');
 	const say = (t: string, b = false) => ((msg = t), (bad = b));
@@ -60,7 +60,9 @@
 		U = await api('/api/admin/users');
 	}
 	async function games() {
-		G = (await api('/api/admin/games')).games || [];
+		const r = await api('/api/admin/games');
+		G = r.games || [];
+		W = r.waiting || [];
 	}
 	async function announcements() {
 		A = (await api('/api/admin/announcements')).announcements || [];
@@ -111,6 +113,12 @@
 		if (!confirm(`End '${g.name}' now? It is scored as it stands and cannot be resumed.`)) return;
 		const r = await api(`/api/admin/games/${g.id}/end`, {});
 		say(r.ok ? `Ended '${g.name}'.` : errorText(r), !r.ok);
+		await games();
+	}
+	async function deleteGame(g: Json) {
+		if (!confirm(`Delete '${g.name}' for everyone?`)) return;
+		const r = await api(`/api/games/${g.id}/delete`, {});
+		say(r.ok ? `Deleted '${g.name}'.` : errorText(r), !r.ok);
 		await games();
 	}
 	const epoch = (v: string) => (v ? new Date(v).getTime() / 1000 : null);
@@ -185,7 +193,7 @@
 		</details>
 		<details class="sec" data-section="quick" open={opened.includes('quick')} ontoggle={(e) => fold('quick', e.currentTarget.open)}>
 		<summary>{@render head('Quick games', '')}</summary>
-		<p class="muted">Public games for visitors to join, made by "Starfall": 2 to 8 open seats each, on a random map (built-in, approved, or made here), the turn time limit you pick (3 days unless you change it; minutes make real-time games), a missed turn is skipped. A quick game starts when its last seat is taken (only then); in a real-time game, players who are not on the site at that moment lose their seats and it waits for others. One that never fills goes after 30 days.
+		<p class="muted">Public games for visitors to join, made by "Starfall": 2 to 8 open seats each, on a random map (built-in, approved, or made here), the turn time limit you pick (3 days unless you change it; minutes make real-time games), a missed turn is skipped. A quick game starts when its last seat is taken (only then); in a real-time game, players who are not on the site at that moment lose their seats and it waits for others. It stays open until it fills or you delete it.
 			A <i>solo</i> game has one open seat and the AIs you choose, so it starts as soon as someone joins.</p>
 		<div class="row">
 			<label>Kind <select aria-label="quick game kind" bind:value={quickKind}>
@@ -238,6 +246,22 @@
 				</tbody>
 			</table></div>
 		{:else}<p class="muted">No running games.</p>{/if}
+		</details>
+		<details class="sec" data-section="waiting" open={opened.includes('waiting')} ontoggle={(e) => fold('waiting', e.currentTarget.open)}>
+		<summary>{@render head('Not started', `${W.length}`)}</summary>
+		<p class="muted">Games that wait for players or for their creator. Quick games come last; one that you delete is made anew if it is on the list of games to keep open.</p>
+		{#if W.length}
+			<div class="wrap"><table>
+				<thead><tr><th>Game</th><th>Creator</th><th>Joined</th><th>Free seats</th><th>Created</th><th>Deleted if not started by</th><th></th></tr></thead>
+				<tbody>
+					{#each W as g (g.id)}
+						<tr><td><a href={resolve('/games/[id]', { id: g.id })}><b>{g.name}</b></a>{g.public ? '' : ' (by invitation)'}</td><td>{g.creator}</td>
+							<td>{[...g.players, ...(g.ais ? [`${g.ais} AI${g.ais > 1 ? 's' : ''}`] : [])].join(', ') || 'nobody'}</td><td>{g.free}</td>
+							<td>{never(g.created)}</td><td>{never(g.delete_at)}</td><td><button onclick={() => deleteGame(g)}>Delete</button></td></tr>
+					{/each}
+				</tbody>
+			</table></div>
+		{:else}<p class="muted">Every game has started.</p>{/if}
 		</details>
 		<details class="sec" data-section="maps" open={opened.includes('maps')} ontoggle={(e) => fold('maps', e.currentTarget.open)}>
 		<summary>{@render head('Star maps', `${MP.pending?.length || 0} waiting`)}</summary>

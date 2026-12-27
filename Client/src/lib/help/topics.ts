@@ -262,7 +262,7 @@ AIs of random levels, races assigned at random, a map made for the game, standar
 <p>The turns were measured in games of computer players; people may be quicker. Short games (up to 20 turns) are best with few options.</p>` },
 	{ id: 'manage', section: 'Creating games', title: 'Run your game', need: 'creator', body: `
 <ul><li>On your game's <b>Details</b> page, press <b>Start the game</b> when you are ready; empty seats can go to AI players. Nobody can join after that.</li>
-<li><b>Delete</b> removes a game that has not started. Games nobody starts are deleted after 30 days, and finished games 90 days after they end.</li>
+<li><b>Delete</b> removes a game that has not started. Games nobody starts are deleted after 30 days (not those Starfall made), and finished games 90 days after they end.</li>
 <li><b>Players who left</b> lists who resigned or missed the time limit; <b>Let back in</b> returns their empire to them, if the game allows it.</li>
 <li>In your game's chat you can <b>remove</b> a message for everyone.</li></ul>` },
 
@@ -333,8 +333,9 @@ once one approves it, everyone can use it. If it is not approved you get an anno
 <li><b>admin</b>: this page. Members of the Cognito group "admin" get every role at sign-in.</li></ul>
 <p><b>Subscribed until</b>: a date gives that account a subscription through the end of that day (UTC); clear it to end it. A bought subscription is shown below it as "paid until", and counts by itself: the later date wins.
 <b>Disabled</b> blocks sign-in. <b>Reset password</b> makes Cognito email them a code to choose a new one. You cannot remove your own admin role or disable yourself.</p>` },
-	{ id: 'admin-games', section: 'Admin', title: 'Running games', need: 'admin', body: `
+	{ id: 'admin-games', section: 'Admin', title: 'Running games and games not started', need: 'admin', body: `
 <p>The Admin page lists running games with their last turn. <b>End now</b> finishes a game; it is scored as it stands.
+<b>Not started</b> lists the games that wait for players or for their creator; tap a name for its details, or <b>Delete</b> the game.
 Admins can also remove messages in any game's chat.</p>` },
 	{ id: 'themes', section: 'Themes', title: 'Looks and themes', need: 'join', body: `
 <p>A game's look (its colors, font and pictures) is chosen by its creator: one of the four built-in sets (<a href="/art" target="_blank">samples</a>) or a <b>theme</b> a creator made.
@@ -361,7 +362,7 @@ Ids are renamed so pictures cannot clash. Limits: 24 kB per picture (6 kB for th
 <p><b>Admin → Quick games</b> makes public games so that visitors find games to join. Pick how many (1 to 10) and press <b>Make quick games</b>.
 Each has 2 to 8 open seats at random, on a random map that seats them (a built-in map, an approved creator map, or one made on the spot),
 the turn time limit you pick (3 days unless you change it; 1 to 15 minutes makes them real-time games), and a missed turn is skipped. They are made by "Starfall", who does not play. A quick game starts as soon as its last seat is taken, and only then;
-in a real-time game, players who are not on the site at that moment lose their seats and it waits for others. One that never fills goes after 30 days, like any game that has not started.</p>
+in a real-time game, players who are not on the site at that moment lose their seats and it waits for others. It stays open until it fills or an admin deletes it.</p>
 <p>Set <b>Kind</b> to <i>solo against AIs</i> for games with one open seat and the number of AIs you choose (1 to 11, at the level you choose, or random),
 named "Solo game against N AIs". The map is picked to seat them all, and the game starts as soon as one player joins.</p>
 <p><b>Games kept open</b> is a list of kinds of game: players, turn time, and how many of them should always be open to join. The server makes the missing ones when you save the list,

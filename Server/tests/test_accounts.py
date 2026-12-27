@@ -112,6 +112,13 @@ def test_unstarted_games_go_after_30_days_daily_and_lists_skip_them_before(svc, 
     assert overnight(svc, later)["games_expired"] == [gid] and svc.store.get_game(gid) is None
 
 
+def test_starfalls_own_games_wait_as_long_as_it_takes(svc, overnight):
+    boss = svc.store.get_user("boss")
+    gid = svc.admin_quick_games(boss, [{"players": 2}])[1]["made"][0]
+    assert next(g for g in svc.admin_games(boss)[1]["waiting"] if g["id"] == gid)["delete_at"] is None
+    assert overnight(svc, time.time() + 400 * 86400)["games_expired"] == [] and svc.store.get_game(gid)
+
+
 def test_finished_games_go_90_days_after_they_end(svc, overnight):
     boss = svc.store.get_user("boss")
     gid = game(svc, boss, seats=1)

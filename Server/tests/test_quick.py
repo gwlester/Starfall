@@ -126,14 +126,15 @@ def test_solo_quick_games_check_the_number_and_level_of_ais(svc):
     assert errs[3].startswith("game 4:")                                             # 6 players on a 4-entry map
 
 
-def test_the_daily_run_makes_expired_games_again(svc, monkeypatch, overnight):
-    """As on AWS: old games nobody started are deleted, and the games kept open are there again."""
+def test_the_daily_run_makes_missing_games_again(svc, monkeypatch, overnight):
+    """As on AWS. The ones that still wait stay, however old."""
     boss = svc.store.get_user("boss")
     keep = [{"players": 2, "time_limit": "d3", "games": 2}]
     assert svc.admin_quick_settings(boss, {"keep": keep})[1]["made"] == 2
-    old = {r["id"] for r in svc.store.list_games()}
-    later = time.time() + 40 * 86400
-    assert set(overnight(svc, later)["games_expired"]) == old
-    assert len(svc._open_games()) == 2 and not old & {r["id"] for r in svc.store.list_games()}
+    a, b = (r["id"] for r in svc.store.list_games())
+    svc.store.delete_game(a)
+    assert overnight(svc, time.time() + 40 * 86400)["games_expired"] == []
+    left = {r["id"] for r in svc.store.list_games()}
+    assert len(svc._open_games()) == len(left) == 2 and b in left and a not in left
     monkeypatch.setattr(svc, "keep_games_open", lambda **k: 1 / 0)                 # trouble there does not stop the rest
     assert overnight(svc, time.time())["games_expired"] == []

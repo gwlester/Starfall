@@ -9,7 +9,7 @@ export type { APIRequestContext, Page } from '@playwright/test';
 const openSections = (c: BrowserContext) => c.addInitScript(() => {
 	try {
 		if (localStorage.getItem('starfall.lobby.open') === null) localStorage.setItem('starfall.lobby.open', '["needsub","mine","open","others"]');
-		if (localStorage.getItem('adminOpen') === null) localStorage.setItem('adminOpen', 'users,quick,games,maps,themes,announcements,feedback,messages');
+		if (localStorage.getItem('adminOpen') === null) localStorage.setItem('adminOpen', 'users,quick,games,waiting,maps,themes,announcements,feedback,messages');
 	} catch { /* no storage on this page */ }
 });
 
