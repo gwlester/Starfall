@@ -365,17 +365,17 @@
     }
    },
    "missile_base_tech": {
-    "track": "weapons",
+    "track": "defense",
     "level": 1,
     "cost": 25
    },
    "cruiser_tech": {
-    "track": "weapons",
+    "track": "warships",
     "level": 1,
     "cost": 35
    },
    "advanced_missile_base_tech": {
-    "track": "weapons",
+    "track": "defense",
     "level": 2,
     "cost": 55,
     "cost_with": {
@@ -383,7 +383,7 @@
     }
    },
    "dreadnought_tech": {
-    "track": "weapons",
+    "track": "warships",
     "level": 2,
     "cost": 90,
     "cost_with": {
@@ -391,35 +391,40 @@
     }
    },
    "improved_ship_weaponry": {
-    "track": "weapons",
+    "track": "warships",
     "level": 3,
     "cost": 100
    },
    "planet_shield_tech": {
-    "track": "weapons",
+    "track": "defense",
     "level": 3,
     "cost": 130
    },
    "controlled_environment": {
-    "track": "technology",
+    "track": "life_support",
     "level": 1,
     "cost": 25
    },
    "industrial_technology": {
-    "track": "technology",
+    "track": "industry",
     "level": 1,
     "cost": 25
    },
    "improved_industrial_technology": {
-    "track": "technology",
+    "track": "industry",
     "level": 2,
     "cost": 55,
     "cost_with": {
      "industrial_technology": 40
     }
    },
+   "extended_ship_range": {
+    "track": "shipboard",
+    "level": 1,
+    "cost": 15
+   },
    "unlimited_ship_range": {
-    "track": "technology",
+    "track": "shipboard",
     "level": 2,
     "cost": 60,
     "cost_with": {
@@ -427,12 +432,12 @@
     }
    },
    "unlimited_ship_communication": {
-    "track": "technology",
+    "track": "shipboard",
     "level": 3,
     "cost": 70
    },
    "robotic_industry": {
-    "track": "technology",
+    "track": "industry",
     "level": 3,
     "cost": 100,
     "cost_with": {

@@ -39,7 +39,7 @@
    "withdraw": {"mode": "ratio", "ratio": 1.5},
    "research": 0.35,
    "spend": {"factory": 0.35, "missile_base": 0.2},
-   "upgrades": ["industrial_technology", "missile_base_tech", "speed_3", "controlled_environment", "improved_industrial_technology", "advanced_missile_base_tech", "speed_4", "cruiser_tech", "robotic_industry", "planet_shield_tech", "speed_5"],
+   "upgrades": ["industrial_technology", "missile_base_tech", "speed_3", "controlled_environment", "improved_industrial_technology", "advanced_missile_base_tech", "speed_4", "corvette_tech", "cruiser_tech", "robotic_industry", "planet_shield_tech", "speed_5"],
    "units": ["cruiser", "corvette"],
    "raze": [],
    "timid": false
@@ -50,7 +50,7 @@
    "withdraw": {"mode": "ratio", "ratio": 3.0},
    "research": 0.35,
    "spend": {"factory": 0.3, "missile_base": 0.05},
-   "upgrades": ["industrial_technology", "speed_3", "cruiser_tech", "controlled_environment", "improved_industrial_technology", "speed_4", "missile_base_tech", "speed_5", "dreadnought_tech", "robotic_industry", "unlimited_ship_range"],
+   "upgrades": ["industrial_technology", "speed_3", "cruiser_tech", "controlled_environment", "improved_industrial_technology", "speed_4", "missile_base_tech", "speed_5", "dreadnought_tech", "robotic_industry", "extended_ship_range", "unlimited_ship_range"],
    "units": ["cruiser", "corvette"],
    "raze": [],
    "timid": false
@@ -61,7 +61,7 @@
    "withdraw": {"mode": "ratio", "ratio": 5.0},
    "research": 0.25,
    "spend": {"factory": 0.2, "missile_base": 0.0},
-   "upgrades": ["cruiser_tech", "speed_3", "industrial_technology", "speed_4", "dreadnought_tech", "speed_5", "improved_ship_weaponry", "unlimited_ship_range", "improved_industrial_technology"],
+   "upgrades": ["cruiser_tech", "speed_3", "industrial_technology", "speed_4", "dreadnought_tech", "speed_5", "improved_ship_weaponry", "extended_ship_range", "unlimited_ship_range", "improved_industrial_technology"],
    "units": ["dreadnought", "cruiser", "corvette"],
    "raze": ["ravage", "destroy_factories"],
    "timid": false
@@ -73,9 +73,9 @@
    "roles": {"worth_it": {"life_support_2": 14, "life_support_3": 30, "life_support_4": 40}},
    "levels": {
     "cowardly": {"upgrades": {"$is": ["missile_base_tech", "industrial_technology", "life_support_2", "speed_3", "life_support_3", "advanced_missile_base_tech", "controlled_environment", "life_support_4", "improved_industrial_technology", "speed_4", "planet_shield_tech", "robotic_industry", "speed_5"]}},
-    "cautious": {"upgrades": {"$is": ["industrial_technology", "missile_base_tech", "life_support_2", "speed_3", "life_support_3", "controlled_environment", "improved_industrial_technology", "life_support_4", "advanced_missile_base_tech", "speed_4", "cruiser_tech", "robotic_industry", "planet_shield_tech", "speed_5"]}},
-    "balanced": {"upgrades": {"$is": ["industrial_technology", "speed_3", "life_support_2", "cruiser_tech", "controlled_environment", "life_support_3", "improved_industrial_technology", "speed_4", "life_support_4", "missile_base_tech", "speed_5", "dreadnought_tech", "robotic_industry", "unlimited_ship_range"]}},
-    "aggressive": {"upgrades": {"$is": ["cruiser_tech", "speed_3", "life_support_2", "industrial_technology", "speed_4", "life_support_3", "dreadnought_tech", "speed_5", "life_support_4", "improved_ship_weaponry", "unlimited_ship_range", "improved_industrial_technology"]}}
+    "cautious": {"upgrades": {"$is": ["industrial_technology", "missile_base_tech", "life_support_2", "speed_3", "life_support_3", "controlled_environment", "improved_industrial_technology", "life_support_4", "advanced_missile_base_tech", "speed_4", "corvette_tech", "cruiser_tech", "robotic_industry", "planet_shield_tech", "speed_5"]}},
+    "balanced": {"upgrades": {"$is": ["industrial_technology", "speed_3", "life_support_2", "cruiser_tech", "controlled_environment", "life_support_3", "improved_industrial_technology", "speed_4", "life_support_4", "missile_base_tech", "speed_5", "dreadnought_tech", "robotic_industry", "extended_ship_range", "unlimited_ship_range"]}},
+    "aggressive": {"upgrades": {"$is": ["cruiser_tech", "speed_3", "life_support_2", "industrial_technology", "speed_4", "life_support_3", "dreadnought_tech", "speed_5", "life_support_4", "improved_ship_weaponry", "extended_ship_range", "unlimited_ship_range", "improved_industrial_technology"]}}
    }
   },
   "expanded_technology": {

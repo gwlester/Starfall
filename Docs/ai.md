@@ -24,7 +24,8 @@ A corvette is worth 1, a cruiser 3, a dreadnought 6.
 
 - **Capture the Flag:** they keep a guard at their own capital, and strong fleets go for enemy capitals first. They know only where a capital stood at the start, not where it went.
 - **Research limit:** they plan within it and spend the rest elsewhere.
-- **Expanded technology:** those who attack research corvettes first.
+- **Expanded technology:** those who attack research corvettes first, cautious ones just before cruisers.
+- **Ship range:** balanced and aggressive ones research Extended Ship Range late. Bought right after Speed 3 it made neither of them bigger (20 games each).
 - **Enhanced life support:** they research level 2 early, level 3 with 30 and level 4 with 40 turns left, and keep the number of settlers they send: with more they emptied their colonies and lost.
 - **Disasters:** they add medicine to their research.
 - **Bioweapons:** they add medicine too, and keep their fleets at a sick colony. Cowardly ones forbid scouts to land; cautious and balanced ones let them, for the star charts they bring, until a colony of theirs is sick; aggressive ones shoot at them. Balanced and aggressive ones make plagues, up to two at a time, and send a scout with each, or a small armed fleet where scouts were turned away in the last 12 turns. Balanced ones choose a delay.

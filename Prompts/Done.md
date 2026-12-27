@@ -2006,3 +2006,11 @@ The settings list (Details page, Settings on a game's card, the ⚙ in a game) n
 Optional rule I (`I_life_support`, off by default): research makes new transports carry 2, 4 and 8 million people for the same 1 EDP. A fleet keeps how many are in each transport (`blocks/holds.py`); landing counts people, and a lost ship takes everybody aboard with it. Rules: `Docs/turn-resolution.md`, 10h. Games without the rule did not change.
 
 In games of computer players nobody gains or loses much by it. Over 44 turns level 2 saves about three times its price, level 3 hardly pays, level 4 does not; over 90 turns the fares of all four fell to about a quarter.
+
+## More research paths - 2026-12-26
+
+- **Weapons** is now **Warships** and **Defense**, **Technology** is **Industry** and **Shipboard**, and Controlled Environment (same price) and Planet Climate Control are on **Life support**, in every new game. Each path opens level by level, so missile bases no longer open dreadnoughts, nor factories the ship range.
+- **Extended Ship Range** (Shipboard, level 1, 15 EDP): command range 12 instead of 8. Unlimited Ship Range now needs it. Advanced Ship Range (expanded technology) and optional rule E give 16 instead of 12. The rule's id is still `E_range_12`.
+- **Enhanced life support** (rule I) adds its three levels to the path Life support; each needs the one before, as Controlled Environment is level 1 too.
+- Games already running keep the paths they began with; the Research panel still shows those.
+- Of the 50 recorded games 43 went exactly as before; the others changed only through Extended Ship Range and through the levels that no longer open each other.

@@ -163,8 +163,15 @@ Each colony gets <b>Excess Domestic Product (EDP)</b>: 1 per million people and 
 	{ id: 'research', section: 'Production and research', title: 'Research', need: 'join', game: true, body: `
 <p>The <b>Research</b> panel shows every technology: ✓ owned, ◐ being paid for, ○ available, ✕ needs another first. Tap one to see what it does and costs.</p>
 <p>Pay for research in the Production dialog. Your colonies <b>share research</b>: what any of them pays for a technology adds up, and once it is paid in full your whole empire has it.
-The game's creator can switch this rule off (press ⚙ to see); then progress belongs to the colony that paid it, and the first one to pay a technology in full gives it to all.
-Speed, range, better warships, defenses and new kinds of planet to settle all come from research.</p>` },
+The game's creator can switch this rule off (press ⚙ to see); then progress belongs to the colony that paid it, and the first one to pay a technology in full gives it to all.</p>
+<p>Research has these paths. Each goes level by level: owning one technology of a level opens the next level of the same path.</p>
+<ul><li><b>Ship speed:</b> faster fleets.</li>
+<li><b>Warships:</b> bigger warships and better weapons.</li>
+<li><b>Defense:</b> missile bases and planet shields.</li>
+<li><b>Industry:</b> better factories.</li>
+<li><b>Shipboard:</b> how far from your colonies ships may go (8 at first, 12 with Extended Ship Range, then without limit), and orders to ships on their way.</li>
+<li><b>Life support:</b> Controlled Environment, to settle barren planets.</li></ul>
+<p>Some rules of a game add more to them, or more paths.</p>` },
 	{ id: 'expanded', section: 'Production and research', title: 'Expanded technology', need: 'join', game: true, option: 'expanded_tech', body: `
 <p>This game uses the expanded research tree. Corvettes need research first. Patrol boats, gunboats and monitors are cheap guards that never leave their star (split them off to move the rest).
 Mega missile bases defend colonies; climate control turns a planet terran.</p>` },
@@ -248,7 +255,7 @@ AIs of random levels, races assigned at random, a map made for the game, standar
 <tr><td>Expanded technology</td><td>44 turns or no limit</td><td>There is more to research. Mega missile bases, monitors and climate control come after turn 44.</td></tr>
 <tr><td>Bioweapons</td><td>36 turns or more</td><td>First you must meet others and do the research; the first plagues come out around turn 30. Resistant strains need still longer.</td></tr>
 <tr><td>Random disasters</td><td>any</td><td>They strike from the start, but the higher levels of Medicine need a long game.</td></tr>
-<tr><td>E. Ship range 12</td><td>no turn limit</td><td>It changes Unlimited Ship Range, which is hardly researched before turn 44.</td></tr>
+<tr><td>E. Ship range 16</td><td>no turn limit</td><td>It changes Unlimited Ship Range, which is hardly researched before turn 44.</td></tr>
 <tr><td>I. Enhanced life support</td><td>44 turns or no limit</td><td>There are three levels to research, one after the other.</td></tr>
 <tr><td>C. Robotic Industry limit, D. weaker planet shields</td><td>44 turns or no limit</td><td>These technologies come late: around turn 44 and after.</td></tr>
 <tr><td>Colonies share research, simple growth, stronger cruisers, research limit, racial advantages</td><td>any</td><td>They matter from the first turns on.</td></tr></tbody></table>

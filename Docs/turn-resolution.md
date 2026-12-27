@@ -46,7 +46,7 @@ With Unlimited Ship Communication, any route and any destination hex may be set 
 
 ### 2.2 Command range
 
-For non-scouts without Unlimited Ship Range, every hex where a ship *ends* this turn must be within 8 hexes (12 with Advanced Ship Range in the expanded variant) of a range source.
+For non-scouts without Unlimited Ship Range, every hex where a ship *ends* this turn must be within 8 hexes (12 with Extended Ship Range, 16 with Advanced Ship Range in the expanded variant) of a range source.
 
 - **Range sources:** any own colony (hidden mode, the default), or own command posts (visible mode, a game option). In both modes the own entry hex also counts.
 - Range sources are measured at the start of the turn.
@@ -223,11 +223,11 @@ Nothing else leaves the server. AI players get the same view.
 - **B:** cruisers and advanced missile bases hit corvettes and missile bases on 1-3 (not 1-2).
 - **C:** Robotic Industry allows at most 4 factories per million people.
 - **D, weaker shields:** a shield moves attacking ships one row down the attack table (corvette as scout, so it cannot hit; cruiser as corvette; dreadnought as cruiser) instead of blocking; defending fire is unchanged; the shield falls when the last base does (at once if there are none).
-- **E:** Unlimited Ship Range gives range 12.
+- **E:** Unlimited Ship Range gives range 16.
 - **F:** a colony may put at most 1 EDP per million people into research each production.
 - **H2, Draconis guards** (`engine/neutral.py`): 5 neutral dreadnoughts at Draconis that never move, never withdraw and fight anyone who arrives. At the end of each turn they come back to 5, unless all were destroyed and some player has a warship there: then they are gone for good. Neutrals use the owner id `neutral` (not a player: no production, no contact, no score).
 - **Ways to win added:** "guarded system" (turns the guards on): the player holding Draconis with a warship when the guards fall wins; "secret target" (needs rule D): each player is secretly given another player at the start and wins when that player is eliminated.
-- **Expanded tech variant** (creation option): its own research tree. Corvettes need Corvette research (also for the opening purchase). Patrol boats, gunboats and monitors (warship classes 1, 2, 3) can be built but never leave their star (split them off to move the rest) and never withdraw. Mega missile bases (30 EDP, class 3) defend colonies. Climate control (25 EDP, once) turns a non-terran planet terran. Scout Speed +1 adds 1 to fleets of only scouts. Advanced Ship Range gives range 12. Improved Defense: a ship firing at that player gets no second shot from Improved Ship Weaponry, and a ship without it loses its shot on 1-3.
+- **Expanded tech variant** (creation option): its own research tree. Corvettes need Corvette research (also for the opening purchase). Patrol boats, gunboats and monitors (warship classes 1, 2, 3) can be built but never leave their star (split them off to move the rest) and never withdraw. Mega missile bases (30 EDP, class 3) defend colonies. Climate control (25 EDP, once) turns a non-terran planet terran. Scout Speed +1 adds 1 to fleets of only scouts. Advanced Ship Range gives range 16. Improved Defense: a ship firing at that player gets no second shot from Improved Ship Weaponry, and a ship without it loses its shot on 1-3.
 
 ## 10e. Random disasters (`engine/disasters.py`)
 
@@ -262,7 +262,7 @@ Creation option, off by default. Only in the plugin: the old server never had it
 
 ## 10h. Optional rule I: enhanced life support (`Plugin/starfall/blocks/holds.py`)
 
-- **Research:** a track of its own, Life Support 2, 3 and 4 (15, 30, 60 EDP), with expanded technology too. New transports, also those that can settle barren planets, carry 2, 4 or 8 million people for the same 1 EDP. Like Controlled Environment, it counts at once at the colony that pays for it.
+- **Research:** Life Support 2, 3 and 4 (15, 30, 60 EDP; each needs the one before), on the path Life support, with expanded technology too. New transports, also those that can settle barren planets, carry 2, 4 or 8 million people for the same 1 EDP. Like Controlled Environment, it counts at once at the colony that pays for it.
 - **Production:** emigrants and those who come along for the bonus fill the ships one by one; the last may be part full. The bonus is counted on the emigrants, as always.
 - **Who is where:** a group keeps the people in each transport (flag `loads`) as soon as one has more than one; the owner sees it, others see only ships. Merges join the lists; a split takes the fullest.
 - **Landing** counts people, from the emptiest ship on; an empty transport is used up. Rule A's groups of 5 count people here, and transports with more than one aboard may be split in any number.
@@ -317,6 +317,6 @@ When alliances are allowed:
 - **Movement.** A fleet travels up to `speed` units per turn along its route, a polyline of waypoints. The default route is the shortest path that does not cut through a cloud (straight when nothing is in the way). A player may add waypoints. A fleet entering the map spends 1 unit of its first move getting on. A fleet that runs out of movement stops partway along the line, in transit.
 - **Clouds.** A fleet that would run into a cloud stops at its edge. A fleet that starts its turn at the edge or inside a cloud moves at most 1 unit that turn.
 - **Stars and enemies.** A star's zone is a disc of radius 0.5. Ships fight only at stars. A fleet whose path enters the zone of a star where an enemy is present at that moment stops at the star (simultaneous arrivals both stop). A fleet that reaches its destination star snaps to the star. Passing a star with no enemy there does nothing. The moment a fleet enters a zone is its distance along the route divided by its speed.
-- **Command range.** Distances are real: 8 units (12 with Advanced Ship Range), measured from own colonies and the entry point. A move whose end-of-turn positions leave range is rejected.
+- **Command range.** Distances are real: 8 units (12 with Extended Ship Range, 16 with Advanced Ship Range), measured from own colonies and the entry point. A move whose end-of-turn positions leave range is rejected.
 - **Retreat.** Withdrawing ships go together to a point 1 unit from the star, directly away from the retreating player's nearest colony (or entry point), nudged in 30 degree steps if that spot is inside a cloud or a star's zone. They then head for the nearest own colony other than the star left, else the nearest star other than it.
 - **Sightings.** A colony owner is told about enemy fleets that stop or arrive at a star holding their colony.

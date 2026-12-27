@@ -236,7 +236,7 @@ test('research at every stage, and a full history', async ({ page }) => {
 	const t = (id: string, status: string, more = {}) => ({ id, level: 1, effect: 'better ships', base_cost: 20, cost: 20, paid: 0, halved: false, by_colony: [], status, ...more });
 	Object.assign(p.view.research, { owned: ['speed_3'], conquered_techs: ['cruiser_tech'] });
 	p.view.research.tracks = { ship_speed: [t('speed_3', 'owned'), t('speed_4', 'in_progress', { paid: 5, by_colony: [{ star: 'Alcor', planet: 0, paid: 5 }] }), t('speed_5', 'locked', { needs: 'speed 4' })],
-		weapons: [t('cruiser_tech', 'available', { cost: 10, halved: true })], technology: [t('industrial_technology', 'available', { effect: null })] };
+		warships: [t('cruiser_tech', 'available', { cost: 10, halved: true })], shipboard: [t('extended_ship_range', 'available')], technology: [t('industrial_technology', 'available', { effect: null })] };
 	p.report = { turns: [{ turn: 4, events: [{ type: 'production', star: 'Alcor', planet: 0, growth: 1, ip: 2, spent: 2 }] }, { turn: 3, events: [] },
 		{ turn: 2, events: [{ type: 'arrived', fleet: 'a', name: 'Settlers', star: 'Alcor' }, { type: 'arrived', fleet: 'b', name: 'Guard', star: 'Alcor' }] }] };
 	await p.open();
@@ -245,6 +245,7 @@ test('research at every stage, and a full history', async ({ page }) => {
 	await expect(panel).toContainText('1 owned. Usable at conquered colonies');
 	await expect(panel).toContainText('5/20 EDP');
 	await expect(panel).toContainText('(half price)');
+	await expect(panel.getByRole('heading', { level: 3 })).toHaveText(['Technology', 'Ship speed', 'Warships', 'Shipboard']);        // (Technology: a game from before)
 	for (const d of await panel.locator('details.tech > summary').all()) await d.click();
 	await expect(panel).toContainText('Needs speed 4.');
 	await panel.locator('details.tech > summary').first().click();

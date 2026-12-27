@@ -7,7 +7,7 @@ from gamekit.engine import Context, Refused
 from gamekit.state import Group
 from games import ENGINE, LEVELS, later, new, shake, turn
 from starfall import translate as tr
-from starfall.blocks import fog, produce, sites
+from starfall.blocks import fog, produce, sites, supply
 from starfall.plugin import AI, PLUGIN, settler
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -164,3 +164,41 @@ def test_with_shared_research_nothing_is_paid_twice():
     plan = next(a for a in PLUGIN.ai["balanced"](ENGINE, "p1", None)[0](g, r) if a["do"] == "produce")
     assert not produce.check_orders(PLUGIN._context(g.copy()), "p1", [plan])
     assert len(plan["sites"]) == 2 and all(len(e) > 2 for e in plan["sites"])                               # neither colony's income is lost
+
+
+PATHS = {"warships": {"cruiser_tech": 1, "dreadnought_tech": 2, "improved_ship_weaponry": 3}, "defense": {"missile_base_tech": 1, "advanced_missile_base_tech": 2, "planet_shield_tech": 3},
+         "industry": {"industrial_technology": 1, "improved_industrial_technology": 2, "robotic_industry": 3}, "life_support": {"controlled_environment": 1},
+         "shipboard": {"extended_ship_range": 1, "unlimited_ship_range": 2, "unlimited_ship_communication": 3}}
+
+
+def test_the_research_paths():
+    out, items = {}, ENGINE.pack.blocks["produce"]["upgrades"]
+    for m, it in items.items():
+        out.setdefault(it["track"], {})[m] = it["level"]
+    assert out.pop("ship_speed") and out == PATHS and items["extended_ship_range"]["cost"] == 15
+    g = new(1, "expanded")
+    items = PLUGIN._context(g).pack.blocks["produce"]["upgrades"]
+    for path in {it["track"] for it in items.values()}:                                 # none has a gap
+        levels = {it["level"] for it in items.values() if it["track"] == path}
+        assert levels == set(range(1, max(levels) + 1)), path
+
+
+@pytest.mark.parametrize("rules, reach", [("plain", [8, 12, None]), ("robots", [8, 12, 16]), ("expanded", [8, 12, 16, None])])
+def test_how_far_ships_may_go(rules, reach):
+    g, me = (g := new(1, rules)), g.seat("p1")
+    got = [supply.reach_of(PLUGIN._context(g), "p1")]
+    for m in ["extended_ship_range", *["advanced_ship_range"] * (rules == "expanded"), "unlimited_ship_range"]:
+        me.mods.append(m)
+        got.append(supply.reach_of(PLUGIN._context(g), "p1"))
+    assert got == reach
+
+
+def test_bigger_transports_need_the_smaller_ones_first():
+    """Controlled Environment is on the same path, and opens no level of theirs."""
+    g = new(1, "life")
+    me = g.seat("p1")
+    me.mods.append("controlled_environment")
+    assert not produce.is_open(PLUGIN._context(g), "p1", "life_support_3")
+    me.mods.append("life_support_2")
+    assert produce.is_open(PLUGIN._context(g), "p1", "life_support_3")
+

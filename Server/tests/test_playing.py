@@ -168,6 +168,11 @@ def test_labels_go_through_the_engine(api, game):
     assert api.get(f"/api/g/{game}/chat", "ann")[1]["private_to"][0]["name"] == "Rival"
 
 
+def techs(research):
+    """What somebody knows and has paid, whatever path it is on."""
+    return {t["id"]: (t["base_cost"], t["cost"], t["paid"], t["status"] == "owned") for rows in research["tracks"].values() for t in rows if t["id"] != "extended_ship_range"}
+
+
 @pytest.mark.parametrize("name", ["running", "opening", "finished", "flag"])
 def test_a_game_from_before_goes_on(api, name):
     """Records as the live server kept them (made with its last version)."""
@@ -178,7 +183,9 @@ def test_a_game_from_before_goes_on(api, name):
     api.user(who)
     v = api.get(f"/api/g/{gid}/view", who)[1]
     for k, x in was["view"].items():
-        if k not in ("game", "result", "production"):
+        if k == "research":                                                              # the paths have been split since; what is known and paid stays
+            assert techs(v[k]) == techs(x) and v[k]["conquered_techs"] == x["conquered_techs"]
+        elif k not in ("game", "result", "production"):
             assert v[k] == (x | {"name": v[k]["name"]} if k == "me" else x), k             # (the engine is told no user names)
     assert v["game"]["deadline"] == was["view"]["game"]["deadline"] and v["game"]["ready"] == was["view"]["game"]["ready"]
     assert api.get(f"/api/g/{gid}/report", who)[1] == was["report"]

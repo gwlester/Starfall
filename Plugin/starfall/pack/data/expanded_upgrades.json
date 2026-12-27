@@ -50,22 +50,22 @@
   }
  },
  "missile_base_tech": {
-  "track": "weapons",
+  "track": "defense",
   "level": 1,
   "cost": 15
  },
  "patrol_boat_tech": {
-  "track": "weapons",
+  "track": "warships",
   "level": 1,
   "cost": 20
  },
  "corvette_tech": {
-  "track": "weapons",
+  "track": "warships",
   "level": 1,
   "cost": 25
  },
  "advanced_missile_base_tech": {
-  "track": "weapons",
+  "track": "defense",
   "level": 2,
   "cost": 40,
   "cost_with": {
@@ -73,7 +73,7 @@
   }
  },
  "gunboat_tech": {
-  "track": "weapons",
+  "track": "warships",
   "level": 2,
   "cost": 50,
   "cost_with": {
@@ -81,7 +81,7 @@
   }
  },
  "cruiser_tech": {
-  "track": "weapons",
+  "track": "warships",
   "level": 2,
   "cost": 60,
   "cost_with": {
@@ -89,7 +89,7 @@
   }
  },
  "mega_missile_base_tech": {
-  "track": "weapons",
+  "track": "defense",
   "level": 3,
   "cost": 70,
   "cost_with": {
@@ -97,7 +97,7 @@
   }
  },
  "monitor_tech": {
-  "track": "weapons",
+  "track": "warships",
   "level": 3,
   "cost": 80,
   "cost_with": {
@@ -105,7 +105,7 @@
   }
  },
  "dreadnought_tech": {
-  "track": "weapons",
+  "track": "warships",
   "level": 3,
   "cost": 100,
   "cost_with": {
@@ -113,40 +113,45 @@
   }
  },
  "improved_ship_weaponry": {
-  "track": "weapons",
+  "track": "warships",
   "level": 4,
   "cost": 100
  },
  "improved_defense": {
-  "track": "weapons",
+  "track": "defense",
   "level": 4,
   "cost": 125
  },
  "planet_shield_tech": {
-  "track": "weapons",
+  "track": "defense",
   "level": 4,
   "cost": 150
  },
  "industrial_technology": {
-  "track": "technology",
+  "track": "industry",
   "level": 1,
   "cost": 20
  },
  "controlled_environment": {
-  "track": "technology",
+  "track": "life_support",
   "level": 1,
   "cost": 30
  },
  "improved_industrial_technology": {
-  "track": "technology",
+  "track": "industry",
   "level": 2,
   "cost": 55,
   "cost_with": {
    "industrial_technology": 40
   }
  },
+ "extended_ship_range": {
+  "track": "shipboard",
+  "level": 1,
+  "cost": 15
+ },
  "advanced_ship_range": {
-  "track": "technology",
+  "track": "shipboard",
   "level": 2,
   "cost": 65,
   "cost_with": {
@@ -154,7 +159,7 @@
   }
  },
  "planet_climate_control": {
-  "track": "technology",
+  "track": "life_support",
   "level": 2,
   "cost": 80,
   "cost_with": {
@@ -162,7 +167,7 @@
   }
  },
  "unlimited_ship_communication": {
-  "track": "technology",
+  "track": "shipboard",
   "level": 3,
   "cost": 90,
   "cost_with": {
@@ -170,7 +175,7 @@
   }
  },
  "robotic_industry": {
-  "track": "technology",
+  "track": "industry",
   "level": 3,
   "cost": 105,
   "cost_with": {
@@ -178,7 +183,7 @@
   }
  },
  "unlimited_ship_range": {
-  "track": "technology",
+  "track": "shipboard",
   "level": 3,
   "cost": 125,
   "cost_with": {

@@ -29,8 +29,8 @@
   },
   {
    "id": "E_range_12",
-   "summary": "Unlimited Ship Range becomes Ship Range 12 hexes.",
-   "name": "E. Ship range 12 instead of unlimited"
+   "summary": "Unlimited Ship Range only raises the command range to 16.",
+   "name": "E. Ship range 16 instead of unlimited"
   },
   {
    "id": "F_research_cap",

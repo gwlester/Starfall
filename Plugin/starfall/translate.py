@@ -336,7 +336,7 @@ def _disaster(e: dict) -> dict:
 # -- what a player sees -------------------------------------------------------------------------------------------
 
 GRAY = "#8a8f99"                                           # the color of players not met yet
-TRACKS = ("ship_speed", "weapons", "technology")
+TRACKS = ("ship_speed", "warships", "defense", "industry", "shipboard", "life_support")
 
 
 def _pt(p):

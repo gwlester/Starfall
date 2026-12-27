@@ -5,7 +5,9 @@
 
 	let { g }: { g: Game } = $props();
 	const R = $derived(g.view?.research);
-	const TRACKS = [['ship_speed', 'Ship speed'], ['weapons', 'Weapons'], ['technology', 'Technology'], ['life_support', 'Life support'], ['medicine', 'Medicine'], ['bioweapons', 'Bioweapons'], ['projects', 'Plague projects']];
+	const TRACKS = [['ship_speed', 'Ship speed'], ['warships', 'Warships'], ['defense', 'Defense'], ['industry', 'Industry'], ['shipboard', 'Shipboard'], ['life_support', 'Life support'], ['medicine', 'Medicine'], ['bioweapons', 'Bioweapons'], ['projects', 'Plague projects']];
+	// (games begun before the paths were split have these two)
+	const OLD = [['weapons', 'Weapons'], ['technology', 'Technology']];
 	const ICON: Record<string, string> = { owned: '✓', in_progress: '◐', available: '○', locked: '✕' };
 	const open = new Set<string>();
 </script>
@@ -20,7 +22,7 @@
 	{#if g.view.plagues && Object.keys(g.view.plagues.chance).length}
 		<p class="muted">Chance that a project works now: {Object.entries(g.view.plagues.chance).map(([k, n]) => `${SPECIES[k] || k} ${n}%`).join(', ')}.</p>
 	{/if}
-	{#each TRACKS as [tr, label] (tr)}
+	{#each [...OLD, ...TRACKS] as [tr, label] (tr)}
 		{#if R.tracks?.[tr]}
 			<h3>{label}</h3>
 			{#each R.tracks[tr] as t (t.id)}
