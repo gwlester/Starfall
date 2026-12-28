@@ -134,6 +134,7 @@ test('templates are managed on a page of their own', async ({ page, request }) =
 	const games = async () => (await (await request.get('/api/games', { headers })).json()).mine.length;
 	const before = await games();
 	await page.goto('/');
+	await page.screenshot({ path: test.info().outputPath('gamesbtn.png') });
 	await page.getByRole('link', { name: 'Manage templates' }).click();
 	const card = (n: string) => page.locator(`[data-template="${n}"]`);
 	await expect(card(name)).toContainText('Original map (54 stars) · 3 players (2 open, 1 AI) · 60 turns');

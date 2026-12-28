@@ -224,7 +224,7 @@
 			{/if}
 			{#if g.can_manage}<div class="row"><button onclick={() => act('delete', {}, 'Delete this game for everyone?')}>Delete</button></div>{/if}
 		{/if}
-		{#if app.can('creator')}<div class="row"><a href={resolve('/create') + '?copy=' + g.id} data-testid="copy">Create a game like this one</a> <span class="muted">{own ? 'the same settings and players' : 'the same settings'}; you can change them first</span></div>{/if}
+		{#if app.can('creator')}<div class="row"><a class="button" href={resolve('/create') + '?copy=' + g.id} data-testid="copy">Create a game like this one</a> <span class="muted">{own ? 'the same settings and players' : 'the same settings'}; you can change them first</span></div>{/if}
 		{#if info}<div class="due" role="status">{info}</div>{/if}
 		{#if msg}<div class="err" role="alert">{msg}</div>{/if}
 	{:else}

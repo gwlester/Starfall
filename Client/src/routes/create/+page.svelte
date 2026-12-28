@@ -172,7 +172,7 @@
 	{:else}
 		{#if editing}<p class="muted">This changes the template only: no game is created, and games made from it before stay as they are.</p>
 		{:else}<p class="row" data-testid="templates">{#if templates.length}<label class="inl">Start from a template <select bind:value={using} onchange={useTemplate}><option value="">none</option>{#each templates as t (t.name)}<option value={t.name}>{t.name}</option>{/each}</select></label>
-			{#if using}<button onclick={dropTemplate}>Delete this template</button>{/if} <a href={resolve('/templates')}>Manage templates</a>
+			{#if using}<button onclick={dropTemplate}>Delete this template</button>{/if} <a class="button" href={resolve('/templates')}>Manage templates</a>
 			{:else}<span class="muted">Templates: none yet. Make your settings, then save them under a name at the bottom of this page; next time you can start from them here.</span>{/if}</p>{/if}
 		{#if note}<p class="muted" role="status" data-testid="filled">{note}</p>{/if}
 		<div class="form">

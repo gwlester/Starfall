@@ -141,7 +141,7 @@
 				{#if templates?.length}<select aria-label="Create a game from a template" onchange={(e) => goto(`${resolve('/create')}?template=${encodeURIComponent(e.currentTarget.value)}`)}>
 					<option value="" selected disabled>From a template…</option>{#each templates as t (t)}<option value={t}>{t}</option>{/each}</select>
 				{:else if templates}<a class="button" href={resolve('/create')} title="You have none yet: the create page says how to save one">From a template</a>{/if}{/if}
-			{#if templates?.length}<a href={resolve('/templates')}>Manage templates</a>{/if}
+			{#if templates?.length}<a class="button" href={resolve('/templates')}>Manage templates</a>{/if}
 			<span class="solo" title="you against AIs of random levels, races at random, on a map made for the game, standard rules, no time limit">
 				<button onclick={quickSolo} disabled={soloBusy || !!nextFree}>{soloBusy ? 'Making your game…' : 'Quick solo game'}</button>
 				<label>against <select aria-label="AIs in a quick solo game" bind:value={soloAis}>{#each [1, 2, 3, 4, 5, 6, 7].filter((k) => k <= maxAis) as k (k)}<option value={k}>{k}</option>{/each}</select> AI{soloAis > 1 ? 's' : ''}</label>
