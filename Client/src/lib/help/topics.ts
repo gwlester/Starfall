@@ -69,7 +69,7 @@ Payments go through FastSpring. It renews by itself each year only if you ticked
 	// ---- Games ----
 	{ id: 'lobby', section: 'Games', title: 'The games list', need: 'join', body: `
 <p>The <b>Games</b> page lists <b>your games</b> (with <span class="due">your move</span> when the turn waits for you) and <b>open games you can join</b>. On the web site, a player without a subscription finds the real-time games in a list of their own above the others, <b>games you need a subscription to join</b>.
-<b>Play</b> opens a game; <b>Details</b> shows its seats and settings, and <b>Settings</b> opens them right in the list. Each game shows its turn time limit and, once running, ⏱ the time left in the turn.</p>
+<b>Play</b> opens a game; <b>Details</b> shows its seats and settings, and <b>Settings</b> opens them right in the list. If its creator wrote a description, the list has the first line; <b>Details</b> has all of it. Each game shows its turn time limit and, once running, ⏱ the time left in the turn.</p>
 <p>The lists and <b>Learn to play</b> start folded, with the number of games in the heading: press a heading to open or fold it. The page remembers what you opened on this device. The heading of <b>your games</b> also says how many are waiting on your move.
 Each list with more than one game has a <b>Filter…</b> button (it shows how many filters are set) and a <b>Sort</b> choice.
 The filters: name, turn time (real time, multi-day or none), creator, made by (quick games by Starfall, solo games against AIs, or a player),
@@ -212,6 +212,9 @@ It goes in rounds; after each one a side may withdraw by its standing orders. Th
 	{ id: 'standing', section: 'Fighting', title: 'Standing orders', need: 'join', game: true, body: `
 <p><b>More → Standing orders</b> sets how your whole empire fights: what to aim at, how each warship divides its offense and its defense, when to withdraw, whether to attack enemy colonies and for how long,
 and whether to wreck your own factories before a colony falls. Press <b>Use these orders</b>.</p>
+<ul><li><b>In battle:</b> aim at their strongest ships, at their weakest, or spread over all.</li>
+<li><b>Each warship's offense:</b> it fires enough to destroy one ship and then at the next, or fires everything at one ship, or divides its fire evenly over all.</li>
+<li><b>Each warship's defense:</b> it stops hits as they come, or is divided evenly among those who fire at the ship, or is used only against the strongest attacker.</li></ul>
 <p>A selected fleet has its own <b>standing orders</b> box underneath; set one there to override the empire's orders for that fleet only.</p>` },
 	{ id: 'conquer', section: 'Fighting', title: 'Attack and conquer colonies', need: 'join', game: true, body: `
 <p>When only your ships are left at a star after the battle, your warships attack enemy colonies there (unless your standing orders say not to).
@@ -519,6 +522,7 @@ when a game starts or is deleted, and (on AWS) every morning. Players' own publi
 <p>Maps that creators offer to everyone wait under <b>Star maps</b> on the Admin page. <b>open</b> shows the map; <b>Approve</b> makes it public;
 <b>Not approved</b> asks for a reason, which the creator gets as an announcement. <b>Take back</b> under <i>Public maps from creators</i> withdraws an approved map; games already using it are not touched.</p>` },
 	{ id: 'admin-notices', section: 'Admin', title: 'Announcements, feedback and messages', need: 'admin', body: `
+<p><b>Game descriptions:</b> on a game's <b>Details</b> page, <b>Remove the description</b> takes away what its creator wrote, also after the game has started. The creator gets an announcement. You cannot change the text.</p>
 <p><b>Announcements</b> show at the top of every page, from a start time until an end time (or until deleted). Players can dismiss them.</p>
 <p><b>Feedback</b> lists what players sent, newest first, with the game and turn or the page it was sent from; tick <i>done</i> when handled. New feedback is also emailed to all admins once a day, if the server is set up for it. <b>Reply…</b> answers whoever sent it; the feedback stays until you tick <i>done</i>. The list shows what is not done yet; you can also show done, replied or unreplied ones, and only those sent between two dates.</p>
 <p><b>Message…</b> in the Users table writes to one user; tick <i>this is a warning about conduct</i> for a warning. They see it at the top of every page until they press <b>Got it</b>, from "the Starfall admins"; <b>Messages sent</b> shows who wrote it and whether it was read, and can show only replies, messages or warnings, only unread or read ones, or those sent between two dates.</p>` },

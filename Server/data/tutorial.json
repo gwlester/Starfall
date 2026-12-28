@@ -324,7 +324,7 @@
           "highlight": [
             "[data-tab='history']"
           ],
-          "say": "Open <b>History</b>: it shows the battle round by round, and what happened to the colony."
+          "say": "Open <b>History</b>: it shows the battle round by round, with the points of damage each side took, and what happened to the colony."
         },
         {
           "id": "hold",
@@ -338,7 +338,7 @@
         {
           "id": "after",
           "do": "next",
-          "say": "You hold a conquered colony only while one of your warships stays at its star; leave, and it goes back to its owner. Its panel also lets you ravage it or destroy its factories. Colonies with missile bases fight back, and a planet shield stops attacks altogether."
+          "say": "You hold a conquered colony only while one of your warships stays at its star; leave, and it goes back to its owner. Its panel also lets you ravage it or destroy its factories. Colonies with missile bases fight back, and a planet shield stops attacks altogether. A warship that is hit but not destroyed is <b>damaged</b>, and its fleet's card shows it. Its crew repairs a part; the rest is repaired when it ends a turn at a star with a colony of your own."
         },
         {
           "id": "done",
@@ -458,7 +458,7 @@
         {
           "id": "welcome",
           "do": "next",
-          "say": "Battles are fought while you are away, by your <b>standing orders</b>: what to aim at, when to withdraw, whether to attack colonies. Two enemy cruisers wait at <b>Barnard</b>; you will probe them with your corvettes and pull back."
+          "say": "Battles are fought while you are away, by your <b>standing orders</b>: what to aim at, how each warship divides its offense and its defense, when to withdraw, whether to attack colonies. Two enemy cruisers wait at <b>Barnard</b>; you will probe them with your corvettes and pull back."
         },
         {
           "id": "open",
@@ -479,7 +479,7 @@
           "highlight": [
             "[data-standing-use]"
           ],
-          "say": "Set <b>Withdraw</b> to <b>after N rounds</b> with N = <b>1</b>, and press <b>Use these orders</b>. Your fleets will now fight one round and then pull back."
+          "say": "Set <b>Withdraw</b> to <b>after N rounds</b> with N = <b>1</b>, and press <b>Use these orders</b>. Your fleets will now fight one round and then pull back. Leave the other choices as they are."
         },
         {
           "id": "select",
@@ -542,7 +542,7 @@
         {
           "id": "done",
           "do": "finish",
-          "say": "That is the standing-orders lesson. Set orders before your fleets arrive: once the turn is played, the battle is over. A fleet's own orders always win over the empire's."
+          "say": "That is the standing-orders lesson. Set orders before your fleets arrive: once the turn is played, the battle is over. A fleet's own orders always win over the empire's. The help page <b>Offense, defense and damage</b> (press <b>?</b>) has the numbers of each warship."
         }
       ]
     }
