@@ -3,7 +3,7 @@
 	// where each choice can also be "as the empire". Saved with the turn's orders.
 	import type { Json } from '#lib/api.ts';
 	import type { Game } from './game.svelte.ts';
-	import { FLEE, PRIZES, TARGET_TEXT, VISITORS, standingSummary } from './text.ts';
+	import { CLOAK, FLEE, PRIZES, TARGET_TEXT, VISITORS, standingSummary } from './text.ts';
 
 	let { g, fleet }: { g: Game; fleet?: Json } = $props();
 	const o = $derived(g.orders);
@@ -18,9 +18,10 @@
 	const cur = $derived(fleet ? over : empire);
 
 	// the form, filled from the current orders
-	let T = $state(''), W = $state(''), WN = $state(3), C = $state(''), CN = $state(2), F = $state(false), V = $state('welcome'), Q = $state(false), P = $state('default'), S = $state('default');
+	let T = $state(''), W = $state(''), WN = $state(3), C = $state(''), CN = $state(2), F = $state(false), V = $state('welcome'), Q = $state(false), P = $state('default'), S = $state('default'), K = $state('default');
 	const trading = $derived(!!g.view.game?.options?.optional_rules?.includes('L_trade'));
 	const flight = $derived(trading || !!g.view.game?.options?.optional_rules?.includes('N_ship_speeds'));
+	const cloaks = $derived(!!g.view.me.techs?.includes('cloaking_device') && (!fleet || !!fleet.cloak));
 	const bio = $derived(!!g.view.game?.options?.bioweapons);
 	$effect(() => {
 		const st = cur, w = st.withdraw, c = st.colony_attack;
@@ -31,6 +32,7 @@
 		CN = c?.stop_after || 2;
 		P = st.prizes || (fleet ? 'default' : 'fire');
 		S = st.flee || (fleet ? 'default' : 'together');
+		K = st.cloak || (fleet ? 'default' : 'off');
 		F = !!empire.destroy_factories;
 		V = empire.visitors || 'welcome';
 		Q = !!empire.quarantine;
@@ -43,6 +45,7 @@
 		x.colony_attack = C === 'default' ? 'default' : C === 'no' ? { attack: false, stop_after: null } : { attack: true, stop_after: C === 'stop' ? Math.max(1, Math.round(CN)) : null };
 		if (trading) x.prizes = P;
 		if (flight) x.flee = S;
+		if (cloaks) x.cloak = K;
 		return x;
 	}
 	function save() {
@@ -86,6 +89,13 @@
 			{#if fleet}<option value="default">as the empire</option>{/if}
 			{#each Object.entries(FLEE) as [k, t] (k)}<option value={k}>{t}</option>{/each}
 		</select></label></div>
+	{/if}
+	{#if cloaks}
+		<div class="row"><label>Cloaking <select bind:value={K}>
+			{#if fleet}<option value="default">as the empire</option>{/if}
+			{#each Object.entries(CLOAK) as [k, t] (k)}<option value={k}>{t}</option>{/each}
+		</select></label></div>
+		<div class="muted">A cloaked fleet does not fight, hold a colony or count for points.</div>
 	{/if}
 {/snippet}
 

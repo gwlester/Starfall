@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from gamekit.state import NOBODY, Group
 from gamekit.blocks import Block, register
+from . import cloak
 from .barrage import armed_at
 
 
@@ -31,7 +32,7 @@ class Guard(Block):
         if now.get("state") != "standing":
             return True
         x, where, full = g.groups.get(d["id"]), now["site"], sum(d["units"].values())
-        here = sorted({y.owner for y in g.groups.values() if y.site == where} - {NOBODY})
+        here = sorted({y.owner for y in g.groups.values() if y.site == where and not cloak.veiled(ctx, y)} - {NOBODY})
         if x is not None:
             lost = full - x.total()
             if lost > 0:

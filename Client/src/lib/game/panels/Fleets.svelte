@@ -40,7 +40,7 @@
 		<div class={["fleet", { sel: g.selected === f.id }]} data-fleet-row={f.id}>
 			<button class="row" onclick={() => g.selectFleet(g.selected === f.id ? null : f.id)} aria-pressed={g.selected === f.id}>
 				<Emblem race={me?.human ? 'human' : me?.race} color={g.colorOf(f.owner)} />
-				<span>{g.words!.fleetStatus(f)}<br /><span class="muted"><Ships ships={f.ships} loads={f.loads} color={g.colorOf(f.owner)} /></span>
+				<span>{g.words!.fleetStatus(f)}{#if f.cloak === 'on'} <span class="plan" data-cloaked>cloaked</span>{/if}<br /><span class="muted"><Ships ships={f.ships} loads={f.loads} color={g.colorOf(f.owner)} /></span>
 					{#if g.selected !== f.id}{#each g.words!.fleetPlan(f, g.orders) as what (what)}<span class="plan" data-plan>{what}</span>{' '}{/each}{/if}</span>
 			</button>
 			{#if g.selected === f.id}{@render selectedExtra?.(f)}{/if}
@@ -50,7 +50,7 @@
 	<h3>Enemy ships seen ({seen.length})</h3>
 	{#each seen as f, i (f.id ?? i)}
 		<div class="muted"><Emblem race={v.players.find((p: Json) => p.id === f.owner)?.race} color={g.colorOf(f.owner)} size={13} />
-			{g.words!.sideName(f.owner)} at {f.at ? `'${f.at}'` : g.words!.placeOf(f)}: <Ships ships={f.ships} color={g.colorOf(f.owner)} /></div>
+			{g.words!.sideName(f.owner)} at {f.at ? `'${f.at}'` : g.words!.placeOf(f)}: <Ships ships={f.ships} dim={f.dim} color={g.colorOf(f.owner)} /></div>
 	{:else}<p class="muted">None</p>{/each}
 {/if}
 

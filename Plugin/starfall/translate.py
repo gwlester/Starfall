@@ -8,7 +8,7 @@ import re
 from gamekit.geometry import GameRng
 from gamekit.state import Game, Group, Seat, Site
 
-STANDING = {"targeting": "targeting", "withdraw": "withdraw", "colony_attack": "siege", "destroy_factories": "scorch", "visitors": "visitors", "quarantine": "quarantine", "prizes": "prizes", "flee": "flee"}
+STANDING = {"targeting": "targeting", "withdraw": "withdraw", "colony_attack": "siege", "destroy_factories": "scorch", "visitors": "visitors", "quarantine": "quarantine", "prizes": "prizes", "flee": "flee", "cloak": "cloak"}
 OLD_STANDING = {v: k for k, v in STANDING.items()}
 STATUS = {"eliminated": "out", "kicked": "frozen"}
 COLORS = {"B": "blue", "F": "green", "G": "yellow", "K": "orange", "M": "red"}
@@ -20,7 +20,7 @@ STORES = ("population", "factories", "missile_bases", "adv_missile_bases", "mega
 RULES = {"A_simple_growth": "simple_growth", "A_groups_of_5": "groups_of_5", "B_stronger_class2": "stronger_class_2", "C_robotic_cap": "robotic_cap",
          "D_weaker_shields": "weaker_shields", "E_range_12": "range_12", "F_research_cap": "research_cap", "H2_draconis_guards": "guards", "I_life_support": "life_support",
          "J_agriculture": "agriculture", "K_terraforming": "terraforming", "L_trade": "trade", "M_overcrowding": "overcrowding", "N_ship_speeds": "ship_speeds",
-         "O_wormholes": "wormholes", "P_jump_gates": "gates", "Q_interdiction": "interdiction"}   # (G, the race advantages, is a trait of each seat)
+         "O_wormholes": "wormholes", "P_jump_gates": "gates", "Q_interdiction": "interdiction", "R_cloaking": "cloaking"}   # (G, the race advantages, is a trait of each seat)
 WINS = {"terran10": "ten_terran", "pop500": "people_500", "guarded_system": "guarded_star", "secret_target": "secret_target"}
 OLD_WINS = {v: k for k, v in WINS.items()}
 DISASTERS = {"rare": "disasters_rare", "normal": "disasters", "often": "disasters_often"}
@@ -309,7 +309,7 @@ def event_to_old(e: dict) -> dict:
     if kind == "explored":
         return {"type": "explored", "player": e["seat"], "star": e["site"], "color": e["attrs"]["color"], "first_time": e["first"], "new_system": e["opened"],
                 "lost": e["lost"], "planets": [{"type": p["type"], "capacity": p["capacity"], "mineral_rich": p["rich"]} for p in e["parts"]],
-                "contacts": {"ships": [{"owner": x["owner"], "ships": x["units"], "task_force": x["merged"]} for x in e["groups"]],
+                "contacts": {"ships": [{"owner": x["owner"], "ships": x["units"], "task_force": x["merged"]} | ({"dim": x["dim"]} if "dim" in x else {}) for x in e["groups"]],
                              "colonies": [{"owner": x["owner"], "planet": x["part"], "shield": bool(x["stores"].get("shield"))} for x in e["settled"]]},
                 "turn": e["round"]}
     if kind == "mishap":
@@ -386,9 +386,9 @@ def view_to_old(v: dict) -> dict:
     sid = me["id"]
     fleets = [{"id": x["id"], "name": x["name"], "owner": sid, "mine": True, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "destination": x["goal"],
                "route": [_pt(p) for p in x["route"]], "stops": [_pt(p) for p in x["stops"]], "task_force": x["merged"], "last_star": x["left"],
-               "standing": _ren(x["standing"], OLD_STANDING)} | {k: x[k] for k in ("loads", "trade", "prize") if x.get(k)}
+               "standing": _ren(x["standing"], OLD_STANDING)} | {k: x[k] for k in ("loads", "trade", "prize", "cloak") if x.get(k)}
               | ({"jump": _jump(x["jump"])} if x.get("jump") else {}) for x in v["mine"]]
-    fleets += [{"id": None, "owner": x["owner"], "mine": False, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "task_force": False} for x in v["others"]]
+    fleets += [{"id": None, "owner": x["owner"], "mine": False, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "task_force": False} | ({"dim": x["dim"]} if "dim" in x else {}) for x in v["others"]]
     systems, colonies = [], []
     for s in v["sites"]:
         planets = []

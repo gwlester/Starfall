@@ -4,7 +4,7 @@
 /** Who may see a topic: anyone (even signed out), a role, or only on a dev server. */
 export type Need = 'anyone' | 'join' | 'view' | 'creator' | 'admin' | 'dev';
 /** A game option a topic is about; the in-game help leaves it out when the game does not use it. */
-export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages' | 'I_life_support' | 'J_agriculture' | 'K_terraforming' | 'L_trade' | 'M_overcrowding' | 'N_ship_speeds' | 'O_wormholes' | 'P_jump_gates' | 'Q_interdiction';
+export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages' | 'I_life_support' | 'J_agriculture' | 'K_terraforming' | 'L_trade' | 'M_overcrowding' | 'N_ship_speeds' | 'O_wormholes' | 'P_jump_gates' | 'Q_interdiction' | 'R_cloaking';
 
 /** Where a topic applies: the local server (our own sign-in) or AWS (Cognito, subscriptions). Unset: both. */
 export type Mode = 'local' | 'aws';
@@ -259,6 +259,15 @@ You then know the planets there as if you had explored them. Ships that travel t
 <li><b>Interdictors</b> (90 EDP): your cruisers and dreadnoughts do the same around a star where they rest.</li>
 <li>Fleets of only scouts, survey ships and traders slip past.</li>
 <li>Enemies cannot use a gate inside a well. Wormholes are not affected.</li></ul>` },
+	{ id: 'cloaking', section: 'Fighting', title: 'Cloaking and sensors', need: 'join', game: true, option: 'R_cloaking', body: `
+<p><b>Stealth</b></p>
+<ul><li><b>Low emissions</b> (40 EDP): enemies who see your fleets learn only that there are some ships, and whether they are warships. In a battle everybody sees everything.</li>
+<li><b>Cloaking device</b> (100 EDP): fleets of nothing but scouts, survey ships and corvettes can be cloaked. Switch it on in <b>Standing orders</b>, for all your fleets or for one.</li></ul>
+<p><b>What a cloaked fleet does:</b> nobody sees it, stops it or is told of it, and it passes enemy fleets. But it does not fight, besiege or hold a colony, and it does not count for points. Switch cloaking off to do that: the fleet then shows itself at the start of the turn.</p>
+<p><b>Sensors</b></p>
+<ul><li><b>Deep scan</b> (30 EDP): your colonies see enemy fleets up to 4 hexes away, also between the stars, and exactly what they are.</li>
+<li><b>Tachyon net</b> (80 EDP): within 2 hexes of your colonies enemy fleets cannot stay cloaked.</li></ul>
+<p>A gravity well stops cloaked warships too, and its owner is told.</p>` },
 	{ id: 'trade', section: 'Production and research', title: 'Trade', need: 'join', game: true, option: 'L_trade', body: `
 <p>Colonies can build <b>traders</b>: small (6 EDP, room for 3), medium (10 EDP, room for 6) and large (18 EDP, room for 12). Select the new fleet, choose two stars and press <b>Start trading</b>. It then goes to and fro by itself.</p>
 <table><thead><tr><th>Cargo</th><th>Comes from</th><th>Sells for</th></tr></thead><tbody>
@@ -322,7 +331,7 @@ AIs of random levels, races assigned at random, a map made for the game, standar
 <tr><td>M. Overcrowding</td><td>any</td><td>From about turn 30 on, full planets need your care.</td></tr>
 <tr><td>N. Ship speeds</td><td>44 turns or no limit</td><td>Colony ships need longer, above all before you have Speed 3.</td></tr>
 <tr><td>O. Wormholes and ruins</td><td>any</td><td>They are there from the first turn.</td></tr>
-<tr><td>P. Jump gates, Q. Interdiction</td><td>60 turns or more</td><td>The research comes late: around turn 45 and after.</td></tr>
+<tr><td>P. Jump gates, Q. Interdiction, R. Cloaking and sensors</td><td>60 turns or more</td><td>The research comes late: around turn 45 and after.</td></tr>
 <tr><td>C. Robotic Industry limit, D. weaker planet shields</td><td>44 turns or no limit</td><td>These technologies come late: around turn 44 and after.</td></tr>
 <tr><td>Colonies share research, simple growth, stronger cruisers, research limit, racial advantages</td><td>any</td><td>They matter from the first turns on.</td></tr></tbody></table>
 <p>The turns were measured in games of computer players; people may be quicker.</p>` },
@@ -467,7 +476,7 @@ export function inGame(t: Topic, options: { expanded_tech?: boolean; disasters?:
 	if (t.option === 'bioweapons') return !!options.bioweapons;
 	if (t.option === 'O_wormholes') return ['O_wormholes', 'P_jump_gates'].some((r) => options.optional_rules?.includes(r));     // (gates bring the wormholes)
 	if (t.option === 'disasters') return !!options.disasters && options.disasters !== 'off';
-	if (t.option === 'G_racial_advantages' || t.option === 'I_life_support' || t.option === 'J_agriculture' || t.option === 'K_terraforming' || t.option === 'L_trade' || t.option === 'M_overcrowding' || t.option === 'N_ship_speeds' || t.option === 'P_jump_gates' || t.option === 'Q_interdiction') return (options.optional_rules || []).includes(t.option);
+	if (t.option === 'G_racial_advantages' || t.option === 'I_life_support' || t.option === 'J_agriculture' || t.option === 'K_terraforming' || t.option === 'L_trade' || t.option === 'M_overcrowding' || t.option === 'N_ship_speeds' || t.option === 'P_jump_gates' || t.option === 'Q_interdiction' || t.option === 'R_cloaking') return (options.optional_rules || []).includes(t.option);
 	return !!options[t.option];
 }
 

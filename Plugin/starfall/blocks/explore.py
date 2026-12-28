@@ -7,7 +7,7 @@ from __future__ import annotations
 from gamekit import values
 from gamekit.state import Site
 from gamekit.blocks import Block, register
-from . import holds, travel
+from . import cloak, holds, travel
 
 
 @register("explore")
@@ -45,7 +45,7 @@ class Explore(Block):
                 site.known_by.append(sid)
             ctx.emit("explored", seat=sid, site=name, attrs=dict(site.attrs), first=new, opened=opened, lost=lost,
                      parts=[dict(p.attrs) for p in g.parts(site)],
-                     groups=[{"owner": x.owner, "units": dict(x.units), "merged": x.merged} for x in g.groups_at(name) if x.owner != sid],
+                     groups=[{"owner": x.owner, **seen, "merged": x.merged} for x in g.groups_at(name) if x.owner != sid and (seen := cloak.look(ctx, sid, x))],
                      settled=[{"owner": p.owner, "part": p.index, "stores": dict(p.stores)} for p in g.parts(site) if p.owner and p.owner != sid])
         return True
 

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Orders } from './orders.svelte.ts';
 import type { Game } from './game.svelte.ts';
 import { ways, wayOf, wayText } from './passages.ts';
-import { Words, devices } from './text.ts';
+import { Words, devices, standingSummary } from './text.ts';
 
 const view = {
 	turn: 5, me: { id: 'p1', entry: [0, 0], techs: [] }, players: [{ id: 'p2', side_name: 'Alp' }],
@@ -65,5 +65,15 @@ describe('wormholes and gates', () => {
 		o.cancelMove('f1');
 		expect(o.list()).toEqual([]);
 		o.stop(); again.stop();
+	});
+});
+
+describe('ships seen unclearly, and cloaking', () => {
+	it('is told in words', () => {
+		const say = (e: Record<string, unknown>) => w.reportLines([{ type: 'sighting', star: 'Vega', fleet_owner: 'p2', ships: {}, ...e } as never])[0];
+		expect(say({ dim: 'armed' })).toBe("Ships of Alp (some warships) were seen at 'Vega'.");
+		expect(say({ dim: 'other' })).toBe("Ships of Alp (some ships without weapons) were seen at 'Vega'.");
+		expect(say({ ships: { scout: 2 } })).toBe("Ships of Alp (2 scout) were seen at 'Vega'.");
+		expect(standingSummary({ cloak: 'on' })).toBe('cloaked where possible');
 	});
 });

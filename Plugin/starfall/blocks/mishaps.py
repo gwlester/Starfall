@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, register
-from . import holds
+from . import cloak, holds
 
 
 def pick(rng, weights, purpose: str) -> int:
@@ -69,7 +69,7 @@ class Mishaps(Block):
 
     @staticmethod
     def _hear(ctx, site: str, *owners) -> list[str]:
-        return sorted(({*owners} | {x.owner for x in ctx.game.groups.values() if x.site == site}) - {None, NOBODY})
+        return sorted(({*owners} | {x.owner for x in ctx.game.groups.values() if x.site == site and not cloak.veiled(ctx, x)}) - {None, NOBODY})
 
     # -- blows ---------------------------------------------------------------------------------------------------------
     def _strike(self, ctx, p, what: str, k: dict) -> None:
@@ -111,6 +111,8 @@ class Mishaps(Block):
                     holds.tell(ctx, x.owner, site.id, holds.lose(ctx, x, t, gone))
                     mine = ev["units"].setdefault(x.owner, {})
                     mine[t] = mine.get(t, 0) + gone
+                    if x.owner != NOBODY and x.owner not in ev["seats"]:                                         # (a cloaked group: its loss gives it away)
+                        ev["seats"] = sorted([*ev["seats"], x.owner])
             if not x.units:
                 del g.groups[x.id]
 

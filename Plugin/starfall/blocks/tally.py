@@ -11,7 +11,7 @@ a unit there. An empty part can have several controllers.
 from __future__ import annotations
 
 from gamekit.blocks import Block, register
-from . import capital, sites
+from . import capital, cloak, sites
 from .barrage import armed_at
 
 
@@ -19,7 +19,7 @@ def controllers(ctx, p) -> list[str]:
     g = ctx.game
     if p.owner:
         return [p.holder] if p.holder and armed_at(ctx, p.parent, p.holder) else [p.owner]
-    here = {x.owner for x in g.groups.values() if x.site == p.parent and x.units}
+    here = {x.owner for x in g.groups.values() if x.site == p.parent and (x.units or "dim" in x.flags) and not cloak.veiled(ctx, x)}
     settled = {q.holder or q.owner for q in g.parts(p.parent) if q.owner}
     return sorted(here | {s for s in settled if not here - {s}})
 

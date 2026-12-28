@@ -29,6 +29,7 @@ import math
 
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, register
+from . import cloak
 
 
 def data(ctx) -> dict | None:
@@ -181,8 +182,8 @@ class Plagues(Block):
             for p in g.parts(site):
                 if not forbids(ctx, p):
                     continue
-                for o in sorted({x.owner for x in g.groups_at(site.id) if x.owner != NOBODY and g.enemies(p.owner, x.owner)}):
-                    only = {x.id for x in g.groups_at(site.id) if x.owner == o and set(x.units) == {"scout"}}
+                for o in sorted({x.owner for x in g.groups_at(site.id) if x.owner != NOBODY and g.enemies(p.owner, x.owner) and not cloak.veiled(ctx, x)}):
+                    only = {x.id for x in g.groups_at(site.id) if x.owner == o and set(x.units) == {"scout"} and not cloak.veiled(ctx, x)}
                     if not only or barrage.armed_at(ctx, site.id, o):
                         continue
                     units, lost = [u for u in barrage.units_at(ctx, site.id, o) if u.group in only], 0
@@ -240,7 +241,7 @@ class Plagues(Block):
                     hosts.setdefault(p.owner, set()).update(p.flags.get("log", []))
             guests: dict[str, set] = {}
             for x in g.groups_at(site.id) if hosts else []:
-                if x.owner != NOBODY and "log" in x.flags and not barrage.armed_at(ctx, site.id, x.owner):
+                if x.owner != NOBODY and "log" in x.flags and not cloak.veiled(ctx, x) and not barrage.armed_at(ctx, site.id, x.owner):
                     guests.setdefault(x.owner, set()).update(x.flags["log"])
             told = [(to, frm, log) for h in sorted(hosts) for o in sorted(guests) if o != h for to, frm, log in ((h, o, guests[o]), (o, h, hosts[h]))]            # (nothing heard now is passed on now)
             for n, (to, frm, log) in enumerate(told):
@@ -264,7 +265,7 @@ class Plagues(Block):
 
     @staticmethod
     def _hear(ctx, p) -> list[str]:
-        return sorted(({p.owner} | {x.owner for x in ctx.game.groups_at(p.parent)}) - {None, NOBODY})
+        return sorted(({p.owner} | {x.owner for x in ctx.game.groups_at(p.parent) if not cloak.veiled(ctx, x)}) - {None, NOBODY})
 
     def _toll(self, ctx) -> None:
         g, d, s = ctx.game, ctx.step, state(ctx.game)

@@ -98,7 +98,7 @@
 		for (const f of v.fleets) {
 			const at: Pt = f.pos || (f.at && g.star(f.at)?.pos) || v.me.entry, key = f.at || at.join(',');
 			const n = (slots[key] = (slots[key] || 0) + 1), s = sc(at);
-			out.push({ f, s: { x: s.x + 16 * sz + (n - 1) * 25 * sz, y: s.y + 12 * sz }, color: g.colorOf(f.owner), dim: !f.pos && !f.at });
+			out.push({ f, s: { x: s.x + 16 * sz + (n - 1) * 25 * sz, y: s.y + 12 * sz }, color: g.colorOf(f.owner), dim: !f.pos && !f.at || f.cloak === 'on' });
 		}
 		return out;
 	});
@@ -269,7 +269,7 @@
 			{#each fleets as x, i (x.f.id ?? i)}
 				<g class={["fleet", { dim: x.dim }]} data-fleet={x.f.id} transform="translate({x.s.x} {x.s.y}) scale({sz * 1.2})">
 					<rect x="-12" y="-11" width="24" height="22" fill="transparent" />
-					{@html A.fleet(x.color, String(shipCount(x.f.ships)))}
+					{@html A.fleet(x.color, x.f.dim ? '?' : String(shipCount(x.f.ships)))}
 					{#if x.f.mine && g.selected === x.f.id}<rect x="-13" y="-11" width="26" height="22" rx="4" fill="none" stroke={A.ui.accent} stroke-width="2" />{/if}
 				</g>
 			{/each}

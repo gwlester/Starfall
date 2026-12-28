@@ -34,7 +34,9 @@ def game(rules: list, seed: int, users: tuple, over: dict, ai_over: dict, level:
                        game=changed(pack.game, {"choose": {"rounds": [10, max(44, rounds)]}}), _forms={})
     e, ai = Engine(pack), changed(copy.deepcopy(AI), ai_over)
     blind = copy.deepcopy(ai)
-    blind["levels"][level]["ignores"] = watch
+    paths = lambda r: {it["track"] for it in pack.rules[r].get("changes", {}).get("blocks", {}).get("produce", {}).get("upgrades", {}).values() if "track" in it}                  # noqa: E731
+    usual = {it["track"] for it in pack.blocks["produce"]["upgrades"].values()}
+    blind["levels"][level]["ignores"] = [*watch, *sorted(set().union(*(paths(r) for r in watch if r in pack.rules)) - usual)]
     players = {True: settler(ai, level), False: settler(blind, level)}
     race = RACES[seed % 4:] + RACES[:seed % 4]
     g = e.new_game("standard", [{"entry": i + 1, "ai": level, "trait": r} for i, r in enumerate(race)], seed=f"{seed:032x}", game_id=f"x{seed}",
@@ -138,7 +140,7 @@ def main():
             for r in g.values():
                 for m, t in r["when"].items():
                     got.setdefault(m, []).append(t)
-        print("         researched (share of players, mean turn):", {m: (round(len(t) / 4 / a.games, 2), round(mean(t))) for m, t in sorted(got.items(), key=lambda x: mean(x[1])) if any(k in m for k in ("farming", "terraforming", "wormhole", "gate", "mass_", "gravity", "interdict"))})
+        print("         researched (share of players, mean turn):", {m: (round(len(t) / 4 / a.games, 2), round(mean(t))) for m, t in sorted(got.items(), key=lambda x: mean(x[1])) if any(k in m for k in ("farming", "terraforming", "wormhole", "gate", "mass_", "gravity", "interdict", "emission", "cloak", "scan", "tachyon"))})
         return
     both = a.also + a.rules
     rs = many([j for who in [(), *[(r,) for r in RACES]] for j in job(both, who)])

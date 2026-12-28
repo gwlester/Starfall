@@ -119,6 +119,11 @@
    "id": "Q_interdiction",
    "name": "Q. Interdiction: gravity wells",
    "summary": "Research (45 and 90 EDP) for gravity wells that stop enemy fleets 1.5 hexes away for the rest of the turn, first at colonies, then around your cruisers and dreadnoughts."
+  },
+  {
+   "id": "R_cloaking",
+   "name": "R. Cloaking and sensors",
+   "summary": "Two paths of research against each other. Stealth (40 and 100 EDP): enemies no longer see what your fleets are made of, then fleets of scouts and corvettes can be cloaked. Sensors (30 and 80 EDP): your colonies see enemy fleets 4 hexes away, then nothing stays cloaked within 2."
   }
  ]
 }

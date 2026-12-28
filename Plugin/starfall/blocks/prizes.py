@@ -19,7 +19,7 @@ from collections import deque
 from gamekit.blocks import Block, register
 from gamekit.geometry import dist
 from gamekit.state import NOBODY, Group
-from . import barrage, capital, holds, trade, travel
+from . import barrage, capital, cloak, holds, trade, travel
 from .ask import met_in, standing_of
 
 
@@ -35,7 +35,7 @@ def homes(ctx, sid: str) -> list[str]:
 def _hunters(ctx, site: str, prey_of: str, used: set) -> list:
     """The units free to go after this seat's prey, the weakest first."""
     g, armed, stuck = ctx.game, ctx.tagged("armed"), ctx.tagged("immobile")
-    here = [x for x in g.groups_at(site) if not barrage.escorting(x)]
+    here = [x for x in g.groups_at(site) if not barrage.apart(ctx, x)]
     guards = sum(n for x in here if x.owner == prey_of for t, n in x.units.items() if t in armed)
     foes = [(ctx.pack.units[t]["class"], x.id, t, i) for x in here if g.enemies(prey_of, x.owner) for t, n in x.units.items() if t in armed for i in range(n)]
     free = sorted(foes)[:max(0, len(foes) - guards)]
@@ -115,7 +115,7 @@ def _chase(ctx, site: str, sid: str, used: set, fresh: set) -> None:
     head = capital.carrier(ctx, sid)
     wild = {x.id for x in g.groups_at(site) if x.owner == sid and foes > own and x.id != head and not barrage.escorting(x) and standing_of(g, sid, x.id).get("flee") == "scatter"}
     runs = lambda x: tag | soft if x.id in wild else tag                                                 # noqa: E731
-    ours = [x for x in g.groups_at(site) if x.owner == sid and x.id not in fresh and (set(x.units) & runs(x) or barrage.escorting(x)) and not trade.left_alone(ctx, x)]
+    ours = [x for x in g.groups_at(site) if x.owner == sid and x.id not in fresh and not cloak.veiled(ctx, x) and (set(x.units) & runs(x) or barrage.escorting(x)) and not trade.left_alone(ctx, x)]
     if not ours:
         return
     prey = deque(sorted(((x.id, t) for x in ours for t in x.units if t in runs(x) for _ in range(x.units[t])), key=lambda p: (-_size(ctx, p[1]), p)))
@@ -176,7 +176,7 @@ def _chase(ctx, site: str, sid: str, used: set, fresh: set) -> None:
         leaving += _scatter(ctx, x) if apart else [x]
     if leaving:
         _make_off(ctx, site, sid, leaving, bool(wild))
-    others = sorted({x.owner for x in g.groups_at(site) if g.enemies(sid, x.owner)} | by)
+    others = sorted({x.owner for x in g.groups_at(site) if g.enemies(sid, x.owner) and not cloak.veiled(ctx, x)} | by)
     ctx.emit("chased", seats=sorted({sid, *others} - {NOBODY}), site=site, owner=sid, fled=fled, lost=lost, taken=taken, scattered=bool(wild & {x.id for x in ours}))
     met_in(ctx, site, *sorted({sid, *others}))
 

@@ -10,7 +10,7 @@ The view is made from the cut-down copy of the game, never from the game: what i
 from __future__ import annotations
 
 from gamekit.state import Group
-from . import capital, passages, plagues, produce, sites, supply, tally, terraform, trade, travel
+from . import capital, cloak, passages, plagues, produce, sites, supply, tally, terraform, trade, travel
 
 FAR = 1_000_000
 
@@ -39,10 +39,16 @@ def known_game(ctx, sid: str):
         g.rng = rng
     new.rng = GameRng("0" * 32)
     here = _around(g, sid)
-    others = sorted((x for x in g.groups.values() if x.owner != sid and x.site in here), key=lambda x: (x.site, x.owner, sorted(x.units.items())))
+    seen = [(x, how) for x in g.groups.values() if x.owner != sid and (x.site in here or cloak.scanned(ctx, sid, x)) and (how := cloak.look(ctx, sid, x))]
+    clear = [(x.pos, x.site, x.owner, dict(sorted(how["units"].items())), {}) for x, how in seen if "dim" not in how]
+    dim: dict = {}                                         # (not even how many groups they are)
+    for x, how in seen:
+        if "dim" in how:
+            dim[x.site, x.owner] = (x.pos, x.site, x.owner, {}, {"dim": "armed" if "armed" in (how["dim"], dim.get((x.site, x.owner), [{}])[-1].get("dim")) else "other"})
+    others = sorted([*clear, *dim.values()], key=lambda x: (x[1] or "", x[2], sorted(x[3].items()), x[0]))
     new.groups = {i: x for i, x in new.groups.items() if x.owner == sid}
-    for n, x in enumerate(others, 1):                      # no ids: they would tell which is which from round to round
-        new.groups[f"?{n}"] = Group(f"?{n}", x.owner, dict(sorted(x.units.items())), x.pos, x.site)
+    for n, (pos, site, owner, units, flags) in enumerate(others, 1):                      # no ids: they would tell which is which from round to round
+        new.groups[f"?{n}"] = Group(f"?{n}", owner, units, pos, site, flags=flags)
     new.next_group = FAR                                   # the real one tells how much the others build
     held = {p.owner for p in g.sites.values() if p.holder == sid}
     last: dict[str, int] = {}                              # a seat may hold a part of a place it never explored: up to where?
@@ -107,12 +113,12 @@ def view(ctx, sid: str) -> dict:
     mine, others = [], []
     for i, x in sorted(g.groups.items()):
         if x.owner != sid:
-            others.append({"owner": x.owner, "units": x.units, "pos": x.pos, "site": x.site})
+            others.append({"owner": x.owner, "units": x.units, "pos": x.pos, "site": x.site} | x.flags)
         else:
             mine.append({"id": i, "name": x.name, "units": x.units, "pos": x.pos, "site": x.site, "goal": x.goal, "route": x.route, "left": x.left,
                          "merged": x.merged, "arrived": x.arrived, "standing": x.standing,
                          "stops": travel.stops(c, x, x.route) if x.route and "move_together" in has else []}
-                        | {k: x.flags[k] for k in ("loads", "jump") if k in x.flags} | trade.about(x))
+                        | {k: x.flags[k] for k in ("loads", "jump") if k in x.flags} | trade.about(x) | ({"cloak": "on" if cloak.wanted(c, x) else "off"} if cloak.able(c, x) else {}))
     out = {"me": {"id": sid, "name": me.name, "entry": me.entry, "status": me.status, "mods": me.mods, "points": me.points, "banked": me.banked,
                   "standing": me.standing, "info": me.info},
            "seats": [_seat(d, me, s) | {"traits": _traits(ctx, s)} for s in g.seats], "mine": mine, "others": others,

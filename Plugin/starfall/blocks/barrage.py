@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from gamekit.geometry import dist
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, register
-from . import holds
+from . import cloak, holds
 from .ask import met_in, standing_of
 
 
@@ -95,10 +95,15 @@ def escorting(g) -> bool:
     return "prize" in g.flags
 
 
+def apart(ctx, g) -> bool:
+    """Has it no part in what happens at its site: with a prize, or cloaked?"""
+    return escorting(g) or cloak.veiled(ctx, g)
+
+
 def units_at(ctx, site: str, sid: str) -> list[Unit]:
     out = []
     for g in ctx.game.groups_at(site):
-        if g.owner == sid and not escorting(g):
+        if g.owner == sid and not apart(ctx, g):
             for t in sorted(g.units):
                 d = ctx.pack.units[t]
                 out += [Unit(f"{g.id}:{t}:{i}", sid, g.id, t, d["class"], "armed" in d.get("tags", [])) for i in range(g.units[t])]
@@ -107,7 +112,8 @@ def units_at(ctx, site: str, sid: str) -> list[Unit]:
 
 def armed_at(ctx, site: str, sid: str) -> int:
     armed = ctx.tagged("armed")
-    return sum(n for g in ctx.game.groups.values() if g.owner == sid and g.site == site and not escorting(g) for t, n in g.units.items() if t in armed)
+    return sum(n if t in armed else 0 for g in ctx.game.groups.values() if g.owner == sid and g.site == site and not apart(ctx, g)
+               for t, n in (g.units.items() if "dim" not in g.flags else [(next(iter(armed)), 1)] if g.flags["dim"] == "armed" else []))
 
 
 def tally(units: list[Unit]) -> dict[str, int]:
@@ -173,14 +179,14 @@ class BattleBarrage(Block):
 
 def _hostile(ctx, site: str) -> bool:
     from . import trade
-    who = sorted({g.owner for g in ctx.game.groups.values() if g.site == site and not escorting(g) and not trade.left_alone(ctx, g)})
+    who = sorted({g.owner for g in ctx.game.groups.values() if g.site == site and not apart(ctx, g) and not trade.left_alone(ctx, g)})
     return any(ctx.game.enemies(a, b) for i, a in enumerate(who) for b in who[i + 1:])
 
 
 def battle(ctx, site: str) -> None:
     g, r = ctx.game, rules(ctx)
     from . import trade
-    spared = {x.id for x in g.groups.values() if x.site == site and (escorting(x) or trade.left_alone(ctx, x))}
+    spared = {x.id for x in g.groups.values() if x.site == site and (apart(ctx, x) or trade.left_alone(ctx, x))}
     here = [x for x in g.groups.values() if x.site == site and x.id not in spared]
     b = Battle(site, sorted({x.owner for x in here}), {x.owner for x in here if x.arrived == g.round})
     for s in b.sides:
@@ -315,7 +321,7 @@ def retreat(ctx, b: Battle, sid: str, only: set | None = None) -> dict:
     to = _away(ctx, here, support)
     moved = []
     for g in ctx.game.groups_at(b.site):
-        if g.owner == sid and (only is None or g.id in only):
+        if g.owner == sid and (g.id in only if only is not None else not cloak.veiled(ctx, g)):
             g.pos, g.site, g.arrived, g.left = to, None, ctx.game.round, b.site
             _head_home(ctx, g, b.site)
             moved.append(g.id)
@@ -371,7 +377,7 @@ class Siege(Block):
     def run(self, ctx) -> bool:
         g = ctx.game
         for site in g.top_sites():
-            who = {x.owner for x in g.groups.values() if x.site == site.id and not escorting(x)}
+            who = {x.owner for x in g.groups.values() if x.site == site.id and not apart(ctx, x)}
             if len(who) != 1 or not g.parts(site):
                 continue
             sid = next(iter(who))
@@ -379,7 +385,7 @@ class Siege(Block):
                 continue
             goals = [p for p in g.parts(site) if p.owner and p.holder != sid and g.enemies(sid, p.owner)]
             goals.sort(key=lambda p: (-p.store(ctx.step["people"]), p.index))
-            if not any(standing_of(g, sid, x.id)["siege"]["attack"] for x in g.groups_at(site.id)):
+            if not any(standing_of(g, sid, x.id)["siege"]["attack"] for x in g.groups_at(site.id) if not apart(ctx, x)):
                 continue
             for p in goals:
                 if not armed_at(ctx, site.id, sid):

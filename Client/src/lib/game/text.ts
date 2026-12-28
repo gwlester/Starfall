@@ -44,6 +44,10 @@ export const aboard = (f: Json): number => ['transport', 'transport_cet'].reduce
 export const shipsText = (ships: Record<string, number>) =>
 	Object.entries(ships).map(([t, n]) => `${n} ${nice(t.replace('_cet', ''))}`).join(', ');
 
+/** Ships of others as they were seen: how many of what, or only that some are there. */
+export const DIM: Record<string, string> = { armed: 'some warships', other: 'some ships without weapons' };
+export const seenText = (e: { ships: Record<string, number>; dim?: string }) => (e.dim ? DIM[e.dim] : shipsText(e.ships));
+
 export function planetText(p: Json): string {
 	return `${PLANET[p.type]}, up to ${p.capacity} million${p.bonus ? ` (+${p.bonus} for you)` : ''}${p.mineral_rich ? ', mineral-rich' : ''}`
 		+ (p.settle_as === null ? ' · you cannot settle it' : p.settle_as && p.settle_as !== p.type ? ` · counts as ${PLANET[p.settle_as]} for you` : '');
@@ -164,7 +168,7 @@ export class Words {
 				case 'guards_replenished': lines.push(`The ${e.star} guards are back to full strength (${e.restored} restored).`); break;
 				case 'guards_defeated': lines.push(`The ${e.star} guards have fallen to ${e.by.map((x: string) => (x === me ? 'you' : side(x))).join(' and ')}.`); break;
 				case 'contact': lines.push(`First contact with ${side(e.other)}${e.star ? ` at '${e.star}'` : ''}. Their name and color now show; you can rename them for yourself in Players.`); break;
-				case 'sighting': lines.push(`Ships of ${side(e.fleet_owner)} (${shipsText(e.ships)}) were seen at '${e.star}'.`); break;
+				case 'sighting': lines.push(`Ships of ${side(e.fleet_owner)} (${seenText(e)}) were seen at '${e.star}'.`); break;
 				case 'production': lines.push(`Production at ${at(e)}: growth +${e.growth}, ${e.ip} EDP, spent ${e.spent}`
 					+ (e.emigrated ? `, ${e.emigrated} million emigrated (+${e.bonus} bonus)` : '')
 					+ (Object.keys(e.built || {}).length ? `, built ${Object.entries(e.built).map(([k, n]) => n + ' ' + nice(k.replace('_cet', ''))).join(', ')}` : '')
@@ -241,8 +245,9 @@ function stars(l: string[]): string {
 }
 export const PRIZES: Record<string, string> = { fire: 'fire at them', capture: 'make them heave to, and escort them home' };
 export const FLEE: Record<string, string> = { together: 'stay together', scatter: 'scatter in different directions' };
+export const CLOAK: Record<string, string> = { off: 'not cloaked', on: 'cloaked where possible' };
 export const VISITORS: Record<string, string> = { welcome: 'let scouts of others land', forbid: 'forbid scouts to land', fire: 'forbid scouts to land and shoot at them' };
 export function standingSummary(x: Json): string {
 	return Object.entries(x).filter(([k]) => !['destroy_factories', 'visitors', 'quarantine'].includes(k))
-		.map(([k, v]) => (k === 'targeting' ? TARGET_TEXT[v as string] : k === 'prizes' ? `enemy traders: ${PRIZES[v as string]}` : k === 'flee' ? `when outnumbered, unarmed ships ${FLEE[v as string]}` : k === 'withdraw' ? withdrawText(v) : attackText(v))).join('; ');
+		.map(([k, v]) => (k === 'targeting' ? TARGET_TEXT[v as string] : k === 'prizes' ? `enemy traders: ${PRIZES[v as string]}` : k === 'flee' ? `when outnumbered, unarmed ships ${FLEE[v as string]}` : k === 'cloak' ? CLOAK[v as string] : k === 'withdraw' ? withdrawText(v) : attackText(v))).join('; ');
 }

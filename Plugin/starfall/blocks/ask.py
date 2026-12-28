@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from gamekit.state import NOBODY, Group
 from gamekit.blocks import Block, register
+from . import cloak
 
 
 def allowed(ctx) -> list[str] | None:
@@ -182,7 +183,7 @@ class Meet(Block):
         g = ctx.game
         present: dict[str, set[str]] = {}
         for x in g.groups.values():
-            if x.site:
+            if x.site and not cloak.veiled(ctx, x):
                 present.setdefault(x.site, set()).add(x.owner)
         for s in g.top_sites():
             for p in g.parts(s):

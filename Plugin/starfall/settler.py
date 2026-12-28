@@ -27,7 +27,7 @@ from __future__ import annotations
 import copy
 from functools import lru_cache
 
-from .blocks import capital, fog, holds, interdict, passages, plagues, prizes, produce, sites, terraform, trade, travel
+from .blocks import capital, cloak, fog, holds, interdict, passages, plagues, prizes, produce, sites, terraform, trade, travel
 from gamekit.engine import Context
 from gamekit.geometry import dist
 from gamekit.pack import changed
@@ -128,7 +128,7 @@ class Planner:
         self.enemies: dict[str, float] = {}                # site -> fighting value of the enemies there now
         for x in g.groups.values():
             if x.site and g.enemies(sid, x.owner):
-                self.enemies[x.site] = self.enemies.get(x.site, 0) + self.value(x) + 0.1
+                self.enemies[x.site] = self.enemies.get(x.site, 0) + self.value(x) + 0.1 + (self.roles["guess"] if x.flags.get("dim") == "armed" else 0)
         self.own, self.held, self.theirs = set(), set(), set()                # sites with: own free parts, parts held, others' parts
         for s in sorted(self.known):
             for p in g.parts(s):
@@ -390,6 +390,15 @@ class Planner:
             m = next(m for m, it in produce.rules(self.ctx)["upgrades"].items() if it.get("against") == sp)
             return None if m in mods else m
         return next((m for m in plagues.data(self.ctx)["ladder"] if m not in mods), None)
+
+    def hide(self) -> None:
+        """Explorers are cloaked on their way to others and with them, and only there: elsewhere being seen is what counts."""
+        to = {a["group"]: a["to"] for a in self.orders if a["do"] == "move"}
+        for x in self.mine():
+            if x.id in self.g.groups and cloak.able(self.ctx, x) and x.total() == x.count(self.roles["explorer"]):
+                want = "on" if to.get(x.id, x.goal or x.site) in self.theirs else "off"
+                if (x.standing.get("cloak") or "off") != want:
+                    self.orders.append({"do": "standing", "group": x.id, "cloak": want})
 
     def explore(self, x) -> None:
         if not any(self.go(x, s) for s in self.near(x, self.unknown())):      # everything is known: keep an eye on the enemy
@@ -691,6 +700,8 @@ class Planner:
         for x in all_mine:
             if self.free(x) and self.armed(x):
                 self.fight(x)
+        if cloak.data(self.ctx):
+            self.hide()
         self.raze()
         out, made = self._allowed(self.orders), self.production()
         return out + ([made] if made else [])

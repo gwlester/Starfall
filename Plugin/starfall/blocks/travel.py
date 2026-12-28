@@ -15,7 +15,7 @@ from gamekit import geometry
 from gamekit.geometry import EPS, Point, dist
 from gamekit.state import Group
 from gamekit.blocks import Block, register
-from . import capital, holds, interdict, passages, plagues, supply
+from . import capital, cloak, holds, interdict, passages, plagues, supply
 
 
 def rules(ctx) -> dict:
@@ -491,8 +491,10 @@ class MoveTogether(Block):
 
 
 def _enemy_there(ctx, movers, g: Group, site: str, t: float) -> bool:
+    if cloak.veiled(ctx, g, ctx.map.pos[site]):
+        return False
     for o in ctx.game.groups.values():
-        if o.id == g.id or not ctx.game.enemies(g.owner, o.owner):
+        if o.id == g.id or not ctx.game.enemies(g.owner, o.owner) or cloak.veiled(ctx, o, ctx.map.pos[site]):
             continue
         p = movers[o.id].at(t) if o.id in movers else o.pos
         if p is not None and dist(p, ctx.map.pos[site]) <= rules(ctx)["zone"] + 1e-7:
@@ -536,7 +538,9 @@ class Sight(Block):
             if g is None:
                 continue
             for owner in sorted({p.owner for p in ctx.game.parts(site) if p.owner and p.owner != g.owner}):
-                ctx.emit("sighting", seat=owner, site=site, by=g.owner, units=dict(g.units))
+                if (seen := cloak.look(ctx, owner, g)) is None:
+                    continue
+                ctx.emit("sighting", seat=owner, site=site, by=g.owner, **seen)
                 met_in(ctx, site, owner, g.owner)
         return True
 

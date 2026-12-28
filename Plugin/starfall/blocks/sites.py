@@ -10,7 +10,7 @@ from __future__ import annotations
 from gamekit.blocks import Block, register
 from . import capital, holds
 from .ask import met_in
-from .barrage import armed_at
+from .barrage import apart, armed_at
 
 
 def check_orders(ctx, sid: str, actions: list[dict]) -> list[tuple[int, str]]:
@@ -147,7 +147,7 @@ class Raid(Block):
                     continue
                 left = a["count"]
                 if d.get("rate"):
-                    can = sum(ctx.pack.units[t].get(d["rate"], 0) * n for x in g.groups_at(a["site"]) if x.owner == sid and "prize" not in x.flags for t, n in x.units.items())
+                    can = sum(ctx.pack.units[t].get(d["rate"], 0) * n for x in g.groups_at(a["site"]) if x.owner == sid and not apart(ctx, x) for t, n in x.units.items())
                     left = can - used.get(a["site"], 0)
                 n = max(0, min(a["count"], left, p.store(d["store"])))
                 if not n and d.get("rate"):
