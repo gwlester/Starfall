@@ -131,9 +131,21 @@ def test_templates(api):
     out = api.ok("/api/me/templates", "ann", {"name": "long GAME", "form": form | {"description": "New"}})
     assert [(t["name"], t["form"]["description"]) for t in out["templates"]] == [("long GAME", "New")]    # replaced
     assert api.get("/api/me/templates", "bob")[1]["templates"] == [] and api.get("/api/me/templates")[0] == 401
+    api.ok("/api/me/templates", "ann", {"name": "Other", "form": form})
+    then = {t["name"]: t["time"] for t in api.get("/api/me/templates", "ann")[1]["templates"]}
+    api.refused("/api/me/templates", "ann", {"name": "OTHER", "was": "long game"}, "already have a template called 'Other'")
+    api.refused("/api/me/templates", "ann", {"name": "x", "was": "gone", "form": form}, "is gone")
+    out = api.ok("/api/me/templates", "ann", {"name": "Longer", "was": "Long Game"})                   # only the name
+    assert [(t["name"], t["form"]["description"], t["time"]) for t in out["templates"]] == [("Longer", "New", then["long GAME"]), ("Other", "Hi", then["Other"])]
+    out = api.ok("/api/me/templates", "ann", {"name": "LONGER", "was": "Longer", "form": form | {"description": "Third"}})
+    assert [(t["name"], t["form"]["description"]) for t in out["templates"]] == [("LONGER", "Third"), ("Other", "Hi")]
+    out = api.ok("/api/me/templates", "ann", {"name": "Long game", "was": "longer", "form": form})
+    assert [t["name"] for t in out["templates"]] == ["Long game", "Other"]
+    api.ok("/api/me/templates/delete", "ann", {"name": "Other"})
     for name, bad, says in (("", form, "a name"), ("x", {}, "not a game"), ("x", None, "not a game"), ("x", form | {"seats": [1]}, "not a game"), ("x", form | {"description": "y" * 17000}, "too much")):
         api.refused("/api/me/templates", "ann", {"name": name, "form": bad}, says)
     for i in range(29):
         api.ok("/api/me/templates", "ann", {"name": f"t{i}", "form": form})
     api.refused("/api/me/templates", "ann", {"name": "one more", "form": form}, "at most 30")
+    api.ok("/api/me/templates", "ann", {"name": "renamed", "was": "t0"})                               # also when it is full
     assert len(api.ok("/api/me/templates/delete", "ann", {"name": "Long game"})["templates"]) == 29

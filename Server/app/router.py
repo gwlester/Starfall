@@ -207,7 +207,7 @@ def _post(svc, req: Request):
     if p == "/api/me/findable":
         return svc.set_findable(u, bool(body.get("on")))
     if p == "/api/me/templates":
-        return svc.save_template(u, body.get("name"), body.get("form"))
+        return svc.save_template(u, body.get("name"), body.get("form"), body.get("was"))
     if p == "/api/me/templates/delete":
         return svc.delete_template(u, body.get("name"))
     if p == "/api/me/passkeys/begin":

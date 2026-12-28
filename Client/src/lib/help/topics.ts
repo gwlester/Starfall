@@ -400,9 +400,17 @@ A private map can only be used in a game for invited users (players are AI or in
 <p><b>Quick solo game</b> (next to <b>Create a game</b> on the Games page) makes and starts a game for you alone against 1 to 7 AIs in one press:
 AIs of random levels, races assigned at random, a map made for the game, standard rules and no turn time limit. It is named with the date and time you made it, and is invitation only, so nobody else can join.</p>` },
 	{ id: 'again', section: 'Creating games', title: 'Copies and templates', need: 'creator', body: `
+<p>Two ways to create a game without setting everything again:</p>
 <ul><li><b>Create a game like this one</b>, at the bottom of a game's <b>Details</b> page, opens the create page with the settings of that game filled in. If you created it, the players are too: those you invited and those who joined. Change what you like, then press <b>Create</b>.</li>
-<li><b>Templates:</b> at the bottom of the create page, give the settings a name and press <b>Save the template</b>. Next time, pick it under <b>From a template</b> on the Games page, or at the top of the create page. Saving under the same name replaces it. A template holds the seats, rules, time limit and description, but not who is invited. You can keep 30; only you see them.</li>
-<li>A game on a random map is copied with the number of stars: the new game gets a new map.</li></ul>` },
+<li><b>Templates:</b> at the bottom of the create page, give the settings a name and press <b>Save the template</b>; you need not create the game. Next time, pick it under <b>From a template</b> on the Games page, or at the top of the create page. A template holds the seats, rules, time limit and description, but not who is invited. You can keep 30; only you see them.</li>
+<li>A game on a random map is copied with the number of stars: the new game gets a new map.</li></ul>
+<p><b>Manage templates</b> (on the Games page beside the list, and at the top of the create page) opens <b>Your templates</b>. It lists them all, each with its map, players, length, time limit and rules; open <b>All settings</b> to see everything. For each one:</p>
+<ul><li><b>Create a game:</b> opens the create page with its settings filled in.</li>
+<li><b>Edit:</b> opens the same settings to change. <b>Save changes</b> keeps them, <b>Cancel</b> leaves the template as it was. No game is created.</li>
+<li><b>Rename:</b> gives it another name.</li>
+<li><b>Duplicate:</b> makes a copy to change on its own.</li>
+<li><b>Delete:</b> removes it.</li></ul>
+<p>Games made from a template stay as they are when you change or delete it.</p>` },
 	{ id: 'length', section: 'Creating games', title: 'Which rules suit a long game?', need: 'creator', body: `
 <p>A game has 44 turns or more: you set how many. Some rules only show what they can do in a long game, or one with <b>no turn limit</b>:</p>
 <table><thead><tr><th>Rule</th><th>Best length</th><th>Why</th></tr></thead><tbody>

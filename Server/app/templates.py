@@ -55,13 +55,23 @@ class Templates:
             return 401, {"error": "sign in first"}
         return 200, {"templates": sorted(self.store.list_templates(u["name"]), key=lambda t: t["name"].lower())}
 
-    def save_template(self, u, name, form):
-        """Kept under its name; saving it again replaces it. Who is invited is not kept: a seat for one user becomes an open one."""
+    def save_template(self, u, name, form, was=None):
+        """Kept under its name; saving it again replaces it. `was`: the template that this one takes the place of, perhaps under a new name
+        (which no other may have); without a form only the name changes. Who is invited is not kept: a seat for one user becomes an open one."""
         if "creator" not in u.get("roles", []):
             return 403, {"error": "you need the creator role to keep templates"}
         name = " ".join(str(name or "").split())[:60]
         if not name:
             return 200, {"ok": False, "errors": ["give the template a name"]}
+        mine = {t["name"].lower(): t for t in self.store.list_templates(u["name"])}
+        old = " ".join(str(was).split()).lower() if was is not None else None
+        if old is not None and old not in mine:
+            return 200, {"ok": False, "errors": ["that template is gone: it was deleted or has another name"]}
+        if old is not None and old != name.lower() and name.lower() in mine:
+            return 200, {"ok": False, "errors": [f"you already have a template called '{mine[name.lower()]['name']}'"]}
+        when = time.time()
+        if form is None and old is not None:
+            form, when = mine[old]["form"], mine[old]["time"]
         if not isinstance(form, dict) or not isinstance(form.get("settings"), dict) or not isinstance(form.get("seats"), list) or not all(isinstance(s, dict) for s in form["seats"]):
             return 200, {"ok": False, "errors": ["these are not a game's settings"]}
         form = {k: form[k] for k in FORM if k in form}
@@ -69,10 +79,11 @@ class Templates:
         form["seats"] = [{k: v for k, v in s.items() if k != "invite"} | ({"kind": "open"} if s.get("kind") == "invite" else {}) for s in form["seats"]]
         if len(json.dumps(form)) > LARGEST:
             return 200, {"ok": False, "errors": ["that is too much for a template"]}
-        others = [t for t in self.store.list_templates(u["name"]) if t["name"].lower() != name.lower()]
-        if len(others) >= MOST:
+        if len(mine.keys() - {name.lower(), old}) >= MOST:
             return 200, {"ok": False, "errors": [f"at most {MOST} templates; delete one first"]}
-        self.store.put_template(u["name"], name.lower(), {"name": name, "form": form, "time": time.time()})
+        self.store.put_template(u["name"], name.lower(), {"name": name, "form": form, "time": when})
+        if old not in (None, name.lower()):
+            self.store.delete_template(u["name"], old)
         self.log("template_saved", user=u["name"])
         return self._templates_now(u)
 

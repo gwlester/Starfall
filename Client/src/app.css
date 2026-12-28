@@ -15,6 +15,8 @@ button, select, input, textarea {
 input, select, textarea { color: var(--text); background: var(--panel); }
 button { cursor: pointer; }
 button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+a.button { display: inline-block; box-sizing: border-box; background: var(--button); color: var(--button-text, var(--text)); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; text-decoration: none; }
+a.button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
 button.danger { border-color: var(--err); color: var(--err); background: var(--panel); }       /* red reads on the panel color, not on every theme's button color */
 button:disabled { opacity: 0.45; cursor: default; }
 input[type='checkbox'], input[type='radio'] { padding: 0; }

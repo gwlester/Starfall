@@ -92,3 +92,22 @@ export function recordText(r: Json | undefined): string {
 	const left = [r.resigned && `resigned from ${r.resigned}`, r.kicked && `removed from ${r.kicked} for missing the time limit`].filter(Boolean).join(', ');
 	return `${r.games} game${r.games === 1 ? '' : 's'} against people, ${r.won} won${left ? `; ${left}` : ''}`;
 }
+
+/** A template (Server/app/templates.py) in a line: the map, the players, how long, how fast, and what is out of the ordinary. */
+export function templateText(f: Json, maps: Json[]): string {
+	const s = f.settings || {}, seats: Json[] = f.seats || [], ais = seats.filter((x) => x.kind === 'ai').length, open = seats.length - ais;
+	const map = maps.find((m) => m.id === s.map_id);
+	const more = [s.expanded_tech && 'expanded technology', s.capture_the_flag && 'Capture the Flag', s.disasters && s.disasters !== 'off' && `disasters: ${s.disasters}`, s.bioweapons && 'bioweapons',
+		s.optional_rules?.length && `${s.optional_rules.length} optional rule${s.optional_rules.length > 1 ? 's' : ''}`].filter(Boolean);
+	return [f.random_stars ? `a new random map (${f.random_stars} stars)` : map ? `${map.name} (${map.stars} stars)` : 'its map is gone: the original map is used',
+		`${seats.length} players (${[open && `${open} open`, ais && `${ais} AI`].filter(Boolean).join(', ')})`, s.turns ? `${s.turns} turns` : 'no turn limit', timeLimit(s), ...more].join(' · ');
+}
+
+/** A name for a copy that none of `taken` has: "X (copy)", "X (copy 2)", … of at most 60 characters. */
+export function newName(name: string, taken: string[]): string {
+	const base = name.replace(/ \(copy(?: \d+)?\)$/, ''), used = new Set(taken.map((t) => t.toLowerCase()));
+	for (let i = 1; ; i++) {
+		const end = i > 1 ? ` (copy ${i})` : ' (copy)', made = base.slice(0, 60 - end.length).trimEnd() + end;
+		if (!used.has(made.toLowerCase())) return made;
+	}
+}

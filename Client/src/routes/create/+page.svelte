@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Create a game: seats, who plays what, how it ends, optional rules, and the look (art set) players see.
-	// It can begin as a copy of another game (?copy=<id>) or from a template (?template=<name>), both in the shape of what it sends.
+	// It can begin as a copy of another game (?copy=<id>) or from a template (?template=<name>), and changes a template (?edit=<name>), both in the shape of what it sends.
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -25,11 +25,14 @@
 		O = o;
 		if (r?.form) { fill(r.form); note = `The settings${r.form.invited ? ' and players' : ''} of '${r.form.name.replace(/ \(copy\)$/, '')}' are filled in. Change what you like.`; }
 		else if (r) err = errorText(r);
-		const wanted = page.url.searchParams.get('template');
+		const wanted = page.url.searchParams.get('template') ?? editing;
+		gone = !!editing && !templates.some((x) => x.name === editing);
 		if (wanted && templates.some((x) => x.name === wanted)) { using = wanted; useTemplate(); }
 		else if (wanted) note = `You have no template '${wanted}'.`;
 	});
 
+	const editing = $derived(page.url.searchParams.get('edit'));          // a template to change: no game is created then
+	let gone = $state(false);
 	let templates = $state<{ name: string; form: Json }[]>([]), using = $state(''), tName = $state(''), tMsg = $state(''), note = $state('');
 	let invited = $state<{ name: string; display: string }[]>([]);
 	/** Fill the page in with what a game was created with (Server/app/templates.py). What no longer exists is left as the page has it. */
@@ -63,15 +66,30 @@
 		fill(t.form);
 		invited = kept;
 		tName = t.name;
-		note = `The settings of the template '${t.name}' are filled in.`;
+		note = editing ? '' : `The settings of the template '${t.name}' are filled in.`;
 	}
 	async function keepTemplate() {
 		const same = templates.find((t) => t.name.toLowerCase() === tName.trim().toLowerCase());
 		if (same && !confirm(`Replace your template '${same.name}'?`)) return;
-		const { me: _me, invited: _i, name: _n, ...form } = body(null);
-		const r = await api('/api/me/templates', { name: tName, form });
+		const r = await api('/api/me/templates', { name: tName, form: settings() });
 		tMsg = r.ok ? `Saved. You find it at the top of this page.` : errorText(r);
 		if (r.ok) templates = r.templates;
+	}
+	/** What a template holds: neither the game's name nor who is invited, nor your own side. */
+	function settings() {
+		const { me: _me, invited: _i, name: _n, ...form } = body(null);
+		return form;
+	}
+	async function saveChanges() {
+		busy = true;
+		try {
+			const r = await api('/api/me/templates', { name: tName, form: settings(), was: editing });
+			if (r.ok) await goto(resolve('/templates'));
+			else err = errorText(r);
+		} catch (e) {
+			err = (e as Error).message;
+		}
+		busy = false;
 	}
 	async function dropTemplate() {
 		if (!confirm(`Delete your template '${using}'?`)) return;
@@ -141,21 +159,25 @@
 </script>
 
 <main>
-	<p><a href={resolve('/')}>← Games</a></p>
-	<h2>Create a game</h2>
+	<p>{#if editing}<a href={resolve('/templates')}>← Your templates</a>{:else}<a href={resolve('/')}>← Games</a>{/if}</p>
+	<h2>{editing ? 'Edit a template' : 'Create a game'}</h2>
 	{#if app.limited}<p class="muted" data-testid="free-limits">Free account: real-time games, more than {app.plan?.big_players} players, maps of {app.plan?.big_stars} stars or more
 		and more than {app.plan?.free_ai_seats} AI players need a <a href={resolve('/subscribe')}>subscription</a>{app.soon}. Anyone can join your games.</p>{/if}
 	{#if !app.can('creator')}
 		<p class="muted">Ask an admin for the creator role to create games.</p>
 	{:else if !O}
 		<p class="muted">Loading…</p>
+	{:else if gone}
+		<p class="err" role="alert">{note}</p>
 	{:else}
-		<p class="row" data-testid="templates">{#if templates.length}<label class="inl">Start from a template <select bind:value={using} onchange={useTemplate}><option value="">none</option>{#each templates as t (t.name)}<option value={t.name}>{t.name}</option>{/each}</select></label>
-			{#if using}<button onclick={dropTemplate}>Delete this template</button>{/if}
-			{:else}<span class="muted">Templates: none yet. Make your settings, then save them under a name at the bottom of this page; next time you can start from them here.</span>{/if}</p>
+		{#if editing}<p class="muted">This changes the template only: no game is created, and games made from it before stay as they are.</p>
+		{:else}<p class="row" data-testid="templates">{#if templates.length}<label class="inl">Start from a template <select bind:value={using} onchange={useTemplate}><option value="">none</option>{#each templates as t (t.name)}<option value={t.name}>{t.name}</option>{/each}</select></label>
+			{#if using}<button onclick={dropTemplate}>Delete this template</button>{/if} <a href={resolve('/templates')}>Manage templates</a>
+			{:else}<span class="muted">Templates: none yet. Make your settings, then save them under a name at the bottom of this page; next time you can start from them here.</span>{/if}</p>{/if}
 		{#if note}<p class="muted" role="status" data-testid="filled">{note}</p>{/if}
 		<div class="form">
-			<label for="cName">Name</label><input id="cName" maxlength="60" bind:value={name} />
+			{#if editing}<label for="cName">Name of the template</label><input id="cName" maxlength="60" bind:value={tName} />
+			{:else}<label for="cName">Name</label><input id="cName" maxlength="60" bind:value={name} />{/if}
 			<label for="cAbout">Description</label>
 			<div class="about"><p class="muted">Optional. What players should know before they join: how you want to play, your own rules, when you are online. You can change it until the game starts.</p>
 				<DescriptionEditor id="cAbout" bind:value={about} /></div>
@@ -173,7 +195,7 @@
 			{#each seats.slice(0, n) as s, i (i)}
 				<span class="lab">Seat {i + 1}</span>
 				<span class="seat" data-seat={i}>
-					<select aria-label="Seat {i + 1} kind" bind:value={s.kind}><option value="open">open</option><option value="invite">invite a user</option><option value="ai">AI</option></select>
+					<select aria-label="Seat {i + 1} kind" bind:value={s.kind}><option value="open">open</option>{#if !editing}<option value="invite">invite a user</option>{/if}<option value="ai">AI</option></select>
 					{#if s.kind === 'invite'}<input aria-label="Seat {i + 1} user name" placeholder="user name" bind:value={s.invite} /><PlayerSearch one label="Find a player for seat {i + 1}" onpick={([p]) => (s.invite = p.name)} />{/if}
 					{#if s.kind === 'ai'}
 						<select aria-label="Seat {i + 1} AI level" bind:value={s.ai_level}>{#each O.ai_levels as l (l)}<option>{l}</option>{/each}</select>
@@ -182,14 +204,14 @@
 					<select aria-label="Seat {i + 1} entry point" bind:value={s.entry}><option value="">entry point: any</option>{#each entryNums as e (e)}<option value={String(e)}>entry point {e}</option>{/each}</select>
 				</span>
 			{/each}
-			<span class="lab top">Invite players</span>
+			{#if !editing}<span class="lab top">Invite players</span>
 			<div class="wide"><PlayerPicker bind:value={invited} />
-				<span class="muted">Each gets an announcement. You can invite more players than there are open seats: the first to take them get in.{#if invited.length && !openSeats}{' '}<b class="err">There is no open seat for them.</b>{/if}</span></div>
+				<span class="muted">Each gets an announcement. You can invite more players than there are open seats: the first to take them get in.{#if invited.length && !openSeats}{' '}<b class="err">There is no open seat for them.</b>{/if}</span></div>{/if}
 			<label for="cRace">Races</label>
 			<select id="cRace" bind:value={race}><option value="pick">each player picks a race or Human</option><option value="by_seat">set by entry point</option><option value="random">assigned at random</option></select>
 			<span class="lab">Shared races</span>
 			<label class="inl"><input type="checkbox" bind:checked={shared} /> players may share a race (each copy plays by the race's rules, with its own title and color); without it, seats past the four races play as Humans</label>
-			{#if play && race === 'pick'}<span class="lab">Your side</span><IdentPicker sides={O.sides} bind:value={me} />{/if}
+			{#if play && race === 'pick' && !editing}<span class="lab">Your side</span><IdentPicker sides={O.sides} bind:value={me} />{/if}
 			<label for="cSide">Entry points</label>
 			<select id="cSide" bind:value={side}><option value="pick">each player picks</option><option value="random">assigned at random at the start</option></select>
 			<label for="cVis">Who can join</label>
@@ -255,9 +277,10 @@
 				<span class="muted">pick one to give this game a look of its own: every player then sees it while playing{privateLook ? '; a private theme: only for a game by invitation' : ''}</span></span>
 		</div>
 		{#if err}<p class="err" role="alert">{err}</p>{/if}
-		<p><button class="primary" disabled={busy} onclick={create}>Create</button></p>
+		{#if editing}<p class="row"><button class="primary" disabled={busy || !tName.trim()} onclick={saveChanges}>Save changes</button> <a class="button" href={resolve('/templates')}>Cancel</a></p>
+		{:else}<p><button class="primary" disabled={busy} onclick={create}>Create</button></p>
 		<p class="row" data-testid="keep"><label class="inl">Keep these settings as a template <input maxlength="60" placeholder="its name" bind:value={tName} /></label>
-			<button disabled={!tName.trim()} onclick={keepTemplate}>Save the template</button> <span class="muted" role="status">{tMsg || 'Seats, rules and description; not who is invited.'}</span></p>
+			<button disabled={!tName.trim()} onclick={keepTemplate}>Save the template</button> <span class="muted" role="status">{tMsg || 'Seats, rules and description; not who is invited.'}</span></p>{/if}
 	{/if}
 </main>
 

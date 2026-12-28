@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gameState, seatLabel, settingsList, settingsText, timeLeft, timeLimit, RECORD, recordText } from './lobby.ts';
+import { gameState, seatLabel, settingsList, settingsText, timeLeft, timeLimit, RECORD, newName, recordText, templateText } from './lobby.ts';
 
 describe('lobby helpers', () => {
 	it('says where a game stands', () => {
@@ -55,5 +55,20 @@ describe('a player\'s record', () => {
 		expect(recordText({ games: 0 })).toBe('no games against people yet');
 		expect(recordText({ games: 1, won: 1 })).toBe('1 game against people, 1 won');
 		expect(recordText({ games: 5, won: 2, resigned: 1, kicked: 2 })).toBe('5 games against people, 2 won; resigned from 1, removed from 2 for missing the time limit');
+	});
+});
+
+describe('templates', () => {
+	const seats = [{ kind: 'open' }, { kind: 'open' }, { kind: 'ai' }], maps = [{ id: 'original', name: 'Original map', stars: 54 }];
+	it('in a line', () => {
+		expect(templateText({ seats, settings: { map_id: 'original', turns: 44, deadline_days: 3 } }, maps)).toBe('Original map (54 stars) · 3 players (2 open, 1 AI) · 44 turns · 3 days per turn');
+		expect(templateText({ seats: seats.slice(0, 2), random_stars: 80, settings: { turns: null, disasters: 'rare', bioweapons: true, optional_rules: ['a', 'b'], expanded_tech: true, capture_the_flag: true } }, maps))
+			.toBe('a new random map (80 stars) · 2 players (2 open) · no turn limit · no time limit · expanded technology · Capture the Flag · disasters: rare · bioweapons · 2 optional rules');
+		expect(templateText({ seats, settings: { map_id: 'x' } }, maps)).toContain('its map is gone');
+	});
+	it('names for copies', () => {
+		expect(newName('Long', ['Long'])).toBe('Long (copy)');
+		expect(newName('Long (copy)', ['Long', 'long (COPY)', 'Long (copy 2)'])).toBe('Long (copy 3)');
+		expect(newName('x'.repeat(60), [])).toHaveLength(60);
 	});
 });
