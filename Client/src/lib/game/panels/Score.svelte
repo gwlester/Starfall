@@ -1,12 +1,14 @@
 <script lang="ts">
 	// My score during the game, how the game can end, and my secret goals.
 	import type { Json } from '#lib/api.ts';
+	import { statText } from '../text.ts';
 	import type { Game } from '../game.svelte.ts';
 
 	let { g }: { g: Game } = $props();
 	const v = $derived(g.view);
 	const s = $derived(v?.score);
 	const L = $derived(v?.limits || {});
+	const stats = $derived(v?.foresight?.statistics as Json[] | null | undefined);
 	const cap = $derived(v?.me.capital);
 </script>
 
@@ -24,8 +26,14 @@
 	{#each L.win_conditions || [] as w (w.id)}
 		<p class="muted">· {w.name}: first to reach it wins{w.id === 'terran10' ? ` (you control ${s.terran})` : w.id === 'pop500' ? ` (you have ${s.housed ?? s.population} million${s.housed != null ? ' with room to live' : ''})` : ''}</p>
 	{/each}
+	{#if stats}
+		<h4>What you know of the others</h4>
+		{#each stats as r (r.player)}<p data-stat={r.player}><b style="color:{g.colorOf(r.player)}">{g.words!.sideName(r.player)}</b>: {statText(r, v.turn)}.</p>
+		{:else}<p class="muted">You know no colony of anybody else.</p>{/each}
+	{/if}
 {/if}
 
 <style>
+	h4 { margin: 10px 0 2px; }
 	p { margin: 4px 0; }
 </style>

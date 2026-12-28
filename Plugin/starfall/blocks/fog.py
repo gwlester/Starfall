@@ -10,12 +10,12 @@ The view is made from the cut-down copy of the game, never from the game: what i
 from __future__ import annotations
 
 from gamekit.state import Group
-from . import capital, cloak, harvest, passages, plagues, produce, sites, supply, tally, terraform, trade, travel
+from . import capital, cloak, foresight, harvest, passages, plagues, produce, sites, supply, tally, terraform, trade, travel
 
 FAR = 1_000_000
 
 
-def _around(g, sid: str) -> set[str]:
+def around(g, sid: str) -> set[str]:
     """Sites where this seat has a group or has settled."""
     return {x.site for x in g.groups.values() if x.owner == sid and x.site} | {p.parent for p in g.settled(sid)}
 
@@ -38,14 +38,14 @@ def known_game(ctx, sid: str):
     finally:
         g.rng = rng
     new.rng = GameRng("0" * 32)
-    here = _around(g, sid)
-    seen = [(x, how) for x in g.groups.values() if x.owner != sid and (x.site in here or cloak.scanned(ctx, sid, x)) and (how := cloak.look(ctx, sid, x))]
-    clear = [(x.pos, x.site, x.owner, dict(sorted(how["units"].items())), {}) for x, how in seen if "dim" not in how]
+    here = around(g, sid)
+    seen = [(x, how) for x in g.groups.values() if x.owner != sid and (x.site in here or cloak.scanned(ctx, sid, x) or foresight.coming(ctx, sid, x)) and (how := cloak.look(ctx, sid, x))]
+    clear = [(x.pos, x.site, x.owner, dict(sorted(how["units"].items())), foresight.forecast(ctx, sid, x)) for x, how in seen if "dim" not in how]
     dim: dict = {}                                         # (not even how many groups they are)
     for x, how in seen:
         if "dim" in how:
             dim[x.site, x.owner] = (x.pos, x.site, x.owner, {}, {"dim": "armed" if "armed" in (how["dim"], dim.get((x.site, x.owner), [{}])[-1].get("dim")) else "other"})
-    others = sorted([*clear, *dim.values()], key=lambda x: (x[1] or "", x[2], sorted(x[3].items()), x[0]))
+    others = sorted([*clear, *dim.values()], key=lambda x: (x[1] or "", x[2], sorted(x[3].items()), x[0], str(x[4])))
     new.groups = {i: x for i, x in new.groups.items() if x.owner == sid}
     for n, (pos, site, owner, units, flags) in enumerate(others, 1):                      # no ids: they would tell which is which from round to round
         new.groups[f"?{n}"] = Group(f"?{n}", owner, units, pos, site, flags=flags)
@@ -55,11 +55,14 @@ def known_game(ctx, sid: str):
     for s in g.sites.values():
         if s.parent and sid in (s.owner, s.holder):
             last[s.parent] = max(last.get(s.parent, 0), s.index)
-    swarms = harvest.seen(ctx, sid, here)
+    swarms, when = harvest.seen(ctx, sid, here), {}
+    shown = foresight.stores_seen(ctx, sid) if foresight.data(ctx) else d["stores"]
     for i, s in list(new.sites.items()):
         known = sid in g.sites[s.parent or i].known_by
         if not s.parent:
             s.opened, s.known_by = known, [sid] if known else []
+            if foresight.data(ctx) and known and i not in here:
+                when[i] = foresight.memory(ctx, sid).get(i, {"round": 0})["round"]
         elif not known and s.index > last.get(s.parent, -1):
             del new.sites[i]
         elif sid in (s.owner, s.holder):
@@ -68,8 +71,10 @@ def known_game(ctx, sid: str):
             s.clear()
             s.attrs = {}
         else:
-            seen, owner = {k: v for k, v in s.stores.items() if k in d["stores"] and v}, s.owner
-            if i in swarms:
+            seen, owner = {k: v for k, v in s.stores.items() if k in shown and v}, s.owner
+            if s.parent in when:
+                owner, seen = foresight.remembered(ctx, sid, g.sites[i])
+            if i in swarms and owner:
                 seen[harvest.data(ctx)["store"]] = swarms[i]
             s.clear()
             s.owner, s.stores = owner, seen
@@ -99,6 +104,8 @@ def known_game(ctx, sid: str):
         new.marks["plagues"] = mine
     if harvest.data(ctx):                                  # everybody sees when a star goes dim
         new.marks["swarms"] = harvest.complete(ctx)
+    if foresight.data(ctx):
+        new.marks["seen"], new.marks["foretold"] = {sid: when}, foresight.foretold(ctx, sid)
     if "passages" in g.marks:
         new.marks["passages"] = passages.known(ctx, sid)
     for x in new.groups.values():
@@ -123,12 +130,19 @@ def view(ctx, sid: str) -> dict:
             mine.append({"id": i, "name": x.name, "units": x.units, "pos": x.pos, "site": x.site, "goal": x.goal, "route": x.route, "left": x.left,
                          "merged": x.merged, "arrived": x.arrived, "standing": x.standing,
                          "stops": travel.stops(c, x, x.route) if x.route and "move_together" in has else []}
-                        | {k: x.flags[k] for k in ("loads", "jump") if k in x.flags} | trade.about(x) | ({"cloak": "on" if cloak.wanted(c, x) else "off"} if cloak.able(c, x) else {}))
+                        | {k: x.flags[k] for k in ("loads", "jump") if k in x.flags} | trade.about(x) | ({"cloak": "on" if cloak.wanted(c, x) else "off"} if cloak.able(c, x) else {})
+                        | ({"signals": foresight.signals(c, x)} if foresight.knows_how(c, sid, "signals") else {}) | ({"course": x.standing.get("course", "")} if foresight.knows_how(c, sid, "course") else {}))
     out = {"me": {"id": sid, "name": me.name, "entry": me.entry, "status": me.status, "mods": me.mods, "points": me.points, "banked": me.banked,
                   "standing": me.standing, "info": me.info},
            "seats": [_seat(d, me, s) | {"traits": _traits(ctx, s)} for s in g.seats], "mine": mine, "others": others,
            "sites": [{"id": s.id, "attrs": s.attrs, "known": s.opened, "parts": ps} for s in g.top_sites()
                      if (ps := [_part(c, sid, p) for p in g.parts(s) if s.opened or p.owner]) or s.opened]}
+    if foresight.data(c):
+        when = g.marks["seen"][sid]
+        for s in out["sites"]:
+            if s["id"] in when:
+                s["seen"] = when[s["id"]]
+        out["foresight"] = {"level": foresight.level(c, sid), "statistics": foresight.statistics(c, sid, when), "foretold": g.marks["foretold"]}
     if "move_together" in has:
         out["me"]["speed"] = c.value("group.speed", travel.rules(c)["speed"], sid)
     if "supply_range" in has:

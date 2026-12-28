@@ -50,6 +50,20 @@ export const shipsText = (ships: Record<string, number>) =>
 export const DIM: Record<string, string> = { armed: 'some warships', other: 'some ships without weapons' };
 export const seenText = (e: { ships: Record<string, number>; dim?: string }) => (e.dim ? DIM[e.dim] : shipsText(e.ships));
 
+/** Where a forecast sees a fleet going: a star, a point, or "" when it cannot tell. */
+export const boundText = (to: string | number[] | null | undefined) => (to == null ? '' : to === '' ? 'destination unknown' : `on its way to ${placeDest(to)}`);
+/** How old what I know of a star is, where I have nobody now. */
+export const asOf = (sys: Json | undefined) => (sys?.seen == null ? '' : sys.seen ? `as of turn ${sys.seen}` : 'never seen by you');
+const some = (n: number | undefined, one: string) => (n ? `, ${plural(n, one)}` : '');
+/** The missile bases of a colony of others that a census counted. */
+export const basesText = (c: Json) => some(c.missile_bases, 'missile base') + some(c.adv_missile_bases, 'advanced missile base');
+/** What I know of one other player, added up. */
+export function statText(r: Json, turn: number): string {
+	return `at least ${plural(r.points, 'point')}: ${plural(r.colonies, 'colony', 'colonies')} at ${plural(r.stars, 'star')}`
+		+ (r.counted ? `, ${r.population} million people ${r.counted < r.colonies ? `at the ${r.counted} you could count` : 'in all'}` : '')
+		+ (r.oldest < turn ? `; the oldest report is from ${r.oldest ? `turn ${r.oldest}` : 'before your time'}` : '');
+}
+
 export function planetText(p: Json): string {
 	return `${PLANET[p.type]}, up to ${p.capacity} million${p.bonus ? ` (+${p.bonus} for you)` : ''}${p.mineral_rich ? ', mineral-rich' : ''}`
 		+ (p.settle_as === null ? ' · you cannot settle it' : p.settle_as && p.settle_as !== p.type ? ` · counts as ${PLANET[p.settle_as]} for you` : '');
@@ -191,7 +205,7 @@ export class Words {
 					lines.push(`${mine ? `Your ${who}` : `${who[0].toUpperCase()}${who.slice(1)} of ${side(e.owner)}`} ran into enemy warships at ${placeStar(e.star)}: ${parts.join(', ')}.`); break;
 				}
 				case 'prize_home': lines.push(`Captured traders came home: ${shipsText(e.ships)} of ${side(e.of)} arrived at ${placeStar(e.star)} and ${shipCount(e.ships) === 1 ? 'is' : 'are'} yours${e.money ? `, with ${e.money} EDP` : ''}.`); break;
-				case 'caught_in_well': lines.push(`Your gravity well at ${placeStar(e.star)} stopped ships of ${side(e.fleet_owner)} (${shipsText(e.ships)}).`); break;
+				case 'caught_in_well': lines.push(`Your gravity well at ${placeStar(e.star)} stopped ships of ${side(e.fleet_owner)} (${seenText(e)}).`); break;
 				case 'jumped': lines.push(`Fleet '${e.name}' went through ${e.way === 'gate' ? 'the gate' : 'the wormhole'} and came out at ${e.at ? placeStar(e.at) : coord(e.to)}.`); done.add(e.fleet); break;
 				case 'jump_waits': lines.push(`Fleet '${e.name}' waits: the way through is closed until turn ${e.until}.`); break;
 				case 'jump_failed': lines.push(`Fleet '${e.name}' could not go through: ${e.reason}.`); break;
@@ -207,7 +221,7 @@ export class Words {
 					lines.push(e.owner === me ? `Your colony at ${at(e)} turned away the scouts of ${side(e.visitor)}${lost}.` : `${side(e.owner)} did not let your scouts land at ${at(e)}${lost}${e.left ? '; they had to leave' : ''}.`); break;
 				}
 				case 'people_lost': lines.push(`${e.count} million people went down with their transports at '${e.star}'.`); break;
-				case 'charts_traded': lines.push(e.guest ? `The colony of ${side(e.by)} at '${e.star}' told your crew about ${stars(e.stars)}.` : `Visitors from ${side(e.by)} told your colony at '${e.star}' about ${stars(e.stars)}.`); break;
+				case 'charts_traded': if (e.news?.length) lines.push(`${side(e.by)} had newer reports of ${stars(e.news)} (at '${e.star}').`); if (e.stars.length) lines.push(e.guest ? `The colony of ${side(e.by)} at '${e.star}' told your crew about ${stars(e.stars)}.` : `Visitors from ${side(e.by)} told your colony at '${e.star}' about ${stars(e.stars)}.`); break;
 				case 'quarantine': lines.push(`Fleet '${e.name}' stays at '${e.star}': your colony there is in quarantine.`); break;
 				case 'research': if (isProject(e.tech) && e.acquired) break;
 					lines.push(`Research ${nice(e.tech)}: ${e.paid}/${e.cost} EDP` + (e.acquired ? ' - acquired!' : '.')); break;
@@ -253,8 +267,10 @@ function stars(l: string[]): string {
 export const PRIZES: Record<string, string> = { fire: 'fire at them', capture: 'make them heave to, and escort them home' };
 export const FLEE: Record<string, string> = { together: 'stay together', scatter: 'scatter in different directions' };
 export const CLOAK: Record<string, string> = { off: 'not cloaked', on: 'cloaked where possible' };
+/** Deception: how fleets look to others. */
+export const SIGNALS: Record<string, string> = { as_is: 'look as they are', stronger: 'look twice as big', weaker: 'look half as big' };
 export const VISITORS: Record<string, string> = { welcome: 'let scouts of others land', forbid: 'forbid scouts to land', fire: 'forbid scouts to land and shoot at them' };
 export function standingSummary(x: Json): string {
 	return Object.entries(x).filter(([k]) => !['destroy_factories', 'visitors', 'quarantine'].includes(k))
-		.map(([k, v]) => (k === 'targeting' ? TARGET_TEXT[v as string] : k === 'prizes' ? `enemy traders: ${PRIZES[v as string]}` : k === 'flee' ? `when outnumbered, unarmed ships ${FLEE[v as string]}` : k === 'cloak' ? CLOAK[v as string] : k === 'withdraw' ? withdrawText(v) : attackText(v))).join('; ');
+		.map(([k, v]) => (k === 'targeting' ? TARGET_TEXT[v as string] : k === 'prizes' ? `enemy traders: ${PRIZES[v as string]}` : k === 'flee' ? `when outnumbered, unarmed ships ${FLEE[v as string]}` : k === 'cloak' ? CLOAK[v as string] : k === 'signals' ? SIGNALS[v as string] : k === 'course' ? `forecasts show ${v ? placeStar(v as string) : 'nothing'}` : k === 'withdraw' ? withdrawText(v) : attackText(v))).join('; ');
 }

@@ -8,7 +8,7 @@ import re
 from gamekit.geometry import GameRng
 from gamekit.state import Game, Group, Seat, Site
 
-STANDING = {"targeting": "targeting", "withdraw": "withdraw", "colony_attack": "siege", "destroy_factories": "scorch", "visitors": "visitors", "quarantine": "quarantine", "prizes": "prizes", "flee": "flee", "cloak": "cloak"}
+STANDING = {"targeting": "targeting", "withdraw": "withdraw", "colony_attack": "siege", "destroy_factories": "scorch", "visitors": "visitors", "quarantine": "quarantine", "prizes": "prizes", "flee": "flee", "cloak": "cloak", "signals": "signals", "course": "course"}
 OLD_STANDING = {v: k for k, v in STANDING.items()}
 STATUS = {"eliminated": "out", "kicked": "frozen"}
 COLORS = {"B": "blue", "F": "green", "G": "yellow", "K": "orange", "M": "red"}
@@ -20,7 +20,7 @@ STORES = ("population", "factories", "missile_bases", "adv_missile_bases", "mega
 RULES = {"A_simple_growth": "simple_growth", "A_groups_of_5": "groups_of_5", "B_stronger_class2": "stronger_class_2", "C_robotic_cap": "robotic_cap",
          "D_weaker_shields": "weaker_shields", "E_range_12": "range_12", "F_research_cap": "research_cap", "H2_draconis_guards": "guards", "I_life_support": "life_support",
          "J_agriculture": "agriculture", "K_terraforming": "terraforming", "L_trade": "trade", "M_overcrowding": "overcrowding", "N_ship_speeds": "ship_speeds",
-         "O_wormholes": "wormholes", "P_jump_gates": "gates", "Q_interdiction": "interdiction", "R_cloaking": "cloaking", "S_harvesting": "harvesting"}   # (G, the race advantages, is a trait of each seat)
+         "O_wormholes": "wormholes", "P_jump_gates": "gates", "Q_interdiction": "interdiction", "R_cloaking": "cloaking", "S_harvesting": "harvesting", "T_foresight": "foresight"}   # (G, the race advantages, is a trait of each seat)
 WINS = {"terran10": "ten_terran", "pop500": "people_500", "guarded_system": "guarded_star", "secret_target": "secret_target"}
 OLD_WINS = {v: k for k, v in WINS.items()}
 DISASTERS = {"rare": "disasters_rare", "normal": "disasters", "often": "disasters_often"}
@@ -237,7 +237,7 @@ EVENT = {   # new type -> (the first engine's type, {new field: old field})
     "not_released": ("plague_kept", {"seat": "player", "site": "star", "part": "planet"}),
     "sent_away": ("scouts_sent_away", {"seats": "participants", "site": "star", "part": "planet"}),
     "people_lost": ("people_lost", {"seat": "player", "site": "star"}),
-    "told": ("charts_traded", {"seat": "player", "site": "star", "sites": "stars"}),
+    "told": ("charts_traded", {"seat": "player", "site": "star", "sites": "stars", "fresh": "news"}),
     "kept_in": ("quarantine", {"seat": "player", "group": "fleet", "site": "star"}),
     "project": ("plague_project", {"seat": "player"}),
     "works_paid": ("terraforming", {"seat": "player", "site": "star", "part": "planet"}),
@@ -390,9 +390,9 @@ def view_to_old(v: dict) -> dict:
     sid = me["id"]
     fleets = [{"id": x["id"], "name": x["name"], "owner": sid, "mine": True, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "destination": x["goal"],
                "route": [_pt(p) for p in x["route"]], "stops": [_pt(p) for p in x["stops"]], "task_force": x["merged"], "last_star": x["left"],
-               "standing": _ren(x["standing"], OLD_STANDING)} | {k: x[k] for k in ("loads", "trade", "prize", "cloak") if x.get(k)}
+               "standing": _ren(x["standing"], OLD_STANDING)} | {k: x[k] for k in ("loads", "trade", "prize", "cloak", "signals") if x.get(k)} | ({"course": x["course"]} if "course" in x else {})
               | ({"jump": _jump(x["jump"])} if x.get("jump") else {}) for x in v["mine"]]
-    fleets += [{"id": None, "owner": x["owner"], "mine": False, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "task_force": False} | ({"dim": x["dim"]} if "dim" in x else {}) for x in v["others"]]
+    fleets += [{"id": None, "owner": x["owner"], "mine": False, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "task_force": False} | ({"dim": x["dim"]} if "dim" in x else {}) | ({"bound_for": _pt(x["goal"]) if isinstance(x["goal"], list | tuple) else x["goal"]} if "goal" in x else {}) for x in v["others"]]
     systems, colonies = [], []
     for s in v["sites"]:
         planets = []
@@ -403,7 +403,7 @@ def view_to_old(v: dict) -> dict:
             if p["owner"] == sid:
                 c = {"owner": sid, **has, "conquered_by": p["holder"]} | more
             elif p["owner"]:
-                c = {"owner": p["owner"], "shield": has["shield"]} | more
+                c = {"owner": p["owner"], "shield": has["shield"]} | more | ({k: has[k] for k in STORES if k != "mega_missile_bases" or has[k]} if p["stores"].get("population") else {})
             planets.append({"index": p["index"], "type": a["type"], "capacity": a["capacity"], "mineral_rich": a["rich"], "colony": c, "bonus": p["capacity_for_you"] - a["capacity"], "settle_as": p["counts_as"]} | ({"market": p["market"]} if p.get("market") else {}))
             if "holder" in p:
                 held = p["holder"] == sid
@@ -411,13 +411,19 @@ def view_to_old(v: dict) -> dict:
                                  "founded_turn": p["since"], "due_now": p["due"], "next_production": p["next"], "research": p["paid"],
                                  "status": "held" if held else "conquered" if p["holder"] else "own", "other": p["owner"] if held else p["holder"]} | {k: p[k] for k in ("works", "swarm_put") if p.get(k)} | more)
         if s["known"]:
-            systems.append({"name": s["id"], "color": s["attrs"]["color"], "planets": planets})
+            systems.append({"name": s["id"], "color": s["attrs"]["color"], "planets": planets} | ({"seen": s["seen"]} if "seen" in s else {}))
     return {"game_id": v["id"], "turn": v["round"], "fleets": fleets, "systems": systems, "colonies": colonies,
             "me": {"id": sid, "name": me["name"], "standing": _ren(me["standing"], OLD_STANDING), "techs": _techs(me["mods"], info), "left": info.get("left"),
                    "advantage": info.get("advantage"), "target": info.get("target"), "status": OLD_STATUS.get(me["status"], me["status"]),
                    "speed": me["speed"], "range": me["reach"], "capital": capital_to_old(v.get("capital"))},
             "players": [_player(s, sid, info.get("labels") or {}) for s in v["seats"]], "research": _research(v),
-            "score": score_to_old(v["score"]), "guards": {"star": v["guards"]["site"], "state": v["guards"]["state"]} if "guards" in v else None} | ({"plagues": v["plagues"]} if "plagues" in v else {}) | ({"passages": _passages(v["passages"])} if "passages" in v else {}) | ({"dim_stars": v["swarms"]} if "swarms" in v else {})
+            "score": score_to_old(v["score"]), "guards": {"star": v["guards"]["site"], "state": v["guards"]["state"]} if "guards" in v else None} | ({"plagues": v["plagues"]} if "plagues" in v else {}) | ({"passages": _passages(v["passages"])} if "passages" in v else {}) | ({"dim_stars": v["swarms"]} if "swarms" in v else {}) | ({"foresight": _foresight(v["foresight"])} if "foresight" in v else {})
+
+
+def _foresight(f: dict) -> dict:
+    """What a player can work out. `statistics`: of others, from what the player saw last (None: not researched). `oldest`: the turn of the oldest report."""
+    return {"level": f["level"], "statistics": f["statistics"] and [_ren(r, {"seat": "player", "points": "points", "parts": "colonies", "sites": "stars", "people": "population", "counted": "counted", "oldest": "oldest"}) for r in f["statistics"]],
+            "foretold": {s: {"techs": x["has"], "paying": x["pays"]} for s, x in f["foretold"].items()}}
 
 
 def score_to_old(s: dict) -> dict:

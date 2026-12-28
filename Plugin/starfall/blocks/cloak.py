@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from gamekit.geometry import dist
 from gamekit.state import NOBODY
+from . import foresight
 
 
 def data(ctx) -> dict | None:
@@ -57,6 +58,10 @@ def look(ctx, sid: str, x) -> dict | None:
     """What a seat that can see the place of a group sees of it: None, {units}, or {units: {}, dim}."""
     if ctx.game.enemies(sid, x.owner) and veiled(ctx, x):
         return None
-    if dimmed(ctx, sid, x):
-        return {"units": {}, "dim": "armed" if any(t in ctx.tagged("armed") for t in x.units) else "other"}
-    return {"units": dict(x.units)}
+    if scanned(ctx, sid, x):
+        return {"units": dict(x.units)}
+    how = foresight.disguise(ctx, sid, x)
+    if dimmed(ctx, sid, x):                                # (no numbers to be wrong about: then it is whether they are armed)
+        armed = any(t in ctx.tagged("armed") for t in x.units)
+        return {"units": {}, "dim": "armed" if how == "stronger" or armed and how != "weaker" else "other"}
+    return {"units": foresight.looks_like(x.units, how)}

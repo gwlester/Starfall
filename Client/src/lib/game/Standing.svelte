@@ -3,7 +3,7 @@
 	// where each choice can also be "as the empire". Saved with the turn's orders.
 	import type { Json } from '#lib/api.ts';
 	import type { Game } from './game.svelte.ts';
-	import { CLOAK, FLEE, PRIZES, TARGET_TEXT, VISITORS, standingSummary } from './text.ts';
+	import { CLOAK, FLEE, PRIZES, SIGNALS, TARGET_TEXT, VISITORS, standingSummary } from './text.ts';
 
 	let { g, fleet }: { g: Game; fleet?: Json } = $props();
 	const o = $derived(g.orders);
@@ -18,10 +18,13 @@
 	const cur = $derived(fleet ? over : empire);
 
 	// the form, filled from the current orders
-	let T = $state(''), W = $state(''), WN = $state(3), C = $state(''), CN = $state(2), F = $state(false), V = $state('welcome'), Q = $state(false), P = $state('default'), S = $state('default'), K = $state('default');
+	let T = $state(''), W = $state(''), WN = $state(3), C = $state(''), CN = $state(2), F = $state(false), V = $state('welcome'), Q = $state(false), P = $state('default'), S = $state('default'), K = $state('default'), G = $state('as_is'), H = $state('default');
 	const trading = $derived(!!g.view.game?.options?.optional_rules?.includes('L_trade'));
 	const flight = $derived(trading || !!g.view.game?.options?.optional_rules?.includes('N_ship_speeds'));
 	const cloaks = $derived(!!g.view.me.techs?.includes('cloaking_device') && (!fleet || !!fleet.cloak));
+	const signals = $derived(!!g.view.me.techs?.includes('false_signals'));
+	const course = $derived(!!fleet && !!g.view.me.techs?.includes('false_course'));
+	const names = $derived([...g.stars.keys()].sort((a, b) => a.localeCompare(b)));
 	const bio = $derived(!!g.view.game?.options?.bioweapons);
 	$effect(() => {
 		const st = cur, w = st.withdraw, c = st.colony_attack;
@@ -33,6 +36,8 @@
 		P = st.prizes || (fleet ? 'default' : 'fire');
 		S = st.flee || (fleet ? 'default' : 'together');
 		K = st.cloak || (fleet ? 'default' : 'off');
+		G = st.signals || (fleet ? 'default' : 'as_is');
+		H = st.course || 'default';
 		F = !!empire.destroy_factories;
 		V = empire.visitors || 'welcome';
 		Q = !!empire.quarantine;
@@ -46,6 +51,8 @@
 		if (trading) x.prizes = P;
 		if (flight) x.flee = S;
 		if (cloaks) x.cloak = K;
+		if (signals) x.signals = G;
+		if (course) x.course = H;
 		return x;
 	}
 	function save() {
@@ -96,6 +103,18 @@
 			{#each Object.entries(CLOAK) as [k, t] (k)}<option value={k}>{t}</option>{/each}
 		</select></label></div>
 		<div class="muted">A cloaked fleet does not fight, hold a colony or count for points.</div>
+	{/if}
+	{#if signals}
+		<div class="row"><label>To others, {fleet ? 'this fleet' : 'your fleets'} <select bind:value={G}>
+			{#if fleet}<option value="default">as the empire</option>{/if}
+			{#each Object.entries(SIGNALS) as [k, t] (k)}<option value={k}>{fleet ? t.replace('look', 'looks').replace('they are', 'it is') : t}</option>{/each}
+		</select></label></div>
+	{/if}
+	{#if course}
+		<div class="row"><label>Forecasts of others show <select bind:value={H}>
+			<option value="default">that it cannot be told where it goes</option>
+			{#each names as n (n)}<option value={n}>{n}</option>{/each}
+		</select></label></div>
 	{/if}
 {/snippet}
 

@@ -4,7 +4,7 @@
 /** Who may see a topic: anyone (even signed out), a role, or only on a dev server. */
 export type Need = 'anyone' | 'join' | 'view' | 'creator' | 'admin' | 'dev';
 /** A game option a topic is about; the in-game help leaves it out when the game does not use it. */
-export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages' | 'I_life_support' | 'J_agriculture' | 'K_terraforming' | 'L_trade' | 'M_overcrowding' | 'N_ship_speeds' | 'O_wormholes' | 'P_jump_gates' | 'Q_interdiction' | 'R_cloaking' | 'S_harvesting';
+export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages' | 'I_life_support' | 'J_agriculture' | 'K_terraforming' | 'L_trade' | 'M_overcrowding' | 'N_ship_speeds' | 'O_wormholes' | 'P_jump_gates' | 'Q_interdiction' | 'R_cloaking' | 'S_harvesting' | 'T_foresight';
 
 /** Where a topic applies: the local server (our own sign-in) or AWS (Cognito, subscriptions). Unset: both. */
 export type Mode = 'local' | 'aws';
@@ -268,6 +268,17 @@ You then know the planets there as if you had explored them. Ships that travel t
 <ul><li><b>Deep scan</b> (30 EDP): your colonies see enemy fleets up to 4 hexes away, also between the stars, and exactly what they are.</li>
 <li><b>Tachyon net</b> (80 EDP): within 2 hexes of your colonies enemy fleets cannot stay cloaked.</li></ul>
 <p>A gravity well stops cloaked warships too, and its owner is told.</p>` },
+	{ id: 'foresight', section: 'Other players', title: 'Foresight and deception', need: 'join', game: true, option: 'T_foresight', body: `
+<p><b>With this rule, what you see of others may be old, and it may be false.</b></p>
+<p>You see who lives at a star only while you have a ship or a colony there. After that the map keeps what you saw last: such colonies are drawn faintly, and the star's panel names the turn. Scouts that trade star charts trade newer reports too, if bioweapons are in the game.</p>
+<p><b>Foresight</b></p>
+<ul><li><b>Statistics</b> (25 EDP): <b>More → Score</b> adds up what you know of each other player. It counts only colonies you have seen or been told about, as they were then.</li>
+<li><b>Forecasting</b> (45 EDP): you see enemy fleets on their way to your colonies, wherever they are, and where the other fleets you see are going. <b>More → Players</b> shows what the players you have met have researched and what they are paying for.</li>
+<li><b>Census</b> (60 EDP): where you have a ship or a colony, you see the people, factories and missile bases of others. Statistics then count people too.</li></ul>
+<p><b>Deception</b></p>
+<ul><li><b>False signals</b> (30 EDP): your fleets can look twice or half as big to others. Choose it in <b>Standing orders</b>, for all your fleets or for one.</li>
+<li><b>False course</b> (50 EDP): forecasts cannot tell where your fleets are going. In a fleet's own standing orders you can name a star that they show instead.</li></ul>
+<p><b>Who is fooled?</b> Forecasting sees through false signals, and Census sees through a false course too. Everybody else sees the false picture, and nothing says that it is false. A battle shows the fleets as they are to everybody in it, until the end of the next turn.</p>` },
 	{ id: 'harvesting', section: 'Production and research', title: 'Star harvesting', need: 'join', game: true, option: 'S_harvesting', body: `
 <p>With <b>Solar collectors</b> (60 EDP) your colonies can build swarms of collectors around their stars. A star has room for three parts, whoever builds them. A part costs 30 EDP.</p>
 <table><thead><tr><th>Star</th><th>Blue</th><th>Green</th><th>Yellow</th><th>Orange</th><th>Red</th></tr></thead><tbody>
@@ -339,7 +350,7 @@ AIs of random levels, races assigned at random, a map made for the game, standar
 <tr><td>M. Overcrowding</td><td>any</td><td>From about turn 30 on, full planets need your care.</td></tr>
 <tr><td>N. Ship speeds</td><td>44 turns or no limit</td><td>Colony ships need longer, above all before you have Speed 3.</td></tr>
 <tr><td>O. Wormholes and ruins</td><td>any</td><td>They are there from the first turn.</td></tr>
-<tr><td>P. Jump gates, Q. Interdiction, R. Cloaking and sensors, S. Star harvesting</td><td>60 turns or more</td><td>The research comes late: around turn 45 and after.</td></tr>
+<tr><td>P. Jump gates, Q. Interdiction, R. Cloaking and sensors, S. Star harvesting, T. Foresight and deception</td><td>60 turns or more</td><td>The research comes late: around turn 45 and after.</td></tr>
 <tr><td>C. Robotic Industry limit, D. weaker planet shields</td><td>44 turns or no limit</td><td>These technologies come late: around turn 44 and after.</td></tr>
 <tr><td>Colonies share research, simple growth, stronger cruisers, research limit, racial advantages</td><td>any</td><td>They matter from the first turns on.</td></tr></tbody></table>
 <p>The turns were measured in games of computer players; people may be quicker.</p>` },
@@ -484,7 +495,7 @@ export function inGame(t: Topic, options: { expanded_tech?: boolean; disasters?:
 	if (t.option === 'bioweapons') return !!options.bioweapons;
 	if (t.option === 'O_wormholes') return ['O_wormholes', 'P_jump_gates'].some((r) => options.optional_rules?.includes(r));     // (gates bring the wormholes)
 	if (t.option === 'disasters') return !!options.disasters && options.disasters !== 'off';
-	if (t.option === 'G_racial_advantages' || t.option === 'I_life_support' || t.option === 'J_agriculture' || t.option === 'K_terraforming' || t.option === 'L_trade' || t.option === 'M_overcrowding' || t.option === 'N_ship_speeds' || t.option === 'P_jump_gates' || t.option === 'Q_interdiction' || t.option === 'R_cloaking' || t.option === 'S_harvesting') return (options.optional_rules || []).includes(t.option);
+	if (t.option === 'G_racial_advantages' || t.option === 'I_life_support' || t.option === 'J_agriculture' || t.option === 'K_terraforming' || t.option === 'L_trade' || t.option === 'M_overcrowding' || t.option === 'N_ship_speeds' || t.option === 'P_jump_gates' || t.option === 'Q_interdiction' || t.option === 'R_cloaking' || t.option === 'S_harvesting' || t.option === 'T_foresight') return (options.optional_rules || []).includes(t.option);
 	return !!options[t.option];
 }
 

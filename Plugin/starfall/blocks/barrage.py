@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from gamekit.geometry import dist
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, register
-from . import cloak, harvest, holds
+from . import cloak, foresight, harvest, holds
 from .ask import met_in, standing_of
 
 
@@ -231,6 +231,7 @@ def battle(ctx, site: str) -> None:
                 b.quiet, outcome = 0, "stalemate_withdrawal"
     ctx.emit("battle", site=site, seats=list(b.sides), arrived=sorted(b.arrived), start=start, rounds=b.log, outcome=outcome,
              withdrew=b.withdrew, survivors={s: tally(b.of(s)) for s in b.live()})
+    foresight.bare(ctx, here, b.sides)
     met_in(ctx, site, *b.sides)
 
 
@@ -397,6 +398,7 @@ class Siege(Block):
         g, s = ctx.game, ctx.step
         ev = ctx.emit("siege", seats=[sid, p.owner], site=site, part=p.index, attacker=sid, owner=p.owner, rounds=[], outcome=None)
         met_in(ctx, site, *sorted((sid, p.owner)))
+        foresight.bare(ctx, [x for x in g.groups_at(site) if x.owner == sid and not apart(ctx, x)], [p.owner])
         lower = s.get("shield_lowers", 0) if p.store(s["shield"]) else 0
         if p.store(s["shield"]) and not lower:
             ev["outcome"] = "shielded"

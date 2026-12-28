@@ -129,6 +129,11 @@
    "id": "S_harvesting",
    "name": "S. Star harvesting",
    "summary": "Research (60 EDP) for swarms of collectors that colonies build around their stars, in three parts of 30 EDP. They earn EDP at every production: most at blue stars, least at red ones."
+  },
+  {
+   "id": "T_foresight",
+   "name": "T. Foresight and deception",
+   "summary": "You see a star as you last saw it. Two paths of research against each other. Foresight (25, 45 and 60 EDP): what others have, where their fleets go, what their colonies hold. Deception (30 and 50 EDP): fleets that look bigger or smaller, and a false course."
   }
  ]
 }

@@ -483,7 +483,7 @@ class MoveTogether(Block):
                     if why == "well":
                         g, (who, at) = ctx.game.groups[gid], site[1:].split("/")
                         ctx.emit("stopped", group=gid, name=g.name, owner=g.owner, site=at, reason="well", by=who)
-                        ctx.emit("caught", seat=who, site=at, by=g.owner, units=dict(g.units))
+                        ctx.emit("caught", seat=who, site=at, by=g.owner, **(cloak.look(ctx, who, g) or {"units": dict(g.units)}))
                         met_in(ctx, at, who, g.owner)
                     if why == "enemy":
                         g = ctx.game.groups[gid]

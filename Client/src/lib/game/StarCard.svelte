@@ -4,7 +4,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import type { Game } from './game.svelte.ts';
-	import { SPECIES, coord, devices, marketText, plagueText, planetText, worksText } from './text.ts';
+	import { SPECIES, asOf, basesText, boundText, coord, devices, marketText, plagueText, planetText, worksText } from './text.ts';
 	import Pic from './Pic.svelte';
 	import Passages from './Passages.svelte';
 	import Ships from './Ships.svelte';
@@ -40,7 +40,7 @@
 	function colonyText(p: Json): string {
 		const c = p.colony, mine = c.owner === v.me.id;
 		const who = mine ? (cap && !cap.carrier && cap.star === name && cap.planet === p.index ? '★ Your capital' : 'Your colony') : g.words!.sideName(c.owner) + ' colony';
-		return who + (c.population != null ? ', ' + c.population + ' million' : '') + (c.shield ? ', shielded' : '') + (c.factories ? ', ' + c.factories + ' factories' : '') + devices(c);
+		return who + (c.population != null ? ', ' + c.population + ' million' : '') + (c.shield ? ', shielded' : '') + (c.factories ? ', ' + c.factories + ' factories' : '') + (mine ? '' : basesText(c)) + devices(c);
 	}
 </script>
 
@@ -84,6 +84,7 @@
 				<p class="err">Guarded by 5 neutral dreadnoughts (they fight anyone who arrives).</p>
 			{/if}
 			<Passages {g} star={name} pos={st.pos} />
+			{#if asOf(sys)}<p class="muted" data-seen>{sys!.seen ? `What you knew on turn ${sys!.seen}; you have nobody there now.` : 'You have seen or heard nothing of who lives here.'}</p>{/if}
 			{#if !sys}
 				<p class="muted">Not explored yet. Send ships here to find out what is there.</p>
 			{:else if !sys.planets.length}
@@ -110,7 +111,7 @@
 			{/if}
 			{#if here.length}
 				<div class="muted" data-testid="ships-here">Ships here:
-					{#each here as f, i (f.id ?? i)}<div>{f.mine ? `'${f.name}'` : g.words!.sideName(f.owner)}: <Ships ships={f.ships} dim={f.dim} loads={f.loads} color={g.colorOf(f.owner)} /></div>{/each}</div>
+					{#each here as f, i (f.id ?? i)}<div>{f.mine ? `'${f.name}'` : g.words!.sideName(f.owner)}: <Ships ships={f.ships} dim={f.dim} loads={f.loads} color={g.colorOf(f.owner)} />{#if f.bound_for != null}{' '}({boundText(f.bound_for)}){/if}</div>{/each}</div>
 			{/if}
 		</div>
 	</section>

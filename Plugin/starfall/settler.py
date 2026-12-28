@@ -29,7 +29,7 @@ from __future__ import annotations
 import copy
 from functools import lru_cache
 
-from .blocks import capital, cloak, fog, harvest, holds, interdict, passages, plagues, prizes, produce, sites, terraform, trade, travel
+from .blocks import capital, cloak, fog, foresight, harvest, holds, interdict, passages, plagues, prizes, produce, sites, terraform, trade, travel
 from gamekit.engine import Context
 from gamekit.geometry import dist
 from gamekit.pack import changed
@@ -131,6 +131,10 @@ class Planner:
         for x in g.groups.values():
             if x.site and g.enemies(sid, x.owner):
                 self.enemies[x.site] = self.enemies.get(x.site, 0) + self.value(x) + 0.1 + (self.roles["guess"] if x.flags.get("dim") == "armed" else 0)
+        self.coming: dict[str, float] = {}                 # site -> fighting value of those that forecasts see on their way there
+        for x in g.groups.values():
+            if g.enemies(sid, x.owner) and isinstance(goal := x.flags.get("goal"), str) and goal != x.site:
+                self.coming[goal] = self.coming.get(goal, 0) + self.value(x)
         self.own, self.held, self.theirs = set(), set(), set()                # sites with: own free parts, parts held, others' parts
         for s in sorted(self.known):
             for p in g.parts(s):
@@ -143,6 +147,10 @@ class Planner:
 
     def value(self, x) -> float:
         return sum(self.roles["value"].get(t, 0) * n for t, n in x.units.items())
+
+    def walls(self, site: str) -> float:
+        """The missile bases it knows of there (only a census tells)."""
+        return sum(v * p.store(k) for p in self.g.parts(site) if p.owner != self.sid for k, v in self.roles.get("walls", {}).items())
 
     def armed(self, x) -> bool:
         return x.total() > 0 and all(t in self.roles["value"] for t in x.units)
@@ -341,6 +349,8 @@ class Planner:
             want["prizes"] = "capture"
         if prizes.data(self.ctx):
             want["flee"] = "scatter"
+        if foresight.knows_how(self.ctx, self.sid, "signals"):
+            want["signals"] = "stronger"                   # (weaker would only invite them)
         if plagues.data(self.ctx):
             ill, v = any(p.flags.get("sick") for p in self.g.settled(self.sid)), self.level.get("visitors", "once ill")
             want["quarantine"] = True
@@ -417,8 +427,12 @@ class Planner:
         if x.site in self.held:                            # leaving would give it back
             return
         mine, need = self.value(x), self.level["attack"]
+        safe = lambda s: sum(self.value(y) for y in self.trial.game.groups_of(self.sid) if y.site == s and y.id != x.id) >= self.coming[s]                         # noqa: E731
+        soon = {s for s, n in self.coming.items() if s in self.own and 0 < n <= mine and not safe(s)}
+        if x.site in soon:
+            return
         threatened = [s for s in self.own if s in self.enemies and not (self.level.get("timid") and self.enemies[s] >= mine)]
-        if any(self.go(x, s) for s in self.near(x, threatened)) or (x.site in self.own and x.site in self.enemies):
+        if any(self.go(x, s) for s in self.near(x, [*threatened, *(s for s in soon - self.claimed if s not in threatened)])) or (x.site in self.own and x.site in self.enemies):
             return
         guarded = {y.site for y in self.trial.game.groups_of(self.sid) if y.id != x.id and y.site and self.armed(y)}
         home = capital.of(self.ctx, self.sid) or {}
@@ -432,7 +446,7 @@ class Planner:
             seats = [c["site"] for s, c in self.g.marks.get("capitals", {}).items() if s != self.sid and "fallen" not in c and (c["site"] in self.theirs or c["site"] not in self.known)]
             if any(self.enemies.get(s, 0) * self.withdraw_ratio < mine and self.go(x, s) for s in self.near(x, seats)):
                 return
-            if any(self.enemies.get(s, 0) * self.withdraw_ratio < mine and self.go(x, s) for s in self.near(x, self.theirs)):
+            if any(self.enemies.get(s, 0) * self.withdraw_ratio + self.walls(s) < mine and self.go(x, s) for s in self.near(x, self.theirs)):
                 return
         if x.site in self.own and x.site not in guarded and not self.level.get("mass"):
             return

@@ -117,7 +117,7 @@ export class Orders {
 			else if (o.type === 'load_capital' || o.type === 'land_capital') this.capital.push(o);
 			else if (o.type === 'standing') {
 				const x: Json = {};
-				for (const k of ['targeting', 'withdraw', 'colony_attack', 'destroy_factories', 'visitors', 'quarantine', 'prizes', 'flee', 'cloak']) if (o[k] != null) x[k] = o[k];
+				for (const k of ['targeting', 'withdraw', 'colony_attack', 'destroy_factories', 'visitors', 'quarantine', 'prizes', 'flee', 'cloak', 'signals', 'course']) if (o[k] != null) x[k] = o[k];
 				if (o.fleet_id) this.fstand[o.fleet_id] = x;
 				else this.standing = x;
 			} else if (PASS.includes(o.type)) this.other.push(o);

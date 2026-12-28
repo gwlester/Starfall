@@ -3,7 +3,7 @@
 	import type { Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
 	import type { Game } from '../game.svelte.ts';
-	import { PLANET, coord, planetText } from '../text.ts';
+	import { PLANET, asOf, coord, planetText } from '../text.ts';
 
 	let { g }: { g: Game } = $props();
 	const FILTERS = [['all', 'All'], ['explored', 'Explored'], ['unexplored', 'Not explored'], ['room', 'Room to settle']] as const;
@@ -45,7 +45,7 @@
 		{#if !sys}<span class="muted">not explored</span>
 		{:else}
 			<button class="link more" aria-expanded={open === s.name} onclick={() => (open = open === s.name ? null : s.name)}>{short(sys)}</button>
-			{#if owners(sys).length}<span class="muted"> · colonies: {owners(sys).join(', ')}</span>{/if}
+			{#if owners(sys).length}<span class="muted"> · colonies: {owners(sys).join(', ')}</span>{/if}{#if asOf(sys)}<span class="muted"> · {asOf(sys)}</span>{/if}
 			{#if open === s.name}
 				<ul>{#each sys.planets as p (p.index)}<li>Planet {p.index + 1}: {planetText(p)}{p.colony ? ` [${p.colony.owner === g.view.me.id ? 'yours' : g.words!.sideName(p.colony.owner)}${p.colony.population != null ? ', ' + p.colony.population + ' million' : ''}]` : ''}</li>{/each}</ul>
 			{/if}

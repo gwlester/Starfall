@@ -125,10 +125,11 @@ def main():
     p.add_argument("--also", nargs="*", default=["shared_research"], help="rules in both sets of games (default: as new games have it)")
     p.add_argument("--pack", default="{}")
     p.add_argument("--ai", default="{}")
+    p.add_argument("--watch", nargs="*", help="worth: only these tracks or rules are ignored by the others (default: the rules)")
     p.add_argument("--new-only", action="store_true", help="effect: without the games it is compared with")
     a = p.parse_args()
     seeds, over, aio = range(a.first, a.first + a.games), json.loads(a.pack), json.loads(a.ai)
-    job = lambda rules, users: [(rules, s, users, over, aio, a.level, a.rounds, a.rules) for s in seeds]                       # noqa: E731
+    job = lambda rules, users: [(rules, s, users, over, aio, a.level, a.rounds, a.watch or a.rules) for s in seeds]                       # noqa: E731
     if a.what == "effect":
         rs = many(job(a.also, ()) * (not a.new_only) + job(a.also + a.rules, tuple(RACES)))
         old, new = ([], rs) if a.new_only else (rs[:a.games], rs[a.games:])
@@ -145,7 +146,7 @@ def main():
             for r in g.values():
                 for m, t in r["when"].items():
                     got.setdefault(m, []).append(t)
-        print("         researched (share of players, mean turn):", {m: (round(len(t) / 4 / a.games, 2), round(mean(t))) for m, t in sorted(got.items(), key=lambda x: mean(x[1])) if any(k in m for k in ("farming", "terraforming", "wormhole", "gate", "mass_", "gravity", "interdict", "emission", "cloak", "scan", "tachyon", "solar"))})
+        print("         researched (share of players, mean turn):", {m: (round(len(t) / 4 / a.games, 2), round(mean(t))) for m, t in sorted(got.items(), key=lambda x: mean(x[1])) if any(k in m for k in ("farming", "terraforming", "wormhole", "gate", "mass_", "gravity", "interdict", "emission", "cloak", "scan", "tachyon", "solar", "statistics", "forecast", "census", "false_"))})
         return
     both = a.also + a.rules
     rs = many([j for who in [(), *[(r,) for r in RACES]] for j in job(both, who)])
@@ -160,7 +161,7 @@ def main():
         all_ += d
         print(f"   {race:8} points {mean(c[race]['points'] for c in x):5.1f} -> {mean(b[race]['points'] for b in y):5.1f}")
     e = lambda q: f"{mean(q):+.1f} (give or take {2 * stdev(q) / len(q) ** .5:.1f})"                                          # noqa: E731
-    print(f"worth of {'+'.join(a.rules)}: points {e(all_)}, income {e(inc)}, people {e(ppl)}, firsts {win[0]} -> {win[1]} of {4 * n}")
+    print(f"worth of {'+'.join(a.watch or a.rules)}: points {e(all_)}, income {e(inc)}, people {e(ppl)}, firsts {win[0]} -> {win[1]} of {4 * n}")
 
 
 if __name__ == "__main__":

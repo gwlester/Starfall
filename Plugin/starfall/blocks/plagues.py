@@ -29,7 +29,7 @@ import math
 
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, register
-from . import cloak
+from . import cloak, foresight
 
 
 def data(ctx) -> dict | None:
@@ -74,8 +74,14 @@ def chance(ctx, sid: str, sp: str) -> int:
         return 100
     who = met(ctx, sid).get(sp, [])
     known = max([g.round - me.met_at[o]["turn"] for o in who if o in me.met_at] or [0])
-    been = any(p.owner in who and sid in g.sites[p.parent].known_by for p in g.sites.values() if p.parent)
+    here = _here(g, sid)
+    been = any(sid in g.sites[p.parent].known_by and foresight.owner_seen(ctx, sid, p, here) in who for p in g.sites.values() if p.parent)
     return min(c["most"], c["base"] + c["level"] * power(ctx, me.mods) + min(c["known_most"], c["known"] * known) + c["been"] * been)
+
+
+def _here(g, sid: str) -> set:
+    from .fog import around
+    return around(g, sid)
 
 
 def pick_delays(ctx, sid: str, picks: dict) -> list[str]:
@@ -234,6 +240,7 @@ class Plagues(Block):
     def _trade(self, ctx) -> None:
         from . import barrage
         g = ctx.game
+        was = {s.id: dict(foresight.memory(ctx, s.id)) for s in g.seats}                           # (nothing heard now is passed on now)
         for site in g.top_sites():
             hosts: dict[str, set] = {}
             for p in g.parts(site):
@@ -245,11 +252,12 @@ class Plagues(Block):
                     guests.setdefault(x.owner, set()).update(x.flags["log"])
             told = [(to, frm, log) for h in sorted(hosts) for o in sorted(guests) if o != h for to, frm, log in ((h, o, guests[o]), (o, h, hosts[h]))]            # (nothing heard now is passed on now)
             for n, (to, frm, log) in enumerate(told):
+                fresh = foresight.tell(ctx, to, was[frm], sorted(log), _here(g, to))
                 new = sorted(s for s in log if to not in g.sites[s].known_by)
                 for s in new:
                     g.sites[s].known_by.append(to)
-                if new:
-                    ctx.emit("told", seat=to, site=site.id, by=frm, sites=new, guest=n % 2 == 1)
+                if new or fresh:
+                    ctx.emit("told", seat=to, site=site.id, by=frm, sites=new, guest=n % 2 == 1, **({"fresh": fresh} if fresh else {}))
 
     def _infect(self, ctx, p, strain: dict, how: str) -> None:
         """It looks like the natural one: the same report, with nothing in it that says otherwise."""

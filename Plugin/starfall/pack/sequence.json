@@ -39,6 +39,7 @@
     {"block": "plagues", "act": "projects", "rule": "bioweapons"},
     {"block": "passages", "act": "look", "rule": "wormholes"},
     {"block": "meet"},
-    {"block": "eliminate"}
+    {"block": "eliminate"},
+    {"block": "foresight", "rule": "foresight"}
   ]
 }

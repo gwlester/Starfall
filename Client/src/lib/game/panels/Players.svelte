@@ -3,7 +3,7 @@
 	import type { Json } from '#lib/api.ts';
 	import { errorText } from '#lib/api.ts';
 	import type { Game } from '../game.svelte.ts';
-	import { ADV } from '../text.ts';
+	import { ADV, nice } from '../text.ts';
 	import Emblem from '../Emblem.svelte';
 
 	let { g }: { g: Game } = $props();
@@ -14,6 +14,9 @@
 	const edits: Record<string, { name: string; color: string }> = $state({});
 	const cur = (p: Json) => edits[p.id] || { name: p.side_name, color: p.color };
 	const set = (p: Json, k: 'name' | 'color', x: string) => (edits[p.id] = { ...cur(p), [k]: x });
+
+	const foretold = (f: { techs: string[]; paying: Record<string, number> }) => `Has ${f.techs.map(nice).join(', ') || 'no technology yet'}.`
+		+ (Object.keys(f.paying).length ? ` Pays for ${Object.entries(f.paying).map(([t, n]) => `${nice(t)} (${n} EDP so far)`).join(', ')}.` : '');
 
 	async function save(p: Json, reset = false) {
 		const body: Json = { player: p.id };
@@ -36,6 +39,9 @@
 		<Emblem race={p.human ? 'human' : p.race} color={g.colorOf(p.id)} /> <b>{p.side_name}</b>
 		<span class="muted">{p.labelled ? `your name for ${p.real_name}` : p.human ? 'Humans' : 'race'}{p.ai ? ' · AI' : ''}{p.status !== 'active' ? ' · ' + p.status : ''}{p.advantage ? ` · advantage: ${ADV[p.advantage] || p.advantage}` : ''}</span>
 		<div class="muted met">{#if p.met_turn != null}First met on turn {p.met_turn}{#if p.met_star}{' '}at <button class="link" onclick={() => g.openStar(p.met_star)}>{p.met_star}</button>{/if}.{:else}Met before this game recorded where (see History).{/if}</div>
+		{#if g.view.foresight?.foretold?.[p.id]}
+			<div class="muted" data-foretold>{foretold(g.view.foresight.foretold[p.id])}</div>
+		{/if}
 		<div class="row">
 			<input aria-label="Your private name for them" maxlength="24" value={cur(p).name} oninput={(e) => set(p, 'name', e.currentTarget.value)} />
 			<input aria-label="Your private color for them" type="color" value={cur(p).color} oninput={(e) => set(p, 'color', e.currentTarget.value)} />

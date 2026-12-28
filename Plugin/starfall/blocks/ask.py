@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from gamekit.state import NOBODY, Group
 from gamekit.blocks import Block, register
-from . import cloak
+from . import cloak, foresight
 
 
 def allowed(ctx) -> list[str] | None:
@@ -30,7 +30,9 @@ class Ask(Block):
         allow = allowed(ctx)
         errors = [(i, f"unknown order {a.get('do')!r}") for i, a in enumerate(actions) if allow and a.get("do") not in allow]
         if not errors:
-            trial = Context(ctx.pack, ctx.game.copy())
+            from .fog import known_game
+            # (where a seat sees only what was, a refusal must not tell what is: the order is looked at as the seat sees things, and may fail later)
+            trial = Context(ctx.pack, known_game(ctx, req.seat) if foresight.data(ctx) else ctx.game.copy())
             errors = capital.load(trial, req.seat, actions) + travel.apply_orders(trial, req.seat, actions)
             errors += plagues.check_orders(trial, req.seat, actions) + trade.check_orders(trial, req.seat, actions)
             errors += sites.check_orders(trial, req.seat, actions) + produce.check_orders(trial, req.seat, actions)
@@ -147,6 +149,10 @@ def check_standing(ctx, a: dict) -> str | None:
         if k not in keys:
             return f"{k} cannot be set here"
         if a.get("group") is not None and v == "default":
+            continue
+        if k in step.get("places", []):
+            if v not in ctx.map.pos:
+                return f"no site called {v!r}"
             continue
         ok = step.get("choices", {}).get(k)
         if isinstance(ok, list) and v not in ok:

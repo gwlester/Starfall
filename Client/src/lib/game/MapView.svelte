@@ -76,7 +76,7 @@
 		ph: (hash01(st.name, 5) * -6).toFixed(2), per: (1.1 + hash01(st.name, 9) * 1.9).toFixed(2)
 	})) : []);
 	const colonies = $derived.by(() => {
-		const out: { key: string; s: XY; color: string; due: boolean }[] = [];
+		const out: { key: string; s: XY; color: string; due: boolean; old: boolean }[] = [];
 		if (!v || !g.geo) return out;
 		for (const sys of v.systems) {
 			const st = g.star(sys.name);
@@ -85,11 +85,19 @@
 			let i = 0;
 			for (const pl of sys.planets) if (pl.colony) {
 				const due = pl.colony.owner === v.me.id && (v.colonies || []).some((c: Json) => c.star === sys.name && c.planet === pl.index && c.due_now);
-				out.push({ key: sys.name + pl.index, s: { x: s.x - 9 * sz + i * 9 * sz, y: s.y - 13 * sz }, color: g.colorOf(pl.colony.owner), due });
+				out.push({ key: sys.name + pl.index, s: { x: s.x - 9 * sz + i * 9 * sz, y: s.y - 13 * sz }, color: g.colorOf(pl.colony.owner), due, old: sys.seen != null });
 				i++;
 			}
 		}
 		return out;
+	});
+	/** Where forecasts see fleets of others going. */
+	const bound = $derived.by(() => {
+		if (!v || !g.geo) return [];
+		return (v.fleets as Json[]).flatMap((f, i) => {
+			const to = typeof f.bound_for === 'string' ? g.star(f.bound_for)?.pos : f.bound_for, at = f.pos || (f.at && g.star(f.at)?.pos);
+			return to && at ? [{ key: i, a: sc(at), b: sc(to), color: g.colorOf(f.owner) }] : [];
+		});
 	});
 	const fleets = $derived.by(() => {
 		const out: { f: Json; s: XY; color: string; dim: boolean }[] = [];
@@ -262,8 +270,9 @@
 				</g>
 				{#if showLabels}<g class="label">{@html A.label(x.s.x + 10 * sz, x.s.y + 4 + 12 * sz, esc(x.st.name))}</g>{/if}
 			{/each}
+			{#each bound as l (l.key)}<line class="tunnel" data-bound x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} stroke={l.color} stroke-width="1.6" stroke-dasharray="7 4" />{/each}
 			{#each colonies as c (c.key)}
-				<g class="colony" transform="translate({c.s.x} {c.s.y}) scale({sz})">{@html A.colony(c.color)}
+				<g class={["colony", { old: c.old }]} transform="translate({c.s.x} {c.s.y}) scale({sz})">{@html A.colony(c.color)}
 					{#if c.due}<circle r="7" fill="none" stroke={A.ui.accent} stroke-width="1.5" />{/if}
 				</g>
 			{/each}
@@ -290,6 +299,7 @@
 	.map { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: none; user-select: none; }
 	svg { display: block; cursor: grab; }
 	.star, .fleet, [data-hole] { cursor: pointer; }
+	.colony.old { opacity: 0.45; }
 	.fleet.dim { opacity: 0.55; }
 	.star.dark .pulse { opacity: 0.35; }
 	.hole.at, .sign, .tunnel, .label, .clouds, .range, .route, .entry { pointer-events: none; }
