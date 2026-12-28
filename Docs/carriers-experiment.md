@@ -1,6 +1,6 @@
 # Boats and carriers
 
-Status: built on a branch, not released. Optional rule U, part of the expanded technology.
+Status: Released on 2026-12-28. Optional rule U, part of the expanded technology.
 
 Code `Plugin/starfall/blocks/boats.py`, rule `carriers`. Patrol boats, gunboats and monitors are in every game: see `turn-resolution.md`, 10n.
 

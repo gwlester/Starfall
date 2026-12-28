@@ -1,6 +1,6 @@
 # Star harvesting: swarms and habitats
 
-Status: Swarms were released on 2026-12-28 as optional rule S. Habitats are built on a branch, not released.
+Status: Released on 2026-12-28 as optional rule S, habitats later the same day.
 
 Rule `harvesting`, code `Plugin/starfall/blocks/harvest.py`. One technology, Solar collectors (60 EDP).
 
