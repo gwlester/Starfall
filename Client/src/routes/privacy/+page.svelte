@@ -21,7 +21,7 @@
 		<li><b>Sign-in:</b> your password only as a salted hash (it cannot be read back); for a passkey only its public key and the name you gave it.
 			A sign-in leaves a random token in your browser's storage. There are no cookies.</li>
 		{/if}
-		<li><b>Your play:</b> the games you are in, your orders, chat messages, feedback you send, announcements for you, and messages the admins send you (with when you read them).</li>
+		<li><b>Your play:</b> the games you are in, descriptions you write for games, your orders, chat messages, feedback you send, announcements for you, and messages the admins send you (with when you read them).</li>
 		<li><b>Your creations:</b> star maps and themes you save.</li>
 		{#if app.aws}
 		<li><b>Terms of service:</b> which version you last agreed to, when, and from which internet (IP) address. Only the admins see it, and it is deleted with your account.</li>
@@ -54,7 +54,7 @@
 
 	<h3>Removing your data</h3>
 	<p>Use <b>Delete my account</b> on the <a href={resolve('/account')}>Account</a> page. It removes your account, sessions, announcements, messages from the admins, private maps and themes, lessons and the games you created that have not started.
-		In games in play your seat is given up; in finished games, chat, feedback and public maps or themes your name is replaced by "former player".</p>
+		In games in play your seat is given up; in games that go on or are finished (with their descriptions), chat, feedback and public maps or themes your name is replaced by "former player".</p>
 	{#if app.aws}
 	<p id="data-deletion">To delete your data: sign in (with Google or Facebook too), open <b>Account</b>, press <b>Delete my account</b>, and sign in once more when asked.
 		This also deletes your sign-in at Cognito. If you signed in with Google or Facebook, you can also remove Starfall from the apps connected to that account;

@@ -9,6 +9,9 @@
 	import { RACE_MODES, when, type Ident } from '#lib/lobby.ts';
 	import GameSettings from '#lib/components/GameSettings.svelte';
 	import { ART_SETS } from '#lib/art/sets.js';
+	import DescriptionEditor from '#lib/components/DescriptionEditor.svelte';
+	import Markdown from '#lib/components/Markdown.svelte';
+	import { MOST, count } from '#lib/markdown.ts';
 	import IdentPicker from '#lib/components/IdentPicker.svelte';
 
 	const gid = $derived(page.params.id as string);
@@ -16,6 +19,16 @@
 	let joins = $state<Record<number, { ident: Ident; entry: string }>>({});
 	let mine = $state<{ ident: Ident; entry: string }>({ ident: { race: null }, entry: '' });
 	let empty = $state('ai');
+	let draft = $state<string | null>(null);                           // the description while its creator changes it
+	const own = $derived(!!g && g.creator === app.me.name);
+	async function describe(description: string, ask?: string) {
+		if (ask && !confirm(ask)) return;
+		const r = await api(`/api/games/${gid}/description`, { description });
+		if (!r.ok) { msg = errorText(r); return; }
+		msg = '';
+		draft = null;
+		await load();
+	}
 	const code = $derived(page.url.searchParams.get('code'));          // from a copied invitation link (R44-5)
 	let copied = $state(''), shareBox = $state(false);
 	const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
@@ -86,6 +99,22 @@
 			<GameSettings settings={g.settings} map={g.map} gid={g.id} />
 			{#if g.art_set === 'any'}<br /><span class="muted">Look: Account look (each player's own)</span>{:else if g.art_set}<br /><span class="muted">Look: {g.art_name ?? ART_SETS.find((a) => a.id === g.art_set)?.name ?? g.art_set} <a href={resolve('/art') + '?set=' + g.art_set}>samples</a></span>{/if}
 		</div>
+
+		{#if g.description || draft !== null || (own && g.status === 'lobby')}
+			<h2>Description</h2>
+			<div class="card" data-description>
+				{#if draft !== null}
+					<DescriptionEditor bind:value={draft} />
+					<div class="row"><button class="primary" disabled={count(draft) > MOST} onclick={() => describe(draft!)}>Save the description</button>
+						<button onclick={() => (draft = null)}>Cancel</button>
+						{#if g.seats.some((s: Json) => s.user && s.user !== g!.creator)}<span class="muted">Players who have joined get an announcement.</span>{/if}</div>
+				{:else}
+					{#if g.description}<Markdown text={g.description} />{:else}<p class="muted">None yet. Tell players what they should know before they join.</p>{/if}
+					{#if own && g.status === 'lobby'}<div class="row"><button onclick={() => (draft = g!.description)}>{g.description ? 'Edit the description' : 'Write a description'}</button></div>
+					{:else if g.description && app.can('admin')}<div class="row"><button onclick={() => describe('', 'Remove this description? Its creator is told.')}>Remove the description</button></div>{/if}
+				{/if}
+			</div>
+		{/if}
 
 		<h2>Seats</h2>
 		{#if g.status === 'lobby' && g.deadline_minutes && g.auto_start}

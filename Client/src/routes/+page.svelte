@@ -103,7 +103,8 @@
 		{#each notices as n (n.id)}
 			<div class="card notice">
 				<span class="grow"><span class="muted">{when(n.time)}</span> {n.text}</span>
-				{#if n.game}<a href={resolve('/play/[id]', { id: n.game })}>Open game</a>{/if}
+				{#if n.game && n.kind === 'description'}<a href={resolve('/games/[id]', { id: n.game })}>Details</a>
+				{:else if n.game}<a href={resolve('/play/[id]', { id: n.game })}>Open game</a>{/if}
 				<button onclick={() => dismiss(n.id)}>Dismiss</button>
 			</div>
 		{/each}
@@ -158,6 +159,7 @@
 					· {#if g.my_move}<span class="due">your move</span>{:else}<span class="muted">waiting for others</span>{/if}
 				{/if}
 				{#if g.unread}· <span class="due" title="unread chat">💬 {g.unread} new</span>{/if}
+				{#if g.about}<div class="muted" data-about dir="auto">{g.about}</div>{/if}
 				<div>
 					{#each g.seats as seat, i (i)}
 						<span class="seat" style:border-color={seat.color || null}>{seatLabel(seat)}{seat.side ? ` · ${seat.side}` : ''}</span>

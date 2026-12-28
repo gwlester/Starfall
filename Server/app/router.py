@@ -263,6 +263,8 @@ def _post(svc, req: Request):
             return svc.readmit(u, gid, body.get("player", ""))
         if act == "identity":
             return svc.set_identity(u, gid, body.get("entry"), body.get("identity"))
+        if act == "description":
+            return svc.set_description(u, gid, body.get("description"))
         if act == "leave":
             return svc.leave(u, gid)
         if act == "start":

@@ -83,6 +83,7 @@ by when they started, when their last turn was played, or the time left in the t
 <ol><li>Open the game's <b>Details</b>. <b>Show the map</b> there shows its stars, clouds and numbered entry points.</li>
 <li>At a free seat, pick your race (or play as Humans with your own name and color) and entry point, if the game lets you choose.</li>
 <li>Press <b>Take this seat</b>. You can change your choice (<b>Save my choice</b>) or <b>Leave this game</b> until it starts.</li></ol>
+<p>The game's <b>description</b>, if its creator wrote one, is on the Details page too. Read it before you join. If it changes before the start, you get an announcement. Inside the game it is with the game's settings.</p>
 <p>In a game where <i>players may share a race</i>, a race someone has already picked is still open to you; you then play by its rules under your own title and color.
 Seats marked <i>invite</i> are kept for one user. Your race and entry point stay hidden from the others until you meet in the game.
 The game's creator starts the game, or it starts by itself when every seat is taken if the creator chose that; you get an announcement when it does.</p>
@@ -369,7 +370,9 @@ You then know the planets there as if you had explored them. Ships that travel t
 	// ---- Creating games ----
 	{ id: 'create', section: 'Creating games', title: 'Create a game', need: 'creator', body: `
 <p>Press <b>Create a game</b> on the Games page. The main choices:</p>
-<ul><li><b>Map:</b> the original map, a map from the Maps page (yours or a public one), or <i>a new random map, just for this game</i> with the number of stars you give.
+<ul><li><b>Description:</b> up to 2048 characters for the players: how you want to play, your own rules, when you are online. Buttons do the formatting (headings, bold, lists inside lists, tables), <b>Preview</b> shows the result, and <b>Formatting help</b> has the signs to type.
+You can change it on the game's <b>Details</b> page until the game starts; players who have joined get an announcement. Links and pictures are not possible.</li>
+<li><b>Map:</b> the original map, a map from the Maps page (yours or a public one), or <i>a new random map, just for this game</i> with the number of stars you give.
 A private map can only be used in a game for invited users (players are AI or invited).</li>
 <li><b>Players and seats:</b> 2 up to the map's number of entry points (4 on the original map, up to 12 on others); each seat is open, kept for an invited user, or an AI (with a level and race). Tick <i>I play in this game</i> to take the first open seat.</li>
 <li><b>Races and entry points:</b> chosen by each player, fixed, or random. Tick <i>players may share a race</i> to let several players have the same race; each copy plays by that race's rules with its own title and color. Without it, seats past the four races play as Humans.</li>

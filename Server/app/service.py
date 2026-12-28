@@ -25,6 +25,7 @@ from .quick import Quick
 from .plans import Plans
 from .passkeys import Passkeys
 from .accounts import FORMER, FORMER_DISPLAY, Accounts
+from . import describe
 from .digest import Digest
 from .messages import Messages
 from .terms import VERSION as TERMS_VERSION, Terms
@@ -88,7 +89,7 @@ def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service(Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, Plans, Digest, Messages, Terms, Versions):
+class Service(describe.Describe, Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, Plans, Digest, Messages, Terms, Versions):
     def __init__(self, store: Storage, log=None, dev: bool = False, cloud=None, engine: Engine | None = None):
         self.store = store
         self.engine = engine                                  # the game engine, which runs the games
@@ -424,7 +425,7 @@ class Service(Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Ac
                 "shared_races": bool(m["settings"].get("shared_races")),
                 "auto_start": bool(m.get("auto_start") or m.get("quick")),
                 "quick": bool(m.get("quick")), "solo": bool(m.get("solo")),
-                "delete_at": self._delete_at(m),
+                "delete_at": self._delete_at(m), "about": describe.first_line(m.get("description", "")),
                 "invite_code": m.get("invite_code") if (me or m["creator"] == u["name"] or has(u, "admin")) else None}
 
     def _seats_out(self, m: dict, viewer: str | None = None) -> list[dict]:
@@ -605,6 +606,9 @@ class Service(Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Ac
                 errors.append(f"{WIN_CONDITIONS[c]['name'].split(' (')[0]}: needs optional rule {need[0]}")
         if settings.disasters not in DISASTERS:
             errors.append("random disasters: off, rare, normal or often")
+        about = describe.clean(body.get("description"))
+        if len(about) > describe.MOST:
+            errors.append(f"the description has {len(about)} characters; at most {describe.MOST}")
         by_id = {r["id"]: r for r in rules.optional_rules()["rules"]}
         for rid in settings.optional_rules:                 # a sub-option (e.g. A's groups of 5) needs its rule on
             parent = by_id.get(rid, {}).get("parent")
@@ -653,7 +657,7 @@ class Service(Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Ac
         counted = not (extra_meta or {}).get("quick") and not (extra_meta or {}).get("tutorial")
         if err := self.check_create(u, settings, seats, len(map_dict["stars"]), counted):
             return 200, {"ok": False, "errors": [err], "subscription": True}
-        meta = {"name": name, "creator": u["name"], "created": _now(), "status": "lobby",
+        meta = {"name": name, "description": about, "creator": u["name"], "created": _now(), "status": "lobby",
                 "visibility": visibility,
                 "map": {"id": map_dict["id"], "name": map_dict["name"], "entries": n_ent,
                         "max_players": map_dict["max_players"], "stars": len(map_dict["stars"])},
@@ -678,7 +682,7 @@ class Service(Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Ac
         if rec["meta"]["status"] == "lobby" and self._full_and_auto(rec["meta"]):
             self._start_if_full(gid)                       # the engine was away when the last seat was taken
             rec = self.store.get_game(gid)
-        out = self._summary(rec, u) | {"settings": rec["meta"]["settings"]}
+        out = self._summary(rec, u) | {"settings": rec["meta"]["settings"], "description": rec["meta"].get("description", "")}
         if rec["meta"]["status"] == "lobby" and rec["meta"]["settings"].get("deadline_minutes"):
             out["here"] = self._here_count(rec["meta"], _now())
         if rec["meta"]["status"] != "lobby" and out["can_manage"]:

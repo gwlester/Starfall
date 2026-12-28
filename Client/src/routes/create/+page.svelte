@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { api, errorText, type Json } from '#lib/api.ts';
+	import DescriptionEditor from '#lib/components/DescriptionEditor.svelte';
 	import { app } from '#lib/app.svelte.ts';
 	import { ART_SETS } from '#lib/art/sets.js';
 	import IdentPicker from '#lib/components/IdentPicker.svelte';
@@ -33,7 +34,7 @@
 	let turns = $state(44), noLimit = $state(false), wins = $state<string[]>([]);
 	let scenario = $state('standard'), opening = $state(true), expanded = $state(false), sharing = $state(true), ctf = $state(false), disasters = $state('off'), bio = $state(false);
 	let kick = $state('ai'), takeover = $state('balanced'), rejoin = $state(0), rules = $state<string[]>([]);
-	let artSet = $state('any');
+	let artSet = $state('any'), about = $state('');
 	let me = $state<Ident>({ race: null });
 
 	const subRules = (parent: string) => (O?.optional_rules || []).filter((r: Json) => r.parent === parent);
@@ -55,7 +56,7 @@
 			}
 		busy = true;
 		const body = {
-			name, creator_plays: play, side_choice: side, visibility: vis, art_set: artSet, auto_start: autoStart,
+			name, description: about, creator_plays: play, side_choice: side, visibility: vis, art_set: artSet, auto_start: autoStart,
 			seats: seats.slice(0, n).map((s) => ({ kind: s.kind, invite: s.invite, ai_level: s.ai_level, entry: s.entry ? +s.entry : null, race: s.race || null })),
 			me: play && race === 'pick' ? me : null,
 			settings: { map_id: map === RANDOM ? 'original' : map, random_map: randomMap, shared_races: shared, deadline_days: dl && !dl.startsWith('m') ? +dl : null, deadline_minutes: dl.startsWith('m') ? +dl.slice(1) : null, missed_turn: missed, turns: noLimit ? null : turns, win_conditions: wins, scenario, opening_purchase: opening,
@@ -82,6 +83,9 @@
 	{:else}
 		<div class="form">
 			<label for="cName">Name</label><input id="cName" maxlength="60" bind:value={name} />
+			<label for="cAbout">Description</label>
+			<div class="about"><p class="muted">Optional. What players should know before they join: how you want to play, your own rules, when you are online. You can change it until the game starts.</p>
+				<DescriptionEditor id="cAbout" bind:value={about} /></div>
 			<label for="cMap">Map</label>
 			<span><select id="cMap" bind:value={map}>
 					{#each O.maps as m (m.id)}<option value={m.id}>{m.name} ({m.stars} stars, up to {m.max_players} players){m.private ? ' · private' : ''}</option>{/each}
@@ -183,6 +187,9 @@
 	@media (min-width: 1200px) { .form { grid-template-columns: repeat(2, minmax(120px, 210px) 1fr); column-gap: 20px; } }       /* two settings side by side */
 	.form > label, .lab { color: var(--muted); }
 	.form > * { min-width: 0; }
+	.form > .about { grid-column: 2 / -1; }
+	.form > .about p { margin: 0 0 6px; }
+	.form > label[for='cAbout'] { grid-column: 1; align-self: start; }
 	.seat { display: flex; gap: 6px; flex-wrap: wrap; }
 	.inl { display: inline-flex; gap: 6px; align-items: center; color: var(--text); }
 	.blk { display: block; color: var(--text); }
@@ -193,5 +200,5 @@
 	.rules > .sub { break-before: avoid; }
 	.group legend { padding: 0 6px; color: var(--muted); }
 	select, input:not([type='checkbox']) { max-width: 100%; min-width: 0; }
-	@media (max-width: 600px) { .form { grid-template-columns: minmax(0, 1fr); } .inl { display: flex; } }
+	@media (max-width: 600px) { .form { grid-template-columns: minmax(0, 1fr); } .form > .about { grid-column: 1; } .inl { display: flex; } }
 </style>
