@@ -1,6 +1,6 @@
 # Wormholes, ruins, jump gates and gravity wells
 
-Status: 2026-12-27, an experiment on the branch `gates`. The rules work and computer players use them. The pages do not show them yet, and nothing is released.
+Status: 2026-12-27, an experiment on the branch `gates`. The rules work and computer players use them. They can be played on the pages (optional rules O, P and Q). Nothing is released.
 
 Three rules: `wormholes` (with the ruins), `gates` (brings `wormholes`) and `interdiction`. Code: `Plugin/starfall/blocks/passages.py` and `interdict.py`.
 
@@ -77,7 +77,6 @@ Repeat with `Plugin/tools/explore.py effect wormholes` and `worth gates --rounds
 
 ## Open
 
-- The pages: ends and ruins on the map, the order to jump, the new things in production, reports and help.
 - Computer players that attack through gates, and guard ends.
 - An archive could offer a choice of two technologies.
 - Whether allies share what they know of wormholes.

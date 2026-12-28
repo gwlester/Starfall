@@ -273,3 +273,51 @@ def test_without_the_rules_nothing_of_it_is_there():
     c = step(g, "ask")
     assert "passages" not in g.marks and "passages" not in fog.view(c, "p1") and not interdict.wells(c, "p1")
     assert passages.plan(c, "p1", {"group": "p1-f1", "way": "gate"})[0] == "there are no passages in this game"
+
+
+# -- what the pages get and send --------------------------------------------------------------------------------------------
+
+def test_the_pages_order_and_view():
+    from starfall import orders, translate as tr
+    from starfall.play import TYPES, Table, order_dict
+    g = game()
+    a, b = far_apart(g)
+    for s in g.seats:
+        s.info["color"] = "#123456"
+    ways(g, (a, b))["known"] = {"p1": {"w1": [0]}}
+    settle(g, a, "p1", gate=2, gravity_well=1), settle(g, b, "p1", gate=2)
+    put(g, "s", "p1", {"survey_ship": 1}, a)
+    sent = [{"type": "jump", "fleet_id": "s", "way": "w1", "to": 1}, {"type": "jump", "fleet_id": "s", "way": "gate", "start": a, "to": b}]
+    acts = [tr.order_from_old(order_dict(o)) for o in orders.parse(sent).orders]
+    assert TYPES["JumpOrder"] == "jump" and acts[1] == {"do": "jump", "group": "s", "way": "gate", "from": a, "to": b}
+    c = step(g, "ask")
+    for act in acts:
+        assert passages.plan(c, "p1", act)[0] is None
+    g.groups["s"].flags["jump"] = {"way": "gate", "from": a, "to": b}
+    v = tr.view_to_old(fog.view(c, "p1") | {"id": "g", "round": 5})
+    assert next(f for f in v["fleets"] if f["id"] == "s")["jump"] == {"way": "gate", "start": a, "to": b}
+    assert v["passages"]["wormholes"] == [{"id": "w1", "name": "W1", "loose": False, "closed": 0, "ends": [{"pos": [round(n, 3) for n in g.sites[a].pos], "star": a}, None]}]
+    assert {x["star"] for x in v["passages"]["gates"]} == {a, b}
+    col = next(x for x in v["colonies"] if x["star"] == a)
+    assert (col["gate"], col["gravity_well"]) == (2, 1)
+    rows = tr.production_to_old(fog.view(c, "p1") | {"round": 5}, c.pack)["colonies"]
+    assert all(r["gate"] == 2 for r in rows)
+
+    class T(Table):
+        def __init__(self):
+            self.p, self.e, self.g = PLUGIN, E, g
+    route = lambda **x: PLUGIN.play_route(T(), "p1", {"fleet": "s", **x})                            # noqa: E731
+    assert route(way="w1", to="1") == {"route": [], "stops": [], "length": 0, "turns": 0}
+    assert "error" in route(way="w1", to="0") and "error" in route(way="w9", to="1") and "error" in route(way="w1", to="x")
+    assert "error" not in route(way="gate", start=a, to=b)
+
+
+def test_every_event_has_words_for_the_pages():
+    from starfall import translate as tr
+    old = [tr.event_to_old({"round": 3, **e}) for e in (
+        {"type": "passage_found", "seat": "p1", "way": "w1", "name": "Ember", "loose": True, "ends": [{"pos": [1, 2], "site": None}], "leads": False},
+        {"type": "jumped", "seat": "p1", "group": "f", "name": "x", "way": "w1", "start": [0, 0], "to": [1, 1], "site": "Vega"},
+        {"type": "jump_waits", "seat": "p1", "group": "f", "name": "x", "until": 9}, {"type": "jump_failed", "seat": "p1", "group": "f", "name": "x", "reason": "the other end is out of supply range"},
+        {"type": "caught", "seat": "p1", "site": "Vega", "by": "p2", "units": {"cruiser": 1}}, {"type": "archive", "seat": "p1", "site": "Vega", "item": "speed_3", "points": 25})]
+    assert [e["type"] for e in old] == ["passage_found", "jumped", "jump_waits", "jump_failed", "caught_in_well", "archive_found"] and all(e["player"] == "p1" for e in old)
+    assert old[3]["reason"] == "the other end is out of command range" and old[0]["ends"] == [{"pos": [1, 2], "star": None}]

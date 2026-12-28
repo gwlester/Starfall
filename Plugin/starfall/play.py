@@ -23,11 +23,11 @@ from gamekit.plugin import Plugin, Problem
 from gamekit.state import Group, Site
 
 from . import orders, translate as tr
-from .blocks import ask, explore, fog, produce, tally, travel
+from .blocks import ask, explore, fog, passages, produce, tally, travel
 
 TYPES = {"MoveOrder": "move", "DebarkOrder": "debark", "SplitOrder": "split", "MergeOrder": "merge", "DissolveOrder": "dissolve", "StandingOrder": "standing",
          "SkipExploreOrder": "skip_explore", "RavageOrder": "ravage", "ProductionOrder": "production", "DestroyFactoriesOrder": "destroy_factories",
-         "LoadCapitalOrder": "load_capital", "LandCapitalOrder": "land_capital", "ReleaseOrder": "release", "TradeOrder": "trade"}
+         "LoadCapitalOrder": "load_capital", "LandCapitalOrder": "land_capital", "ReleaseOrder": "release", "TradeOrder": "trade", "JumpOrder": "jump"}
 WIN_NAMES = {"terran10": "Control 10 terran planets", "pop500": "500 million of your own people",
              "guarded_system": "Take the guarded star (Draconis on the original map) from its 5 neutral guards (turns the guards on)",
              "secret_target": "Secret target: win when the player you were given is eliminated (needs rule D)"}
@@ -422,17 +422,23 @@ class Starfall(Plugin):
                 "clouds": [[[*tr._pt(c), round(r, 4), k] for c, r, k in zip(area.centers, area.radii, area.sides)] for area in m.slow], "entries": {k: tr._pt(m.entry(k)) for k in m.entries}}
 
     def play_route(self, t: Table, sid: str, a: dict) -> dict:
-        dest = str(a.get("to", ""))
+        dest, ctx = str(a.get("to", "")), t.ctx
+        if a.get("way"):                                   # through a wormhole or a gate
+            gate = a["way"] == "gate"
+            bad, route, _ = passages.plan(ctx, sid, {"group": a.get("fleet"), "way": a["way"], "from": a.get("start"), "to": dest if gate else int(dest) if dest in ("0", "1") else None})
+            return {"error": tr.words(bad)} if bad else self._route(ctx, t.g.groups[a["fleet"]], route)
         if "," in dest:
             try:
                 dest = [float(v) for v in dest.split(",")]
             except ValueError:
                 return {"error": "bad destination"}
-        ctx = t.ctx
         bad, route, _ = travel.plan(ctx, sid, {"do": "move", "group": a.get("fleet"), "to": dest})
         if bad:
             return {"error": tr.words(bad)}
-        x = t.g.groups[a["fleet"]]
+        return self._route(ctx, t.g.groups[a["fleet"]], route)
+
+    @staticmethod
+    def _route(ctx, x, route: list) -> dict:
         start, stops = travel.start_of(ctx, x), travel.stops(ctx, x, route)
         pts = [start] + [p for p in route if p != start]
         return {"route": [tr._pt(p) for p in route], "stops": [tr._pt(p) for p in stops], "length": round(sum(travel.dist(p, q) for p, q in zip(pts, pts[1:])), 2), "turns": len(stops)}

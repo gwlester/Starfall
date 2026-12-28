@@ -6,7 +6,7 @@
 	import type { Game } from './game.svelte.ts';
 	import Pic from './Pic.svelte';
 	import { PLANET, isProject, nice, plural } from './text.ts';
-	import { INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, holds, mostAt, plansFrom, spend, techsAfter, toGo, toOrder, typed, worksTurns, type Plan } from './production.ts';
+	import { FULL, INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, holds, mostAt, plansFrom, spend, techsAfter, toGo, toOrder, typed, worksTurns, type Plan } from './production.ts';
 
 	let { g, onclose }: { g: Game; onclose: () => void } = $props();
 	const P = untrack(() => g.view.production);
@@ -25,7 +25,7 @@
 		return r ? mostAt(P, plans, c, Math.min(toGo(P, plans, c, r), c.research_cap ?? Infinity), (o, n) => (o.research = { [tech]: n })) : 0;
 	};
 	const mostToBuy = (c: Json, kind: 'ships' | 'installations', t: string, hv: Set<string>) => {
-		const all = t === 'factory' ? (factoryLimit(hv, c.population_after_growth) ?? Infinity) - c.factories : t === 'planet_shield' ? (c.shield ? 0 : 1) : t === 'climate_control' ? 1 : Infinity;
+		const all = t === 'factory' ? (factoryLimit(hv, c.population_after_growth) ?? Infinity) - c.factories : t === 'planet_shield' ? (c.shield ? 0 : 1) : t === 'climate_control' ? 1 : t in FULL ? FULL[t][1] - (c[FULL[t][0]] || 0) : Infinity;
 		return mostAt(P, plans, c, all, (o, n) => (o[kind][t] = n));
 	};
 	const mostWorks = (c: Json) => mostAt(P, plans, c, c.terraform.most, (o, n) => (o.terraform = n));
@@ -82,7 +82,7 @@
 		{/each}
 		{#each c.installation_options as t (t)}
 			{@render buyRow(INST_LABEL[t] || t, 'installations', t, P.costs.requires.installations[t], hv, c,
-				`${t === 'factory' ? factoryCost(hv) : P.costs.installations[t]} EDP each${t === 'factory' && hv.has(P.costs.requires.installations[t]) && factoryLimit(hv, c.population_after_growth) != null ? `, at most ${factoryLimit(hv, c.population_after_growth)} in total (${c.factories} now)` : ''}`)}
+				`${t === 'factory' ? factoryCost(hv) : P.costs.installations[t]} EDP each${t === 'factory' && hv.has(P.costs.requires.installations[t]) && factoryLimit(hv, c.population_after_growth) != null ? `, at most ${factoryLimit(hv, c.population_after_growth)} in total (${c.factories} now)` : t in FULL && c[FULL[t][0]] ? `, ${c[FULL[t][0]]} of ${FULL[t][1]} there` : ''}`)}
 		{/each}
 		{#if c.terraform && c.terraform.most > 0}
 			<div class="row" data-terraform>Terraform into {PLANET[c.terraform.to]} <input type="number" min="0" max={mostWorks(c)} value={o.terraform || 0} disabled={mostWorks(c) < c.terraform.least} oninput={(e) => (o.terraform = typed(e, mostWorks(c)))} aria-label="Terraforming EDP" /> EDP

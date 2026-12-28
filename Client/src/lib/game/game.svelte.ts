@@ -35,6 +35,8 @@ export class Game {
 		return this.fleetFilter === 'all' || this.words!.hasOrders(f, this.orders) === (this.fleetFilter === 'has');
 	}
 	starSel = $state<string | null>(null);
+	/** An end of a wormhole in empty space whose card is open. */
+	spotSel = $state<[number, number] | null>(null);
 	msg = $state('');
 	/** The game's chat (R28): messages, unread count, who I may write to privately. */
 	chat = $state.raw<Json | null>(null);
@@ -182,6 +184,11 @@ export class Game {
 	}
 	openStar(name: string | null): void {
 		this.starSel = name;
+		this.spotSel = null;
+	}
+	openSpot(pos: [number, number] | null): void {
+		this.starSel = null;
+		this.spotSel = pos;
 	}
 
 	/** The turn is being ended, or the next has only just come: a second click of a double-click must not end that one too. */

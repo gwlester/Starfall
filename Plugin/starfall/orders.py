@@ -121,6 +121,16 @@ class TradeOrder:
 
 
 @dataclass
+class JumpOrder:
+    """Wormholes and gates: a fleet flies to one end and goes through. `way`: the wormhole's id and `to` 0 or 1 (the end where it comes out), or "gate" and
+    the stars `start` and `to`."""
+    fleet_id: str
+    way: str
+    to: object
+    start: Optional[str] = None
+
+
+@dataclass
 class ProductionOrder:
     """What a player spends in a production phase. `colonies` is a list of dicts, one per colony being spent:
     {"star": name, "planet": index, "emigrate": n, "ships": {type: n}, "installations": {type: n}, "research": {tech: ip},
@@ -164,6 +174,9 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(ReleaseOrder(str(d["star"]), int(d["planet"]), str(d["plague"])))
             elif kind == "trade":
                 out.append(TradeOrder(str(d["fleet_id"]), [str(s) for s in d["stops"]]))
+            elif kind == "jump":
+                gate = d["way"] == "gate"
+                out.append(JumpOrder(str(d["fleet_id"]), str(d["way"]), str(d["to"]) if gate else int(d["to"]), str(d["start"]) if gate else None))
             elif kind == "production":
                 out.append(ProductionOrder([dict(c) for c in d["colonies"]]))
             elif kind == "move":

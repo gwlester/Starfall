@@ -4,7 +4,7 @@
 /** Who may see a topic: anyone (even signed out), a role, or only on a dev server. */
 export type Need = 'anyone' | 'join' | 'view' | 'creator' | 'admin' | 'dev';
 /** A game option a topic is about; the in-game help leaves it out when the game does not use it. */
-export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages' | 'I_life_support' | 'J_agriculture' | 'K_terraforming' | 'L_trade' | 'M_overcrowding' | 'N_ship_speeds';
+export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages' | 'I_life_support' | 'J_agriculture' | 'K_terraforming' | 'L_trade' | 'M_overcrowding' | 'N_ship_speeds' | 'O_wormholes' | 'P_jump_gates' | 'Q_interdiction';
 
 /** Where a topic applies: the local server (our own sign-in) or AWS (Cognito, subscriptions). Unset: both. */
 export type Mode = 'local' | 'aws';
@@ -238,6 +238,26 @@ You then know the planets there as if you had explored them. Ships that travel t
 <li><b>Transports</b> go 1 hex less, but at least 1.</li>
 <li>A fleet goes at the speed of its slowest ship. So let scouts go alone, and send transports early.</li></ul>
 <p><b>Scatter:</b> a standing order for transports (and traders), for all your fleets or one. Where there are more enemy warships than yours, they do not wait to be shot at: they flee in different directions, to different colonies of yours. Each enemy warship that yours do not keep busy has one shot at catching one. They then land nobody there, and you have to gather them again.</p>` },
+	{ id: 'wormholes', section: 'Playing', title: 'Wormholes and ruins', need: 'join', game: true, option: 'O_wormholes', body: `
+<p>Wormholes join places that are far apart. They are there from the start, but you have to find them. Some ends are at a star, others in empty space.</p>
+<ul><li><b>Survey ships</b> (8 EDP, no research needed) find an end from 1 hex away, or 3 once you have Wormhole theory. Other ships and colonies notice an end only exactly where they are.</li>
+<li><b>Who goes first:</b> while you do not know where a wormhole leads (a <b>?</b> on the map), only survey ships can go through. After that all your ships can, except traders.</li>
+<li><b>To go through:</b> select the fleet, choose in <b>Wormholes and gates</b> and press <b>Go through</b>; or tap the star or the end on the map. The fleet flies there and is through in the same turn. If enemy warships are at that star when it arrives, it has to fight first.</li>
+<li><b>Out in empty space</b> a fleet can get its next order at once.</li>
+<li><b>Command range</b> goes through a wormhole whose two ends you know.</li>
+<li><b>Mass closes it.</b> The more goes through in one turn, the longer it stays closed. Scouts and transports count 1, survey ships and corvettes 2, cruisers 4, dreadnoughts 8. Below 10 in all it stays open; 12 close it for 1 turn, 20 for 4 and 40 for 16. A fleet that comes meanwhile waits.</li>
+<li><b>Unsteady wormholes</b> have one end that wanders off after some turns. Then it has to be surveyed again.</li></ul>
+<p><b>Ruins:</b> some stars have ruins of vanished builders; you see them when you explore. Some hold a gate that still works for those who have Wormhole theory. Some hold an archive that helps the research of whoever settles there first. Others are only rubble.</p>` },
+	{ id: 'gates', section: 'Playing', title: 'Jump gates', need: 'join', game: true, option: 'P_jump_gates', body: `
+<ul><li><b>Wormhole theory</b> (30 EDP): your survey ships see further, and old gates in ruins work for you at stars you have explored.</li>
+<li><b>Jump gates</b> (60 EDP): a colony can build a gate, in two parts of 20 EDP each.</li>
+<li><b>Mass transit</b> (80 EDP): your ships count half when they go through a gate or a wormhole.</li></ul>
+<p>From any gate you can use, a fleet reaches any other in one turn: select it and use <b>Wormholes and gates</b>, or open the star. What goes through closes both gates as it does a wormhole. Whoever conquers the colony has its gate.</p>` },
+	{ id: 'interdiction', section: 'Fighting', title: 'Gravity wells', need: 'join', game: true, option: 'Q_interdiction', body: `
+<ul><li><b>Gravity wells</b> (45 EDP): a colony can build one for 15 EDP. Enemy fleets that come within 1.5 hexes are stopped there for the rest of the turn, and go on in the next. You are told who it was.</li>
+<li><b>Interdictors</b> (90 EDP): your cruisers and dreadnoughts do the same around a star where they rest.</li>
+<li>Fleets of only scouts, survey ships and traders slip past.</li>
+<li>Enemies cannot use a gate inside a well. Wormholes are not affected.</li></ul>` },
 	{ id: 'trade', section: 'Production and research', title: 'Trade', need: 'join', game: true, option: 'L_trade', body: `
 <p>Colonies can build <b>traders</b>: small (6 EDP, room for 3), medium (10 EDP, room for 6) and large (18 EDP, room for 12). Select the new fleet, choose two stars and press <b>Start trading</b>. It then goes to and fro by itself.</p>
 <table><thead><tr><th>Cargo</th><th>Comes from</th><th>Sells for</th></tr></thead><tbody>
@@ -300,6 +320,8 @@ AIs of random levels, races assigned at random, a map made for the game, standar
 <tr><td>J. Agriculture, K. Terraforming, L. Trade</td><td>60 turns or more</td><td>They pay off slowly: planets fill up, change and trade over many turns.</td></tr>
 <tr><td>M. Overcrowding</td><td>any</td><td>From about turn 30 on, full planets need your care.</td></tr>
 <tr><td>N. Ship speeds</td><td>44 turns or no limit</td><td>Colony ships need longer, above all before you have Speed 3.</td></tr>
+<tr><td>O. Wormholes and ruins</td><td>any</td><td>They are there from the first turn.</td></tr>
+<tr><td>P. Jump gates, Q. Interdiction</td><td>60 turns or more</td><td>The research comes late: around turn 45 and after.</td></tr>
 <tr><td>C. Robotic Industry limit, D. weaker planet shields</td><td>44 turns or no limit</td><td>These technologies come late: around turn 44 and after.</td></tr>
 <tr><td>Colonies share research, simple growth, stronger cruisers, research limit, racial advantages</td><td>any</td><td>They matter from the first turns on.</td></tr></tbody></table>
 <p>The turns were measured in games of computer players; people may be quicker.</p>` },
@@ -442,8 +464,9 @@ export function inGame(t: Topic, options: { expanded_tech?: boolean; disasters?:
 	if (!t.game) return false;
 	if (!t.option || !options) return true;
 	if (t.option === 'bioweapons') return !!options.bioweapons;
+	if (t.option === 'O_wormholes') return ['O_wormholes', 'P_jump_gates'].some((r) => options.optional_rules?.includes(r));     // (gates bring the wormholes)
 	if (t.option === 'disasters') return !!options.disasters && options.disasters !== 'off';
-	if (t.option === 'G_racial_advantages' || t.option === 'I_life_support' || t.option === 'J_agriculture' || t.option === 'K_terraforming' || t.option === 'L_trade' || t.option === 'M_overcrowding' || t.option === 'N_ship_speeds') return (options.optional_rules || []).includes(t.option);
+	if (t.option === 'G_racial_advantages' || t.option === 'I_life_support' || t.option === 'J_agriculture' || t.option === 'K_terraforming' || t.option === 'L_trade' || t.option === 'M_overcrowding' || t.option === 'N_ship_speeds' || t.option === 'P_jump_gates' || t.option === 'Q_interdiction') return (options.optional_rules || []).includes(t.option);
 	return !!options[t.option];
 }
 

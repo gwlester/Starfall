@@ -6,6 +6,7 @@
 	import { untrack, type Snippet } from 'svelte';
 	import type { Game } from './game.svelte.ts';
 	import { PLANET, aboard, cargoText, holdOf, isTrader, marketText, placeDest, planetText, plural } from './text.ts';
+	import { endText, ways, wayOf, wayText } from './passages.ts';
 	import ManageFleets from './ManageFleets.svelte';
 
 	let { g, f, extra }: { g: Game; f: Json; extra?: Snippet<[Json]> } = $props();
@@ -16,6 +17,22 @@
 	const changed = $derived(planned !== undefined && JSON.stringify(planned) !== JSON.stringify(f.destination ?? null));
 	const turns = $derived((o.previews[f.id]?.stops || (planned === undefined || !changed ? f.stops : null) || []).length);
 	let managing = $state(false);
+
+	// ---- wormholes and gates ----
+	const all = $derived(ways(v, (n) => g.star(n).pos));
+	const given = $derived(o.jumps[f.id]);
+	const jump = $derived(wayOf(all, given ?? (f.id in o.moves ? null : f.jump)));
+	const from = $derived((f.pos || v.me.entry) as [number, number]);
+	const far = (p: number[]) => Math.hypot(p[0] - from[0], p[1] - from[1]);
+	/** The nearest first; this fleet could go to any of them. */
+	const choices = $derived([...all].sort((a, b) => far(a.near.pos) - far(b.near.pos) || a.key.localeCompare(b.key)));
+	let which = $state(''), jumpErr = $state('');
+	$effect(() => {
+		const now = jump?.key ?? choices[0]?.key ?? '';
+		void f.id;
+		untrack(() => { which = now; jumpErr = ''; });
+	});
+	const chosen = $derived(all.find((w) => w.key === which));
 
 	// ---- colonize ----
 	/** Million people on board. */
@@ -89,6 +106,9 @@
 		{#if f.prize}
 			<span class="ok">Takes captured traders to your nearest colony{f.destination ? `, ${placeDest(f.destination)}` : ''}.</span>
 			<div class="muted">Aboard: {cargoText(f.prize.cargo) || 'nothing'}{f.prize.money ? `, and ${f.prize.money} EDP` : ''}. Until it is there it takes no orders and no part in battles.</div>
+		{:else if jump}
+			<span class="ok" data-jump>Goes {jump.near.star === f.at && f.at ? '' : `to ${endText(jump.near)} and `}through {jump.name === 'gate' ? 'the gate' : jump.name} to {jump.far ? endText(jump.far) : 'an unknown place'}{turns > 1 ? ` (${turns} turns)` : ''}.</span>
+			{#if jump.closed}<div class="muted">It is closed until turn {jump.closed}. The fleet waits there.</div>{/if}
 		{:else if going === null && planned !== undefined}
 			<span class="ok">Holds where it is.</span>
 		{:else if going}
@@ -97,14 +117,25 @@
 			{#if o.stays(f)}<span class="ok">Stays here until you send it somewhere.</span> <button class="small" onclick={() => o.setStay(f, false)}>Undo</button>
 			{:else}<span class="muted">No move order.</span> <button class="small" onclick={() => o.setStay(f, true)}>Stay here</button>{/if}
 		{/if}
-		{#if changed}<button class="small" onclick={() => o.cancelMove(f.id)}>Undo</button>{/if}
-		{#if going}<button class="small" onclick={() => o.moveTo(f.id, null)}>Stop here</button>{/if}
+		{#if changed || given}<button class="small" onclick={() => o.cancelMove(f.id)}>Undo</button>{/if}
+		{#if going || (jump && !given)}<button class="small" onclick={() => o.moveTo(f.id, null)}>Stop here</button>{/if}
 		{#if !f.prize}<div class="muted hint">To move it, tap a star on the map and press <b>Send here</b>{v.me.techs.includes('unlimited_ship_communication') ? ', or long-press (right-click) empty space' : ''}. On a computer, right-click a star.</div>{/if}
 	</div>
 	<div class="row">
 		<button onclick={rename}>Rename</button>
 		<button data-manage onclick={() => (managing = true)}>Manage fleets here…</button>
 	</div>
+
+	{#if choices.length && !trader && !f.prize}
+		<div class="box" data-passages>
+			<b>Wormholes and gates</b>
+			<div class="row">
+				<select class="where" bind:value={which} aria-label="Wormhole or gate">{#each choices as w (w.key)}<option value={w.key}>{endText(w.near)}: {wayText(w)}</option>{/each}</select>
+				<button disabled={!chosen} onclick={async () => (jumpErr = (await o.jump(f.id, chosen!.jump)) || '')}>Go through</button>
+			</div>
+			{#if jumpErr}<div class="err" role="alert">{jumpErr}</div>{/if}
+		</div>
+	{/if}
 
 	{#if trader}
 		<div class="box" data-trade>

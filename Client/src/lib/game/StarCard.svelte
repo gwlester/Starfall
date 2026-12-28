@@ -4,16 +4,17 @@
 	import { app } from '#lib/app.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import type { Game } from './game.svelte.ts';
-	import { SPECIES, coord, marketText, plagueText, planetText, worksText } from './text.ts';
+	import { SPECIES, coord, devices, marketText, plagueText, planetText, worksText } from './text.ts';
 	import Pic from './Pic.svelte';
+	import Passages from './Passages.svelte';
 	import Ships from './Ships.svelte';
 
 	let { g, name, planetExtra }: { g: Game; name: string; planetExtra?: Snippet<[Json, Json]> } = $props();
 	const o = $derived(g.orders);
 	// "Send here" for the selected fleet (tap a fleet, then a star)
 	const fleet = $derived(g.selected ? g.words?.fleetOf(g.selected) : null);
-	const sendable = $derived(!!fleet && !g.view?.me.left && g.view?.phase !== 'finished' && !(fleet.at === name && !fleet.destination && !(fleet.id in o.moves)));
-	const already = $derived(!!fleet && (fleet.id in o.moves ? o.moves[fleet.id] === name : fleet.destination === name));
+	const sendable = $derived(!!fleet && !g.view?.me.left && g.view?.phase !== 'finished' && !(fleet.at === name && !fleet.destination && !(fleet.id in o.moves) && !o.jumps[fleet.id]));
+	const already = $derived(!!fleet && !o.jumps[fleet.id] && (fleet.id in o.moves ? o.moves[fleet.id] === name : fleet.destination === name && !fleet.jump));
 	let sendErr = $state('');
 	async function send() {
 		sendErr = (await o.moveTo(fleet.id, name)) || '';
@@ -39,7 +40,7 @@
 	function colonyText(p: Json): string {
 		const c = p.colony, mine = c.owner === v.me.id;
 		const who = mine ? (cap && !cap.carrier && cap.star === name && cap.planet === p.index ? '★ Your capital' : 'Your colony') : g.words!.sideName(c.owner) + ' colony';
-		return who + (c.population != null ? ', ' + c.population + ' million' : '') + (c.shield ? ', shielded' : '') + (c.factories ? ', ' + c.factories + ' factories' : '');
+		return who + (c.population != null ? ', ' + c.population + ' million' : '') + (c.shield ? ', shielded' : '') + (c.factories ? ', ' + c.factories + ' factories' : '') + devices(c);
 	}
 </script>
 
@@ -81,6 +82,7 @@
 			{#if v.guards && v.guards.star === name && v.guards.state === 'standing'}
 				<p class="err">Guarded by 5 neutral dreadnoughts (they fight anyone who arrives).</p>
 			{/if}
+			<Passages {g} star={name} pos={st.pos} />
 			{#if !sys}
 				<p class="muted">Not explored yet. Send ships here to find out what is there.</p>
 			{:else if !sys.planets.length}

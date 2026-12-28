@@ -1,6 +1,7 @@
 // Words for what the server sends: places, ships, planets, fleets and the turn reports. Plain text (Svelte escapes it).
 import type { Json } from '../api.ts';
 import type { Orders } from './orders.svelte.ts';
+import type { End, Jump } from './passages.ts';
 
 export const PLANET: Record<string, string> = { terran: 'terran', sub_terran: 'sub-terran', minimal_terran: 'minimal-terran', barren: 'barren' };
 export const ADV: Record<string, string> = { beavers: 'cheap factories', bwbach: 'bigger colonies at red, orange and yellow stars',
@@ -27,6 +28,8 @@ export function marketText(m: Json): string {
 	if (!m.makes) return `buys ${buys || 'nothing you can bring'}${buys && m.exotic ? ' (exotic: from 2 less to 3 more)' : ''}`;
 	return `has ${some(m.makes, (k, n) => `${n} ${k}`) || 'nothing'} to sell; buys ${m.takes && buys ? `${buys} (up to ${m.takes} of each)` : 'nothing'}, every 4 turns${m.purse ? `; ${m.purse} EDP earned by trade is waiting` : ''}`;
 }
+/** What else a colony has: a gate (or half of one) and a gravity well. */
+export const devices = (c: Json) => (c.gate ? (c.gate > 1 ? ', a jump gate' : ', half a jump gate') : '') + (c.gravity_well ? ', a gravity well' : '');
 /** A terraforming work, in a few words. */
 export const worksText = (w: Json) => `becomes ${PLANET[w.to]} in ${plural(w.left, 'turn')} (${w.put} EDP put in)`;
 export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -64,16 +67,19 @@ export class Words {
 	}
 	fleetStatus(f: Json): string {
 		const nm = `Fleet '${f.name}'`;
+		if (f.jump && f.pos && !f.route?.length) return `${nm} at ${this.placeOf(f)} waiting to go through`;
 		if (!f.pos) return `${nm} waiting to enter at ${coord(this.v.me.entry)}` + (f.destination ? ` for ${placeDest(f.destination)}` : '');
 		if (f.at) return f.destination ? `${nm} at ${placeStar(f.at)} heading for ${placeDest(f.destination)}` : `${nm} at ${placeStar(f.at)}`;
 		const to = f.destination ? placeDest(f.destination) : f.route?.length ? coord(f.route[f.route.length - 1]) : null;
 		return to ? `${nm} at ${coord(f.pos)} in transit to ${to}` : `${nm} at ${coord(f.pos)}`;
 	}
 	/** This turn's orders for a fleet, in a few words each (for its closed card). */
-	fleetPlan(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'fstand' | 'previews' | 'stays'> & { trades?: Record<string, string[]> }): string[] {
+	fleetPlan(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'fstand' | 'previews' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump> }): string[] {
 		const out: string[] = [], to = o.moves[f.id], n = o.previews[f.id]?.stops.length;
 		const route = o.trades?.[f.id] ?? (f.id in o.moves ? null : f.trade?.stops);
 		if (f.prize) out.push(`takes captured traders home${f.destination ? ` to ${placeDest(f.destination)}` : ''}`);
+		const j = o.jumps?.[f.id] ?? (f.id in o.moves ? null : f.jump);
+		if (j) out.push(this.jumpText(j));
 		if (route) out.push(`trades between ${placeStar(route[0])} and ${placeStar(route[1])}`);
 		if (to) out.push(`→ ${placeDest(to)}${n ? ` (${n} turn${n > 1 ? 's' : ''})` : ''}`);
 		else if (to === null) out.push('holds');
@@ -85,13 +91,19 @@ export class Words {
 	}
 	/** Is this fleet told what to do: an order this turn, to stay, or still on its way? (Standing orders only say how it fights.)
 	 *  One that lands only some of its transports still waits to hear about the others. */
-	hasOrders(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]> }): boolean {
+	hasOrders(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump> }): boolean {
 		const landing = (o.debarks[f.id] ?? []).reduce((n, d) => n + d.count, 0), carried = aboard(f);
-		return !!f.prize || f.id in o.moves || !!o.trades?.[f.id] || (landing > 0 && landing >= carried) || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length || o.stays(f);
+		return !!f.prize || f.id in o.moves || !!o.jumps?.[f.id] || !!f.jump || !!o.trades?.[f.id] || (landing > 0 && landing >= carried) || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length || o.stays(f);
 	}
 	/** Fleets that could be given an order now and have none: one in open space takes none without Unlimited Ship Communication. */
-	idle(fleets: Json[], o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]> }): Json[] {
-		return fleets.filter((f) => (f.at || !f.pos || this.v.me.techs?.includes('unlimited_ship_communication')) && !this.hasOrders(f, o));
+	idle(fleets: Json[], o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump> }): Json[] {
+		return fleets.filter((f) => (f.at || !f.pos || (this.v.passages && !f.route?.length) || this.v.me.techs?.includes('unlimited_ship_communication')) && !this.hasOrders(f, o));
+	}
+	/** "through wormhole Ember to 'Sirius'" */
+	jumpText(j: Jump): string {
+		if (j.way === 'gate') return `through the gate at ${placeStar(j.start!)} to ${placeStar(String(j.to))}`;
+		const w = (this.v.passages?.wormholes || []).find((x: Json) => x.id === j.way), e = w?.ends[j.to as number] as End | null;
+		return `through wormhole ${w?.name ?? '?'}${e ? ` to ${e.star ? placeStar(e.star) : coord(e.pos)}` : ''}`;
 	}
 	prodTag(c: Json): { text: string; due: boolean } {
 		if (c.next_production == null) return { text: 'no more production', due: false };
@@ -100,7 +112,7 @@ export class Words {
 	}
 	colonyLine(c: Json): string {
 		const bases = c.missile_bases + c.adv_missile_bases + (c.mega_missile_bases || 0);
-		return `${c.population} of ${c.capacity} million · ${c.factories} factories · ${bases} missile bases${c.shield ? ' · shielded' : ''}`;
+		return `${c.population} of ${c.capacity} million · ${c.factories} factories · ${bases} missile bases${c.shield ? ' · shielded' : ''}${devices(c).replaceAll(', ', ' · ')}`;
 	}
 
 	disasterLine(e: Json): string {
@@ -124,9 +136,10 @@ export class Words {
 		for (const e of events) {
 			switch (e.type) {
 				case 'arrived': lines.push(`Fleet '${e.name}' arrived at ${placeStar(e.star)}.`); done.add(e.fleet); break;
-				case 'stopped': lines.push(`Fleet '${e.name}' stopped${e.star ? ' at ' + placeStar(e.star) : ''}${e.reason === 'enemy' ? ': enemy ships are there' : e.reason === 'range' ? ': it would leave command range' : ''}.`); done.add(e.fleet); break;
+				case 'stopped': if (e.reason === 'well') { lines.push(`Fleet '${e.name}' was held for the rest of the turn by the gravity well of ${side(e.by)} at ${placeStar(e.star)}.`); done.add(e.fleet); break; }
+					lines.push(`Fleet '${e.name}' stopped${e.star ? ' at ' + placeStar(e.star) : ''}${e.reason === 'enemy' ? ': enemy ships are there' : e.reason === 'range' ? ': it would leave command range' : ''}.`); done.add(e.fleet); break;
 				case 'explored': lines.push(`Explored '${e.star}': ` + (e.planets.length ? e.planets.map(planetText).join('; ') : 'no planets')
-					+ (e.lost && Object.keys(e.lost).length ? ` (lost ${Object.entries(e.lost).map(([k, n]) => n + ' ' + k).join(', ')})` : '') + '.'); break;
+					+ (e.lost && Object.keys(e.lost).length ? ` (lost ${Object.entries(e.lost).map(([k, n]) => n + ' ' + nice(k)).join(', ')})` : '') + '.'); break;
 				case 'exploration_failed': lines.push(`The ships at ${placeStar(e.star)} were lost exploring; nothing was learned.`); break;
 				case 'player_left': lines.push(e.player === me ? `You ${e.how === 'resigned' ? 'resigned' : 'were removed for missing the time limit'}.`
 					: `${side(e.player)} ${e.how === 'resigned' ? 'resigned' : 'was removed for missing the time limit'}; ${({ ai: 'an AI now plays their empire', freeze: 'their empire is frozen', remove: 'their empire is gone' } as Json)[e.policy]}.`); break;
@@ -167,6 +180,12 @@ export class Words {
 					lines.push(`${mine ? `Your ${who}` : `${who[0].toUpperCase()}${who.slice(1)} of ${side(e.owner)}`} ran into enemy warships at ${placeStar(e.star)}: ${parts.join(', ')}.`); break;
 				}
 				case 'prize_home': lines.push(`Captured traders came home: ${shipsText(e.ships)} of ${side(e.of)} arrived at ${placeStar(e.star)} and ${shipCount(e.ships) === 1 ? 'is' : 'are'} yours${e.money ? `, with ${e.money} EDP` : ''}.`); break;
+				case 'caught_in_well': lines.push(`Your gravity well at ${placeStar(e.star)} stopped ships of ${side(e.fleet_owner)} (${shipsText(e.ships)}).`); break;
+				case 'jumped': lines.push(`Fleet '${e.name}' went through ${e.way === 'gate' ? 'the gate' : 'the wormhole'} and came out at ${e.at ? placeStar(e.at) : coord(e.to)}.`); done.add(e.fleet); break;
+				case 'jump_waits': lines.push(`Fleet '${e.name}' waits: the way through is closed until turn ${e.until}.`); break;
+				case 'jump_failed': lines.push(`Fleet '${e.name}' could not go through: ${e.reason}.`); break;
+				case 'passage_found': lines.push(`Found ${e.loose ? 'an unsteady wormhole' : 'a wormhole'}, ${e.name}, at ${e.ends.map((x: End) => (x.star ? placeStar(x.star) : coord(x.pos))).join(' and ')}${e.leads ? '' : '. Nobody of yours knows where it leads'}.`); break;
+				case 'archive_found': lines.push(`Your settlers at ${placeStar(e.star)} read the archive in the ruins: ${e.points} EDP toward ${nice(e.tech)}.`); break;
 				case 'trade_stopped': lines.push(`Your traders at ${placeStar(e.star)} gave up their route: ${e.reason}.`); break;
 				case 'plague_project': lines.push(e.worked ? `Your scientists made a plague: ${plagueText(e)}. A fleet at a star where they live can release it.`
 					: `The project for a plague against ${SPECIES[e.against] || e.against} failed this time.`); break;
@@ -197,7 +216,7 @@ export class Words {
 						tot[o] = tot[o] || {};
 						tot[o][k] = (tot[o][k] || 0) + (n as number);
 					}
-					const lost = Object.entries(tot).map(([o, t]) => side(o) + ' lost ' + Object.entries(t).map(([k, n]) => n + ' ' + k).join(', ')).join('; ');
+					const lost = Object.entries(tot).map(([o, t]) => side(o) + ' lost ' + Object.entries(t).map(([k, n]) => n + ' ' + nice(k)).join(', ')).join('; ');
 					const wd = e.withdrew.map((w: Json) => side(w.player) + ' withdrew to ' + coord(w.to)).join('; ');
 					lines.push(`Battle at '${e.star}': ${e.rounds.length} round(s). ${lost || 'no losses'}${wd ? '. ' + wd : ''}.`); break;
 				}

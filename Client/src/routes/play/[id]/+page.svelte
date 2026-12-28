@@ -7,6 +7,7 @@
 	import { Game } from '#lib/game/game.svelte.ts';
 	import MapView from '#lib/game/MapView.svelte';
 	import StarCard from '#lib/game/StarCard.svelte';
+	import Passages from '#lib/game/Passages.svelte';
 	import Fleets from '#lib/game/panels/Fleets.svelte';
 	import Colonies from '#lib/game/panels/Colonies.svelte';
 	import Research from '#lib/game/panels/Research.svelte';
@@ -191,7 +192,7 @@
 		<div class="main">
 			<div class="mapArea">
 				<MapView bind:this={mapView} {g} inset={wide ? 0 : sheetH} onsend={sendTo}>
-					{#snippet card()}<StarCard {g} name={g.starSel!} />{/snippet}
+					{#snippet card()}{#if g.starSel}<StarCard {g} name={g.starSel} />{:else if g.spotSel}<div class="spot" data-spot><button class="x" aria-label="Close" onclick={() => g.openSpot(null)}>✕</button><Passages {g} pos={g.spotSel} /></div>{/if}{/snippet}
 				</MapView>
 				{#if G.tutorial}<Tutorial {g} {tab} />{/if}
 			</div>
@@ -245,6 +246,8 @@
 </div>
 
 <style>
+	.spot { padding: 6px 34px 8px 10px; position: relative; font-size: 0.93em; }
+	.spot .x { position: absolute; right: 4px; top: 3px; padding: 2px 7px; background: none; border: 0; color: var(--muted); }
 	.game { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
 	.bar { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; background: var(--panel); }
 	.bar .status { font-size: 0.9em; }

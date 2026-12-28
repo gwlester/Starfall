@@ -11,10 +11,12 @@ export interface Plan { emigrate: number; ships: Record<string, number>; install
 
 export const ckey = (c: Json) => c.star + '#' + c.planet;
 export const SHIP_LABEL: Record<string, string> = { scout: 'Scouts', corvette: 'Corvettes', cruiser: 'Cruisers', dreadnought: 'Dreadnoughts',
-	trader_small: 'Small traders', trader_medium: 'Medium traders', trader_large: 'Large traders',
+	survey_ship: 'Survey ships', trader_small: 'Small traders', trader_medium: 'Medium traders', trader_large: 'Large traders',
 	patrol_boat: 'Patrol boats (cannot leave)', gunboat: 'Gunboats (cannot leave)', monitor: 'Monitors (cannot leave)' };
 export const INST_LABEL: Record<string, string> = { factory: 'Factories', missile_base: 'Missile bases', advanced_missile_base: 'Advanced missile bases',
-	planet_shield: 'Planet shield', mega_missile_base: 'Mega missile bases', climate_control: 'Climate control (planet becomes terran)' };
+	planet_shield: 'Planet shield', mega_missile_base: 'Mega missile bases', climate_control: 'Climate control (planet becomes terran)', jump_gate: 'Jump gate (2 parts)', gravity_well: 'Gravity well' };
+/** Installations a planet can have only so many of. */
+export const FULL: Record<string, [string, number]> = { jump_gate: ['gate', 2], gravity_well: ['gravity_well', 1] };
 
 export const factoryLimit = (techs: Set<string>, pop: number): number | null =>
 	techs.has('robotic_industry') ? null : !techs.has('industrial_technology') ? 0 : pop * (techs.has('improved_industrial_technology') ? 2 : 1);

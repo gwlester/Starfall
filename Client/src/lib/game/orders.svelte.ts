@@ -4,12 +4,14 @@ import { ApiError, type Json } from '../api.ts';
 import { pref } from '../session.ts';
 import type { Game } from './game.svelte.ts';
 import type { Pt } from './geo.ts';
+import type { Jump } from './passages.ts';
 
 export type Dest = string | Pt | null;
 export interface Debark { count: number; planet: number | null; want: string | null }
 /** Two landings of one fleet at the same place are one landing. */
 export const samePlace = (a: Omit<Debark, 'count'>, b: Omit<Debark, 'count'>) => a.planet === b.planet && a.want === b.want;
 const routeCall = (fid: string, dest: string | Pt) => `route?fleet=${encodeURIComponent(fid)}&to=${encodeURIComponent(String(dest))}`;
+const jumpCall = (fid: string, j: Jump) => `route?fleet=${encodeURIComponent(fid)}&way=${encodeURIComponent(j.way)}&to=${encodeURIComponent(String(j.to))}${j.start ? '&start=' + encodeURIComponent(j.start) : ''}`;
 export type Status = 'saved' | 'saving' | 'waiting' | 'offline' | 'error';
 
 const PASS = ['split', 'merge', 'dissolve', 'skip_explore']; // orders this screen does not edit but keeps
@@ -24,6 +26,8 @@ export class Orders {
 	release = $state<Record<string, string>>({});
 	/** Trade routes given this turn: a fleet of traders -> the two stars. */
 	trades = $state<Record<string, string[]>>({});
+	/** Through a wormhole or a gate: a fleet -> which one, and where it comes out. */
+	jumps = $state<Record<string, Jump>>({});
 	capital = $state<Json[]>([]);
 	standing = $state<Json | null>(null);
 	fstand = $state<Record<string, Json>>({});
@@ -75,6 +79,11 @@ export class Orders {
 	async findRoutes(anew = false): Promise<void> {
 		const turn = this.turn;
 		if (anew) this.previews = {};
+		await Promise.all(Object.entries(this.jumps).map(async ([fid, j]) => {
+			if (this.previews[fid]) return;
+			const r = await this.g.call(jumpCall(fid, j)).catch(() => ({}) as Json);
+			if (r.route && this.turn === turn && this.jumps[fid] === j && !this.previews[fid]) this.previews[fid] = { route: r.route, stops: r.stops };
+		}));
 		await Promise.all(Object.entries(this.moves).map(async ([fid, dest]) => {
 			if (dest === null || this.previews[fid]) return;
 			const r = await this.g.call(routeCall(fid, dest)).catch(() => ({}) as Json);     // only a picture: the order stands without it
@@ -89,6 +98,7 @@ export class Orders {
 		this.wreck = {};
 		this.release = {};
 		this.trades = {};
+		this.jumps = {};
 		this.capital = [];
 		this.standing = null;
 		this.fstand = {};
@@ -100,6 +110,7 @@ export class Orders {
 			else if (o.type === 'destroy_factories') this.wreck[o.star + '#' + o.planet] = o.count;
 			else if (o.type === 'release') this.release[o.star + '#' + o.planet] = o.plague;
 			else if (o.type === 'trade') this.trades[o.fleet_id] = o.stops;
+			else if (o.type === 'jump') this.jumps[o.fleet_id] = { way: o.way, start: o.start ?? null, to: o.to };
 			else if (o.type === 'load_capital' || o.type === 'land_capital') this.capital.push(o);
 			else if (o.type === 'standing') {
 				const x: Json = {};
@@ -127,6 +138,7 @@ export class Orders {
 			out.push({ type: 'release', star, planet: +planet, plague });
 		}
 		for (const [fleet_id, stops] of Object.entries(this.trades)) out.push({ type: 'trade', fleet_id, stops });
+		for (const [fleet_id, j] of Object.entries(this.jumps)) out.push({ type: 'jump', fleet_id, ...j });
 		out.push(...this.capital);
 		if (this.standing) out.push({ type: 'standing', ...this.standing });
 		for (const [fleet_id, x] of Object.entries(this.fstand)) out.push({ type: 'standing', fleet_id, ...x });
@@ -197,6 +209,7 @@ export class Orders {
 	async moveTo(fid: string, dest: Dest): Promise<string | null> {
 		if (dest === null) {
 			delete this.trades[fid];
+			delete this.jumps[fid];
 			this.moves[fid] = null;
 			delete this.previews[fid];
 			this.changed();
@@ -208,11 +221,24 @@ export class Orders {
 		this.setStay({ id: fid }, false);
 		delete this.debarks[fid];
 		delete this.trades[fid];
+		delete this.jumps[fid];
+		this.previews[fid] = { route: r.route, stops: r.stops };
+		this.changed();
+		return null;
+	}
+	/** Send a fleet through a wormhole or a gate. Returns what is wrong, or null. */
+	async jump(fid: string, j: Jump): Promise<string | null> {
+		const r = await this.g.call(jumpCall(fid, j));
+		if (r.error) return r.error;
+		this.setStay({ id: fid }, false);
+		for (const m of [this.moves, this.debarks, this.trades] as Record<string, unknown>[]) delete m[fid];
+		this.jumps[fid] = j;
 		this.previews[fid] = { route: r.route, stops: r.stops };
 		this.changed();
 		return null;
 	}
 	cancelMove(fid: string): void {
+		delete this.jumps[fid];
 		delete this.moves[fid];
 		delete this.previews[fid];
 		this.changed();
@@ -267,7 +293,7 @@ export class Orders {
 	/** Drop orders for fleets that are gone (after a merge or another reorganization). Returns how many. */
 	prune(live: Set<string>): number {
 		let n = 0;
-		for (const m of [this.moves, this.debarks, this.fstand, this.previews, this.trades] as Record<string, unknown>[])
+		for (const m of [this.moves, this.debarks, this.fstand, this.previews, this.trades, this.jumps] as Record<string, unknown>[])
 			for (const id of Object.keys(m)) if (!live.has(id)) {
 				delete m[id];
 				n++;

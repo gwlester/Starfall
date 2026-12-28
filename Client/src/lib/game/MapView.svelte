@@ -102,7 +102,23 @@
 		}
 		return out;
 	});
+	/** Wormholes: their ends, and a thin line between two that belong together. Ruins and gates have a sign at their star. */
+	const holes = $derived.by(() => {
+		if (!v?.passages || !g.geo) return { ends: [], lines: [], signs: [] } as { ends: { key: string; s: XY; pos: Pt; star: string | null; open: boolean }[]; lines: { key: string; a: XY; b: XY }[]; signs: { key: string; s: XY; gate: boolean; dead: boolean }[] };
+		const ends = new Map<string, { key: string; s: XY; pos: Pt; star: string | null; open: boolean }>(), lines: { key: string; a: XY; b: XY }[] = [];
+		for (const w of v.passages.wormholes as Json[]) {
+			for (const e of w.ends) if (e) ends.set(String(e.pos), { key: String(e.pos), s: sc(e.pos), pos: e.pos, star: e.star, open: ends.get(String(e.pos))?.open || !w.ends.every(Boolean) });
+			if (w.ends[0] && w.ends[1]) lines.push({ key: w.id, a: sc(w.ends[0].pos), b: sc(w.ends[1].pos) });
+		}
+		const working = new Set((v.passages.gates as Json[]).map((x) => x.star));
+		const signs = [...new Set([...Object.keys(v.passages.ruins), ...working])].map((n) => ({ key: n, s: sc(g.star(n).pos), gate: working.has(n), dead: !working.has(n) }));
+		return { ends: [...ends.values()], lines, signs };
+	});
+	/** Gravity wells at colonies I know: enemies are stopped at this distance. */
+	const WELL = 1.5;
+	const wells = $derived(!v || !g.geo ? [] : (v.systems as Json[]).filter((s) => s.planets.some((p: Json) => p.colony?.gravity_well)).map((s) => ({ key: s.name as string, s: sc(g.star(s.name).pos), color: g.colorOf(s.planets.find((p: Json) => p.colony?.gravity_well).colony.owner) })));
 	const cardAt = $derived.by(() => {
+		if (g.spotSel && g.geo) return sc(g.spotSel);
 		if (!g.starSel || !g.geo) return null;
 		const st = g.star(g.starSel);
 		return st ? sc(st.pos) : null;
@@ -127,7 +143,7 @@
 		const r = svgEl.getBoundingClientRect();
 		return { x: e.clientX - r.left, y: e.clientY - r.top };
 	};
-	const hit = (el: EventTarget | null) => (el instanceof Element ? el.closest('[data-star],[data-fleet]') : null);
+	const hit = (el: EventTarget | null) => (el instanceof Element ? el.closest('[data-star],[data-fleet],[data-hole]') : null);
 
 	function down(e: PointerEvent) {
 		if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -175,6 +191,10 @@
 			if (f?.mine) g.selectFleet(g.selected === fid ? null : fid);
 			else if (f?.at) g.openStar(f.at);
 		} else if (star) g.openStar(g.starSel === star ? null : star);
+		else if (t?.hasAttribute('data-hole')) {
+			const e = holes.ends.find((x) => x.key === t.getAttribute('data-hole'));
+			if (e) g.openSpot(String(g.spotSel) === e.key ? null : e.pos as [number, number]);
+		}
 		else {
 			g.openStar(null);
 			g.selectFleet(null);
@@ -211,6 +231,22 @@
 			{#each routes as r, i (i)}
 				<g class="route">{@html r.line}
 					{#each r.stops as p, j (j)}<circle cx={p.x} cy={p.y} r="3.5" fill={j === 0 ? A.ui.accent : 'none'} stroke={A.ui.accent} stroke-width="1.5" />{/each}
+				</g>
+			{/each}
+			{#each wells as x (x.key)}<circle class="tunnel" data-well={x.key} cx={x.s.x} cy={x.s.y} r={WELL * S * cam.k} fill={x.color} fill-opacity=".08" stroke={x.color} stroke-opacity=".6" stroke-width="1.2" />{/each}
+			{#each holes.lines as l (l.key)}<line class="tunnel" x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} stroke="#b98cff" stroke-opacity=".75" stroke-width="1.6" stroke-dasharray="3 6" />{/each}
+			{#each holes.ends as e (e.key)}
+				<g class={['hole', { at: e.star }]} data-hole={e.star ? undefined : e.key} data-mouth={e.key} transform="translate({e.star ? e.s.x - 15 * sz : e.s.x} {e.star ? e.s.y + 11 * sz : e.s.y}) scale({sz * (e.star ? 0.75 : 1)})">
+					<circle r="14" fill="transparent" />
+					<ellipse rx="9" ry="5.5" fill={A.ui.bg} fill-opacity=".6" stroke="#b98cff" stroke-width="1.8" />
+					<path d="M-6 0c0-3.5 9.5-4 9.5 0c0 2.6-6 2.4-6 0" fill="none" stroke="#b98cff" stroke-width="1.4" />
+					{#if e.open}<text x="10" y="-4" fill="#b98cff" font-size="11" font-weight="700">?</text>{/if}
+				</g>
+			{/each}
+			{#each holes.signs as r (r.key)}
+				<g class="sign" data-sign={r.key} transform="translate({r.s.x + 15 * sz} {r.s.y - 11 * sz}) scale({sz})" opacity={r.dead ? 0.6 : 1}>
+					{#if r.gate}<circle r="5" fill="none" stroke="#6fd6ff" stroke-width="2" /><circle r="1.6" fill="#6fd6ff" />
+					{:else}<path d="M-5 5V-2M0 5V-5M5 5V0M-7 5H7" fill="none" stroke="#d8c49a" stroke-width="1.7" />{/if}
 				</g>
 			{/each}
 			{#each starList as x (x.st.name)}
@@ -252,9 +288,9 @@
 <style>
 	.map { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: none; user-select: none; }
 	svg { display: block; cursor: grab; }
-	.star, .fleet { cursor: pointer; }
+	.star, .fleet, [data-hole] { cursor: pointer; }
 	.fleet.dim { opacity: 0.55; }
-	.label, .clouds, .range, .route, .entry { pointer-events: none; }
+	.hole.at, .sign, .tunnel, .label, .clouds, .range, .route, .entry { pointer-events: none; }
 	/* The star swells and brightens, and a glow grows out of it. Sizes are transforms, so they follow the zoom. */
 	.glyph { animation: pulse var(--per) ease-in-out var(--ph) infinite alternate; }
 	.glow { opacity: 0; animation: glow var(--per) ease-in-out var(--ph) infinite alternate; }

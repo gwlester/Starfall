@@ -19,7 +19,8 @@ STORES = ("population", "factories", "missile_bases", "adv_missile_bases", "mega
 
 RULES = {"A_simple_growth": "simple_growth", "A_groups_of_5": "groups_of_5", "B_stronger_class2": "stronger_class_2", "C_robotic_cap": "robotic_cap",
          "D_weaker_shields": "weaker_shields", "E_range_12": "range_12", "F_research_cap": "research_cap", "H2_draconis_guards": "guards", "I_life_support": "life_support",
-         "J_agriculture": "agriculture", "K_terraforming": "terraforming", "L_trade": "trade", "M_overcrowding": "overcrowding", "N_ship_speeds": "ship_speeds"}   # (G, the race advantages, is a trait of each seat)
+         "J_agriculture": "agriculture", "K_terraforming": "terraforming", "L_trade": "trade", "M_overcrowding": "overcrowding", "N_ship_speeds": "ship_speeds",
+         "O_wormholes": "wormholes", "P_jump_gates": "gates", "Q_interdiction": "interdiction"}   # (G, the race advantages, is a trait of each seat)
 WINS = {"terran10": "ten_terran", "pop500": "people_500", "guarded_system": "guarded_star", "secret_target": "secret_target"}
 OLD_WINS = {v: k for k, v in WINS.items()}
 DISASTERS = {"rare": "disasters_rare", "normal": "disasters", "often": "disasters_often"}
@@ -186,6 +187,7 @@ ORDER = {   # the first engine's order type -> (action, {old field: new field})
     "load_capital": ("load_capital", {"fleet_id": "group"}),
     "land_capital": ("land_capital", {"fleet_id": "group", "planet": "part"}),
     "trade": ("trade", {"fleet_id": "group", "stops": "stops"}),
+    "jump": ("jump", {"fleet_id": "group", "way": "way", "start": "from", "to": "to"}),
     "release": ("release", {"star": "site", "planet": "part", "plague": "plague"}),
 }
 ENTRY = {"star": "site", "planet": "part", "emigrate": "send", "ships": "units", "installations": "install", "research": "pay", "delays": "delays", "terraform": "terraform"}
@@ -243,6 +245,11 @@ EVENT = {   # new type -> (the first engine's type, {new field: old field})
     "trade_stopped": ("trade_stopped", {"seat": "player", "group": "fleet", "site": "star"}),
     "chased": ("traders_chased", {"seats": "participants", "site": "star"}),
     "prize_home": ("prize_home", {"seat": "player", "site": "star", "units": "ships"}),
+    "caught": ("caught_in_well", {"seat": "player", "site": "star", "by": "fleet_owner", "units": "ships"}),
+    "jumped": ("jumped", {"seat": "player", "group": "fleet", "start": "from", "site": "at"}),
+    "jump_waits": ("jump_waits", {"seat": "player", "group": "fleet"}),
+    "jump_failed": ("jump_failed", {"seat": "player", "group": "fleet"}),
+    "archive": ("archive_found", {"seat": "player", "site": "star", "item": "tech"}),
     "round_end": ("turn_end", {"round": "turn"}),
 }
 REASON = {"a group with a prize takes it home first": "an escort takes its captured traders home first",
@@ -271,7 +278,7 @@ SAYS = [(re.compile(a), b) for a, b in (                   # the general engine'
     (r"give either a part or a want", "give either a planet or a want"), (r"you know nothing of (.+)", r"you know no planets at \1"), (r"nobody lives there", "there is no colony there"),
     (r"you cannot do that to your own people", "you cannot do that to your own colony"), (r"someone else holds it", "that colony is held by someone else"),
     (r"^(.+) (\d+): ", r"\1 planet \2: "), (r"payments must be whole numbers", "research amounts must be whole numbers"), (r"needs only (\d+) more$", r"needs only \1 more EDP"),
-    (r"send must be", "emigrate must be"), (r"a captured site sends nobody", "a conquered colony cannot send emigrants"), (r"only (\d+) to send", r"only \1 million people to send"),
+    (r"out of supply range", "out of command range"), (r"send must be", "emigrate must be"), (r"a captured site sends nobody", "a conquered colony cannot send emigrants"), (r"only (\d+) to send", r"only \1 million people to send"),
     (r"a besieged site cannot build units", "a besieged colony cannot build ships"), (r"you cannot build (\w+) yet", r"you do not have the technology for \1"),
     (r"nothing can be installed at a captured site", "a conquered colony cannot build installations"), (r"at most 1 planet_shield", "one planet shield per planet"),
     (r"at most (\d+) factory", r"at most \1 factories"), (r"spends (\d+) but makes only", r"spends \1 EDP but makes only"), (r"does not produce this round", "does not produce this turn"),
@@ -290,6 +297,8 @@ OUTCOME = {"unarmed": "no_warships", "unarmed_left": "no_warships_left", "captur
 
 def event_to_old(e: dict) -> dict:
     kind, e = e["type"], copy.deepcopy(e)
+    if kind == "passage_found":
+        return {"type": "passage_found", "player": e["seat"], "name": e["name"], "loose": e["loose"], "leads": e["leads"], "ends": [_end(x) for x in e["ends"]], "turn": e["round"]}
     if kind == "raided":
         t, n, left = ("ravaged", "killed", "population") if e.pop("action") == "ravage" else ("factories_destroyed", "destroyed", "factories")
         return {"type": t, "participants": e["seats"], "by": e["by"], "owner": e["owner"], "star": e["site"], "planet": e["part"], n: e["destroyed"],
@@ -353,6 +362,23 @@ def _pt(p):
     return [round(p[0], 3), round(p[1], 3)] if p else None
 
 
+def _end(e: dict | None) -> dict | None:
+    return e and {"pos": _pt(e["pos"]), "star": e["site"]}
+
+
+def _jump(a: dict) -> dict:
+    return {"way": a["way"], "start": a.get("from"), "to": a["to"]}
+
+
+def _passages(p: dict) -> dict:
+    """Wormholes, ruins and gates a player knows. `closed`: the turn in which it opens again (0: it is open, or nobody of the player is there to see)."""
+    return {"wormholes": [{"id": w["id"], "name": w["name"], "loose": w["loose"], "closed": w["open"], "ends": [_end(e) for e in w["ends"]]} for w in p["ways"]],
+            "ruins": p["ruins"], "gates": [{"star": s, "old": kind == "old", "closed": p["shut"].get(s, 0)} for s, kind in sorted(p["gates"].items())]}
+
+
+DEVICES = ("gate", "gravity_well")                         # things some rules let a colony have; only told where it has them
+
+
 def view_to_old(v: dict) -> dict:
     """A seat's view in the shape of the first engine's player_view. Not in it: the phase, the limits and
     the result."""
@@ -360,24 +386,26 @@ def view_to_old(v: dict) -> dict:
     sid = me["id"]
     fleets = [{"id": x["id"], "name": x["name"], "owner": sid, "mine": True, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "destination": x["goal"],
                "route": [_pt(p) for p in x["route"]], "stops": [_pt(p) for p in x["stops"]], "task_force": x["merged"], "last_star": x["left"],
-               "standing": _ren(x["standing"], OLD_STANDING)} | {k: x[k] for k in ("loads", "trade", "prize") if x.get(k)} for x in v["mine"]]
+               "standing": _ren(x["standing"], OLD_STANDING)} | {k: x[k] for k in ("loads", "trade", "prize") if x.get(k)}
+              | ({"jump": _jump(x["jump"])} if x.get("jump") else {}) for x in v["mine"]]
     fleets += [{"id": None, "owner": x["owner"], "mine": False, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "task_force": False} for x in v["others"]]
     systems, colonies = [], []
     for s in v["sites"]:
         planets = []
         for p in s["parts"]:
             a, has = p["attrs"], {k: p["stores"].get(k, 0) for k in STORES} | {"shield": bool(p["stores"].get("shield"))}
+            more = {k: p["stores"][k] for k in DEVICES if p["stores"].get(k)}
             c = None
             if p["owner"] == sid:
-                c = {"owner": sid, **has, "conquered_by": p["holder"]}
+                c = {"owner": sid, **has, "conquered_by": p["holder"]} | more
             elif p["owner"]:
-                c = {"owner": p["owner"], "shield": has["shield"]}
+                c = {"owner": p["owner"], "shield": has["shield"]} | more
             planets.append({"index": p["index"], "type": a["type"], "capacity": a["capacity"], "mineral_rich": a["rich"], "colony": c, "bonus": p["capacity_for_you"] - a["capacity"], "settle_as": p["counts_as"]} | ({"market": p["market"]} if p.get("market") else {}))
             if "holder" in p:
                 held = p["holder"] == sid
                 colonies.append({"star": s["id"], "planet": p["index"], "type": a["type"], "capacity": p["capacity"], "mineral_rich": a["rich"], "plague": p["sick"], **has,
                                  "founded_turn": p["since"], "due_now": p["due"], "next_production": p["next"], "research": p["paid"],
-                                 "status": "held" if held else "conquered" if p["holder"] else "own", "other": p["owner"] if held else p["holder"]} | ({"works": p["works"]} if p.get("works") else {}))
+                                 "status": "held" if held else "conquered" if p["holder"] else "own", "other": p["owner"] if held else p["holder"]} | ({"works": p["works"]} if p.get("works") else {}) | more)
         if s["known"]:
             systems.append({"name": s["id"], "color": s["attrs"]["color"], "planets": planets})
     return {"game_id": v["id"], "turn": v["round"], "fleets": fleets, "systems": systems, "colonies": colonies,
@@ -385,7 +413,7 @@ def view_to_old(v: dict) -> dict:
                    "advantage": info.get("advantage"), "target": info.get("target"), "status": OLD_STATUS.get(me["status"], me["status"]),
                    "speed": me["speed"], "range": me["reach"], "capital": capital_to_old(v.get("capital"))},
             "players": [_player(s, sid, info.get("labels") or {}) for s in v["seats"]], "research": _research(v),
-            "score": score_to_old(v["score"]), "guards": {"star": v["guards"]["site"], "state": v["guards"]["state"]} if "guards" in v else None} | ({"plagues": v["plagues"]} if "plagues" in v else {})
+            "score": score_to_old(v["score"]), "guards": {"star": v["guards"]["site"], "state": v["guards"]["state"]} if "guards" in v else None} | ({"plagues": v["plagues"]} if "plagues" in v else {}) | ({"passages": _passages(v["passages"])} if "passages" in v else {})
 
 
 def score_to_old(s: dict) -> dict:
@@ -408,7 +436,7 @@ def production_to_old(v: dict, pack) -> dict:
                      "emigrate_step": o["lots"], "can_emigrate": not o["held"], "ships": o["units"], "installations": o["install"],
                      "ship_options": [] if o["besieged"] else list(ships), "installation_options": [] if o["held"] else list(inst), "techs": o["usable"],
                      "research": research, "factory_limit": o["most"]["factory"], "factory_cost": o["costs"]["factory"]}
-                    | {k: o[k] for k in ("food", "traded", "terraform", "crowded") if o.get(k)})
+                    | {k: o[k] for k in ("food", "traded", "terraform", "crowded") if o.get(k)} | {k: s[k] for k in DEVICES if s.get(k)})
     costs = {t: x["costs"] for x in v["producing"][:1] for t in ("x",)}.get("x") or {t: it["cost"] for t, it in inst.items()}
     return {"production_turn": v["round"], "colonies": rows, "techs": techs, "shared_research": bool(pack.blocks["produce"].get("pooled")),
             **({"crowding": c["one_in"]} if (c := pack.blocks["produce"].get("crowding")) else {}),
