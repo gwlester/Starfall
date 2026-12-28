@@ -39,9 +39,14 @@ describe('trade and terraforming', () => {
 		expect(w.reportLines([
 			{ type: 'traders_chased', star: 'Vega', owner: 'p1', fled: { trader_small: 2 }, taken: { p2: { trader_large: 1 } }, lost: { trader_medium: 1 } },
 			{ type: 'traders_chased', star: 'Vega', owner: 'p2', fled: {}, taken: { p1: { trader_large: 1 } }, lost: {} },
+			{ type: 'traders_chased', star: 'Vega', owner: 'p1', fled: { transport: 2 }, taken: {}, lost: { transport: 1 }, scattered: true },
+			{ type: 'traders_chased', star: 'Vega', owner: 'p2', fled: { transport: 2, trader_small: 1 }, taken: {}, lost: {}, scattered: true },
 			{ type: 'prize_home', star: 'Mira', of: 'p2', ships: { trader_large: 1 }, money: 4 }
 		])).toEqual(["Your traders ran into enemy warships at 'Vega': 2 small trader fled, 1 large trader captured by Alp, 1 medium trader destroyed.",
-			"Traders of Alp ran into enemy warships at 'Vega': 1 large trader captured by you.", "Captured traders came home: 1 large trader of Alp arrived at 'Mira' and is yours, with 4 EDP."]);
+			"Traders of Alp ran into enemy warships at 'Vega': 1 large trader captured by you.",
+			"Your transports ran into enemy warships at 'Vega': 2 transport scattered, 1 transport destroyed.", "Traders and transports of Alp ran into enemy warships at 'Vega': 2 transport, 1 small trader scattered.",
+			"Captured traders came home: 1 large trader of Alp arrived at 'Mira' and is yours, with 4 EDP."]);
+		expect(standingSummary({ flee: 'scatter' })).toBe('when outnumbered, unarmed ships scatter in different directions');
 		expect(standingSummary({ prizes: 'capture' })).toBe('enemy traders: make them heave to, and escort them home');
 	});
 	it('an escort needs no orders', () => {

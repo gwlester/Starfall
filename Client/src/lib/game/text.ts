@@ -162,8 +162,9 @@ export class Words {
 				case 'trade_sold': lines.push(`Your traders sold ${e.count} ${e.cargo} at ${at(e)}${e.owner !== me ? ` (${side(e.owner)})` : ''} for ${e.paid} EDP.`); break;
 				case 'traders_chased': {
 					const mine = e.owner === me, took = Object.entries(e.taken as Record<string, Record<string, number>>).map(([p, s]) => `${shipsText(s)} captured by ${p === me ? 'you' : side(p)}`);
-					const parts = [...(shipCount(e.fled) ? [`${shipsText(e.fled)} fled`] : []), ...took, ...(shipCount(e.lost) ? [`${shipsText(e.lost)} destroyed`] : [])];
-					lines.push(`${mine ? 'Your traders' : `Traders of ${side(e.owner)}`} ran into enemy warships at ${placeStar(e.star)}: ${parts.join(', ')}.`); break;
+					const parts = [...(shipCount(e.fled) ? [`${shipsText(e.fled)} ${e.scattered ? 'scattered' : 'fled'}`] : []), ...took, ...(shipCount(e.lost) ? [`${shipsText(e.lost)} destroyed`] : [])];
+					const all = [e.fled, e.lost, ...Object.values(e.taken)].flatMap((s) => Object.keys(s as Json)), who = all.every((t) => t.startsWith('trader_')) ? 'traders' : all.some((t) => t.startsWith('trader_')) ? 'traders and transports' : 'transports';
+					lines.push(`${mine ? `Your ${who}` : `${who[0].toUpperCase()}${who.slice(1)} of ${side(e.owner)}`} ran into enemy warships at ${placeStar(e.star)}: ${parts.join(', ')}.`); break;
 				}
 				case 'prize_home': lines.push(`Captured traders came home: ${shipsText(e.ships)} of ${side(e.of)} arrived at ${placeStar(e.star)} and ${shipCount(e.ships) === 1 ? 'is' : 'are'} yours${e.money ? `, with ${e.money} EDP` : ''}.`); break;
 				case 'trade_stopped': lines.push(`Your traders at ${placeStar(e.star)} gave up their route: ${e.reason}.`); break;
@@ -220,8 +221,9 @@ function stars(l: string[]): string {
 	return (l.length > 1 ? 'the stars ' : 'the star ') + l.map((s) => `'${s}'`).join(', ').replace(/, ([^,]*)$/, ' and $1');
 }
 export const PRIZES: Record<string, string> = { fire: 'fire at them', capture: 'make them heave to, and escort them home' };
+export const FLEE: Record<string, string> = { together: 'stay together', scatter: 'scatter in different directions' };
 export const VISITORS: Record<string, string> = { welcome: 'let scouts of others land', forbid: 'forbid scouts to land', fire: 'forbid scouts to land and shoot at them' };
 export function standingSummary(x: Json): string {
 	return Object.entries(x).filter(([k]) => !['destroy_factories', 'visitors', 'quarantine'].includes(k))
-		.map(([k, v]) => (k === 'targeting' ? TARGET_TEXT[v as string] : k === 'prizes' ? `enemy traders: ${PRIZES[v as string]}` : k === 'withdraw' ? withdrawText(v) : attackText(v))).join('; ');
+		.map(([k, v]) => (k === 'targeting' ? TARGET_TEXT[v as string] : k === 'prizes' ? `enemy traders: ${PRIZES[v as string]}` : k === 'flee' ? `when outnumbered, unarmed ships ${FLEE[v as string]}` : k === 'withdraw' ? withdrawText(v) : attackText(v))).join('; ');
 }

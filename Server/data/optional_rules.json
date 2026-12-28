@@ -99,6 +99,11 @@
    "id": "M_overcrowding",
    "summary": "People over a planet's limit no longer die. They stay but earn nothing, and their colony loses 1 EDP for every 2 million of them. With Trade, such planets pay more for food.",
    "name": "M. Overcrowding: people over a planet's limit stay alive"
+  },
+  {
+   "id": "N_ship_speeds",
+   "summary": "Scouts go 1 hex a turn further than your warships, transports 1 less (never less than 1). Traders and transports can be told to scatter where they are outnumbered.",
+   "name": "N. Ship speeds: fast scouts, slow transports"
   }
  ]
 }

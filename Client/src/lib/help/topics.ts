@@ -4,7 +4,7 @@
 /** Who may see a topic: anyone (even signed out), a role, or only on a dev server. */
 export type Need = 'anyone' | 'join' | 'view' | 'creator' | 'admin' | 'dev';
 /** A game option a topic is about; the in-game help leaves it out when the game does not use it. */
-export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages' | 'I_life_support' | 'J_agriculture' | 'K_terraforming' | 'L_trade' | 'M_overcrowding';
+export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages' | 'I_life_support' | 'J_agriculture' | 'K_terraforming' | 'L_trade' | 'M_overcrowding' | 'N_ship_speeds';
 
 /** Where a topic applies: the local server (our own sign-in) or AWS (Cognito, subscriptions). Unset: both. */
 export type Mode = 'local' | 'aws';
@@ -232,6 +232,12 @@ You then know the planets there as if you had explored them. Ships that travel t
 <p>In this game people over a planet's limit do not die. But they earn nothing, and the colony loses 1 EDP for every 2 million of them.</p>
 <p>So a colony with room for 60 million and 80 million people earns 50 EDP from them: 60, less 10. People go on growing in number, so a colony that is left alone earns less and less. The Production dialog shows the loss. Overcrowded planets pay 2 EDP more for food, if the game has Trade. Emigrants, more room (Agriculture, if the game has it) or new colonies help.</p>
 <p>For the "500 million" victory, only people who have room count.</p>` },
+	{ id: 'ship-speeds', section: 'Fighting', title: 'Ship speeds and scattering', need: 'join', game: true, option: 'N_ship_speeds', body: `
+<p>In this game not all ships are equally fast. The speed shown at the top is that of your warships.</p>
+<ul><li><b>Scouts</b> go 1 hex a turn further.</li>
+<li><b>Transports</b> go 1 hex less, but at least 1.</li>
+<li>A fleet goes at the speed of its slowest ship. So let scouts go alone, and send transports early.</li></ul>
+<p><b>Scatter:</b> a standing order for transports (and traders), for all your fleets or one. Where there are more enemy warships than yours, they do not wait to be shot at: they flee in different directions, to different colonies of yours. Each enemy warship that yours do not keep busy has one shot at catching one. They then land nobody there, and you have to gather them again.</p>` },
 	{ id: 'trade', section: 'Production and research', title: 'Trade', need: 'join', game: true, option: 'L_trade', body: `
 <p>Colonies can build <b>traders</b>: small (6 EDP, room for 3), medium (10 EDP, room for 6) and large (18 EDP, room for 12). Select the new fleet, choose two stars and press <b>Start trading</b>. It then goes to and fro by itself.</p>
 <table><thead><tr><th>Cargo</th><th>Comes from</th><th>Sells for</th></tr></thead><tbody>
@@ -247,6 +253,7 @@ You then know the planets there as if you had explored them. Ships that travel t
 <li>Traders have no weapons, and are 1 hex a turn slower than your other ships. A fleet with a trader in it goes at the trader's speed. Command range does not matter to them.</li></ul>
 <p><b>Danger.</b> The colony they visit leaves traders alone. Other warships do not:</p>
 <ul><li>Traders always try to flee, before the shooting starts. Your own warships there each keep one enemy warship busy. Every other one may go after one trader, and the faster it is, the more likely it catches it.</li>
+<li><b>Scatter:</b> a standing order, for all your fleets or one. Where there are more enemy warships than yours, your traders and transports then flee in different directions, each part of a fleet to another colony of yours. A warship that misses one gets no second try. But you have to gather them again.</li>
 <li><b>Your standing orders</b> say what your warships do with a trader they catch: fire at it, or make it <b>heave to</b>.</li>
 <li>One warship then escorts each captured trader to your nearest colony. There the ship, its cargo and its money are yours.</li>
 <li>An escort takes no orders and no part in battles until it is home. If enemy warships catch it, they can take the trader back.</li></ul>` },
@@ -292,6 +299,7 @@ AIs of random levels, races assigned at random, a map made for the game, standar
 <tr><td>I. Enhanced life support</td><td>44 turns or no limit</td><td>There are three levels to research, one after the other.</td></tr>
 <tr><td>J. Agriculture, K. Terraforming, L. Trade</td><td>60 turns or more</td><td>They pay off slowly: planets fill up, change and trade over many turns.</td></tr>
 <tr><td>M. Overcrowding</td><td>any</td><td>From about turn 30 on, full planets need your care.</td></tr>
+<tr><td>N. Ship speeds</td><td>44 turns or no limit</td><td>Colony ships need longer, above all before you have Speed 3.</td></tr>
 <tr><td>C. Robotic Industry limit, D. weaker planet shields</td><td>44 turns or no limit</td><td>These technologies come late: around turn 44 and after.</td></tr>
 <tr><td>Colonies share research, simple growth, stronger cruisers, research limit, racial advantages</td><td>any</td><td>They matter from the first turns on.</td></tr></tbody></table>
 <p>The turns were measured in games of computer players; people may be quicker.</p>` },
@@ -435,7 +443,7 @@ export function inGame(t: Topic, options: { expanded_tech?: boolean; disasters?:
 	if (!t.option || !options) return true;
 	if (t.option === 'bioweapons') return !!options.bioweapons;
 	if (t.option === 'disasters') return !!options.disasters && options.disasters !== 'off';
-	if (t.option === 'G_racial_advantages' || t.option === 'I_life_support' || t.option === 'J_agriculture' || t.option === 'K_terraforming' || t.option === 'L_trade' || t.option === 'M_overcrowding') return (options.optional_rules || []).includes(t.option);
+	if (t.option === 'G_racial_advantages' || t.option === 'I_life_support' || t.option === 'J_agriculture' || t.option === 'K_terraforming' || t.option === 'L_trade' || t.option === 'M_overcrowding' || t.option === 'N_ship_speeds') return (options.optional_rules || []).includes(t.option);
 	return !!options[t.option];
 }
 

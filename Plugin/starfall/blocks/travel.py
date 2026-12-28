@@ -2,7 +2,7 @@
 stopped at a site where an enemy is.
 
 Data ("move_together"): speed, enter_cost, slow_speed, zone (radius around a site), max_merged, max_waypoints,
-unlimited (tag of units not tied to supply), slower {tag, by} (units that are so much slower than the others of their seat), charted (tag of units that go only to sites their seat knows, and find out nothing), lots {of, units} (these units split only in lots of so many, or all),
+unlimited (tag of units not tied to supply), pace {unit: how much faster, or slower, than the others of its seat}, charted (tag of units that go only to sites their seat knows, and find out nothing), lots {of, units} (these units split only in lots of so many, or all),
 names {unit: plural}, merged_name, mixed_name.
 """
 from __future__ import annotations
@@ -231,15 +231,16 @@ def zone_entry(points: list[Point], center: Point, radius: float) -> float | Non
 
 
 def speed(ctx, g: Group) -> float:
-    """The seat's speed; a group of one kind of unit may have its own (group.speed.<unit>). One with slower units goes at their speed."""
+    """The seat's speed; a group of one kind of unit may have its own (group.speed.<unit>). Everybody waits for the slowest."""
     v = ctx.value("group.speed", rules(ctx)["speed"], g.owner)
     v = ctx.value(f"group.speed.{next(iter(g.units))}", v, g.owner) if len(g.units) == 1 else v
-    return float(slowed(ctx, v) if (s := rules(ctx).get("slower")) and ctx.has_unit(g, s["tag"]) else v)
+    return float(min((paced(ctx, v, t) for t in g.units), default=v))
 
 
-def slowed(ctx, v: float) -> float:
-    """What is left of a speed for the slower units ("slower": {tag, by}), at least 1."""
-    return max(1, v - rules(ctx)["slower"]["by"])
+def paced(ctx, v: float, unit: str) -> float:
+    """What a speed comes to for this kind of unit ("pace": {unit: how much faster or slower than the others of its seat}), at least 1."""
+    change = rules(ctx).get("pace", {}).get(unit, 0)
+    return max(1, v + change) if change else v
 
 
 def start_of(ctx, g: Group) -> Point:

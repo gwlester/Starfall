@@ -14,7 +14,7 @@
     {"block": "sight"},
     {"block": "explore"},
     {"block": "plagues", "act": "log", "rule": "bioweapons"},
-    {"block": "prizes", "act": "chase", "rule": "trade"},
+    {"block": "prizes", "act": "chase", "rule": "flight"},
     {"block": "battle_barrage"},
     {"block": "plagues", "act": "visitors", "rule": "bioweapons"},
     {"block": "siege"},

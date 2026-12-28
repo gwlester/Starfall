@@ -297,6 +297,12 @@ Creation option, off by default. Only in the plugin: the old server never had it
 - People over a planet's limit do not die. They earn nothing, and the colony earns 1 EDP less for every 2 million of them. They go on growing in number.
 - They do not count for the victory with 500 million people.
 
+## 10m. Optional rule N: ship speeds; scattering (`Plugin/starfall/blocks/travel.py` "pace", `prizes.py`)
+
+- **Speeds:** scouts 1 faster than the player's speed, transports 1 slower (at least 1). A fleet goes at the speed of its slowest ship.
+- **Standing order `flee`** (empire or fleet; with rule L or N): `together` (default) or `scatter`. It applies to traders and transports where others have more warships than the player. Both then flee before combat, as traders do; without the order, transports stay as they always did.
+- **Scattering:** a fleet breaks up into at most 6 parts, which leave in different directions, to different colonies of the player as long as there are enough. Cargo, money and people stay with their ships. A warship that misses one gets no other try at it. Transports caught are shot at, not captured. The fleet that carries a capital does not scatter.
+
 ## 10f. Capture the Flag (`engine/capital.py`)
 
 Creation option. Counts as a way to win for a game with no turn limit.

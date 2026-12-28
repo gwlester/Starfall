@@ -239,12 +239,12 @@ def test_nobody_learns_from_the_price_that_a_foreign_planet_is_overcrowded():
 
 # -- fleeing, and being caught -----------------------------------------------------------------------------------------------------
 
-def meeting(rolls, how="capture", prey=None, hunters=None, guards=None, home=True, more=()):
+def meeting(rolls, how="capture", prey=None, hunters=None, guards=None, home=True, more=(), flee="together"):
     """p1's traders at a star without colonies, p2's warships there too. `rolls`: what the dice show."""
     g, terran, barren = game(*more)
     where = next(s for s in g.top_sites() if s.id not in (terran.parent, barren.parent))
     for s in g.seats:
-        s.standing["prizes"] = how
+        s.standing |= {"prizes": how, "flee": flee}
         where.known_by.append(s.id)
     if home:
         barren.owner = "p2"
@@ -360,3 +360,56 @@ def test_only_people_with_room_count_for_the_victory():
     assert (s["people"], s["housed"]) == (730, 70) and not tally._reached(c, g.seat("p1"), {"people": 500}) and tally._reached(c, g.seat("p1"), {"people": 70})
     g, terran, _ = game()
     assert "housed" not in tally.score(Context(E.pack, g), "p1")
+
+
+# -- speeds, and scattering ----------------------------------------------------------------------------------------------------------------
+
+def test_scouts_are_faster_and_transports_slower_with_the_rule():
+    for rules, want in (((), [2, 2, 2, 2]), (("ship_speeds",), [3, 2, 1, 1])):
+        g, *_ = game(*rules)
+        c = step(g, "move_together")
+        assert [travel.speed(c, Group("x", "p1", u)) for u in ({"scout": 2}, {"corvette": 1, "scout": 1}, {"transport": 5}, {"transport_cet": 1, "scout": 3})] == want
+
+
+def test_scattering_traders_go_different_ways_to_different_homes():
+    g, c, where, _ = meeting([6] * 3, prey={"trader_large": 2, "trader_small": 1}, hunters={"corvette": 5}, flee="scatter", home=False)
+    ours = [x for x in g.groups.values() if x.owner == "p1"]
+    assert sorted(tuple(x.units) for x in ours) == [("trader_large",), ("trader_large",), ("trader_small",)]
+    assert len({x.pos for x in ours}) == 3 and {x.goal for x in ours} == {"%s" % s for s in prizes.homes(c, "p1")} and all(x.route and x.site is None for x in ours)
+    assert sum(x.flags.get("cargo", {}).get("food", 0) for x in ours) == 6 and sum(x.flags.get("money", 0) for x in ours) == 4
+    assert all(x.flags["trade"]["stops"] == ours[0].flags["trade"]["stops"] for x in ours) and c.events[-1]["scattered"]
+
+
+def test_a_miss_is_final_only_when_they_scatter():
+    # five hunters and one trader: the first four miss
+    g, *_ = meeting([6, 6, 6, 6, 1], hunters={"corvette": 5})
+    assert any("prize" in x.flags for x in g.groups.values())
+    g, *_ = meeting([6, 6, 6, 6, 1], hunters={"corvette": 5}, flee="scatter")
+    assert not any("prize" in x.flags for x in g.groups.values())
+
+
+@pytest.mark.parametrize("guards,scatters", [(None, True), ({"corvette": 1}, True), ({"corvette": 2}, False)])
+def test_transports_scatter_only_where_they_are_outnumbered(guards, scatters):
+    g, c, where, _ = meeting([6] * 9, prey={"transport": 3}, hunters={"corvette": 2}, guards=guards, flee="scatter")
+    ours = [x for x in g.groups.values() if x.owner == "p1" and x.count("transport")]
+    assert (len(ours), all(x.site is None for x in ours)) == ((3, True) if scatters else (1, False))
+
+
+def test_transports_told_nothing_stay_as_they_always_did():
+    g, *_ = meeting([], prey={"transport": 3}, hunters={"corvette": 2})
+    assert g.groups["t"].units == {"transport": 3} and g.groups["t"].site
+
+
+def test_people_stay_aboard_when_transports_scatter():
+    from starfall.blocks import holds
+    g, terran, barren = game()
+    x = Group("t", "p1", {"transport": 8}, (0, 0), None, flags={"loads": {"transport": [4, 4, 2, 1, 1, 1, 1, 1]}})
+    g.groups = {"t": x}
+    c = step(g, "prizes")
+    parts = prizes._scatter(c, x)
+    assert len(parts) == 6 and sum(p.count("transport") for p in parts) == 8 and sum(holds.people(c, p) for p in parts) == 15
+
+
+def test_transports_are_shot_at_never_captured():
+    g, c, where, _ = meeting([1], prey={"transport": 1}, flee="scatter")
+    assert not c.events[-1]["taken"]

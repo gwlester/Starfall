@@ -2,11 +2,14 @@
 fire at it, or make it heave to and take it home as a prize.
 
 Data ("prizes"): prey (tag), catch {sides, upto}: a hunter catches one on a roll of so much or less, 1 more for each point of speed it is faster
-and 1 less for each it is slower (never sure, never hopeless); name (of a group with a prize).
+and 1 less for each it is slower (never sure, never hopeless); ways (parts of a group that scatters), name (of a group with a prize).
 Every armed unit on the side of the prey keeps one hunter busy, the strongest first. Units that cannot leave the site and those of nobody do not hunt.
 Every other one has one try. The standing order "prizes" of a seat or a group says what it does then: "fire" or "capture".
 One hunter goes with every prize to the nearest site of its seat. Until it is there it takes no part in any fight, and gives no
 protection: when an enemy is armed where it is, it makes off as well, and the prize may be taken from it.
+Traders always flee. Carriers of people do so only where they scatter: with the standing order "flee": "scatter", when others have more armed
+units there than their own seat. Then each unarmed group breaks up into at most `ways` parts, which go off in different directions and to different
+homes, and a hunter that misses one gets no other try at it. What stays together ("together") can be tried again by the next.
 Flag: a group's "prize" {of: the seat it was taken from}. Acts: chase, home.
 """
 from __future__ import annotations
@@ -16,7 +19,7 @@ from collections import deque
 from gamekit.blocks import Block, register
 from gamekit.geometry import dist
 from gamekit.state import NOBODY, Group
-from . import barrage, trade, travel
+from . import barrage, capital, holds, trade, travel
 from .ask import met_in, standing_of
 
 
@@ -39,13 +42,18 @@ def _hunters(ctx, site: str, prey_of: str, used: set) -> list:
     return [f for f in free if f[2] not in stuck and g.groups[f[1]].owner != NOBODY and f not in used]
 
 
-def _threat(ctx, site: str, sid: str) -> bool:
-    return any(barrage.armed_at(ctx, site, o) for o in {x.owner for x in ctx.game.groups_at(site)} if ctx.game.enemies(sid, o))
+def _threat(ctx, site: str, sid: str) -> int:
+    """How many armed units of others are there."""
+    return sum(barrage.armed_at(ctx, site, o) for o in {x.owner for x in ctx.game.groups_at(site)} if ctx.game.enemies(sid, o))
+
+
+def _size(ctx, t: str) -> int:
+    return (trade.data(ctx) or {}).get("units", {}).get(t, 0)
 
 
 def _take(ctx, x, t: str, to) -> None:
     """One unit of the prey `x` becomes part of the group `to`, with its share of what is aboard."""
-    size, whole = ctx.pack.blocks["trade"]["units"][t], trade.hold(ctx, x)
+    size, whole = _size(ctx, t), trade.hold(ctx, x)
     room, cargo = size, x.flags.get("cargo", {})
     for kind in sorted(cargo):
         n = min(room, cargo[kind] if size == whole else -(-cargo[kind] * size // whole))
@@ -64,15 +72,54 @@ def _take(ctx, x, t: str, to) -> None:
     to.units[t] = to.units.get(t, 0) + 1
 
 
+def _split_off(ctx, x, units: dict, name: str | None = None):
+    """These units become a group of their own, with the people aboard them."""
+    g = ctx.game
+    i = g.new_group_id(x.owner)
+    y = g.groups[i] = Group(i, x.owner, dict(units), x.pos, x.site, arrived=x.arrived, left=x.left, name=name or travel.default_name(ctx, x.owner, units),
+                            standing=dict(x.standing), flags=travel._ill(x))
+    for t, n in units.items():
+        x.lose(t, n)
+    holds.part(x, y, units)
+    return y
+
+
+def _scatter(ctx, x) -> list:
+    """Break a group up into nearly equal parts, as many as there are ways to go. What traders have aboard is shared out."""
+    ships = [t for t in sorted(x.units, key=lambda t: (-_size(ctx, t), t)) for _ in range(x.units[t])]
+    n, out = min(ctx.step["ways"], len(ships)), [x]
+    for k in range(1, n):
+        units: dict[str, int] = {}
+        for t in ships[k::n]:
+            units[t] = units.get(t, 0) + 1
+        if all(_size(ctx, t) for t in units):
+            y = _split_off(ctx, x, {})
+            for t, m in units.items():
+                for _ in range(m):
+                    _take(ctx, x, t, y)
+            y.name = travel.default_name(ctx, x.owner, units)
+            if "trade" in x.flags:
+                y.flags["trade"] = {**x.flags["trade"], "stops": list(x.flags["trade"]["stops"])}
+        else:
+            y = _split_off(ctx, x, units)
+        out.append(y)
+    return out
+
+
 def _chase(ctx, site: str, sid: str, used: set, fresh: set) -> None:
     g, d = ctx.game, ctx.step
-    tag = ctx.tagged(d["prey"])
-    ours = [x for x in g.groups_at(site) if x.owner == sid and x.id not in fresh and (set(x.units) & tag or barrage.escorting(x)) and not trade.left_alone(ctx, x)]
-    if not ours or not _threat(ctx, site, sid):
+    tag, soft = ctx.tagged(d["prey"]), set(holds.carriers(ctx))
+    foes, own = _threat(ctx, site, sid), barrage.armed_at(ctx, site, sid)
+    if not foes:
         return
-    prey = deque(sorted(((x.id, t) for x in ours for t in x.units if t in tag for _ in range(x.units[t])), key=lambda p: (-ctx.pack.blocks["trade"]["units"][p[1]], p)))
+    head = capital.carrier(ctx, sid)
+    wild = {x.id for x in g.groups_at(site) if x.owner == sid and foes > own and x.id != head and not barrage.escorting(x) and standing_of(g, sid, x.id).get("flee") == "scatter"}
+    runs = lambda x: tag | soft if x.id in wild else tag                                                 # noqa: E731
+    ours = [x for x in g.groups_at(site) if x.owner == sid and x.id not in fresh and (set(x.units) & runs(x) or barrage.escorting(x)) and not trade.left_alone(ctx, x)]
+    if not ours:
+        return
+    prey = deque(sorted(((x.id, t) for x in ours for t in x.units if t in runs(x) for _ in range(x.units[t])), key=lambda p: (-_size(ctx, p[1]), p)))
     lost, taken, made, by = {}, {}, {}, set()
-    slow = travel.speed(ctx, ours[0])
     for h in _hunters(ctx, site, sid, used):
         if not prey:
             break
@@ -82,12 +129,14 @@ def _chase(ctx, site: str, sid: str, used: set, fresh: set) -> None:
         who = hunter.owner
         by.add(who)
         gid_prey, kind = prey.popleft()
-        upto = d["catch"]["upto"] + int(ctx.value("group.speed", travel.rules(ctx)["speed"], who) - slow)
+        again = [(gid_prey, kind)] if gid_prey not in wild else []                 # (a second try only at those who stay together)
+        base = travel.rules(ctx)["speed"]
+        upto = d["catch"]["upto"] + int(ctx.value("group.speed", base, who) - travel.paced(ctx, ctx.value("group.speed", base, sid), kind))
         if g.rng.roll(d["catch"]["sides"], "chase") > max(1, min(d["catch"]["sides"] - 1, upto)):
-            prey.append((gid_prey, kind))
+            prey.extend(again)
             continue
         x = g.groups[gid_prey]
-        if standing_of(g, who, gid).get("prizes", "fire") == "capture" and homes(ctx, who):
+        if kind in tag and standing_of(g, who, gid).get("prizes", "fire") == "capture" and homes(ctx, who):
             if who not in made:
                 i = g.new_group_id(who)
                 fresh.add(i)
@@ -107,30 +156,41 @@ def _chase(ctx, site: str, sid: str, used: set, fresh: set) -> None:
             barrage.remove(ctx, [barrage.Unit("prey", sid, x.id, kind, 0, False)])
             lost[kind] = lost.get(kind, 0) + 1
         else:
-            prey.append((gid_prey, kind))
-    fled, leaving = {}, set()
+            prey.extend(again)
+    fled, leaving = {}, []
     for x in ours:
         if x.id not in g.groups:
             continue
-        for t in set(x.units) & tag:
-            fled[t] = fled.get(t, 0) + x.units[t]
-        if not set(x.units) & tag:                         # (an escort whose prizes are gone)
+        off = {t: n for t, n in x.units.items() if t in runs(x)}
+        for t, n in off.items():
+            fled[t] = fled.get(t, 0) + n
+        if not off:                                        # (an escort whose prizes are gone)
             x.flags.pop("prize", None)
-        elif not barrage.escorting(x) and set(x.units) - tag:                    # the others stay and fight
-            slow_ones = {t: n for t, n in x.units.items() if t in tag}
-            i = g.new_group_id(sid)
-            y = g.groups[i] = Group(i, sid, slow_ones, x.pos, x.site, arrived=x.arrived, name=travel.default_name(ctx, sid, slow_ones), standing=dict(x.standing),
-                                    flags={k: x.flags.pop(k) for k in ("trade", "cargo", "from", "money") if k in x.flags})
-            for t, n in slow_ones.items():
-                x.lose(t, n)
+            leaving.append(x)
+            continue
+        apart = x.id in wild
+        if not barrage.escorting(x) and set(x.units) - set(off):                   # the others stay and fight
+            y = _split_off(ctx, x, off)
+            y.flags |= {k: x.flags.pop(k) for k in ("trade", "cargo", "from", "money") if k in x.flags}
             x = y
-        leaving.add(x.id)
+        leaving += _scatter(ctx, x) if apart else [x]
     if leaving:
-        b = barrage.Battle(site, [sid], set())
-        barrage.retreat(ctx, b, sid, leaving)
-    foes = sorted({x.owner for x in g.groups_at(site) if g.enemies(sid, x.owner)} | by)
-    ctx.emit("chased", seats=sorted({sid, *foes} - {NOBODY}), site=site, owner=sid, fled=fled, lost=lost, taken=taken)
-    met_in(ctx, site, *sorted({sid, *foes}))
+        _make_off(ctx, site, sid, leaving, bool(wild))
+    others = sorted({x.owner for x in g.groups_at(site) if g.enemies(sid, x.owner)} | by)
+    ctx.emit("chased", seats=sorted({sid, *others} - {NOBODY}), site=site, owner=sid, fled=fled, lost=lost, taken=taken, scattered=bool(wild & {x.id for x in ours}))
+    met_in(ctx, site, *sorted({sid, *others}))
+
+
+def _make_off(ctx, site: str, sid: str, groups: list, apart: bool) -> None:
+    """Together: as in a retreat. Apart: each its own way round, and to a home nobody else goes to, as long as there is one."""
+    if not apart:
+        barrage.retreat(ctx, barrage.Battle(site, [sid], set()), sid, {x.id for x in groups})
+        return
+    ways, taken = barrage.ways_off(ctx, ctx.map.pos[site], len(groups)), set()
+    for x, to in zip(groups, ways):
+        x.pos, x.site, x.arrived, x.left = to, None, ctx.game.round, site
+        barrage._head_home(ctx, x, site, taken)
+        taken.add(x.goal)
 
 
 def _bring_home(ctx, x) -> None:
@@ -145,11 +205,8 @@ def _bring_home(ctx, x) -> None:
         return
     tag, of = ctx.tagged(d["prey"]), x.flags.pop("prize")["of"]
     won = {t: n for t, n in x.units.items() if t in tag}
-    i = g.new_group_id(x.owner)
-    y = g.groups[i] = Group(i, x.owner, won, x.pos, x.site, arrived=x.arrived, name=travel.default_name(ctx, x.owner, won),
-                            flags={k: x.flags.pop(k) for k in ("cargo", "from", "money") if k in x.flags})
-    for t, n in won.items():
-        x.lose(t, n)
+    y = _split_off(ctx, x, won)
+    y.flags |= {k: x.flags.pop(k) for k in ("cargo", "from", "money") if k in x.flags}
     x.route, x.goal, x.left = [], None, None
     if x.name.startswith(d["name"]) and x.units:
         x.name = travel.default_name(ctx, x.owner, x.units)

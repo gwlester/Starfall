@@ -24,7 +24,7 @@ from __future__ import annotations
 import copy
 from functools import lru_cache
 
-from .blocks import capital, fog, holds, plagues, produce, sites, terraform, trade, travel
+from .blocks import capital, fog, holds, plagues, prizes, produce, sites, terraform, trade, travel
 from gamekit.engine import Context
 from gamekit.geometry import dist
 from gamekit.pack import changed
@@ -280,6 +280,8 @@ class Planner:
         want = {"withdraw": dict(self.level["withdraw"])}
         if trade.data(self.ctx):
             want["prizes"] = "capture"
+        if prizes.data(self.ctx):
+            want["flee"] = "scatter"
         if plagues.data(self.ctx):
             ill, v = any(p.flags.get("sick") for p in self.g.settled(self.sid)), self.level.get("visitors", "once ill")
             want["quarantine"] = True
@@ -547,7 +549,7 @@ class Planner:
         """What a trader for `size` brings each round between two sites, with those that go there already."""
         ctx, d = self.ctx, trade.data(self.ctx)
         way = dist(self.pos[a], self.pos[b])
-        rounds = max(1, -(-way // travel.slowed(ctx, ctx.value("group.speed", travel.rules(ctx)["speed"], self.sid))))
+        rounds = max(1, -(-way // travel.paced(ctx, ctx.value("group.speed", travel.rules(ctx)["speed"], self.sid), next(iter(d["units"])))))
         trips, total = d["every"] / (2 * rounds), 0.0
         for x, y in ((a, b), (b, a)):
             here, there = self._markets(x), self._markets(y)

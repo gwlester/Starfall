@@ -8,7 +8,7 @@ import re
 from gamekit.geometry import GameRng
 from gamekit.state import Game, Group, Seat, Site
 
-STANDING = {"targeting": "targeting", "withdraw": "withdraw", "colony_attack": "siege", "destroy_factories": "scorch", "visitors": "visitors", "quarantine": "quarantine", "prizes": "prizes"}
+STANDING = {"targeting": "targeting", "withdraw": "withdraw", "colony_attack": "siege", "destroy_factories": "scorch", "visitors": "visitors", "quarantine": "quarantine", "prizes": "prizes", "flee": "flee"}
 OLD_STANDING = {v: k for k, v in STANDING.items()}
 STATUS = {"eliminated": "out", "kicked": "frozen"}
 COLORS = {"B": "blue", "F": "green", "G": "yellow", "K": "orange", "M": "red"}
@@ -19,7 +19,7 @@ STORES = ("population", "factories", "missile_bases", "adv_missile_bases", "mega
 
 RULES = {"A_simple_growth": "simple_growth", "A_groups_of_5": "groups_of_5", "B_stronger_class2": "stronger_class_2", "C_robotic_cap": "robotic_cap",
          "D_weaker_shields": "weaker_shields", "E_range_12": "range_12", "F_research_cap": "research_cap", "H2_draconis_guards": "guards", "I_life_support": "life_support",
-         "J_agriculture": "agriculture", "K_terraforming": "terraforming", "L_trade": "trade", "M_overcrowding": "overcrowding"}   # (G, the race advantages, is a trait of each seat)
+         "J_agriculture": "agriculture", "K_terraforming": "terraforming", "L_trade": "trade", "M_overcrowding": "overcrowding", "N_ship_speeds": "ship_speeds"}   # (G, the race advantages, is a trait of each seat)
 WINS = {"terran10": "ten_terran", "pop500": "people_500", "guarded_system": "guarded_star", "secret_target": "secret_target"}
 OLD_WINS = {v: k for k, v in WINS.items()}
 DISASTERS = {"rare": "disasters_rare", "normal": "disasters", "often": "disasters_often"}

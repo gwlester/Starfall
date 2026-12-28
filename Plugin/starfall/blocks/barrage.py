@@ -337,12 +337,22 @@ def _away(ctx, here, support):
     return (here[0] + d * math.cos(base), here[1] + d * math.sin(base))
 
 
-def _head_home(ctx, g, left: str) -> None:
+def ways_off(ctx, here, n: int) -> list:
+    """`n` points around a site, as far apart as there is room for; the same ones again when there is not."""
+    r, m = rules(ctx), ctx.map
+    x0, y0, x1, y1 = m.bounds
+    ring = [(here[0] + r["retreat_distance"] * math.cos(math.radians(a)), here[1] + r["retreat_distance"] * math.sin(math.radians(a))) for a in range(0, 360, 30)]
+    free = [p for p in ring if x0 - 1 <= p[0] <= x1 + 1 and y0 - 1 <= p[1] <= y1 + 1 and not m.slow_at(p) and not m.site_near(p, r["zone"] + 0.01)] or ring
+    k = min(n, len(free))
+    return [free[(i % k) * len(free) // k] for i in range(n)]
+
+
+def _head_home(ctx, g, left: str, but: set | frozenset = frozenset()) -> None:
     g.goal, g.route = None, []
     from .travel import charted
     m, only_known = ctx.map, charted(ctx, g)
     own = [p.parent for p in ctx.game.settled(g.owner) if p.holder is None and p.parent != left]
-    for pool in (own, [s for s in m.pos if s != left and (not only_known or g.owner in ctx.game.sites[s].known_by)], [left] if only_known else []):
+    for pool in ([s for s in own if s not in but], own, [s for s in m.pos if s != left and (not only_known or g.owner in ctx.game.sites[s].known_by)], [left] if only_known else []):
         if pool:
             goal = min(pool, key=lambda s: (dist(g.pos, m.pos[s]), s))
             route = m.obstacles.route(g.pos, m.pos[goal])[1:]

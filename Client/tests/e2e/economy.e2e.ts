@@ -3,7 +3,7 @@ import { asDevUser, newGame, openGame } from './util.ts';
 
 // The optional rules Agriculture, Terraforming and Trade, and games of any length.
 
-const RULES = ['J_agriculture', 'K_terraforming', 'L_trade', 'M_overcrowding'];
+const RULES = ['J_agriculture', 'K_terraforming', 'L_trade', 'M_overcrowding', 'N_ship_speeds'];
 
 test('traders are bought in the production dialog, and the new research paths are listed', async ({ page, request }) => {
 	const id = await newGame(request, 'Economy', { scenario: 'space_gamer_2', turns: 100, optional_rules: RULES }, 3);
@@ -36,10 +36,12 @@ test('traders are bought in the production dialog, and the new research paths ar
 	// what my warships do with traders they catch
 	await page.getByRole('tab', { name: 'More' }).click();
 	await page.getByLabel('Enemy traders').selectOption('capture');
+	await page.getByLabel('Traders and transports when outnumbered').selectOption('scatter');
 	await page.getByRole('button', { name: 'Use these orders' }).click();
 	await expect(page.getByTestId('save')).toHaveText('Orders saved');
 	await page.reload();
 	await page.getByRole('tab', { name: 'More' }).click();
+	await expect(page.getByText(/unarmed ships scatter/).first()).toBeAttached();
 	await expect(page.getByText(/enemy traders: make them heave to/).first()).toBeAttached();
 });
 
@@ -51,5 +53,5 @@ test('a creator picks a length of 44 turns or more', async ({ page }) => {
 	await turns.fill('43');
 	await page.getByRole('button', { name: 'Create', exact: true }).click();
 	await expect(page.getByRole('alert')).toContainText('44 turns or more');
-	for (const name of ['J. Agriculture', 'K. Terraforming', 'L. Trade', 'M. Overcrowding']) await expect(page.getByText(name)).toBeVisible();
+	for (const name of ['J. Agriculture', 'K. Terraforming', 'L. Trade', 'M. Overcrowding', 'N. Ship speeds']) await expect(page.getByText(name)).toBeVisible();
 });

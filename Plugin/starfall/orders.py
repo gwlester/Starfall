@@ -59,6 +59,7 @@ class StandingOrder:
     quarantine: Optional[bool] = None      # bioweapons: your fleets stay at your sick colonies
     fleet_id: Optional[str] = None
     prizes: Optional[str] = None           # trade: "fire" at the enemy's traders, or "capture" them; also for one fleet
+    flee: Optional[str] = None             # trade, ship speeds: traders and transports "together", or "scatter"; also for one fleet
 
 
 @dataclass
@@ -150,7 +151,7 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(DebarkOrder(d["fleet_id"], int(d["count"]), d.get("planet"), d.get("want")))
             elif kind == "standing":
                 out.append(StandingOrder(d.get("targeting"), d.get("withdraw"), d.get("colony_attack"),
-                                         d.get("destroy_factories"), d.get("visitors"), d.get("quarantine"), d.get("fleet_id"), d.get("prizes")))
+                                         d.get("destroy_factories"), d.get("visitors"), d.get("quarantine"), d.get("fleet_id"), d.get("prizes"), d.get("flee")))
             elif kind == "ravage":
                 out.append(RavageOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
             elif kind == "load_capital":
