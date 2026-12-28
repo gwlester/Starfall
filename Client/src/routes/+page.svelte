@@ -47,6 +47,11 @@
 	let soloAis = $state(3), soloBusy = $state(false);
 	// AWS without a subscription (ToDo 7): one new game a week, at most 3 AIs.
 	const nextFree = $derived(app.limited && app.plan?.next_free_game > clock.now ? app.plan.next_free_game : null);
+	let templates = $state<string[] | null>(null);                       // the settings this creator keeps (null: not known)
+	$effect(() => {
+		void app.dev;
+		if (app.can('creator')) api('/api/me/templates').then((r) => (templates = r.templates?.map((t: Json) => t.name) ?? null), () => {});
+	});
 	const maxAis = $derived(app.limited ? app.plan?.free_ai_seats || 3 : 7);
 	$effect(() => { if (soloAis > maxAis) soloAis = maxAis; });
 	async function quickSolo() {
@@ -132,7 +137,10 @@
 	<div class="row">
 		{#if app.can('creator')}
 			{#if nextFree}<button class="primary" disabled>Create a game</button>
-			{:else}<a class="button primary" href={resolve('/create')}>Create a game</a>{/if}
+			{:else}<a class="button primary" href={resolve('/create')}>Create a game</a>
+				{#if templates?.length}<select aria-label="Create a game from a template" onchange={(e) => goto(`${resolve('/create')}?template=${encodeURIComponent(e.currentTarget.value)}`)}>
+					<option value="" selected disabled>From a template…</option>{#each templates as t (t)}<option value={t}>{t}</option>{/each}</select>
+				{:else if templates}<a class="button" href={resolve('/create')} title="You have none yet: the create page says how to save one">From a template</a>{/if}{/if}
 			<span class="solo" title="you against AIs of random levels, races at random, on a map made for the game, standard rules, no time limit">
 				<button onclick={quickSolo} disabled={soloBusy || !!nextFree}>{soloBusy ? 'Making your game…' : 'Quick solo game'}</button>
 				<label>against <select aria-label="AIs in a quick solo game" bind:value={soloAis}>{#each [1, 2, 3, 4, 5, 6, 7].filter((k) => k <= maxAis) as k (k)}<option value={k}>{k}</option>{/each}</select> AI{soloAis > 1 ? 's' : ''}</label>

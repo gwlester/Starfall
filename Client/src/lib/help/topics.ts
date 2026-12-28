@@ -401,7 +401,7 @@ A private map can only be used in a game for invited users (players are AI or in
 AIs of random levels, races assigned at random, a map made for the game, standard rules and no turn time limit. It is named with the date and time you made it, and is invitation only, so nobody else can join.</p>` },
 	{ id: 'again', section: 'Creating games', title: 'Copies and templates', need: 'creator', body: `
 <ul><li><b>Create a game like this one</b>, at the bottom of a game's <b>Details</b> page, opens the create page with the settings of that game filled in. If you created it, the players are too: those you invited and those who joined. Change what you like, then press <b>Create</b>.</li>
-<li><b>Templates:</b> at the bottom of the create page, give the settings a name and press <b>Save the template</b>. Next time, pick it at the top of the page. Saving under the same name replaces it. A template holds the seats, rules, time limit and description, but not who is invited. You can keep 30; only you see them.</li>
+<li><b>Templates:</b> at the bottom of the create page, give the settings a name and press <b>Save the template</b>. Next time, pick it under <b>From a template</b> on the Games page, or at the top of the create page. Saving under the same name replaces it. A template holds the seats, rules, time limit and description, but not who is invited. You can keep 30; only you see them.</li>
 <li>A game on a random map is copied with the number of stars: the new game gets a new map.</li></ul>` },
 	{ id: 'length', section: 'Creating games', title: 'Which rules suit a long game?', need: 'creator', body: `
 <p>A game has 44 turns or more: you set how many. Some rules only show what they can do in a long game, or one with <b>no turn limit</b>:</p>

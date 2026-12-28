@@ -64,7 +64,10 @@ test('a template fills the create page in', async ({ page }) => {
 	const name = `Tpl ${Date.now()}`;
 	page.on('dialog', (d) => d.accept());
 	await asDevUser(page, 'player1');
-	await page.goto('/create');
+	await page.goto('/');
+	await page.getByRole('link', { name: 'From a template' }).click();             // none yet: the create page says how
+	await expect(page.getByTestId('templates')).toContainText('none yet');
+	await page.screenshot({ path: test.info().outputPath('none.png') });
 	await page.locator('#cMap').selectOption('__random');
 	await page.getByLabel('number of stars').fill('80');
 	await page.locator('#cN').selectOption('5');
@@ -76,8 +79,13 @@ test('a template fills the create page in', async ({ page }) => {
 	await page.getByLabel('Keep these settings as a template').fill(name);
 	await page.getByRole('button', { name: 'Save the template' }).click();
 	await expect(page.getByTestId('keep')).toContainText('Saved');
-	await page.reload();
-	await page.getByLabel('Start from a template').selectOption(name);
+	await page.goto('/');
+	const from = page.getByLabel('Create a game from a template');
+	await expect(from).toBeVisible();
+	await page.screenshot({ path: test.info().outputPath('games.png') });
+	await from.selectOption(name);
+	await expect(page.getByTestId('filled')).toContainText(name);
+	await expect(page.getByLabel('Start from a template')).toHaveValue(name);
 	await expect(page.locator('#cMap')).toHaveValue('__random');
 	await expect(page.getByLabel('number of stars')).toHaveValue('80');
 	await expect(page.locator('#cN')).toHaveValue('5');
@@ -93,6 +101,8 @@ test('a template fills the create page in', async ({ page }) => {
 	await page.getByLabel('Start from a template').selectOption(name);
 	await page.getByRole('button', { name: 'Delete this template' }).click();
 	await expect(page.locator('option', { hasText: name })).toHaveCount(0);
+	await page.goto('/create?template=Gone');
+	await expect(page.getByTestId('filled')).toContainText("no template 'Gone'");
 });
 
 test('the records: a player\'s own, and the computer players\' for admins', async ({ page }) => {

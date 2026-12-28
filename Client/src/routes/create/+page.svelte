@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Create a game: seats, who plays what, how it ends, optional rules, and the look (art set) players see.
-	// It can begin as a copy of another game (?copy=<id>) or from a template, both in the shape of what it sends.
+	// It can begin as a copy of another game (?copy=<id>) or from a template (?template=<name>), both in the shape of what it sends.
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -25,6 +25,9 @@
 		O = o;
 		if (r?.form) { fill(r.form); note = `The settings${r.form.invited ? ' and players' : ''} of '${r.form.name.replace(/ \(copy\)$/, '')}' are filled in. Change what you like.`; }
 		else if (r) err = errorText(r);
+		const wanted = page.url.searchParams.get('template');
+		if (wanted && templates.some((x) => x.name === wanted)) { using = wanted; useTemplate(); }
+		else if (wanted) note = `You have no template '${wanted}'.`;
 	});
 
 	let templates = $state<{ name: string; form: Json }[]>([]), using = $state(''), tName = $state(''), tMsg = $state(''), note = $state('');
@@ -147,8 +150,9 @@
 	{:else if !O}
 		<p class="muted">Loading…</p>
 	{:else}
-		{#if templates.length}<p class="row" data-testid="templates"><label class="inl">Start from a template <select bind:value={using} onchange={useTemplate}><option value="">none</option>{#each templates as t (t.name)}<option value={t.name}>{t.name}</option>{/each}</select></label>
-			{#if using}<button onclick={dropTemplate}>Delete this template</button>{/if}</p>{/if}
+		<p class="row" data-testid="templates">{#if templates.length}<label class="inl">Start from a template <select bind:value={using} onchange={useTemplate}><option value="">none</option>{#each templates as t (t.name)}<option value={t.name}>{t.name}</option>{/each}</select></label>
+			{#if using}<button onclick={dropTemplate}>Delete this template</button>{/if}
+			{:else}<span class="muted">Templates: none yet. Make your settings, then save them under a name at the bottom of this page; next time you can start from them here.</span>{/if}</p>
 		{#if note}<p class="muted" role="status" data-testid="filled">{note}</p>{/if}
 		<div class="form">
 			<label for="cName">Name</label><input id="cName" maxlength="60" bind:value={name} />
