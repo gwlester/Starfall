@@ -211,7 +211,7 @@ It goes in rounds; after each one a side may withdraw by its standing orders. Th
 <p>These are warships without engines for the way between the stars. They fight like the ship of their class, and never leave the star where they are built.</p>
 <table><thead><tr><th>Boat</th><th>Fights like a</th><th>EDP</th></tr></thead><tbody>
 <tr><td>Patrol boat</td><td>corvette</td><td>4</td></tr><tr><td>Gunboat</td><td>cruiser</td><td>10</td></tr><tr><td>Monitor</td><td>dreadnought</td><td>20</td></tr></tbody></table>
-<p>You can build each as soon as you can build the ship it fights like. They are not among your fleets: tap their star on the map, and its card lists them under <b>Stationed here</b>, with their damage, their standing orders and <b>Manage fleets here</b>. If they are in a fleet with other ships, split them off to move the rest. When the other ships retreat from a battle, the boats stay and fight on.</p>` },
+<p>You can build each as soon as you can build the ship it fights like. On the map they have a shield as their mark, unlike fleets that can move. They are not among your fleets: tap the shield or the star, and its card lists them under <b>Stationed here</b>, with their damage, their standing orders and <b>Manage fleets here</b>. If they are in a fleet with other ships, split them off to move the rest. When the other ships retreat from a battle, the boats stay and fight on.</p>` },
 	{ id: 'carriers', section: 'Fighting', title: 'Carriers', need: 'join', game: true, option: 'U_carriers', body: `
 <p>Carriers take patrol boats to other stars.</p>
 <table><thead><tr><th>Carrier</th><th>Research</th><th>Cost</th><th>Patrol boats</th><th>Defense</th><th>Points in all</th></tr></thead><tbody>

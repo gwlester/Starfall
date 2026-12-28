@@ -53,6 +53,7 @@ describe('every part of a theme', () => {
 		expect(A.background(10, 20)).toBe(B.background(10, 20));
 		expect(A.colony('#fff')).toBe(B.colony('#fff'));
 		expect(A.fleet('#fff', 'A')).toBe(B.fleet('#fff', 'A'));
+		expect(A.post('#fff', '3')).toBe(B.post('#fff', '3'));
 		expect(A.entry(1, 2)).toBe(B.entry(1, 2));
 		expect(A.planet('terran', 28)).toBe(B.planet('terran', 28));
 		expect(A.emblem('alp', '#fff', 32)).toBe(B.emblem('alp', '#fff', 32));

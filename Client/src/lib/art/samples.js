@@ -16,7 +16,7 @@ export function mapSvg(A) {
   let b = A.background(W, H) + A.cloud(CLOUD) + A.range(120, 90, 170) + A.route([[120, 90], [190, 150], [330, 170]]);
   for (const [n, x, y, c] of STARS) b += `<g transform="translate(${x} ${y})">${A.star(c, 6)}</g>` + A.label(x + 12, y + 16, n);
   b += `<g transform="translate(128 98)">${A.colony(PLAYER.alp)}</g><g transform="translate(478 118)">${A.colony(PLAYER.badgers)}</g>`;
-  b += `<g transform="translate(150 62)">${A.fleet(PLAYER.alp, "12")}</g><g transform="translate(205 160)">${A.fleet(PLAYER.alp, "4")}</g>`;
+  b += `<g transform="translate(150 62)">${A.fleet(PLAYER.alp, "12")}</g><g transform="translate(205 160)">${A.fleet(PLAYER.alp, "4")}</g><g transform="translate(175 62)">${A.post(PLAYER.alp, "3")}</g>`;
   b += `<g transform="translate(492 82)">${A.fleet(PLAYER.badgers, "6")}</g>` + A.entry(600, 330);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${A.font.replace(/"/g, "'")}">${b}</svg>`;
 }

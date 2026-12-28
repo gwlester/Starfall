@@ -77,6 +77,9 @@ export function themeArt(t: Json): Json {
 			if (!pics.fleet) return B.fleet(color, label);
 			return `<g>${place(pics.fleet, -11, -8, 22, 16, color)}<text y="4" text-anchor="middle" font-size="10" font-weight="600" fill="${esc(ui.bg)}">${esc(label)}</text></g>`;
 		},
+		post(color: string, label: string) {
+			return B.post(color, label);
+		},
 		route(p: number[][]) {
 			const c = t.route;
 			if (!has(c)) return B.route(p);

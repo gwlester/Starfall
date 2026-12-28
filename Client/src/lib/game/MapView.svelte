@@ -290,9 +290,9 @@
 				</g>
 			{/each}
 			{#each fleets as x, i (x.f.id ?? i)}
-				<g class={["fleet", { dim: x.dim }]} data-fleet={x.f.id} transform="translate({x.s.x} {x.s.y}) scale({sz * 1.2})">
+				<g class={["fleet", { dim: x.dim }]} data-fleet={x.f.id} data-post-mark={stationed(x.f) ? '' : undefined} transform="translate({x.s.x} {x.s.y}) scale({sz * 1.2})">
 					<rect x="-12" y="-11" width="24" height="22" fill="transparent" />
-					{@html A.fleet(x.color, x.f.dim ? '?' : String(shipCount(x.f.ships)))}
+					{@html (stationed(x.f) ? A.post : A.fleet)(x.color, x.f.dim ? '?' : String(shipCount(x.f.ships)))}
 					{#if x.f.mine && g.selected === x.f.id}<rect x="-13" y="-11" width="26" height="22" rx="4" fill="none" stroke={A.ui.accent} stroke-width="2" />{/if}
 				</g>
 			{/each}

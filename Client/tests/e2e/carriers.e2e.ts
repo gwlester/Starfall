@@ -73,6 +73,7 @@ test('boats that cannot leave are on the star card, not among the fleets', async
 	const post = page.getByTestId('stationed');
 	await expect(post).toContainText('3 patrol boat');
 	await expect(page.getByTestId('ships-here')).not.toContainText('patrol boat');
+	await expect(page.locator('g.fleet[data-post-mark]')).toHaveCount(1);
 	const boats = (await post.locator('[data-post]').getAttribute('data-post'))!;
 	await page.screenshot({ path: test.info().outputPath('card.png') });
 	await page.getByRole('button', { name: 'Close' }).first().click();

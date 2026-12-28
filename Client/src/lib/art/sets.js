@@ -6,7 +6,7 @@
 //
 // A set: { id, name, font, players (optional: player colors for this set), ui: {bg, panel, border, text, muted, accent, ok, err, button, buttonText},
 //          starColors, background(w, h), cloud(points), star(color, r), ship(type, color, size),
-//          emblem(race, color, size), planet(type, size), colony(color), fleet(color, label), route(points), range(cx, cy, r),
+//          emblem(race, color, size), planet(type, size), colony(color), fleet(color, label), post(color, label): a shield, for ships that cannot leave their star, route(points), range(cx, cy, r),
 //          entry(x, y) }
 
 export const SHIP_TYPES = ["scout", "corvette", "cruiser", "dreadnought", "transport", "patrol_boat", "gunboat", "monitor", "carrier", "habitat_ship"];
@@ -66,6 +66,7 @@ const minimal = {
   },
   colony: color => `<circle r="3.5" fill="${color}" stroke="#0d1117" stroke-width="1.5"/>`,
   fleet: (color, label) => `<g><rect x="-9" y="-7" width="18" height="14" rx="3" fill="${color}"/><text y="4" text-anchor="middle" font-size="10" font-weight="600" fill="#0d1117">${label}</text></g>`,
+  post: (color, label) => `<g><path d="M-9.5 -8 H9.5 V1 C9.5 6 4 9 0 10.5 C-4 9 -9.5 6 -9.5 1 Z" fill="#0d1117" stroke="${color}" stroke-width="2"/><text y="4" text-anchor="middle" font-size="10" font-weight="600" fill="${color}">${label}</text></g>`,
   route: p => `<polyline points="${pts(p)}" fill="none" stroke="#58a6ff" stroke-width="1.5" stroke-dasharray="5 4"/>`,
   range: (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#e3b341" stroke-opacity=".5" stroke-dasharray="6 5"/>`,
   entry: (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="#8b949e" stroke-width="1.5"/>`,
@@ -120,6 +121,7 @@ const hitech = {
   },
   colony: color => `<rect x="-3.5" y="-3.5" width="7" height="7" transform="rotate(45)" fill="none" stroke="${color}" stroke-width="1.6"/>`,
   fleet: (color, label) => `<g filter="url(#glow)"><path d="M-10 -7 H6 L10 -3 V7 H-10 Z" fill="#03060c" stroke="${color}"/><text x="-1" y="4" text-anchor="middle" font-size="9" fill="${color}" font-family="monospace">${label}</text></g>`,
+  post: (color, label) => `<g filter="url(#glow)"><path d="M-9.5 -8 H9.5 V1 C9.5 6 4 9 0 10.5 C-4 9 -9.5 6 -9.5 1 Z" fill="${color}"/><text y="4" text-anchor="middle" font-size="9" font-weight="700" fill="#03060c" font-family="monospace">${label}</text></g>`,
   route: p => `<polyline points="${pts(p)}" fill="none" stroke="#00e5ff" stroke-width="1" stroke-dasharray="1 3" stroke-linecap="round"/><polyline points="${pts(p)}" fill="none" stroke="#00e5ff" stroke-opacity=".25" stroke-width="4"/>`,
   range: (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#00e5ff" fill-opacity=".03" stroke="#00e5ff" stroke-opacity=".4" stroke-dasharray="10 3 2 3"/>`,
   entry: (x, y) => `<g stroke="#5fa8b8" fill="none"><rect x="${x - 7}" y="${y - 7}" width="14" height="14"/><path d="M${x - 11} ${y} H${x + 11} M${x} ${y - 11} V${y + 11}" stroke-opacity=".5"/></g>`,
@@ -174,6 +176,7 @@ const retro = {
   },
   colony: color => `<path d="M0 -6 L1.8 -1.8 L6 0 L1.8 1.8 L0 6 L-1.8 1.8 L-6 0 L-1.8 -1.8 Z" fill="${color}" stroke="#1a1033"/>`,
   fleet: (color, label) => `<g><circle r="9" fill="${color}" stroke="#1a1033" stroke-width="2"/><text y="4" text-anchor="middle" font-size="10" font-weight="700" fill="#1a1033">${label}</text></g>`,
+  post: (color, label) => `<g><path d="M-9.5 -8 H9.5 V1 C9.5 6 4 9 0 10.5 C-4 9 -9.5 6 -9.5 1 Z" fill="#1a1033" stroke="${color}" stroke-width="2.5"/><text y="4" text-anchor="middle" font-size="10" font-weight="700" fill="${color}">${label}</text></g>`,
   route: p => `<polyline points="${pts(p)}" fill="none" stroke="#ffe066" stroke-width="2.5" stroke-dasharray="0.1 7" stroke-linecap="round"/>`,
   range: (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ff8f3f" stroke-opacity=".55" stroke-width="2" stroke-dasharray="14 8"/>`,
   entry: (x, y) => `<g><circle cx="${x}" cy="${y}" r="8" fill="none" stroke="#ff8f3f" stroke-width="2"/><circle cx="${x}" cy="${y}" r="3" fill="#ff8f3f"/></g>`,
@@ -237,6 +240,7 @@ const parchment = {
   },
   colony: color => `<g><path d="M0 -7 V3" stroke="#3b2a14" stroke-width="1"/><path d="M0 -7 L6 -5 L0 -3 Z" fill="${color}" stroke="#3b2a14" stroke-width=".6"/></g>`,
   fleet: (color, label) => `<g><circle r="8.5" fill="#f6ecd6" stroke="#3b2a14"/><circle r="6.5" fill="none" stroke="${color}" stroke-width="2"/><text y="3.5" text-anchor="middle" font-size="9" font-family="Georgia, serif" fill="#3b2a14">${label}</text></g>`,
+  post: (color, label) => `<g><path d="M-9.5 -8 H9.5 V1 C9.5 6 4 9 0 10.5 C-4 9 -9.5 6 -9.5 1 Z" fill="#f6ecd6" stroke="#3b2a14"/><path transform="scale(.76)" d="M-9.5 -8 H9.5 V1 C9.5 6 4 9 0 10.5 C-4 9 -9.5 6 -9.5 1 Z" fill="none" stroke="${color}" stroke-width="2.4"/><text y="3.5" text-anchor="middle" font-size="9" font-family="Georgia, serif" fill="#3b2a14">${label}</text></g>`,
   route: p => `<polyline points="${pts(p)}" fill="none" stroke="#8b2e16" stroke-width="1.4" stroke-dasharray="7 3 1 3"/>`,
   range: (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#8b2e16" stroke-opacity=".45" stroke-width="1" stroke-dasharray="2 3"/>`,
   entry: (x, y) => `<g stroke="#3b2a14" fill="none"><circle cx="${x}" cy="${y}" r="7"/><path d="M${x - 4} ${y - 4} L${x + 4} ${y + 4} M${x + 4} ${y - 4} L${x - 4} ${y + 4}"/></g>`,
