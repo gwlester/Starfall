@@ -110,6 +110,8 @@ export function typed(e: Event & { currentTarget: HTMLInputElement }, max: numbe
 }
 
 /** The plans as saved on the server (or empty ones). */
+/** Does the colony fall apart with as many people as this plan leaves there? */
+export const collapses = (c: Json, o: Plan): boolean => !!c.collapse && c.population_after_growth - (o.emigrate || 0) >= Math.max(1, c.collapse.at);
 export function plansFrom(P: Json): Record<string, Plan> {
 	const out: Record<string, Plan> = {};
 	for (const c of P.colonies) {

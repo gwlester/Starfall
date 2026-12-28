@@ -577,6 +577,16 @@ class Planner:
                 if self.level.get("room_first"):
                     self.spare -= with_bonus(n)
                 left -= fare(n)
+        if p.holder is None and (fall := produce.collapse(ctx, p)) and people - e.get("send", 0) >= fall["at"]:                  # as many leave as must, or as can be paid for
+            hold, lot = holds.size(so_far, sid), r.get("lots", 1)
+            fare = lambda n: -(-(n + produce.extra(r, n, grown)) // hold)  # noqa: E731
+            left += fare(e.get("send", 0))
+            n = -(-(people - fall["at"] + 1) // lot) * lot
+            while n > 0 and fare(n) > left:
+                n -= lot
+            if n > 0:
+                e["send"] = n
+                left -= fare(n)
         buy, left = self._works(p, income, left, besieged)
         e |= {k: v for k, v in buy.items() if k != "units"}
         doors, left = self._doors(p, income, left, people)

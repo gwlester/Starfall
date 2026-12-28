@@ -5,7 +5,8 @@ from gamekit.state import Group
 from starfall import orders, translate as tr
 from starfall.blocks import barrage, explore, fog, prizes, produce, sites, terraform, trade, travel
 from starfall.play import TYPES
-from starfall.plugin import PLUGIN
+from starfall.plugin import AI, PLUGIN
+from starfall.settler import Planner
 
 E = PLUGIN.engine
 
@@ -162,6 +163,70 @@ def test_people_over_the_limit(rules, lives, income):
     sites.Upkeep().run(c)
     assert barren.store("population") == lives
     assert not produce.produce(c, "p1", barren, {}) and barren.store("population") == lives
+
+
+def crowd(kind, people, **stores):
+    """A colony with room for 40 and so many people after growth."""
+    g, _, p = game("overcrowding")
+    c = Context(E.pack, g)
+    p.attrs["type"] = kind
+    for n in range(people + 1):
+        p.stores = {"population": n, **stores}
+        if n + produce.growth(c, p) == people:
+            return c, p
+    raise ValueError(people)
+
+
+@pytest.mark.parametrize("kind,left", [("terran", 3), ("sub_terran", 2), ("minimal_terran", 1), ("barren", 0)])
+def test_a_colony_with_twice_its_people_collapses(kind, left):
+    c, p = crowd(kind, 79, factories=6)
+    assert not produce.produce(c, "p1", p, {}) and p.store("population") == 79 and "collapsed" not in c.events[-1]
+    c, p = crowd(kind, 80, factories=6)
+    assert not produce.produce(c, "p1", p, {})
+    ev = next(x for x in c.events if x["type"] == "production")
+    assert ev["collapsed"] and (ev["people"], ev["died"]) == (left, 80 - left)
+    assert (p.owner, p.store("population"), p.store("factories")) == (("p1", left, 6) if left else (None, 0, 0))
+    c, p = crowd(kind, 84, factories=6)                    # those who leave in time are safe, and save the others
+    assert not produce.produce(c, "p1", p, {"send": 5}) and p.store("population") == 79
+
+
+def test_more_room_researched_in_time_prevents_the_collapse():
+    c, p = crowd("terran", 80, factories=40)
+    assert not produce.produce(c, "p1", p, {"pay": {"terran_farming": produce.price_for(c, "p1", "terran_farming")}}) and p.store("population") == 80
+
+
+def test_no_collapse_without_the_rule_or_in_older_games(monkeypatch):
+    g, _, p = game()
+    assert produce.collapse(Context(E.pack, g), p) is None
+    c, p = crowd("barren", 90)
+    c.game.seat("p1").info |= {"title": "Us", "color": "#fff"}
+    row = next(x for x in tr.production_to_old(fog.view(c, "p1") | {"round": 4}, c.pack)["colonies"] if x["star"] == p.parent)
+    assert row["collapse"] == {"at": 80, "to": 0}
+    monkeypatch.setitem(c.pack.blocks["produce"], "crowding", {"one_in": 2})                               # (as games begun earlier have it)
+    assert not produce.produce(c, "p1", p, {}) and p.store("population") == 90
+
+
+@pytest.mark.parametrize("kind,left", [("terran", 3), ("barren", 0)])
+def test_a_colony_held_by_an_enemy_collapses_too(kind, left):
+    c, p = crowd(kind, 80)
+    p.stores = {"population": 79, "factories": 6}
+    p.holder, p.held_since = "p2", 1
+    assert not produce.produce(c, "p2", p, {}) and (p.store("population"), p.holder) == (79, "p2")
+    p.stores["population"] = 80                            # (it does not grow while held)
+    e = next(e for e in Planner(c, "p2", AI["roles"], AI["levels"]["balanced"]).production()["sites"] if e["site"] == p.parent)
+    assert not e.get("send")
+    assert not produce.produce(c, "p2", p, {})
+    assert (p.owner, p.holder, p.store("population")) == (("p1", "p2", left) if left else (None, None, 0))
+    assert [(x["seats"], x["lost"]) for x in c.events if x["type"] == "overcrowded"] == [(["p1"], 80 - left)]
+
+
+def test_computer_players_send_people_away_before_a_collapse():
+    c, p = crowd("terran", 84, factories=40)
+    c.game.round = 41                                      # (too late to settle anywhere)
+    ai = Planner(c, "p1", AI["roles"], AI["levels"]["balanced"])
+    e = next(e for e in ai.production()["sites"] if e["site"] == p.parent)
+    assert e["send"] == 5
+    assert not produce.produce(c, "p1", p, {k: v for k, v in e.items() if k not in ("site", "part")}) and p.store("population") == 79
 
 
 def test_the_pages_are_told_of_crowding_only_where_the_rule_is_on():

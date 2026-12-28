@@ -296,12 +296,23 @@ Creation option, off by default. Only in the plugin: the old server never had it
 
 - People over a planet's limit do not die. They earn nothing, and the colony earns 1 EDP less for every 2 million of them. They go on growing in number.
 - They do not count for the victory with 500 million people.
+- **Collapse** ("collapse"): a colony that still has twice as many people as its limit, or more, at the end of its production keeps only 3 million (terran), 2 (sub-terran), 1 (minimal-terran) or nobody (barren: the colony is gone). Emigrants have left before, and farming researched in the same production counts. Factories and defences stay where people are left. A colony held by an enemy collapses too, at twice the limit its owner's technology gives it; both players are told. Between two productions nothing happens.
+- Games begun before this rule go on without it.
 
 ## 10m. Optional rule N: ship speeds; scattering (`Plugin/starfall/blocks/travel.py` "pace", `prizes.py`)
 
 - **Speeds:** scouts 1 faster than the player's speed, transports 1 slower (at least 1). A fleet goes at the speed of its slowest ship.
 - **Standing order `flee`** (empire or fleet; with rule L or N): `together` (default) or `scatter`. It applies to traders and transports where others have more warships than the player. Both then flee before combat, as traders do; without the order, transports stay as they always did.
 - **Scattering:** a fleet breaks up into at most 6 parts, which leave in different directions, to different colonies of the player as long as there are enough. Cargo, money and people stay with their ships. A warship that misses one gets no other try at it. Transports caught are shot at, not captured. The fleet that carries a capital does not scatter.
+
+## 10n. Optional rules O to T
+
+Each has its rules, and what measured games say, in a document of its own:
+
+- **O wormholes and ruins, P jump gates** (brings O), **Q interdiction** (`passages.py`, `interdict.py`): `gates-experiment.md`
+- **R cloaking and sensors** (`cloak.py`): `cloaking-experiment.md`
+- **S star harvesting** (`harvest.py`): `harvest-experiment.md`
+- **T foresight and deception** (`foresight.py`, `illusions.py`): `foresight-experiment.md`
 
 ## 10f. Capture the Flag (`engine/capital.py`)
 

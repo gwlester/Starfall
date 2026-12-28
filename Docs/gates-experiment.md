@@ -1,6 +1,6 @@
 # Wormholes, ruins, jump gates and gravity wells
 
-Status: 2026-12-27, an experiment on the branch `gates`. The rules work and computer players use them. They can be played on the pages (optional rules O, P and Q). Nothing is released.
+Status: Released on 2026-12-28 as optional rules O, P and Q. Computer players use them.
 
 Three rules: `wormholes` (with the ruins), `gates` (brings `wormholes`) and `interdiction`. Code: `Plugin/starfall/blocks/passages.py` and `interdict.py`.
 

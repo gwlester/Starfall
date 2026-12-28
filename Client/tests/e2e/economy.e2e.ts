@@ -55,3 +55,22 @@ test('a creator picks a length of 44 turns or more', async ({ page }) => {
 	await expect(page.getByRole('alert')).toContainText('44 turns or more');
 	for (const name of ['J. Agriculture', 'K. Terraforming', 'L. Trade', 'M. Overcrowding', 'N. Ship speeds']) await expect(page.getByText(name)).toBeVisible();
 });
+
+// It takes many turns until so many people live anywhere, so the test puts them into what the page is told.
+test('the production window warns before an overcrowded colony collapses', async ({ page, request }) => {
+	const id = await newGame(request, 'Collapse', { scenario: 'space_gamer_2', turns: 44, optional_rules: ['M_overcrowding'] }, 3);
+	await page.route('**/runs/*/view', async (r) => {
+		const res = await r.fetch(), v = await res.json();
+		Object.assign(v.production.colonies[0], { capacity: 60, population: 102, growth: 20, population_after_growth: 122, crowded: 31, ip: 40, collapse: { at: 120, to: 3 } });
+		await r.fulfill({ response: res, json: v });
+	});
+	await openGame(page, id);
+	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ }), warning = dlg.locator('[data-collapse]');
+	await expect(warning).toHaveText('This colony will collapse: only 3 million people will be left. To prevent it, fewer than 120 million may stay.');
+	await page.screenshot({ path: test.info().outputPath('collapse.png') });
+	await dlg.getByLabel('Emigrants (millions)').fill('2');
+	await expect(warning).toBeVisible();
+	await dlg.getByLabel('Emigrants (millions)').fill('3');
+	await expect(warning).toHaveCount(0);
+	await expect(dlg).toContainText('It collapses if 120 million people or more stay.');
+});

@@ -1,6 +1,6 @@
 # Cloaking and sensors
 
-Status: 2026-12-27, an experiment on the branch `cloaking` (which also has everything of `gates`). It can be played on the pages as optional rule R. Nothing is released.
+Status: Released on 2026-12-28 as optional rule R.
 
 One rule, `cloaking`, with two paths of research against each other. Code: `Plugin/starfall/blocks/cloak.py`.
 

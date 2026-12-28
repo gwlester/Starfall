@@ -194,7 +194,8 @@ export class Words {
 					+ (e.emigrated ? `, ${e.emigrated} million emigrated (+${e.bonus} bonus)` : '')
 					+ (Object.keys(e.built || {}).length ? `, built ${Object.entries(e.built).map(([k, n]) => n + ' ' + nice(k.replace('_cet', ''))).join(', ')}` : '')
 					+ (Object.keys(e.installed || {}).length ? `, installed ${Object.entries(e.installed).map(([k, n]) => n + ' ' + nice(k)).join(', ')}` : '')
-					+ (e.lost_ip ? `, ${e.lost_ip} EDP lost` : '') + (e.died ? `, ${e.died} million died of overcrowding` : '') + '.'); break;
+					+ (e.lost_ip ? `, ${e.lost_ip} EDP lost` : '') + (e.died && !e.collapsed ? `, ${e.died} million died of overcrowding` : '') + '.'
+					+ (e.collapsed ? ` The colony was so overcrowded that it collapsed: ${e.died} million died, ${e.population ? `${e.population} million are left` : 'nobody is left'}.` : '')); break;
 				case 'swarm': lines.push(`${e.paid} EDP put into the swarm of ${at(e)}${e.new ? `: ${swarmText(e.pieces)} now` : ` (${e.put} toward the next part)`}.`); break;
 				case 'swarm_broken': lines.push(`${e.why === 'siege' ? 'The attack' : 'The flare'} broke a part of the swarm at ${at(e)}${e.owner === me ? '' : ` (${side(e.owner)})`}; ${e.left} left.`); break;
 				case 'assimilation': {

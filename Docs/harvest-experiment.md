@@ -1,6 +1,6 @@
 # Star harvesting: swarms
 
-Status: 2026-12-27, an experiment on the branch `harvest` (which also has everything of `gates` and `cloaking`). It can be played on the pages as optional rule S. Nothing is released. Habitats, the second technology of the design, are not built yet.
+Status: Released on 2026-12-28 as optional rule S. Habitats, the second technology of the design, are not built yet.
 
 Rule `harvesting`, code `Plugin/starfall/blocks/harvest.py`. One technology, Solar collectors (60 EDP).
 

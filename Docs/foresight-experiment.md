@@ -1,6 +1,6 @@
 # Foresight and deception: all three parts
 
-Status: 2026-12-28, an experiment on the branch `foresight` (which also has everything of `gates`, `cloaking` and `harvest`). It can be played on the pages as optional rule T. Nothing is released.
+Status: Released on 2026-12-28 as optional rule T.
 
 Rule `foresight`, code `Plugin/starfall/blocks/foresight.py` and `illusions.py`.
 

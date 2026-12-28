@@ -146,6 +146,8 @@ describe('every kind of report line', () => {
 		["Production at 'Vega' planet 1: growth +5, 9 EDP, spent 7.", { type: 'production', growth: 5, ip: 9, spent: 7 }],
 		["Production at 'Vega' planet 1: growth +5, 9 EDP, spent 7, 2 million emigrated (+1 bonus), built 1 transport, installed 1 missile base, 2 EDP lost, 3 million died of overcrowding.",
 			{ type: 'production', growth: 5, ip: 9, spent: 7, emigrated: 2, bonus: 1, built: { transport_cet: 1 }, installed: { missile_base: 1 }, lost_ip: 2, died: 3 }],
+		["Production at 'Vega' planet 1: growth +20, 0 EDP, spent 0. The colony was so overcrowded that it collapsed: 117 million died, 3 million are left.", { type: 'production', growth: 20, ip: 0, spent: 0, died: 117, population: 3, collapsed: true }],
+		["Production at 'Vega' planet 1: growth +0, 0 EDP, spent 0. The colony was so overcrowded that it collapsed: 40 million died, nobody is left.", { type: 'production', growth: 0, ip: 0, spent: 0, died: 40, population: 0, collapsed: true }],
 		['Research speed 4: 5/9 EDP.', { type: 'research', tech: 'speed_4', paid: 5, cost: 9 }],
 		['Research speed 4: 9/9 EDP - acquired!', { type: 'research', tech: 'speed_4', paid: 9, cost: 9, acquired: true }],
 		['Order rejected: no fuel.', { type: 'order_rejected', reason: 'no fuel' }],
