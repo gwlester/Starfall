@@ -3,7 +3,7 @@
 	import type { Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
 	import type { Game } from '../game.svelte.ts';
-	import { PLANET, worksText } from '../text.ts';
+	import { PLANET, plural, worksText } from '../text.ts';
 
 	let { g }: { g: Game } = $props();
 	const C = $derived(g.view?.colonies || []);
@@ -19,6 +19,8 @@
 		<br /><span class="muted">{g.words!.colonyLine(c)}</span>
 		{#if c.plague}<br /><span class="err">plague (level {c.plague.level}, {c.plague.left} more turn(s))</span>{/if}
 		{#if c.works}<br /><span class="ok">Terraforming: {worksText(c.works)}</span>{/if}
+		{#if c.mask}<br /><span class="muted">to others it looks {c.mask}</span>{/if}
+		{#if c.assimilated_in != null}<br /><span class={c.status === 'held' ? 'ok' : 'err'}>its people are being won over: {plural(c.assimilated_in, 'more turn')}</span>{/if}
 		{#if c.swarm_put}<br /><span class="muted">{c.swarm_put} EDP put into the next part of the swarm</span>{/if}
 		<br /><span class={g.words!.prodTag(c).due ? 'due' : 'muted'}>{g.words!.prodTag(c).text}</span>
 	</div>

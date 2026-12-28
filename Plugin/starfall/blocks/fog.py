@@ -71,7 +71,8 @@ def known_game(ctx, sid: str):
             s.clear()
             s.attrs = {}
         else:
-            seen, owner = {k: v for k, v in s.stores.items() if k in shown and v}, s.owner
+            owner, looks = foresight.face(ctx, sid, g.sites[i])
+            seen = {k: v for k, v in looks.items() if k in shown and v}
             if s.parent in when:
                 owner, seen = foresight.remembered(ctx, sid, g.sites[i])
             if i in swarms and owner:
@@ -110,6 +111,8 @@ def known_game(ctx, sid: str):
         new.marks["passages"] = passages.known(ctx, sid)
     for x in new.groups.values():
         x.flags.pop("carries", None), x.flags.pop("strain", None)
+    for s in new.sites.values():
+        s.flags.pop("bared", None)                         # (nor who has seen through a mask)
     for s in new.sites.values():                           # nobody is told that a sickness will come back, or that somebody made it
         s.flags.pop("due", None), s.flags.pop("strain_due", None)
         if made := s.flags.pop("strain", None):
@@ -188,6 +191,10 @@ def _part(c, sid: str, p) -> dict:
     if n := p.flags.get(harvest.FLAG):
         out["swarm_put"] = n
     out |= {"holder": p.holder, "held_since": p.held_since, "since": p.since, "paid": p.paid.get(sid, {}), "sick": p.flags.get("sick")}
+    if w := foresight.winning(c, p):
+        out["winning"] = w["left"]
+    if p.owner == sid and p.flags.get("mask"):
+        out["mask"] = p.flags["mask"]
     if "produce" in c.pack.blocks:
         out |= {"capacity": produce.capacity(c, p, c.pack.blocks["upkeep"]["capacity"]), "due": produce.is_due(c, p), "next": produce.next_due(c, p, c.game.round)}
     return out
@@ -208,6 +215,9 @@ def report(ctx, sid: str, events: list[dict]) -> list[dict]:
     out = []
     for e in events:
         if may_read(ctx, sid, e):
+            if "unseen" in e:                              # (parts behind a mask, and whose they are)
+                e = {k: v for k, v in e.items() if k != "unseen"} | {"settled": [x for x in e["settled"] if sid not in e["unseen"].get(x["part"], [])]}
+                e["seats"] = sorted({sid, *(x["owner"] for x in e["settled"]), *e["units"]})
             if "settled" in e:
                 e = {**e, "settled": [{**x, "stores": {k: v for k, v in x["stores"].items() if k in keep and v}} for x in e["settled"]]}
             out.append(e)

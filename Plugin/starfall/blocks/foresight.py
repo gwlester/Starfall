@@ -14,6 +14,13 @@ Data ("foresight"): ladder (upgrades, each one a level), statistics, forecast, c
 
 Marks "seen": {seat: {site: {round, parts {index: {owner, stores, attrs}}}}}, written at the end of every round (step "foresight"). A group's flag "bared":
 [round, seats]: who fought it then has seen what it is.
+  masks        a settled part looks other than it is to others, as long as it pays at each production ("masks": {cost, lifted (rounds
+               in which those who found out see it as it is), kinds {name: {gone} or {drop [stores], least {store: n}, people [times, by]}}}).
+               One that looks empty is not attacked, trades with nobody and is not met by those taken in; who tries to settle there finds out
+  win          the holder of a captured part wins its people over ("win": {upgrade, rounds}): it earns nothing meanwhile, and an enemy
+               who is armed and seen there makes it start again. Then the part is its own
+
+A part's flags: "mask" (its kind), "bared" {seat: round}, "won" {by, since, done}.
 """
 from __future__ import annotations
 
@@ -70,6 +77,139 @@ def bare(ctx, groups, seats) -> None:
         for x in groups:
             if x.id in ctx.game.groups and x.owner != NOBODY:
                 x.flags["bared"] = [ctx.game.round, sorted({*seats} - {NOBODY, x.owner})]
+
+
+# -- masks ----------------------------------------------------------------------------------------------------------------------
+
+def mask(ctx, sid: str, p) -> dict | None:
+    """What this seat sees instead of a settled part: the kind of mask, or None (it sees what is there)."""
+    kind = p.flags.get("mask") if data(ctx) else None
+    if not kind or p.owner in (None, NOBODY) or p.holder is not None or not _taken_in(ctx, sid, p.owner, "masks"):
+        return None
+    if ctx.game.round <= p.flags.get("bared", {}).get(sid, -99) + data(ctx)["masks"]["lifted"]:
+        return None
+    it = data(ctx)["masks"]["kinds"][kind]
+    return None if it.get("gone") and _capital(ctx, p) else it
+
+
+def _capital(ctx, p) -> bool:
+    from . import capital
+    c = capital.of(ctx, p.owner) or {}
+    return c.get("site") == p.parent and c.get("part") == p.index
+
+
+def hidden(ctx, sid: str, p) -> bool:
+    """Does this settled part look empty to this seat?"""
+    return bool((mask(ctx, sid, p) or {}).get("gone"))
+
+
+def face(ctx, sid: str, p) -> tuple[str | None, dict]:
+    """(owner, stores) as this seat sees them where it is."""
+    it = mask(ctx, sid, p)
+    if it is None:
+        return p.owner, p.stores
+    if it.get("gone"):
+        return None, {}
+    from .sites import capacity
+    out = {k: v for k, v in p.stores.items() if k not in it.get("drop", [])}
+    for k, n in it.get("least", {}).items():
+        out[k] = max(n, out.get(k, 0))
+    people, (times, by) = data(ctx)["people"], it["people"]
+    n = p.store(people)
+    out[people] = -(-n * times // by) if times < by else max(n, min(n * times // by, capacity(ctx, p, "capacity")))             # (never more than there is room for)
+    return p.owner, out
+
+
+def fooled(ctx, p) -> set[str]:
+    """The seats that a mask of this part takes in. They are told nothing of what happens there."""
+    return {s.id for s in ctx.game.seats if mask(ctx, s.id, p)} if p is not None and data(ctx) and p.flags.get("mask") else set()
+
+
+def in_sight(ctx, sid: str, other: str, site: str) -> bool:
+    """Does this seat, if it is at that site, see anything of the other there?"""
+    from . import cloak
+    return not data(ctx) or any(x.owner == other and not cloak.veiled(ctx, x) for x in ctx.game.groups_at(site)) or any(other in (p.owner, p.holder) and not hidden(ctx, sid, p) for p in ctx.game.parts(site))
+
+
+def unmask(ctx, p, sid: str) -> None:
+    """This seat has found out."""
+    if data(ctx) and p.flags.get("mask"):
+        p.flags.setdefault("bared", {})[sid] = ctx.game.round
+
+
+def mask_offer(ctx, sid: str, p) -> dict | None:
+    """What a producing part can wear: {now, cost, kinds}."""
+    if not knows_how(ctx, sid, "masks") or p.owner != sid or p.holder is not None:
+        return None
+    d = data(ctx)["masks"]
+    return {"now": p.flags.get("mask"), "cost": d["cost"], "kinds": [k for k, it in d["kinds"].items() if not (it.get("gone") and _capital(ctx, p))]}
+
+
+def wrong_mask(ctx, sid: str, p, kind) -> str | None:
+    it = mask_offer(ctx, sid, p)
+    if kind == "none":
+        return None
+    return "no mask can be put on here" if it is None else None if kind in it["kinds"] else f"mask must be none or one of {it['kinds']}"
+
+
+# -- winning people over ------------------------------------------------------------------------------------------------------------
+
+def winning(ctx, p) -> dict | None:
+    """How far it is: {by, left (rounds)}."""
+    w = p.flags.get("won") if data(ctx) else None
+    return {"by": w["by"], "left": data(ctx)["win"]["rounds"] - w["done"]} if w and w["by"] == p.holder else None
+
+
+def check_orders(ctx, sid: str, actions: list[dict]) -> list[tuple[int, str]]:
+    from .sites import check_raid
+    bad = []
+    for i, a in enumerate(actions):
+        if a["do"] == "win_over":
+            why = "you have not researched that" if not can(ctx, sid, "win_with") else check_raid(ctx, sid, {**a, "count": 1})
+            if why:
+                bad.append((i, why))
+    return bad
+
+
+@register("win_over")
+class WinOver(Block):
+    """People of captured parts are won over, a round at a time."""
+
+    def run(self, ctx) -> bool:
+        from .barrage import armed_at
+        g = ctx.game
+        for sid in sorted(g.orders):
+            for a in g.orders[sid]:
+                if a["do"] != "win_over":
+                    continue
+                p = g.sites.get(f"{a['site']}/{a['part']}")
+                if p is None or p.owner is None or p.holder != sid or not can(ctx, sid, "win_with"):
+                    ctx.emit("win_failed", seat=sid, site=a["site"], part=a["part"], reason="you do not hold that site")
+                elif a.get("stop"):
+                    if p.flags.pop("won", None):
+                        ctx.emit("winning", how="stopped", seats=sorted({sid, p.owner} - {NOBODY}), site=p.parent, part=p.index, owner=p.owner, by=sid, left=None)
+                elif winning(ctx, p) is None:
+                    p.flags["won"] = {"by": sid, "since": g.round, "done": 0}
+                    self._tell(ctx, p, "begun")
+        for p in [p for p in g.sites.values() if "won" in p.flags]:
+            w = p.flags["won"]
+            if p.owner is None or w["by"] != p.holder:
+                del p.flags["won"]
+            elif any(g.enemies(p.holder, s.id) and armed_at(ctx, p.parent, s.id) for s in g.seats):
+                if w["done"]:
+                    w["done"] = 0
+                    self._tell(ctx, p, "again")
+            elif w["since"] < g.round:
+                w["done"] += 1
+                if w["done"] >= data(ctx)["win"]["rounds"]:
+                    self._tell(ctx, p, "done")
+                    p.owner, p.holder, p.held_since = p.holder, None, None
+                    del p.flags["won"]
+        return True
+
+    @staticmethod
+    def _tell(ctx, p, how: str) -> None:
+        ctx.emit("winning", how=how, seats=sorted({p.holder, p.owner} - {NOBODY}), site=p.parent, part=p.index, owner=p.owner, by=p.holder, left=winning(ctx, p)["left"])
 
 
 # -- where they are going, and where from ------------------------------------------------------------------------------------------------------------
@@ -135,7 +275,8 @@ def stores_seen(ctx, sid: str) -> list[str]:
 def _snapshot(ctx, sid: str, site) -> dict:
     from . import harvest
     show = [*stores_seen(ctx, sid), *([harvest.data(ctx)["store"]] if harvest.data(ctx) else [])]
-    parts = {str(p.index): {"owner": p.owner, "stores": {k: v for k, v in p.stores.items() if k in show and v}} for p in ctx.game.parts(site) if p.owner}
+    faces = {p.index: face(ctx, sid, p) for p in ctx.game.parts(site) if p.owner}
+    parts = {str(i): {"owner": owner, "stores": {k: v for k, v in stores.items() if k in show and v}} for i, (owner, stores) in faces.items() if owner}
     return {"round": ctx.game.round, "parts": parts}
 
 
@@ -146,6 +287,9 @@ class Remember(Block):
     def run(self, ctx) -> bool:
         from .fog import around
         g, seen = ctx.game, ctx.game.marks.setdefault("seen", {})
+        for p in g.sites.values():
+            if p.holder is not None:                       # (whoever takes it takes the mask off)
+                p.flags.pop("mask", None), p.flags.pop("bared", None)
         for s in g.seats:
             for name in sorted(around(g, s.id)):
                 if s.id in g.sites[name].known_by:

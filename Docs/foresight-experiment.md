@@ -1,6 +1,6 @@
-# Foresight and deception: the first part
+# Foresight and deception: the first two parts
 
-Status: 2026-12-28, an experiment on the branch `foresight` (which also has everything of `gates`, `cloaking` and `harvest`). It can be played on the pages as optional rule T. Nothing is released. Masks, assimilation and illusions are not built yet.
+Status: 2026-12-28, an experiment on the branch `foresight` (which also has everything of `gates`, `cloaking` and `harvest`). It can be played on the pages as optional rule T. Nothing is released. Illusions are not built yet.
 
 Rule `foresight`, code `Plugin/starfall/blocks/foresight.py`.
 
@@ -9,14 +9,20 @@ Rule `foresight`, code `Plugin/starfall/blocks/foresight.py`.
 | Foresight | 1 | Statistics | 25 |
 | | 2 | Forecasting | 45 |
 | | 3 | Census | 60 |
+| | 4 | Assimilation | 110 |
 | Deception | 1 | False signals | 30 |
 | | 2 | False course | 50 |
+| | 3 | Masks | 70 |
 
 - **Memory.** With this rule a player sees who lives at a star only while they have a ship or a colony there. After that the game shows what they saw at the end of the last turn they were there, with the turn. Traded star charts (bioweapons) pass on newer reports, as old as they are. Own colonies that are lost, and those of eliminated players, are not remembered.
 - **Statistics** add up that memory, for each other player. People are counted only where a census was taken.
 - **Forecasting** shows enemy fleets on their way to one's own colonies, wherever they are, where the fleets one can see are going and which star they left last, and the research of players one has met. It leaves out projects for plagues against a species: who made a plague stays a secret.
 - **False signals** (order `signals`, for all or one fleet): twice or half the ships. **False course** (orders `course` and `origin`, for one fleet): forecasts show the stars that were named as destination and origin, or cannot tell. A named star is not shown while the fleet is there, which would give the trick away.
-- **Who is fooled:** a trick of level N fools Foresight N and lower. Forecasting sees through false signals, Census through a false course. Deep scan sees everything. A battle or siege shows the fleets to those who fought, until the end of the next turn.
+- **Masks** (`mask` in a colony's production entry: weak, strong, uninhabited, none): 3 EDP at each production, until it is taken off. Without an order it stays while the colony can pay. The table of what others see is in the help.
+- **An "uninhabited" colony** is not attacked, visited or traded with by those taken in, and they do not meet its owner there. The owner sees them. Whoever tries to settle there finds out, and their people stay aboard. Whoever found out, or attacked a weak or strong looking colony, sees it as it is for 4 turns. A capital cannot look uninhabited: everybody knows where it is.
+- **What still gives it away:** the owner's ships at the star, a gravity well, a complete swarm.
+- **Assimilation** (order `assimilate`, for a colony one holds): 12 turns without its EDP. An armed enemy who is seen at the star starts them again. Then the colony changes hands for good. Both sides are told at the start, at each new start and at the end, and see how many turns are left.
+- **Who is fooled:** a trick of level N fools Foresight N and lower. Forecasting sees through false signals, Census through a false course, Assimilation through masks. Deep scan sees everything. A battle or siege shows the fleets to those who fought, until the end of the next turn.
 - **No origin** is shown for new ships, for traders on a route, and for a fleet that came through a gate or a wormhole: the passage stays a secret. Nothing is shown either of fleets with low emissions.
 - **Orders tell nothing.** An order is checked against what the player knows, not against what is so. It is refused only for reasons the player can see, and otherwise fails when it is carried out.
 
@@ -55,7 +61,24 @@ With all of Foresight from the first turn (6 games of 44 turns), for each player
 
 The computer players do not use origins yet, and do not name false ones.
 
+## Masks and assimilation in whole games
+
+Four "balanced" computer players, 88 turns, 32 games each, the same with and without the two technologies (all else of the rule in both):
+
+| | Points | Best | Lead of the first | Colonies captured in a game |
+|---|---|---|---|---|
+| Without | 15.2 | 39.7 | 26.1 | 27.3 |
+| With | 15.2 | 38.0 | 24.0 | 25.4 |
+
+- The lead changed by -2.1 (give or take 3.3): it does not grow. No order was refused.
+- About half of the players research them, around turn 63 to 65. 1.7 colonies were won over in a game.
+- For one of four who has them from the first turn, for nothing (27 games in two sets): masks +2.6 points in both, assimilation +1.6 and +2.9. The spread is larger than that (2 to 6), so more cannot be said.
+- In games of 44 turns they do next to nothing: a player loses 0.4 colonies in such a game. These are for long games.
+- Computer players only use "uninhabited", for colonies without a shield that have others near. They do not guess that an empty planet may be a trick, and do not send warships to stop an assimilation.
+
+`test_nothing_gives_an_uninhabited_colony_away` plays a whole turn at the star, with nobody there and with such a colony, and compares all that the other player is told, word for word.
+
 ## Open
 
 - Whether Forecasting and False course are worth their price to people, who can draw more from an origin than the computer players do.
-- Masks, assimilation, illusions.
+- Illusions.

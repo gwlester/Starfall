@@ -7,7 +7,9 @@ export interface Plan { emigrate: number; ships: Record<string, number>; install
 	/** For a plague project: after how many turns that plague shall break out. */
 	delays?: Record<string, number>;
 	/** EDP put into making the planet better. */
-	terraform?: number; swarm?: number }
+	terraform?: number; swarm?: number;
+	/** Deception: what the colony looks like to others (absent: as before). */
+	mask?: string }
 
 export const ckey = (c: Json) => c.star + '#' + c.planet;
 export const SHIP_LABEL: Record<string, string> = { scout: 'Scouts', corvette: 'Corvettes', cruiser: 'Cruisers', dreadnought: 'Dreadnoughts',
@@ -59,9 +61,12 @@ export function spend(P: Json, plans: Record<string, Plan>, c: Json): { total: n
 	const fc = factoryCost(have);
 	for (const [k, n] of Object.entries(o.installations)) t += n * (k === 'factory' ? fc : P.costs.installations[k]);
 	for (const ip of Object.values(o.research)) t += ip;
-	t += (o.terraform || 0) + (o.swarm || 0);
+	t += (o.terraform || 0) + (o.swarm || 0) + (maskOf(c, o) !== 'none' ? c.mask_offer.cost : 0);
 	return { total: t, transports, bonus };
 }
+
+/** The mask a colony is to wear: the one chosen, or the one it has. */
+export const maskOf = (c: Json, o: Plan): string => (c.mask_offer ? (o.mask ?? c.mask_offer.now ?? 'none') : 'none');
 
 /** The most of something, up to `limit`, whose cost does not go over `have`. `cost` never falls as the number grows. */
 export function most(have: number, limit: number, cost: (n: number) => number): number {
@@ -83,7 +88,7 @@ export const swarmDone = (s: Json, more: number): number => Math.floor((s.put + 
 /** How far a colony can go with one thing (`set` puts a number of it in a plan), after all else in its plan. */
 export function mostAt(P: Json, plans: Record<string, Plan>, c: Json, limit: number, set: (o: Plan, n: number) => void): number {
 	return most(c.ip, Math.min(limit, c.ip * 8), (n) => {
-		const o = plans[ckey(c)], mine: Plan = { emigrate: o.emigrate, ships: { ...o.ships }, installations: { ...o.installations }, research: { ...o.research }, terraform: o.terraform, swarm: o.swarm };
+		const o = plans[ckey(c)], mine: Plan = { emigrate: o.emigrate, ships: { ...o.ships }, installations: { ...o.installations }, research: { ...o.research }, terraform: o.terraform, swarm: o.swarm, mask: o.mask };
 		set(mine, n);
 		return spend(P, { ...plans, [ckey(c)]: mine }, c).total;
 	});
@@ -101,7 +106,7 @@ export function plansFrom(P: Json): Record<string, Plan> {
 	const out: Record<string, Plan> = {};
 	for (const c of P.colonies) {
 		const o = (P.order || []).find((x: Json) => x.star === c.star && x.planet === c.planet) || {};
-		out[ckey(c)] = { emigrate: o.emigrate || 0, ships: { ...(o.ships || {}) }, installations: { ...(o.installations || {}) }, research: { ...(o.research || {}) }, ...(o.delays ? { delays: { ...o.delays } } : {}), ...(o.terraform ? { terraform: o.terraform } : {}), ...(o.swarm ? { swarm: o.swarm } : {}) };
+		out[ckey(c)] = { emigrate: o.emigrate || 0, ships: { ...(o.ships || {}) }, installations: { ...(o.installations || {}) }, research: { ...(o.research || {}) }, ...(o.delays ? { delays: { ...o.delays } } : {}), ...(o.terraform ? { terraform: o.terraform } : {}), ...(o.swarm ? { swarm: o.swarm } : {}), ...(o.mask ? { mask: o.mask } : {}) };
 	}
 	return out;
 }
@@ -119,6 +124,7 @@ export function toOrder(P: Json, plans: Record<string, Plan>): Json[] {
 		if (Object.keys(picked).length) e.delays = picked;
 		if (o.terraform) e.terraform = o.terraform;
 		if (o.swarm) e.swarm = o.swarm;
+		if (c.mask_offer && (o.mask || c.mask_offer.now)) e.mask = maskOf(c, o);
 		return e;
 	});
 }
@@ -132,6 +138,7 @@ export function planSummary(P: Json, plans: Record<string, Plan>, c: Json): stri
 	for (const [k, n] of Object.entries(o.research)) if (n) bits.push(`${n} EDP to ${nice(k)}`);
 	if (o.terraform) bits.push(`${o.terraform} EDP to terraforming`);
 	if (o.swarm) bits.push(`${o.swarm} EDP to the swarm`);
+	if (maskOf(c, o) !== 'none') bits.push(`${c.mask_offer.cost} EDP for a mask (looks ${maskOf(c, o)})`);
 	return `${c.star} planet ${c.planet + 1}: ${bits.join(', ') || 'nothing'} (${spend(P, plans, c).total} of ${c.ip} EDP)`;
 }
 

@@ -34,6 +34,7 @@
     {"block": "capital", "act": "fall", "rule": "capitals"},
     {"block": "prizes", "act": "home", "rule": "trade"},
     {"block": "trade", "rule": "trade"},
+    {"block": "win_over", "rule": "foresight"},
     {"block": "produce"},
     {"block": "terraform", "rule": "terraforming"},
     {"block": "plagues", "act": "projects", "rule": "bioweapons"},

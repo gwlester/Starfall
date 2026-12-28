@@ -10,7 +10,7 @@ def allowed(ctx) -> list[str] | None:
     """The orders there are in this game."""
     from . import harvest, passages, plagues, trade
     allow = ctx.step.get("allow")
-    return [*allow, *["release"] * bool(plagues.data(ctx)), *["trade"] * bool(trade.data(ctx)), *["jump"] * bool(passages.data(ctx)), *["cut_swarm"] * bool(harvest.data(ctx))] if allow else allow
+    return [*allow, *["release"] * bool(plagues.data(ctx)), *["trade"] * bool(trade.data(ctx)), *["jump"] * bool(passages.data(ctx)), *["cut_swarm"] * bool(harvest.data(ctx)), *["win_over"] * bool(foresight.data(ctx))] if allow else allow
 
 
 @register("ask")
@@ -35,7 +35,7 @@ class Ask(Block):
             trial = Context(ctx.pack, known_game(ctx, req.seat) if foresight.data(ctx) else ctx.game.copy())
             errors = capital.load(trial, req.seat, actions) + travel.apply_orders(trial, req.seat, actions)
             errors += plagues.check_orders(trial, req.seat, actions) + trade.check_orders(trial, req.seat, actions)
-            errors += sites.check_orders(trial, req.seat, actions) + produce.check_orders(trial, req.seat, actions)
+            errors += foresight.check_orders(trial, req.seat, actions) + sites.check_orders(trial, req.seat, actions) + produce.check_orders(trial, req.seat, actions)
         if errors:
             raise Refused(sorted(errors, key=lambda e: e[0]))
         ctx.game.orders[req.seat] = actions
@@ -188,32 +188,35 @@ class Meet(Block):
     def run(self, ctx) -> bool:
         g = ctx.game
         present: dict[str, set[str]] = {}
+        blind: dict[str, set] = {}                         # site -> (who does not see whom)
         for x in g.groups.values():
             if x.site and not cloak.veiled(ctx, x):
                 present.setdefault(x.site, set()).add(x.owner)
         for s in g.top_sites():
             for p in g.parts(s):
                 if p.owner:
+                    if tricked := foresight.fooled(ctx, p):
+                        blind.setdefault(s.id, set()).update((sid, p.owner) for sid in tricked if not foresight.in_sight(ctx, sid, p.owner, s.id))
                     present.setdefault(s.id, set()).update({p.owner} | ({p.holder} if p.holder else set()))
         for site, who in sorted(present.items()):
-            self._all(ctx, sorted(set(who) - {NOBODY}), site)
-        for site, who in g.marks.pop("met_in", []):
-            self._all(ctx, [w for w in who if w != NOBODY], site)
+            self._all(ctx, sorted(set(who) - {NOBODY}), site, blind.get(site, ()))
+        for site, who, *only in g.marks.pop("met_in", []):
+            self._all(ctx, [w for w in who if w != NOBODY], site, {(who[1], who[0])} if only else ())
         return True
 
     @staticmethod
-    def _all(ctx, who, site):
+    def _all(ctx, who, site, blind=()):
         for i, a in enumerate(who):
             for b in who[i + 1:]:
                 for x, y in ((a, b), (b, a)):
                     s = ctx.game.seat(x)
-                    if y not in s.met:
+                    if y not in s.met and (x, y) not in blind:
                         s.met.append(y)
                         s.met_at[y] = {"turn": ctx.game.round, "site": site}
                         ctx.emit("contact", seat=x, other=y, site=site)
 
 
-def met_in(ctx, site: str, *who: str) -> None:
-    """Remember that these seats met in an event, for the "meet" step (the first named hears of it first)."""
-    ctx.game.marks.setdefault("met_in", []).append([site, list(who)])
+def met_in(ctx, site: str, *who: str, secretly: bool = False) -> None:
+    """Remember that these seats met in an event, for the "meet" step (the first named hears of it first). `secretly`: of two, only the first knows it."""
+    ctx.game.marks.setdefault("met_in", []).append([site, list(who), *[True] * secretly])
 

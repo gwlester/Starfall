@@ -274,11 +274,19 @@ You then know the planets there as if you had explored them. Ships that travel t
 <p><b>Foresight</b></p>
 <ul><li><b>Statistics</b> (25 EDP): <b>More → Score</b> adds up what you know of each other player. It counts only colonies you have seen or been told about, as they were then.</li>
 <li><b>Forecasting</b> (45 EDP): you see enemy fleets on their way to your colonies, wherever they are, and where the fleets you see are going and came from. On the map, dashes lead to where a fleet is going and dots to where it came from. <b>More → Players</b> shows what the players you have met have researched and what they are paying for.</li>
-<li><b>Census</b> (60 EDP): where you have a ship or a colony, you see the people, factories and missile bases of others. Statistics then count people too.</li></ul>
+<li><b>Census</b> (60 EDP): where you have a ship or a colony, you see the people, factories and missile bases of others. Statistics then count people too.</li>
+<li><b>Assimilation</b> (110 EDP): win over the people of a colony you have conquered. Open its star and tick <b>Win over its people</b>. For 12 turns you get no EDP from it, and you must keep holding it. An enemy warship that you can see at the star starts the 12 turns again. The old owner is told. Then the colony is yours like any other, and needs no warship.</li></ul>
 <p><b>Deception</b></p>
 <ul><li><b>False signals</b> (30 EDP): your fleets can look twice or half as big to others. Choose it in <b>Standing orders</b>, for all your fleets or for one.</li>
-<li><b>False course</b> (50 EDP): forecasts cannot tell where your fleets are going or came from. In a fleet's own standing orders you can name the stars that they show instead.</li></ul>
-<p><b>Who is fooled?</b> Forecasting sees through false signals, and Census sees through a false course too. Everybody else sees the false picture, and nothing says that it is false. A battle shows the fleets as they are to everybody in it, until the end of the next turn.</p>` },
+<li><b>False course</b> (50 EDP): forecasts cannot tell where your fleets are going or came from. In a fleet's own standing orders you can name the stars that they show instead.</li>
+<li><b>Masks</b> (70 EDP): a colony can look different to others. Choose its mask in the production window. It costs 3 EDP at each production, and falls when the colony cannot pay.</li></ul>
+<table><thead><tr><th>Mask</th><th>What others see</th></tr></thead><tbody>
+<tr><td>Weak</td><td>No shield, no missile bases, a third of the people</td></tr>
+<tr><td>Strong</td><td>A shield, at least 20 missile bases, twice the people</td></tr>
+<tr><td>Uninhabited</td><td>An empty planet. Nobody fooled by it attacks, visits or trades there. A capital cannot look uninhabited</td></tr></tbody></table>
+<ul><li>Whoever attacks a masked colony, or tries to settle a planet that only looks empty, sees it as it is for 4 turns. The settlers stay aboard.</li>
+<li>Your ships at the star, and a gravity well, can still be noticed.</li></ul>
+<p><b>Who is fooled?</b> Forecasting sees through false signals, Census sees through a false course too, and Assimilation sees through masks as well. Everybody else sees the false picture, and nothing says that it is false. A battle shows the fleets as they are to everybody in it, until the end of the next turn.</p>` },
 	{ id: 'harvesting', section: 'Production and research', title: 'Star harvesting', need: 'join', game: true, option: 'S_harvesting', body: `
 <p>With <b>Solar collectors</b> (60 EDP) your colonies can build swarms of collectors around their stars. A star has room for three parts, whoever builds them. A part costs 30 EDP.</p>
 <table><thead><tr><th>Star</th><th>Blue</th><th>Green</th><th>Yellow</th><th>Orange</th><th>Red</th></tr></thead><tbody>

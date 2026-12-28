@@ -15,7 +15,7 @@ from __future__ import annotations
 from gamekit.blocks import Block, register
 from gamekit.geometry import dist
 from gamekit.state import NOBODY
-from . import sites
+from . import foresight, sites
 
 
 def data(ctx) -> dict | None:
@@ -91,6 +91,8 @@ def places(ctx, sid: str, site: str) -> list:
     g, out = ctx.game, []
     for p in g.parts(g.sites[site]):
         if p.owner in (None, NOBODY) or p.holder not in (None, sid):
+            continue
+        if foresight.hidden(ctx, sid, p):
             continue
         if sid in (p.owner, p.holder) or p.owner in g.seat(sid).met and g.seat(p.owner).standing.get("traders", "welcome") == "welcome":
             out.append(p)

@@ -185,13 +185,14 @@ ORDER = {   # the first engine's order type -> (action, {old field: new field})
     "ravage": ("ravage", {"star": "site", "planet": "part", "count": "count"}),
     "destroy_factories": ("destroy_factories", {"star": "site", "planet": "part", "count": "count"}),
     "cut_swarm": ("cut_swarm", {"star": "site", "planet": "part", "count": "count"}),
+    "assimilate": ("win_over", {"star": "site", "planet": "part", "stop": "stop"}),
     "load_capital": ("load_capital", {"fleet_id": "group"}),
     "land_capital": ("land_capital", {"fleet_id": "group", "planet": "part"}),
     "trade": ("trade", {"fleet_id": "group", "stops": "stops"}),
     "jump": ("jump", {"fleet_id": "group", "way": "way", "start": "from", "to": "to"}),
     "release": ("release", {"star": "site", "planet": "part", "plague": "plague"}),
 }
-ENTRY = {"star": "site", "planet": "part", "emigrate": "send", "ships": "units", "installations": "install", "research": "pay", "delays": "delays", "terraform": "terraform", "swarm": "swarm"}
+ENTRY = {"star": "site", "planet": "part", "emigrate": "send", "ships": "units", "installations": "install", "research": "pay", "delays": "delays", "terraform": "terraform", "swarm": "swarm", "mask": "mask"}
 
 
 def order_from_old(o: dict) -> dict:
@@ -244,6 +245,9 @@ EVENT = {   # new type -> (the first engine's type, {new field: old field})
     "terraformed": ("terraformed", {"seat": "player", "site": "star", "part": "planet"}),
     "swarm_paid": ("swarm", {"seat": "player", "site": "star", "part": "planet"}),
     "swarm_broken": ("swarm_broken", {"seats": "participants", "site": "star", "part": "planet"}),
+    "winning": ("assimilation", {"seats": "participants", "site": "star", "part": "planet"}),
+    "win_failed": ("assimilation_failed", {"seat": "player", "site": "star", "part": "planet"}),
+    "mask_fell": ("mask_fell", {"seat": "player", "site": "star", "part": "planet"}),
     "dimmed": ("star_dimmed", {"seats": "participants", "site": "star"}),
     "sold": ("trade_sold", {"seat": "player", "group": "fleet", "site": "star", "part": "planet"}),
     "trade_stopped": ("trade_stopped", {"seat": "player", "group": "fleet", "site": "star"}),
@@ -409,7 +413,7 @@ def view_to_old(v: dict) -> dict:
                 held = p["holder"] == sid
                 colonies.append({"star": s["id"], "planet": p["index"], "type": a["type"], "capacity": p["capacity"], "mineral_rich": a["rich"], "plague": p["sick"], **has,
                                  "founded_turn": p["since"], "due_now": p["due"], "next_production": p["next"], "research": p["paid"],
-                                 "status": "held" if held else "conquered" if p["holder"] else "own", "other": p["owner"] if held else p["holder"]} | {k: p[k] for k in ("works", "swarm_put") if p.get(k)} | more)
+                                 "status": "held" if held else "conquered" if p["holder"] else "own", "other": p["owner"] if held else p["holder"]} | {k: p[k] for k in ("works", "swarm_put", "mask") if p.get(k)} | ({"assimilated_in": p["winning"]} if "winning" in p else {}) | more)
         if s["known"]:
             systems.append({"name": s["id"], "color": s["attrs"]["color"], "planets": planets} | ({"seen": s["seen"]} if "seen" in s else {}))
     return {"game_id": v["id"], "turn": v["round"], "fleets": fleets, "systems": systems, "colonies": colonies,
@@ -446,7 +450,7 @@ def production_to_old(v: dict, pack) -> dict:
                      "emigrate_step": o["lots"], "can_emigrate": not o["held"], "ships": o["units"], "installations": o["install"],
                      "ship_options": [] if o["besieged"] else list(ships), "installation_options": [] if o["held"] else list(inst), "techs": o["usable"],
                      "research": research, "factory_limit": o["most"]["factory"], "factory_cost": o["costs"]["factory"]}
-                    | {k: o[k] for k in ("food", "traded", "terraform", "crowded", "harvest", "back") if o.get(k)} | ({"swarm_offer": o["swarm"]} if o.get("swarm") else {}) | {k: s[k] for k in DEVICES if s.get(k)})
+                    | {k: o[k] for k in ("food", "traded", "terraform", "crowded", "harvest", "back") if o.get(k)} | ({"swarm_offer": o["swarm"]} if o.get("swarm") else {}) | ({"mask_offer": o["mask"]} if o.get("mask") else {}) | ({"assimilated_in": o["winning"]} if o.get("winning") else {}) | {k: s[k] for k in DEVICES if s.get(k)})
     costs = {t: x["costs"] for x in v["producing"][:1] for t in ("x",)}.get("x") or {t: it["cost"] for t, it in inst.items()}
     return {"production_turn": v["round"], "colonies": rows, "techs": techs, "shared_research": bool(pack.blocks["produce"].get("pooled")),
             **({"crowding": c["one_in"]} if (c := pack.blocks["produce"].get("crowding")) else {}),

@@ -23,6 +23,8 @@ export class Orders {
 	ravage = $state<Record<string, number>>({});
 	wreck = $state<Record<string, number>>({});
 	cut = $state<Record<string, number>>({});
+	/** Winning over the people of a colony I hold: begin (true) or stop (false). */
+	assim = $state<Record<string, boolean>>({});
 	/** Plagues to release: "star#planet" -> which one. */
 	release = $state<Record<string, string>>({});
 	/** Trade routes given this turn: a fleet of traders -> the two stars. */
@@ -98,6 +100,7 @@ export class Orders {
 		this.ravage = {};
 		this.wreck = {};
 		this.cut = {};
+		this.assim = {};
 		this.release = {};
 		this.trades = {};
 		this.jumps = {};
@@ -111,6 +114,7 @@ export class Orders {
 			else if (o.type === 'ravage') this.ravage[o.star + '#' + o.planet] = o.count;
 			else if (o.type === 'destroy_factories') this.wreck[o.star + '#' + o.planet] = o.count;
 			else if (o.type === 'cut_swarm') this.cut[o.star + '#' + o.planet] = o.count;
+			else if (o.type === 'assimilate') this.assim[o.star + '#' + o.planet] = !o.stop;
 			else if (o.type === 'release') this.release[o.star + '#' + o.planet] = o.plague;
 			else if (o.type === 'trade') this.trades[o.fleet_id] = o.stops;
 			else if (o.type === 'jump') this.jumps[o.fleet_id] = { way: o.way, start: o.start ?? null, to: o.to };
@@ -139,6 +143,10 @@ export class Orders {
 		for (const [k, count] of Object.entries(this.cut)) {
 			const [star, planet] = k.split('#');
 			out.push({ type: 'cut_swarm', star, planet: +planet, count });
+		}
+		for (const [k, on] of Object.entries(this.assim)) {
+			const [star, planet] = k.split('#');
+			out.push({ type: 'assimilate', star, planet: +planet, stop: !on });
 		}
 		for (const [k, plague] of Object.entries(this.release)) {
 			const [star, planet] = k.split('#');
@@ -272,6 +280,12 @@ export class Orders {
 		this.changed();
 	}
 	/** Release a plague there this turn (null: do not). One plague can only be released once. */
+	/** `now`: is it going on already? */
+	setAssim(key: string, on: boolean, now: boolean): void {
+		if (on === now) delete this.assim[key];
+		else this.assim[key] = on;
+		this.changed();
+	}
 	setRelease(key: string, plague: string | null): void {
 		for (const k of Object.keys(this.release)) if (this.release[k] === plague) delete this.release[k];
 		if (plague) this.release[key] = plague;

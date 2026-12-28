@@ -21,6 +21,8 @@ roomy (how much more than usual a part holds for this seat, factor), send (when 
   gates             {most (gates of its own), apart, income (of a site that builds one), rounds that must be left}
   wells             {near (how close a known enemy is), rounds that must be left}
   survey            {from (round), income (of a site that builds a survey ship; it wants one at a time)}
+  win_over          {rounds that must be left, people} for winning over the people of a part it holds
+  mask              {income (of a site that wears one), near (how close known others are)}
   timid             keeps away from places near known enemies, and defends only against weaker ones
 With "rules" {rule: changes} the settings are other ones when a game has chosen that rule (as in a pack's own rules).
 """
@@ -472,6 +474,22 @@ class Planner:
                         if n > 0:
                             self.orders.append({"do": name, "site": s.id, "part": p.index, "count": n})
 
+    def win_over(self) -> None:
+        want = self.level.get("win_over")
+        if not want or not foresight.can(self.ctx, self.sid, "win_with") or self.ctx.rounds - self.g.round < want["rounds"]:
+            return
+        for s in sorted(self.held - set(self.enemies)):
+            for p in self.g.parts(s):
+                if p.owner and p.holder == self.sid and foresight.winning(self.ctx, p) is None and p.store(self.ctx.pack.blocks["upkeep"]["people"]) >= want["people"]:
+                    self.orders.append({"do": "win_over", "site": s, "part": p.index})
+
+    def _mask(self, p, income: int) -> str:
+        """Where others are near, a site without a shield looks empty: then nobody attacks it."""
+        want = self.level.get("mask")
+        worth = want and "deception" not in self.ignores and income >= want["income"] and not p.store("shield") and any(dist(self.pos[p.parent], self.pos[s]) <= want["near"] for s in self.theirs | set(self.enemies))
+        kinds = foresight.mask_offer(self.ctx, self.sid, p)["kinds"]
+        return next((k for k in ("uninhabited", "strong") if k in kinds), "none") if worth else "none"
+
     # -- what sites make ---------------------------------------------------------------------------------------------
     def production(self) -> dict | None:
         rows = produce.mine(self.ctx, self.sid, due=True)
@@ -510,6 +528,9 @@ class Planner:
         e, left, most = {}, income, sites.capacity(ctx, p, "capacity")
         besieged = p.holder is None and any(x.id != sid and sites.armed_at(ctx, p.parent, x.id) for x in g.seats)
         units, lone = {}, self.roles["explorer"]
+        if offer := foresight.mask_offer(ctx, sid, p):
+            e["mask"] = self._mask(p, income)
+            left -= offer["cost"] * (e["mask"] != "none")
         if self.need_explorer and not besieged and left >= ctx.pack.units[lone]["cost"]:                    # a plague is waiting for one
             units[lone], self.need_explorer = 1, False
             left -= ctx.pack.units[lone]["cost"]
@@ -739,6 +760,7 @@ class Planner:
         if cloak.data(self.ctx):
             self.hide()
         self.raze()
+        self.win_over()
         out, made = self._allowed(self.orders), self.production()
         return out + ([made] if made else [])
 
@@ -746,7 +768,7 @@ class Planner:
         """Without what would be refused. That should not happen, but an order must never hold up a game."""
         for _ in range(5):
             t = Context(self.ctx.pack, self.g.copy(), self.ctx.step)
-            bad = {i for i, _ in travel.apply_orders(t, self.sid, orders) + sites.check_orders(t, self.sid, orders) + plagues.check_orders(t, self.sid, orders) + trade.check_orders(t, self.sid, orders)}
+            bad = {i for i, _ in travel.apply_orders(t, self.sid, orders) + sites.check_orders(t, self.sid, orders) + foresight.check_orders(t, self.sid, orders) + plagues.check_orders(t, self.sid, orders) + trade.check_orders(t, self.sid, orders)}
             if not bad:
                 return orders
             orders = [a for i, a in enumerate(orders) if i not in bad]

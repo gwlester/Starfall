@@ -58,6 +58,8 @@
   "census": {"kind": "tech", "text": "you see the people, factories and missile bases of others' colonies where you have a ship or a colony"},
   "false_signals": {"kind": "tech", "text": "your fleets can look twice or half as big as they are"},
   "false_course": {"kind": "tech", "text": "forecasts do not show where your fleets go and came from, or show stars that you name"},
+  "masks": {"kind": "tech", "text": "your colonies can look weak, strong or uninhabited to others"},
+  "assimilation": {"kind": "tech", "text": "you can win over the people of conquered colonies for good"},
   "beavers": {"kind": "trait", "starts_with": ["industrial_technology"], "set": {"install.factory.cost": 3},
     "text": "Starts with Industrial Technology; factories always cost 3 EDP."},
   "bwbach": {"kind": "trait", "add": {"site.capacity.red": 10, "site.capacity.orange": 10, "site.capacity.yellow": 5},

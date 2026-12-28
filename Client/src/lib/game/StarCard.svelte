@@ -4,7 +4,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import type { Game } from './game.svelte.ts';
-	import { SPECIES, asOf, basesText, wayText, coord, devices, marketText, plagueText, planetText, worksText } from './text.ts';
+	import { SPECIES, asOf, basesText, wayText, coord, devices, marketText, plagueText, planetText, plural, worksText } from './text.ts';
 	import Pic from './Pic.svelte';
 	import Passages from './Passages.svelte';
 	import Ships from './Ships.svelte';
@@ -50,6 +50,13 @@
 		? `your warships here can kill ${ravageLimit} million a turn` : '', !ravageLimit)}
 	{#if m.factories || o.wreck[name + '#' + idx]}{@render countBox('wreck', idx, 'Destroy', `of its ${m.factories} factories`, m.factories, 'at the end of the turn', false)}{/if}
 	{#if m.swarm || o.cut[name + '#' + idx]}{@render countBox('cut', idx, 'Cut down', `of the ${m.swarm} parts of its swarm`, m.swarm, 'at the end of the turn', false)}{/if}
+	{#if m.assimilated_in != null || v?.me.techs?.includes('assimilation')}
+		<div class="count" data-assimilate>
+			{#if m.assimilated_in != null}<span class="ok">Being won over: {plural(m.assimilated_in, 'more turn')}.</span>{/if}
+			<label><input type="checkbox" checked={o.assim[name + '#' + idx] ?? m.assimilated_in != null} onchange={(e) => o.setAssim(name + '#' + idx, e.currentTarget.checked, m.assimilated_in != null)} /> Win over its people</label>
+			<span class="muted">(12 turns without its EDP; an enemy warship here starts them again)</span>
+		</div>
+	{/if}
 {/snippet}
 
 {#snippet countBox(kind: 'ravage' | 'wreck' | 'cut', idx: number, before: string, after: string, max: number, note: string, none: boolean)}
@@ -94,6 +101,8 @@
 					<div class="planet">
 						<Pic planet={p.type} /> <b>Planet {p.index + 1}</b>: {planetText(p)}
 						{#if p.colony}<br /><span class="ok">{colonyText(p)}</span>{/if}
+						{#if mineAt(p.index)?.mask}<br /><span class="muted" data-mask>To others it looks {mineAt(p.index).mask}.</span>{/if}
+						{#if mineAt(p.index)?.status === 'conquered' && mineAt(p.index).assimilated_in != null}<br /><span class="err">Its people are being won over: {plural(mineAt(p.index).assimilated_in, 'more turn')}.</span>{/if}
 						{#if p.market}<br /><span class="muted" data-market>Market: {marketText(p.market)}</span>{/if}
 						{#if mineAt(p.index)?.works}<br /><span class="ok">Terraforming: {worksText(mineAt(p.index).works)}</span>{/if}
 						{#if plaguesFor(p).length}

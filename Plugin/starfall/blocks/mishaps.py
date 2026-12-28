@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, register
-from . import cloak, harvest, holds
+from . import cloak, foresight, harvest, holds
 
 
 def pick(rng, weights, purpose: str) -> int:
@@ -68,12 +68,12 @@ class Mishaps(Block):
         return True
 
     @staticmethod
-    def _hear(ctx, site: str, *owners) -> list[str]:
-        return sorted(({*owners} | {x.owner for x in ctx.game.groups.values() if x.site == site and not cloak.veiled(ctx, x)}) - {None, NOBODY})
+    def _hear(ctx, site: str, *owners, part=None) -> list[str]:
+        return sorted(({*owners} | {x.owner for x in ctx.game.groups.values() if x.site == site and not cloak.veiled(ctx, x)}) - {None, NOBODY} - foresight.fooled(ctx, part))
 
     # -- blows ---------------------------------------------------------------------------------------------------------
     def _strike(self, ctx, p, what: str, k: dict) -> None:
-        ev = ctx.emit("mishap", what=what, seats=self._hear(ctx, p.parent, p.owner), site=p.parent, part=p.index, owner=p.owner)
+        ev = ctx.emit("mishap", what=what, seats=self._hear(ctx, p.parent, p.owner, part=p), site=p.parent, part=p.index, owner=p.owner)
         always, chance = k.get("stopped_by"), k["chance"]
         if always and p.store(always["store"]):
             ev["stopped_by"] = always["as"]
@@ -104,7 +104,10 @@ class Mishaps(Block):
             if lost:
                 p.stores[people] = have - lost
             ev["settled"].append({"part": p.index, "owner": p.owner, "lost": lost, "stores": {}})
-            harvest.broken(ctx, p, ev["seats"], what)
+            tricked = foresight.fooled(ctx, p) & set(ev["seats"])
+            if tricked:
+                ev.setdefault("unseen", {})[p.index] = sorted(tricked)
+            harvest.broken(ctx, p, [s for s in ev["seats"] if s not in tricked], what)
         for x in g.groups_at(site.id):
             for t in sorted(x.units):
                 gone = sum(g.rng.roll(k["die"], "swept away") == 1 for _ in range(x.count(t)))
@@ -125,7 +128,7 @@ class Mishaps(Block):
         if fit >= 5 or fit > 0 and ctx.game.rng.roll(5, "resisted") <= fit:
             return
         p.flags["sick"] = {"level": level, "left": max(1, 1 + level - fit)}
-        ctx.emit("mishap", what=what, how=how, seats=self._hear(ctx, p.parent, p.owner), site=p.parent, part=p.index, owner=p.owner, level=level, rounds=p.flags["sick"]["left"])
+        ctx.emit("mishap", what=what, how=how, seats=self._hear(ctx, p.parent, p.owner, part=p), site=p.parent, part=p.index, owner=p.owner, level=level, rounds=p.flags["sick"]["left"])
 
     def _spread(self, ctx, what: str, k: dict) -> None:
         """Groups that left a sick site carry it, once, to the next one where people live."""
@@ -161,7 +164,7 @@ class Mishaps(Block):
                 lost = min(p.store(people), 1 + sick["level"])
                 p.stores[people] = p.store(people) - lost
                 sick["left"] -= 1
-                ev = ctx.emit("toll", what=what, seats=self._hear(ctx, site.id, p.owner), site=site.id, part=p.index, owner=p.owner, level=sick["level"], lost=lost,
+                ev = ctx.emit("toll", what=what, seats=self._hear(ctx, site.id, p.owner, part=p), site=site.id, part=p.index, owner=p.owner, level=sick["level"], lost=lost,
                               people=p.store(people), left=sick["left"])
                 if p.store(people) <= 0:
                     g.marks.setdefault("emptied", {})[f"{site.id}#{p.index}"] = {"owner": p.owner, "round": g.round, "level": sick["level"]}

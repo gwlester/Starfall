@@ -196,6 +196,16 @@ export class Words {
 					+ (e.lost_ip ? `, ${e.lost_ip} EDP lost` : '') + (e.died ? `, ${e.died} million died of overcrowding` : '') + '.'); break;
 				case 'swarm': lines.push(`${e.paid} EDP put into the swarm of ${at(e)}${e.new ? `: ${swarmText(e.pieces)} now` : ` (${e.put} toward the next part)`}.`); break;
 				case 'swarm_broken': lines.push(`${e.why === 'siege' ? 'The attack' : 'The flare'} broke a part of the swarm at ${at(e)}${e.owner === me ? '' : ` (${side(e.owner)})`}; ${e.left} left.`); break;
+				case 'assimilation': {
+					const mine = e.by === me, left = plural(e.left ?? 0, 'more turn');
+					lines.push(e.how === 'done' ? (mine ? `The people of ${at(e)} have been won over: the colony is yours for good.` : `${side(e.by)} has won over the people of ${at(e)}: the colony is lost.`)
+						: e.how === 'stopped' ? (mine ? `You no longer try to win over the people of ${at(e)}.` : `${side(e.by)} no longer tries to win over the people of ${at(e)}.`)
+						: e.how === 'again' ? `Warships at ${at(e)}: winning over its people starts again (${left}).`
+						: mine ? `The people of ${at(e)} are being won over: ${left}.` : `${side(e.by)} is winning over the people of ${at(e)}: ${left}.`);
+					break;
+				}
+				case 'assimilation_failed': lines.push(`Winning over the people of ${at(e)} did not begin: you do not hold that colony.`); break;
+				case 'mask_fell': lines.push(`${at(e)} could not pay for its mask: others see it as it is now.`); break;
 				case 'star_dimmed': lines.push(`The star ${placeStar(e.star)} has gone dim: a complete swarm surrounds it.`); break;
 				case 'swarm_cut': lines.push(`${e.by === me ? 'Your ships' : `Ships of ${side(e.by)}`} cut down ${plural(e.destroyed, 'part')} of the swarm at ${at(e)}; ${e.left} left.`); break;
 				case 'swarm_cut_failed': lines.push(`Cutting down the swarm at ${at(e)} did not happen: ${e.reason}.`); break;

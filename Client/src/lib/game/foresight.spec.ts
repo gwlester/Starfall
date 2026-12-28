@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Game } from './game.svelte.ts';
 import { Orders } from './orders.svelte.ts';
+import { maskOf, mostAt, planSummary, plansFrom, spend, toOrder } from './production.ts';
 import { Words, asOf, basesText, standingSummary, statText, wayText } from './text.ts';
 
 describe('foresight and deception', () => {
@@ -23,12 +24,41 @@ describe('foresight and deception', () => {
 		expect(statText({ ...r, points: 1, colonies: 1, stars: 1, counted: 0, oldest: 40 }, 40)).toBe('at least 1 point: 1 colony at 1 star');
 		expect(statText({ ...r, counted: 6, oldest: 40 }, 40)).toContain('90 million people in all');
 	});
+	it('a mask is paid for at each production, until it is taken off', () => {
+		const c = { star: 'Vega', planet: 0, ip: 20, bonus_limit: 0, research: [], population_after_growth: 20, mask_offer: { now: 'weak', cost: 3, kinds: ['weak', 'strong'] } }, bare = { ...c, planet: 1, mask_offer: undefined };
+		const P = { techs: [], colonies: [c, bare], costs: { ships: {}, installations: { base: 1 } }, order: [] }, plans = plansFrom(P), o = plans['Vega#0'];
+		expect([spend(P, plans, c).total, spend(P, plans, bare).total, mostAt(P, plans, c, 99, (x, n) => (x.installations.base = n))]).toEqual([3, 0, 17]);
+		expect(toOrder(P, plans)).toEqual([{ star: 'Vega', planet: 0, mask: 'weak' }, { star: 'Vega', planet: 1 }]);
+		o.mask = 'none';
+		expect([maskOf(c, o), spend(P, plans, c).total, toOrder(P, plans)[0].mask]).toEqual(['none', 0, 'none']);
+		o.mask = 'strong';
+		expect(planSummary(P, plans, c)).toContain('3 EDP for a mask (looks strong) (3 of 20 EDP)');
+		expect(plansFrom({ ...P, order: toOrder(P, plans) })['Vega#0'].mask).toBe('strong');
+	});
+	it('tells how people are won over', () => {
+		const w = new Words({ turn: 5, me: { id: 'p1', entry: [0, 0], techs: [] }, players: [{ id: 'p2', side_name: 'Alp' }], fleets: [] });
+		const say = (e: Record<string, unknown>) => w.reportLines([{ star: 'Vega', planet: 0, ...e } as never])[0];
+		const how = (h: string, by: string, left?: number) => say({ type: 'assimilation', how: h, by, left });
+		expect(how('begun', 'p1', 12)).toBe("The people of 'Vega' planet 1 are being won over: 12 more turns.");
+		expect(how('begun', 'p2', 1)).toBe("Alp is winning over the people of 'Vega' planet 1: 1 more turn.");
+		expect(how('again', 'p1', 12)).toBe("Warships at 'Vega' planet 1: winning over its people starts again (12 more turns).");
+		expect([how('done', 'p1', 0), how('done', 'p2', 0)]).toEqual(["The people of 'Vega' planet 1 have been won over: the colony is yours for good.", "Alp has won over the people of 'Vega' planet 1: the colony is lost."]);
+		expect([how('stopped', 'p1'), how('stopped', 'p2')]).toEqual(["You no longer try to win over the people of 'Vega' planet 1.", "Alp no longer tries to win over the people of 'Vega' planet 1."]);
+		expect(say({ type: 'assimilation_failed' })).toContain('you do not hold that colony');
+		expect(say({ type: 'mask_fell' })).toBe("'Vega' planet 1 could not pay for its mask: others see it as it is now.");
+	});
 	it('orders are saved and read again', () => {
 		const g = { id: 'g1', call: vi.fn(async () => ({ ok: true })), refreshView: vi.fn(async () => {}) } as unknown as Game, o = new Orders(g, 0);
+		o.setAssim('Vega#0', true, false);
+		o.setAssim('Mira#1', false, true);
+		o.setAssim('Wolf#0', true, false);
+		o.setAssim('Wolf#0', false, false);
 		o.setStanding({ signals: 'stronger', course: 'Vega', origin: 'Mira' }, 'f1');
 		const again = new Orders(g, 0);
 		again.sync({ turn: 1, pending: o.list() });
 		expect(again.fstand).toEqual({ f1: { signals: 'stronger', course: 'Vega', origin: 'Mira' } });
+		expect(again.assim).toEqual({ 'Vega#0': true, 'Mira#1': false });
+		expect(o.list().filter((x) => x.type === 'assimilate')).toEqual([{ type: 'assimilate', star: 'Vega', planet: 0, stop: false }, { type: 'assimilate', star: 'Mira', planet: 1, stop: true }]);
 		o.stop(); again.stop();
 	});
 });

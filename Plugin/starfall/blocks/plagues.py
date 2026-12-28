@@ -190,7 +190,7 @@ class Plagues(Block):
                     continue
                 for o in sorted({x.owner for x in g.groups_at(site.id) if x.owner != NOBODY and g.enemies(p.owner, x.owner) and not cloak.veiled(ctx, x)}):
                     only = {x.id for x in g.groups_at(site.id) if x.owner == o and set(x.units) == {"scout"} and not cloak.veiled(ctx, x)}
-                    if not only or barrage.armed_at(ctx, site.id, o):
+                    if not only or barrage.armed_at(ctx, site.id, o) or foresight.hidden(ctx, o, p):
                         continue
                     units, lost = [u for u in barrage.units_at(ctx, site.id, o) if u.group in only], 0
                     if g.seat(p.owner).standing["visitors"] == "fire":
@@ -250,7 +250,7 @@ class Plagues(Block):
             for x in g.groups_at(site.id) if hosts else []:
                 if x.owner != NOBODY and "log" in x.flags and not cloak.veiled(ctx, x) and not barrage.armed_at(ctx, site.id, x.owner):
                     guests.setdefault(x.owner, set()).update(x.flags["log"])
-            told = [(to, frm, log) for h in sorted(hosts) for o in sorted(guests) if o != h for to, frm, log in ((h, o, guests[o]), (o, h, hosts[h]))]            # (nothing heard now is passed on now)
+            told = [(to, frm, log) for h in sorted(hosts) for o in sorted(guests) if o != h and any(p.owner == h and not forbids(ctx, p) and not foresight.hidden(ctx, o, p) for p in g.parts(site)) for to, frm, log in ((h, o, guests[o]), (o, h, hosts[h]))]            # (nothing heard now is passed on now)
             for n, (to, frm, log) in enumerate(told):
                 fresh = foresight.tell(ctx, to, was[frm], sorted(log), _here(g, to))
                 new = sorted(s for s in log if to not in g.sites[s].known_by)
@@ -273,7 +273,7 @@ class Plagues(Block):
 
     @staticmethod
     def _hear(ctx, p) -> list[str]:
-        return sorted(({p.owner} | {x.owner for x in ctx.game.groups_at(p.parent) if not cloak.veiled(ctx, x)}) - {None, NOBODY})
+        return sorted(({p.owner} | {x.owner for x in ctx.game.groups_at(p.parent) if not cloak.veiled(ctx, x)}) - {None, NOBODY} - foresight.fooled(ctx, p))
 
     def _toll(self, ctx) -> None:
         g, d, s = ctx.game, ctx.step, state(ctx.game)

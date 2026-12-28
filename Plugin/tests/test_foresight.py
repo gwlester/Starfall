@@ -329,7 +329,7 @@ def test_whole_games_of_computer_players(rules):
     from starfall.plugin import PLUGIN
     g = E.new_game("standard", [{"entry": i + 1, "ai": lv} for i, lv in enumerate(("aggressive", "balanced", "cautious", "cowardly"))], seed=f"{3:032x}", options={"rules": rules})
     for s in g.seats:
-        s.mods += [*SEES[:2], "false_signals"]
+        s.mods += [*SEES[:2], "false_signals", "masks", "assimilation"]
     refused = 0
     while g.stage != "finished" and g.round < 40:
         if not g.requests:
@@ -339,3 +339,212 @@ def test_whole_games_of_computer_players(rules):
         g, ev = E.submit(g, r.seat, PLUGIN.ai[g.seat(r.seat).ai](E, r.seat, None)[0](g, r), r.id)
         refused += sum(e["type"] == "order_rejected" for e in ev)
     assert g.round == 40 and not refused and len(json.dumps(g.to_dict())) < 400_000
+
+
+# -- masks and winning people over -----------------------------------------------------------------------------------------------------
+
+WALLS = {"shield": 1, "missile_bases": 4, "factories": 7}
+
+
+def masked(kind, n=7, rules=("foresight",), p2=("statistics", "forecasting", "census")):
+    """A colony of p1 with a mask, and a fleet of p2 there."""
+    g = game(n, rules, p1=["masks"], p2=p2)
+    a, b = far_apart(g)
+    p = settle(g, a, "p1", **WALLS)
+    g.sites[a].known_by.append("p2")
+    settle(g, b, "p2")
+    p.flags["mask"] = kind
+    return g, a, p, put(g, "x", "p2", {"cruiser": 3}, a)
+
+
+def test_masks_show_something_else():
+    for kind, want in (("weak", ("p1", {"population": 17, "factories": 7})), ("strong", ("p1", {"shield": 1, "missile_bases": 20, "population": 60, "factories": 7})), ("uninhabited", (None, {}))):
+        g, a, p, x = masked(kind)
+        q = part(g, a)[0]
+        assert (q["owner"], q["stores"]) == want
+        remember(g)
+        x.site, x.pos = None, (0, 0)
+        q = part(g, a)[0]
+        assert (q["owner"], q["stores"]) == want                                                           # and so it is remembered
+        x.site, x.pos = a, g.sites[a].pos
+        g.seat("p2").mods.append("assimilation")
+        assert part(g, a)[0]["stores"] == p.stores
+        mine = next(s for s in view(g, "p1")["sites"] if s["id"] == a)["parts"][0]
+        assert mine["mask"] == kind and mine["stores"] == p.stores
+    g, a, p, _ = masked("weak", p2=())
+    assert part(g, a)[0]["stores"] == {}                   # without a census only the shield is missing
+
+
+def test_a_mask_of_a_captured_colony_falls():
+    g, a, p, _ = masked("uninhabited")
+    p.holder = "p2"
+    assert part(g, a)[0]["owner"] == "p1"
+    remember(g)
+    assert "mask" not in p.flags
+
+
+RULES = ["foresight", "bioweapons", "cloaking", "trade", "harvesting", "gates", "interdiction", "terraforming"]
+
+
+@pytest.mark.parametrize("units", [{"scout": 1}, {"cruiser": 3}, {"trader_small": 1}])
+def test_nothing_gives_an_uninhabited_colony_away(units):
+    """A whole round at the star, with nobody there and with a colony that looks like nobody: the other is told the same, word for word."""
+    said = []
+    for real in (False, True):
+        g = E.new_game("standard", [{"entry": 1}, {"entry": 2}], seed=f"{5:032x}", options={"rules": RULES})
+        while not g.requests or g.requests[0].kind == "buy":
+            g = E.submit(g, g.requests[0].seat, g.requests[0].default, g.requests[0].id)[0] if g.requests else (E.run(g), g)[1]
+        g.round = 7
+        g.groups.clear()
+        g.seat("p1").mods.append("masks")
+        g.seat("p2").mods += SEES
+        a, b = far_apart(g)
+        p = settle(g, a, "p1", factories=9, missile_bases=5)
+        p.flags |= {"mask": "uninhabited", "log": [b]}
+        g.sites[a].known_by.append("p2")
+        settle(g, b, "p2"), settle(g, next(s.id for s in g.top_sites() if s.id not in (a, b)), "p1")          # (p1 is still in the game without the one)
+        if not real:
+            p.clear()
+        x = put(g, "x", "p2", units, a)                    # (it has just come)
+        x.arrived = 7
+        if "trader_small" in units:
+            x.flags |= {"trade": {"stops": [b, a], "next": 1}, "cargo": {"food": 1}, "from": b}
+        ev = []
+        while g.round == 7:
+            if g.requests:
+                g, more = E.submit(g, g.requests[0].seat, [], g.requests[0].id)
+            else:
+                more = E.run(g)
+            ev += more
+        said.append(json.dumps([fog.report(step(g, "ask"), "p2", ev), view(g)], sort_keys=True))
+        if real:                                           # p1 knows of the visitor, and p2 of nobody
+            assert p.parent == a and g.sites[a + "/0"].owner == "p1" and "p1" not in g.seat("p2").met and "p2" in g.seat("p1").met
+            assert [e["by"] for e in fog.report(step(g, "ask"), "p1", ev) if e["type"] == "sighting"] == ["p2"]
+    assert said[0] == said[1]
+
+
+def test_a_disaster_behind_a_mask_is_not_reported():
+    from starfall.blocks import mishaps
+    g, a, p, _ = masked("uninhabited", rules=("foresight", "disasters"))
+    p.stores["shield"] = 0
+    other = type(p)(f"{a}/1", "planet", parent=a, index=1, attrs=dict(p.attrs), owner="p1", since=1, stores={"population": 30})
+    g.sites[other.id] = other
+    c = step(g, "mishaps")
+    sweep = next(k for k in c.step["kinds"].items() if k[1]["does"] == "sweep")
+    strike = next(k for k in c.step["kinds"].items() if k[1]["does"] == "strike")
+    mishaps.Mishaps()._sweep(c, g.sites[a], *sweep)
+    e = fog.report(c, "p2", c.events)[0]
+    assert [x["part"] for x in e["settled"]] == [1] and "unseen" not in e and [x["part"] for x in fog.report(c, "p1", c.events)[0]["settled"]] == [0, 1]
+    other.clear()
+    c = step(g, "mishaps")
+    mishaps.Mishaps()._sweep(c, g.sites[a], *sweep)
+    assert "p1" not in json.dumps(fog.report(c, "p2", c.events)) and p.store("population") < 50
+    c = step(g, "mishaps")
+    mishaps.Mishaps()._strike(c, p, *strike)
+    assert c.events and not fog.report(c, "p2", c.events)
+
+
+def test_whoever_tries_to_settle_there_finds_out_and_may_attack_then():
+    from starfall.blocks import sites
+    g, a, p, x = masked("uninhabited")
+    p.stores.pop("shield"), p.stores.pop("missile_bases")
+    c = step(g, "siege")
+    barrage.Siege().run(c)
+    assert not c.events and p.holder is None
+    x.units["transport"] = 3
+    g.orders = {"p2": [{"do": "land", "group": "x", "count": 3, "part": 0}]}
+    assert not sites.check_orders(step(g, "ask"), "p2", g.orders["p2"])
+    c = step(g, "land")
+    sites.Land().run(c)
+    assert [e["type"] for e in c.events] == ["land_failed"] and "mask" in c.events[0]["reason"] and x.units["transport"] == 3
+    assert part(g, a)[0]["owner"] == "p1"
+    g.round += 4
+    assert part(g, a)[0]["owner"] == "p1"
+    g.round += 1
+    assert part(g, a)[0]["owner"] is None
+    g.round -= 1
+    barrage.Siege().run(step(g, "siege"))
+    assert p.holder == "p2"
+
+
+def test_a_capital_cannot_look_uninhabited():
+    g, a, p, _ = masked("uninhabited", rules=("foresight", "capitals"))
+    g.marks["capitals"]["p1"] = {"site": a, "part": 0, "home": a}
+    assert part(g, a)[0]["owner"] == "p1" and foresight.mask_offer(step(g, "ask"), "p1", p)["kinds"] == ["weak", "strong"]
+
+
+def test_a_mask_is_paid_for_at_each_production():
+    from starfall.blocks import produce
+    g = game(p1=["masks"])
+    a, _ = far_apart(g)
+    p = settle(g, a, "p1")
+    offer = lambda: produce.offers(step(g, "produce"), "p1")[0]                                              # noqa: E731
+    assert produce.is_due(step(g, "produce"), p) and offer()["mask"] == {"now": None, "cost": 3, "kinds": ["weak", "strong", "uninhabited"]}
+    income = offer()["income"]
+    do = lambda e: produce.produce(step(g, "produce"), "p1", p, e)                                           # noqa: E731
+    keep = dict(p.stores)
+    assert do({"mask": "weak", "units": {"scout": income}}) and do({"mask": "pink"})
+    p.stores = dict(keep)
+    assert not do({"mask": "weak"}) and p.flags["mask"] == "weak"
+    p.stores = dict(keep)
+    c = step(g, "produce")
+    assert not produce.produce(c, "p1", p, {}) and p.flags["mask"] == "weak" and c.events[-1]["spent"] == 3 and c.events[-1]["mask"] == "weak"
+    p.last_paid["p1"] = "speed_3"
+    p.stores = dict(keep)
+    assert sum(produce.fallback(step(g, "produce"), "p1", p)["pay"].values()) <= income - 3
+    p.stores = {"population": 1}
+    c = step(g, "produce")
+    assert not produce.produce(c, "p1", p, {}) and "mask" not in p.flags and "mask_fell" in [e["type"] for e in c.events]
+    p.flags["mask"] = "weak"
+    p.stores = dict(keep)
+    assert not do({"mask": "none"}) and "mask" not in p.flags
+    g.seat("p1").mods.remove("masks")
+    assert do({"mask": "weak"})
+
+
+def test_people_are_won_over():
+    from starfall.blocks import produce
+    g = game(p1=["assimilation"])
+    a, b = far_apart(g)
+    p = settle(g, a, "p2")
+    p.holder, p.held_since = "p1", 1
+    g.sites[a].known_by.append("p1")
+    put(g, "x", "p1", {"cruiser": 3}, a), settle(g, b, "p2")
+    order = {"do": "win_over", "site": a, "part": 0}
+    g.round = 21
+    assert produce.pays(step(g, "produce"), p)
+
+    def turn(orders=()):
+        g.round += 1
+        g.orders = {"p1": list(orders)}
+        c = step(g, "win_over")
+        foresight.WinOver().run(c)
+        return c.events
+    assert not foresight.check_orders(step(g, "ask"), "p1", [order]) and foresight.check_orders(step(g, "ask"), "p2", [order])
+    ev = turn([order])
+    assert ev[0]["how"] == "begun" and ev[0]["seats"] == ["p1", "p2"] and ev[0]["left"] == 12 and not produce.pays(step(g, "produce"), p)
+    assert not turn() and not turn([order])                # (told twice: once is enough)
+    assert [next(s for s in view(g, w)["sites"] if s["id"] == a)["parts"][0]["winning"] for w in ("p1", "p2")] == [10, 10]
+    y = put(g, "y", "p2", {"cruiser": 1}, a)
+    assert turn()[0]["how"] == "again" and not turn()
+    y.units = {"scout": 1}                                 # (unarmed)
+    for _ in range(11):
+        assert not turn()
+    assert turn()[0]["how"] == "done" and p.owner == "p1" and p.holder is None and "won" not in p.flags and produce.pays(step(g, "produce"), p)
+    p.owner, p.holder = "p2", "p1"
+    turn([order])
+    assert turn([{**order, "stop": True}])[0]["how"] == "stopped" and "won" not in p.flags
+    turn([order])
+    p.holder = None
+    assert not turn() and "won" not in p.flags
+    assert turn([order])[0]["type"] == "win_failed"
+
+
+def test_masks_and_assimilation_in_the_words_of_the_pages():
+    from starfall import orders, translate as tr
+    from starfall.play import order_dict
+    act = tr.order_from_old(order_dict(orders.parse([{"type": "assimilate", "star": "Vega", "planet": 0}]).orders[0]))
+    assert act == {"do": "win_over", "site": "Vega", "part": 0, "stop": False}
+    assert tr.order_from_old({"type": "production", "colonies": [{"star": "Vega", "planet": 0, "mask": "weak"}]})["sites"] == [{"site": "Vega", "part": 0, "mask": "weak"}]
+    e = tr.event_to_old({"type": "winning", "how": "begun", "seats": ["p1"], "site": "Vega", "part": 0, "owner": "p2", "by": "p1", "left": 12, "round": 3})
+    assert e == {"type": "assimilation", "how": "begun", "participants": ["p1"], "star": "Vega", "planet": 0, "owner": "p2", "by": "p1", "left": 12, "turn": 3}

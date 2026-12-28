@@ -8,7 +8,7 @@ Data ("upkeep"): people (store), capacity (attribute), by (attribute of the whol
 from __future__ import annotations
 
 from gamekit.blocks import Block, register
-from . import capital, holds
+from . import capital, foresight, holds
 from .ask import met_in
 from .barrage import apart, armed_at
 
@@ -101,7 +101,7 @@ class Land(Block):
         for p in ctx.game.parts(site):
             if a.get("part") is not None and p.index != a["part"]:
                 continue
-            if p.owner is not None and (p.owner != sid or p.holder is not None):
+            if p.owner is not None and (p.owner != sid or p.holder is not None) and not foresight.hidden(ctx, sid, p):
                 continue
             kind = kind_for(ctx, sid, p)
             if kind is None or kind in s["special"] and not able:
@@ -111,7 +111,12 @@ class Land(Block):
             found.append(p)
         if not found:
             return None, "no suitable place"
-        return min(found, key=lambda p: (s["order"].index(p.attrs["type"]), *(-p.attrs[k] for k in s["prefer"]), p.index)), None
+        p = min(found, key=lambda p: (s["order"].index(p.attrs["type"]), *(-p.attrs[k] for k in s["prefer"]), p.index))
+        if foresight.hidden(ctx, sid, p):
+            foresight.unmask(ctx, p, sid)
+            met_in(ctx, p.parent, sid, p.owner)
+            return None, "somebody lives there already, behind a mask"
+        return p, None
 
 
 def check_raid(ctx, sid: str, a: dict) -> str | None:

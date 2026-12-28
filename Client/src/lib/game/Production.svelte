@@ -6,7 +6,7 @@
 	import type { Game } from './game.svelte.ts';
 	import Pic from './Pic.svelte';
 	import { PLANET, isProject, nice, plural } from './text.ts';
-	import { FULL, INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, holds, mostAt, plansFrom, spend, swarmDone, techsAfter, toGo, toOrder, typed, worksTurns, type Plan } from './production.ts';
+	import { FULL, INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, holds, maskOf, mostAt, plansFrom, spend, swarmDone, techsAfter, toGo, toOrder, typed, worksTurns, type Plan } from './production.ts';
 
 	let { g, onclose }: { g: Game; onclose: () => void } = $props();
 	const P = untrack(() => g.view.production);
@@ -69,7 +69,8 @@
 		<b>{c.star}</b> planet {c.planet + 1}: {PLANET[c.type]}, {c.population} million{c.growth ? ` (+${c.growth} growth)` : ''} of {c.capacity}{c.mineral_rich ? ', mineral-rich' : ''}{c.factories ? `, ${c.factories} factories` : ''}{c.missile_bases ? `, ${c.missile_bases} missile bases` : ''}{c.shield ? ', shielded' : ''}
 		{#if c.conquered}<span class="err">conquered colony</span>{/if}
 		{#if c.besieged}<span class="err">besieged: no ships</span>{/if}
-		{#if !c.pays_ip}<span class="err">no EDP this time (recently conquered)</span>{/if}
+		{#if c.assimilated_in != null}<span class="ok">no EDP: its people are being won over ({plural(c.assimilated_in, 'more turn')})</span>
+		{:else if !c.pays_ip}<span class="err">no EDP this time (recently conquered)</span>{/if}
 		<div>EDP: <b>{c.ip}</b> <span class={c.ip - s.total < 0 ? 'err' : 'muted'} data-testid="spend">spending {s.total}, {c.ip - s.total >= 0 ? `${c.ip - s.total} left over (lost)` : `${s.total - c.ip} too much`}</span></div>
 		{#if c.food || c.traded}<div class="muted">Of these, {[c.food && `${c.food} from food grown on unused land`, c.traded && `${c.traded} from trade`].filter(Boolean).join(' and ')}.</div>{/if}
 		{#if c.crowded}<div class="err">Overcrowded: {c.population_after_growth - c.capacity} million people too many earn nothing and cost {c.crowded} EDP.</div>{/if}
@@ -92,6 +93,11 @@
 		{#if c.swarm_offer}
 			<div class="row" data-swarm>Swarm <input type="number" min="0" max={mostSwarm(c)} value={o.swarm || 0} disabled={!mostSwarm(c)} oninput={(e) => (o.swarm = typed(e, mostSwarm(c)))} aria-label="Swarm EDP" /> EDP
 				<span class="muted">{c.swarm_offer.pieces} of {c.swarm_offer.parts} parts there{c.swarm_offer.put ? `, ${c.swarm_offer.put} EDP put into the next` : ''}; {c.swarm_offer.cost} EDP each, and each earns {c.swarm_offer.earns} here{swarmDone(c.swarm_offer, o.swarm || 0) ? ` · finishes ${plural(swarmDone(c.swarm_offer, o.swarm || 0), 'part')}` : ''}</span></div>
+		{/if}
+		{#if c.mask_offer}
+			<div class="row" data-mask><label>To others it looks <select value={maskOf(c, o)} onchange={(e) => (o.mask = e.currentTarget.value)}>
+				<option value="none">as it is</option>{#each c.mask_offer.kinds as k (k)}<option value={k}>{k}</option>{/each}</select></label>
+				<span class="muted">a mask costs {c.mask_offer.cost} EDP at each production</span></div>
 		{/if}
 		<div class="row" data-research>Research
 			<select value={rtech(c)} onchange={(e) => setResearch(c, e.currentTarget.value, Math.min(rip(c), mostResearch(c, e.currentTarget.value)))} aria-label="Research for {c.star} {c.planet + 1}">

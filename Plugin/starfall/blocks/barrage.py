@@ -384,7 +384,7 @@ class Siege(Block):
             sid = next(iter(who))
             if not armed_at(ctx, site.id, sid):
                 continue
-            goals = [p for p in g.parts(site) if p.owner and p.holder != sid and g.enemies(sid, p.owner)]
+            goals = [p for p in g.parts(site) if p.owner and p.holder != sid and g.enemies(sid, p.owner) and not foresight.hidden(ctx, sid, p)]
             goals.sort(key=lambda p: (-p.store(ctx.step["people"]), p.index))
             if not any(standing_of(g, sid, x.id)["siege"]["attack"] for x in g.groups_at(site.id) if not apart(ctx, x)):
                 continue
@@ -398,6 +398,7 @@ class Siege(Block):
         g, s = ctx.game, ctx.step
         ev = ctx.emit("siege", seats=[sid, p.owner], site=site, part=p.index, attacker=sid, owner=p.owner, rounds=[], outcome=None)
         met_in(ctx, site, *sorted((sid, p.owner)))
+        foresight.unmask(ctx, p, sid)
         foresight.bare(ctx, [x for x in g.groups_at(site) if x.owner == sid and not apart(ctx, x)], [p.owner])
         lower = s.get("shield_lowers", 0) if p.store(s["shield"]) else 0
         if p.store(s["shield"]) and not lower:

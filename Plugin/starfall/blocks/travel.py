@@ -15,7 +15,7 @@ from gamekit import geometry
 from gamekit.geometry import EPS, Point, dist
 from gamekit.state import Group
 from gamekit.blocks import Block, register
-from . import capital, cloak, holds, interdict, passages, plagues, supply
+from . import capital, cloak, foresight, holds, interdict, passages, plagues, supply
 
 
 def rules(ctx) -> dict:
@@ -541,7 +541,7 @@ class Sight(Block):
                 if (seen := cloak.look(ctx, owner, g)) is None:
                     continue
                 ctx.emit("sighting", seat=owner, site=site, by=g.owner, **seen)
-                met_in(ctx, site, owner, g.owner)
+                met_in(ctx, site, owner, g.owner, secretly=not foresight.in_sight(ctx, g.owner, owner, site))
         return True
 
 
