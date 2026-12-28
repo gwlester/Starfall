@@ -62,7 +62,8 @@ class StandingOrder:
     flee: Optional[str] = None             # trade, ship speeds: traders and transports "together", or "scatter"; also for one fleet
     cloak: Optional[str] = None            # cloaking: "on" or "off"; also for one fleet
     signals: Optional[str] = None          # deception: fleets look "as_is", "stronger" or "weaker"; also for one fleet
-    course: Optional[str] = None           # deception, for one fleet: the star that forecasts show
+    course: Optional[str] = None           # deception, for one fleet: the star that forecasts show as its destination
+    origin: Optional[str] = None           # the same for the star it came from
 
 
 @dataclass
@@ -172,7 +173,7 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(DebarkOrder(d["fleet_id"], int(d["count"]), d.get("planet"), d.get("want")))
             elif kind == "standing":
                 out.append(StandingOrder(d.get("targeting"), d.get("withdraw"), d.get("colony_attack"),
-                                         d.get("destroy_factories"), d.get("visitors"), d.get("quarantine"), d.get("fleet_id"), d.get("prizes"), d.get("flee"), d.get("cloak"), d.get("signals"), d.get("course")))
+                                         d.get("destroy_factories"), d.get("visitors"), d.get("quarantine"), d.get("fleet_id"), d.get("prizes"), d.get("flee"), d.get("cloak"), d.get("signals"), d.get("course"), d.get("origin")))
             elif kind == "ravage":
                 out.append(RavageOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
             elif kind == "load_capital":

@@ -183,8 +183,51 @@ def test_forecasts():
     assert [o["goal"] for o in others(g)] == [b]
     x.standing.clear()
     assert [o["goal"] for o in others(g)] == [""]
+    x.standing["course"] = a                               # (it is there: this would give the trick away)
+    assert "goal" not in others(g)[0]
     g.seat("p2").mods.append("census")
     assert [o["goal"] for o in others(g)] == [a]
+
+
+def test_forecasts_show_where_a_fleet_came_from():
+    g = game(rules=("foresight", "cloaking"))
+    a, b = far_apart(g)
+    c0 = next(s.id for s in g.top_sites() if s.id not in (a, b))
+    settle(g, a, "p2")
+    x = put(g, "x", "p1", {"cruiser": 2}, a)
+    shown = lambda: others(g)[0].get("origin")             # noqa: E731
+    x.left = b
+    assert shown() is None
+    g.seat("p2").mods.append("forecasting")
+    assert shown() == b and "goal" not in others(g)[0]
+    x.left = a
+    assert shown() is None
+    x.left = None                                          # new, or out of a passage: nothing is told, and nothing that there is nothing to tell
+    assert shown() is None
+    g.seat("p1").mods.append("false_course")
+    assert shown() is None
+    x.left = b
+    assert shown() == ""
+    x.standing["origin"] = c0
+    assert shown() == c0
+    x.standing["origin"] = a
+    assert shown() is None
+    g.seat("p1").mods.append("low_emissions")
+    x.standing["origin"] = c0
+    assert set(others(g)[0]) == {"owner", "units", "pos", "site", "dim"}
+    g.seat("p2").mods += ["census", "deep_scan"]
+    assert shown() == b
+
+
+def test_a_real_move_leaves_its_origin():
+    g = game(p2=["forecasting"])
+    a, b = far_apart(g)
+    settle(g, b, "p2")
+    x = put(g, "x", "p1", {"scout": 1}, a)
+    x.route, x.goal = [g.sites[b].pos], b
+    c = step(g, "move")
+    travel.MoveTogether().run(c)
+    assert x.pos != g.sites[a].pos and [(o["origin"], o.get("goal")) for o in others(g)] == [(a, x.goal)]
 
 
 @pytest.mark.parametrize("how,units", [("as_is", {"cruiser": 3, "scout": 1}), ("stronger", {"cruiser": 6, "scout": 2}), ("weaker", {"cruiser": 2, "scout": 1})])
@@ -267,13 +310,15 @@ def test_the_pages_get_it_in_their_own_words():
     settle(g, a, "p1", factories=3), put(g, "x", "p1", {"scout": 1}, a)
     g.sites[a].known_by.append("p2")
     put(g, "y", "p2", {"scout": 1}, a)
-    act = tr.order_from_old(order_dict(orders.parse([{"type": "standing", "fleet_id": "x", "signals": "weaker", "course": b}]).orders[0]))
-    assert {k: v for k, v in act.items() if v is not None} == {"do": "standing", "group": "x", "signals": "weaker", "course": b} and ask.check_standing(step(g, "ask"), act) is None
-    g.groups["x"].standing |= {"signals": "weaker", "course": b}
+    act = tr.order_from_old(order_dict(orders.parse([{"type": "standing", "fleet_id": "x", "signals": "weaker", "course": b, "origin": a}]).orders[0]))
+    assert {k: v for k, v in act.items() if v is not None} == {"do": "standing", "group": "x", "signals": "weaker", "course": b, "origin": a} and ask.check_standing(step(g, "ask"), act) is None
+    g.groups["x"].standing |= {"signals": "weaker", "course": b, "origin": b}
     v = {s: tr.view_to_old(view(g, s) | {"id": "g", "round": 5}) for s in ("p1", "p2")}
     json.dumps(v)
     mine = next(f for f in v["p1"]["fleets"] if f["mine"])
-    assert mine["signals"] == "weaker" and mine["course"] == b and v["p1"]["foresight"] == {"level": 0, "statistics": None, "foretold": {}}
+    assert mine["signals"] == "weaker" and mine["course"] == mine["origin"] == b and v["p1"]["foresight"] == {"level": 0, "statistics": None, "foretold": {}}
+    g.seat("p2").mods.remove("census")
+    assert [f["came_from"] for f in tr.view_to_old(view(g) | {"id": "g", "round": 5})["fleets"] if not f["mine"]] == [b]
     assert next(s for s in v["p2"]["systems"] if s["name"] == a)["planets"][0]["colony"] == {"owner": "p1", "shield": False, "population": 50, "factories": 3, "missile_bases": 0, "adv_missile_bases": 0}
     assert v["p2"]["foresight"]["statistics"] == [{"player": "p1", "points": 3, "colonies": 1, "stars": 1, "population": 50, "counted": 1, "oldest": 5}]
     assert v["p2"]["foresight"]["foretold"]["p1"]["techs"][-2:] == ["false_signals", "false_course"]

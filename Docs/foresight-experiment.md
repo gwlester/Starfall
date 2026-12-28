@@ -14,9 +14,10 @@ Rule `foresight`, code `Plugin/starfall/blocks/foresight.py`.
 
 - **Memory.** With this rule a player sees who lives at a star only while they have a ship or a colony there. After that the game shows what they saw at the end of the last turn they were there, with the turn. Traded star charts (bioweapons) pass on newer reports, as old as they are. Own colonies that are lost, and those of eliminated players, are not remembered.
 - **Statistics** add up that memory, for each other player. People are counted only where a census was taken.
-- **Forecasting** shows enemy fleets on their way to one's own colonies, wherever they are, the destination of other fleets one can see, and the research of players one has met. It leaves out projects for plagues against a species: who made a plague stays a secret.
-- **False signals** (order `signals`, for all or one fleet): twice or half the ships. **False course** (order `course`, for one fleet): forecasts show the star that was named, or cannot tell.
+- **Forecasting** shows enemy fleets on their way to one's own colonies, wherever they are, where the fleets one can see are going and which star they left last, and the research of players one has met. It leaves out projects for plagues against a species: who made a plague stays a secret.
+- **False signals** (order `signals`, for all or one fleet): twice or half the ships. **False course** (orders `course` and `origin`, for one fleet): forecasts show the stars that were named as destination and origin, or cannot tell. A named star is not shown while the fleet is there, which would give the trick away.
 - **Who is fooled:** a trick of level N fools Foresight N and lower. Forecasting sees through false signals, Census through a false course. Deep scan sees everything. A battle or siege shows the fleets to those who fought, until the end of the next turn.
+- **No origin** is shown for new ships, for traders on a route, and for a fleet that came through a gate or a wormhole: the passage stays a secret. Nothing is shown either of fleets with low emissions.
 - **Orders tell nothing.** An order is checked against what the player knows, not against what is so. It is refused only for reasons the player can see, and otherwise fails when it is carried out.
 
 ## Different from the design
@@ -50,7 +51,11 @@ With all of Foresight from the first turn (6 games of 44 turns), for each player
 - **Memory matters.** Computer players seldom go back to look.
 - **Forecasts of fleets are rare:** one in about 10 to 30 turns. Ships are soon so fast that they arrive in the turn they leave. What Forecasting is worth lies in what it tells of the others' research, and False course has little to hide.
 
+- **Origins are seen more often** (added later, same games): from turn 11 on a player sees 0.15 to 0.21 enemy fleets each turn, about one in 5 to 7 turns, and nearly all of them with their origin. That is still not often, because computer players leave few ships where others can see them.
+
+The computer players do not use origins yet, and do not name false ones.
+
 ## Open
 
-- Whether Forecasting and False course are worth their price. One way: forecasts could also show where a fleet at a star was sent from.
+- Whether Forecasting and False course are worth their price to people, who can draw more from an origin than the computer players do.
 - Masks, assimilation, illusions.

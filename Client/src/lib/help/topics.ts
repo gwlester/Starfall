@@ -273,11 +273,11 @@ You then know the planets there as if you had explored them. Ships that travel t
 <p>You see who lives at a star only while you have a ship or a colony there. After that the map keeps what you saw last: such colonies are drawn faintly, and the star's panel names the turn. Scouts that trade star charts trade newer reports too, if bioweapons are in the game.</p>
 <p><b>Foresight</b></p>
 <ul><li><b>Statistics</b> (25 EDP): <b>More → Score</b> adds up what you know of each other player. It counts only colonies you have seen or been told about, as they were then.</li>
-<li><b>Forecasting</b> (45 EDP): you see enemy fleets on their way to your colonies, wherever they are, and where the other fleets you see are going. <b>More → Players</b> shows what the players you have met have researched and what they are paying for.</li>
+<li><b>Forecasting</b> (45 EDP): you see enemy fleets on their way to your colonies, wherever they are, and where the fleets you see are going and came from. On the map, dashes lead to where a fleet is going and dots to where it came from. <b>More → Players</b> shows what the players you have met have researched and what they are paying for.</li>
 <li><b>Census</b> (60 EDP): where you have a ship or a colony, you see the people, factories and missile bases of others. Statistics then count people too.</li></ul>
 <p><b>Deception</b></p>
 <ul><li><b>False signals</b> (30 EDP): your fleets can look twice or half as big to others. Choose it in <b>Standing orders</b>, for all your fleets or for one.</li>
-<li><b>False course</b> (50 EDP): forecasts cannot tell where your fleets are going. In a fleet's own standing orders you can name a star that they show instead.</li></ul>
+<li><b>False course</b> (50 EDP): forecasts cannot tell where your fleets are going or came from. In a fleet's own standing orders you can name the stars that they show instead.</li></ul>
 <p><b>Who is fooled?</b> Forecasting sees through false signals, and Census sees through a false course too. Everybody else sees the false picture, and nothing says that it is false. A battle shows the fleets as they are to everybody in it, until the end of the next turn.</p>` },
 	{ id: 'harvesting', section: 'Production and research', title: 'Star harvesting', need: 'join', game: true, option: 'S_harvesting', body: `
 <p>With <b>Solar collectors</b> (60 EDP) your colonies can build swarms of collectors around their stars. A star has room for three parts, whoever builds them. A part costs 30 EDP.</p>

@@ -91,12 +91,15 @@
 		}
 		return out;
 	});
-	/** Where forecasts see fleets of others going. */
+	/** Where forecasts see fleets of others going, and where they came from. */
 	const bound = $derived.by(() => {
 		if (!v || !g.geo) return [];
 		return (v.fleets as Json[]).flatMap((f, i) => {
-			const to = typeof f.bound_for === 'string' ? g.star(f.bound_for)?.pos : f.bound_for, at = f.pos || (f.at && g.star(f.at)?.pos);
-			return to && at ? [{ key: i, a: sc(at), b: sc(to), color: g.colorOf(f.owner) }] : [];
+			const at = f.pos || (f.at && g.star(f.at)?.pos);
+			return ([['to', f.bound_for], ['from', f.came_from]] as const).flatMap(([way, place]) => {
+				const p = typeof place === 'string' ? g.star(place)?.pos : place;
+				return p && at ? [{ key: way + i, way, a: sc(at), b: sc(p), color: g.colorOf(f.owner) }] : [];
+			});
 		});
 	});
 	const fleets = $derived.by(() => {
@@ -270,7 +273,7 @@
 				</g>
 				{#if showLabels}<g class="label">{@html A.label(x.s.x + 10 * sz, x.s.y + 4 + 12 * sz, esc(x.st.name))}</g>{/if}
 			{/each}
-			{#each bound as l (l.key)}<line class="tunnel" data-bound x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} stroke={l.color} stroke-width="1.6" stroke-dasharray="7 4" />{/each}
+			{#each bound as l (l.key)}<line class="tunnel" data-bound={l.way} x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} stroke={l.color} stroke-width={l.way === 'to' ? 1.6 : 1.2} stroke-dasharray={l.way === 'to' ? '7 4' : '1.5 5'} />{/each}
 			{#each colonies as c (c.key)}
 				<g class={["colony", { old: c.old }]} transform="translate({c.s.x} {c.s.y}) scale({sz})">{@html A.colony(c.color)}
 					{#if c.due}<circle r="7" fill="none" stroke={A.ui.accent} stroke-width="1.5" />{/if}

@@ -3,7 +3,7 @@
 	import type { Json } from '#lib/api.ts';
 	import { tick, type Snippet } from 'svelte';
 	import type { Game } from '../game.svelte.ts';
-	import { boundText } from '../text.ts';
+	import { wayText } from '../text.ts';
 	import Ships from '../Ships.svelte';
 	import Emblem from '../Emblem.svelte';
 
@@ -51,7 +51,7 @@
 	<h3>Enemy ships seen ({seen.length})</h3>
 	{#each seen as f, i (f.id ?? i)}
 		<div class="muted"><Emblem race={v.players.find((p: Json) => p.id === f.owner)?.race} color={g.colorOf(f.owner)} size={13} />
-			{g.words!.sideName(f.owner)} at {f.at ? `'${f.at}'` : g.words!.placeOf(f)}: <Ships ships={f.ships} dim={f.dim} color={g.colorOf(f.owner)} />{#if f.bound_for != null}{' '}<span data-bound>({boundText(f.bound_for)})</span>{/if}</div>
+			{g.words!.sideName(f.owner)} at {f.at ? `'${f.at}'` : g.words!.placeOf(f)}: <Ships ships={f.ships} dim={f.dim} color={g.colorOf(f.owner)} />{#if wayText(f)}{' '}<span data-bound>({wayText(f)})</span>{/if}</div>
 	{:else}<p class="muted">None</p>{/each}
 {/if}
 

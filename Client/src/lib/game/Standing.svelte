@@ -18,7 +18,7 @@
 	const cur = $derived(fleet ? over : empire);
 
 	// the form, filled from the current orders
-	let T = $state(''), W = $state(''), WN = $state(3), C = $state(''), CN = $state(2), F = $state(false), V = $state('welcome'), Q = $state(false), P = $state('default'), S = $state('default'), K = $state('default'), G = $state('as_is'), H = $state('default');
+	let T = $state(''), W = $state(''), WN = $state(3), C = $state(''), CN = $state(2), F = $state(false), V = $state('welcome'), Q = $state(false), P = $state('default'), S = $state('default'), K = $state('default'), G = $state('as_is'), H = $state('default'), O = $state('default');
 	const trading = $derived(!!g.view.game?.options?.optional_rules?.includes('L_trade'));
 	const flight = $derived(trading || !!g.view.game?.options?.optional_rules?.includes('N_ship_speeds'));
 	const cloaks = $derived(!!g.view.me.techs?.includes('cloaking_device') && (!fleet || !!fleet.cloak));
@@ -38,6 +38,7 @@
 		K = st.cloak || (fleet ? 'default' : 'off');
 		G = st.signals || (fleet ? 'default' : 'as_is');
 		H = st.course || 'default';
+		O = st.origin || 'default';
 		F = !!empire.destroy_factories;
 		V = empire.visitors || 'welcome';
 		Q = !!empire.quarantine;
@@ -52,7 +53,7 @@
 		if (flight) x.flee = S;
 		if (cloaks) x.cloak = K;
 		if (signals) x.signals = G;
-		if (course) x.course = H;
+		if (course) { x.course = H; x.origin = O; }
 		return x;
 	}
 	function save() {
@@ -111,8 +112,12 @@
 		</select></label></div>
 	{/if}
 	{#if course}
-		<div class="row"><label>Forecasts of others show <select bind:value={H}>
-			<option value="default">that it cannot be told where it goes</option>
+		<div class="row"><label>Forecasts of others show it going to <select bind:value={H}>
+			<option value="default">a star they cannot tell</option>
+			{#each names as n (n)}<option value={n}>{n}</option>{/each}
+		</select></label></div>
+		<div class="row"><label>Forecasts of others show it coming from <select bind:value={O}>
+			<option value="default">a star they cannot tell</option>
 			{#each names as n (n)}<option value={n}>{n}</option>{/each}
 		</select></label></div>
 	{/if}

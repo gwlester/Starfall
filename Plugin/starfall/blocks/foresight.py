@@ -6,10 +6,11 @@ Data ("foresight"): ladder (upgrades, each one a level), statistics, forecast, c
 (the store that is people), tricks {signals, course: {upgrade, beaten (the level from which one is not taken in any more)}}.
 
   statistics   what a seat remembers of the others, added up
-  forecast     where groups of others that it sees are going, those that are on their way to its own sites, and what others have researched and pay for
+  forecast     where groups of others that it sees are going and came from, those that are on their way to its own sites, and what others have researched and pay for
   census       the counts of others' settled parts, where it is
   signals      a standing order: a group looks twice as big ("stronger") or half as big ("weaker") to others
-  course       a standing order of one group: the site forecasts show instead of the one it goes to; without it they show nothing
+  course       a standing order of one group: the site forecasts show instead of the one it goes to; without it they show nothing.
+               The order "origin" is the same for the site it came from
 
 Marks "seen": {seat: {site: {round, parts {index: {owner, stores, attrs}}}}}, written at the end of every round (step "foresight"). A group's flag "bared":
 [round, seats]: who fought it then has seen what it is.
@@ -71,23 +72,35 @@ def bare(ctx, groups, seats) -> None:
                 x.flags["bared"] = [ctx.game.round, sorted({*seats} - {NOBODY, x.owner})]
 
 
-# -- where they are going ------------------------------------------------------------------------------------------------------------
+# -- where they are going, and where from ------------------------------------------------------------------------------------------------------------
 
 def _goal(ctx, sid: str, x):
     """Where a seat thinks a group is going: a site, a point, "" (it cannot tell) or None (nowhere)."""
     if not x.route:
         return None
     if _taken_in(ctx, sid, x.owner, "course"):
-        return x.standing.get("course") or ""
+        return _elsewhere(x, "course")
     return x.goal or list(x.route[-1])
 
 
+def _origin(ctx, sid: str, x):
+    """Where a seat thinks a group came from: a site, "" (it cannot tell) or None (it is new, or came through a passage)."""
+    if _taken_in(ctx, sid, x.owner, "course") and (x.left or x.standing.get("origin")):
+        return _elsewhere(x, "origin")
+    return x.left if x.left != x.site else None
+
+
+def _elsewhere(x, order: str) -> str | None:
+    """The site its owner names; not the one where it is, which would give the trick away."""
+    named = x.standing.get(order) or ""
+    return named if not named or named != x.site else None
+
+
 def forecast(ctx, sid: str, x) -> dict:
-    """What a forecast adds to a group that is seen: {goal}, or nothing."""
+    """What a forecast adds to a group that is seen: {goal, origin}, each only if there is one."""
     if not can(ctx, sid, "forecast") or x.owner == NOBODY:
         return {}
-    goal = _goal(ctx, sid, x)
-    return {} if goal is None else {"goal": goal}
+    return {k: v for k, v in (("goal", _goal(ctx, sid, x)), ("origin", _origin(ctx, sid, x))) if v is not None}
 
 
 def coming(ctx, sid: str, x) -> bool:

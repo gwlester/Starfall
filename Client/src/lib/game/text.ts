@@ -50,8 +50,12 @@ export const shipsText = (ships: Record<string, number>) =>
 export const DIM: Record<string, string> = { armed: 'some warships', other: 'some ships without weapons' };
 export const seenText = (e: { ships: Record<string, number>; dim?: string }) => (e.dim ? DIM[e.dim] : shipsText(e.ships));
 
-/** Where a forecast sees a fleet going: a star, a point, or "" when it cannot tell. */
-export const boundText = (to: string | number[] | null | undefined) => (to == null ? '' : to === '' ? 'destination unknown' : `on its way to ${placeDest(to)}`);
+/** Where a forecast sees a fleet going (a star, a point, or "" when it cannot tell) and where it came from. */
+export function wayText(f: Json): string {
+	const from = f.came_from, to = f.bound_for;
+	return [from == null ? '' : from === '' ? 'origin unknown' : `came from ${placeStar(from)}`,
+		to == null ? '' : to === '' ? 'destination unknown' : `on its way to ${placeDest(to)}`].filter(Boolean).join(', ');
+}
 /** How old what I know of a star is, where I have nobody now. */
 export const asOf = (sys: Json | undefined) => (sys?.seen == null ? '' : sys.seen ? `as of turn ${sys.seen}` : 'never seen by you');
 const some = (n: number | undefined, one: string) => (n ? `, ${plural(n, one)}` : '');
@@ -272,5 +276,5 @@ export const SIGNALS: Record<string, string> = { as_is: 'look as they are', stro
 export const VISITORS: Record<string, string> = { welcome: 'let scouts of others land', forbid: 'forbid scouts to land', fire: 'forbid scouts to land and shoot at them' };
 export function standingSummary(x: Json): string {
 	return Object.entries(x).filter(([k]) => !['destroy_factories', 'visitors', 'quarantine'].includes(k))
-		.map(([k, v]) => (k === 'targeting' ? TARGET_TEXT[v as string] : k === 'prizes' ? `enemy traders: ${PRIZES[v as string]}` : k === 'flee' ? `when outnumbered, unarmed ships ${FLEE[v as string]}` : k === 'cloak' ? CLOAK[v as string] : k === 'signals' ? SIGNALS[v as string] : k === 'course' ? `forecasts show ${v ? placeStar(v as string) : 'nothing'}` : k === 'withdraw' ? withdrawText(v) : attackText(v))).join('; ');
+		.map(([k, v]) => (k === 'targeting' ? TARGET_TEXT[v as string] : k === 'prizes' ? `enemy traders: ${PRIZES[v as string]}` : k === 'flee' ? `when outnumbered, unarmed ships ${FLEE[v as string]}` : k === 'cloak' ? CLOAK[v as string] : k === 'signals' ? SIGNALS[v as string] : k === 'course' || k === 'origin' ? `forecasts show ${v ? `it ${k === 'course' ? 'going to' : 'coming from'} ${placeStar(v as string)}` : 'nothing'}` : k === 'withdraw' ? withdrawText(v) : attackText(v))).join('; ');
 }
