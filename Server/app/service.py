@@ -15,7 +15,7 @@ import threading
 import time
 
 from board import gamemap, identity, mapcheck, rules
-from board.settings import ADVANTAGES, AI_LEVELS, DISASTERS, MAX_PLAYERS, WIN_CONDITIONS, Settings
+from board.settings import ADVANTAGES, AI_LEVELS, DISASTERS, MAX_PLAYERS, WIN_CONDITIONS, Settings, people_win
 
 from . import auth
 from .engine import Engine
@@ -596,8 +596,7 @@ class Service(Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Ac
             return 200, {"ok": False, "errors": [f"settings: {e}"]}
         if settings.turns is not None and not 44 <= settings.turns <= 999:
             errors.append("game length: 44 turns or more (up to 999), or no turn limit")
-        if settings.expanded_tech and "K_terraforming" in settings.optional_rules:
-            errors.append("terraforming does not go with expanded technology, which has climate control")
+        settings.win_conditions = people_win(settings.win_conditions, sum(s["kind"] != "ai" for s in seats))
         if any(c not in WIN_CONDITIONS for c in settings.win_conditions):
             errors.append("unknown way to win")
         for c in settings.win_conditions:
@@ -612,7 +611,7 @@ class Service(Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Ac
             if parent and parent != "H_victory" and parent not in settings.optional_rules:
                 errors.append(f"{by_id[rid]['name']}: needs {by_id[parent]['name']}")
         if settings.turns is None and not settings.win_conditions and not settings.capture_the_flag:
-            errors.append("a game with no turn limit needs at least one way to win")
+            errors.append("a solo game with no turn limit needs at least one way to win")
         if settings.deadline_days is not None and not 1 <= settings.deadline_days <= 30:
             errors.append("turn deadline: 1 to 30 days, or none")
         if settings.deadline_minutes is not None and not 1 <= settings.deadline_minutes <= 15:

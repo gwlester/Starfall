@@ -235,6 +235,15 @@ test('creating a game with every choice', async ({ page }) => {
 	await page.getByLabel('Turn time limit').selectOption('m5');
 	await page.getByLabel('A player who misses the time limit').selectOption('skip');
 	for (const l of [/players may share a race/, /no turn limit/, /opening purchase/, /expanded technology/, /each player gets a capital/, /plagues against one species/]) await page.getByLabel(l).click();
+	const last = page.getByLabel(/Last human standing/);                            // always on with two or more people, never in a solo game
+	await expect(last).toBeChecked();
+	await expect(last).toBeDisabled();
+	await page.getByLabel('Seat 2 kind').selectOption('ai');
+	await expect(last).not.toBeChecked();
+	await page.getByLabel('Seat 2 kind').selectOption('invite');
+	await page.getByLabel('Seat 2 user name').fill('player2');
+	await last.scrollIntoViewIfNeeded();
+	await page.screenshot({ path: test.info().outputPath('ways.png') });
 	const wins = page.getByLabel(/first to reach it wins/);
 	await wins.first().check();
 	await wins.last().check();

@@ -40,6 +40,8 @@
 	function toggleRule(id: string, on: boolean) {
 		rules = on ? [...rules, id] : rules.filter((x) => x !== id && !subRules(id).some((s: Json) => s.id === x));
 	}
+	/** With two or more people the last human standing always wins: a way to win nobody has to pick. */
+	const people = $derived(seats.slice(0, n).filter((s) => s.kind !== 'ai').length);
 	const toggleWin = (id: string, on: boolean) => (wins = on ? [...wins, id] : wins.filter((x) => x !== id));
 
 	async function create() {
@@ -125,9 +127,10 @@
 				<label class="inl"><input type="checkbox" bind:checked={noLimit} /> no turn limit</label></span>
 			<span class="lab">Ways to win</span>
 			<span>
-				{#each O.win_conditions as w (w.id)}<label class="blk"><input type="checkbox" checked={wins.includes(w.id)} onchange={(e) => toggleWin(w.id, e.currentTarget.checked)} /> {w.name} (first to reach it wins)</label>{/each}
-				<span class="muted">Optional with a turn limit (the game can end early); a game with no turn limit needs at least one. Points decide otherwise: 3 per terran planet you control, 1 per sub-terran.
-					<b>Better with no turn limit:</b> all of these; they are rarely reached in 44 turns.</span>
+				<label class="blk"><input type="checkbox" checked={people > 1} disabled /> Last human standing: everybody else who is a person is out or has left {people > 1 ? '(always on with two or more people)' : '(not in a solo game)'}</label>
+				{#each O.win_conditions.filter((w: Json) => w.id !== 'last_human') as w (w.id)}<label class="blk"><input type="checkbox" checked={wins.includes(w.id)} onchange={(e) => toggleWin(w.id, e.currentTarget.checked)} /> {w.name} (first to reach it wins)</label>{/each}
+				<span class="muted">The others are optional (the game can end early); a solo game with no turn limit needs at least one. Points decide otherwise: 3 per terran planet you control, 1 per sub-terran.
+					<b>Better with no turn limit:</b> the ones you pick; they are rarely reached in 44 turns.</span>
 			</span>
 			<label for="cScen">Scenario</label>
 			<span><select id="cScen" bind:value={scenario}><option value="standard">standard (enter from the edge)</option><option value="space_gamer_2">quick start (home colonies)</option></select>

@@ -35,7 +35,7 @@ export function boatsText(ships: Record<string, number>): string {
 	return [room ? `${n} of ${room} places for patrol boats taken` : '', over > 0 || fixed ? 'Boats without a place on a carrier cannot leave: split them off to move the rest' : ''].filter(Boolean).join('. ') + '.';
 }
 export const INST_LABEL: Record<string, string> = { factory: 'Factories', missile_base: 'Missile bases', advanced_missile_base: 'Advanced missile bases',
-	planet_shield: 'Planet shield', mega_missile_base: 'Mega missile bases', climate_control: 'Climate control (planet becomes terran)', jump_gate: 'Jump gate (2 parts)', gravity_well: 'Gravity well' };
+	planet_shield: 'Planet shield', mega_missile_base: 'Mega missile bases', climate_control: 'Climate control (planet improves one class)', jump_gate: 'Jump gate (2 parts)', gravity_well: 'Gravity well' };
 /** Installations a planet can have only so many of. */
 export const FULL: Record<string, [string, number]> = { jump_gate: ['gate', 2], gravity_well: ['gravity_well', 1] };
 

@@ -33,7 +33,8 @@ def api(monkeypatch):
     ({"settings": {"turns": "ten"}}, "settings:"),
     ({"settings": {"turns": 43}}, "44 turns or more"),
     ({"settings": {"turns": 1000}}, "44 turns or more"),
-    ({"settings": {"expanded_tech": True, "optional_rules": ["K_terraforming"]}}, "climate control"),
+    ({"settings": {"turns": None}}, "solo game with no turn limit needs"),
+    ({"settings": {"turns": None, "win_conditions": ["last_human"]}}, "solo game with no turn limit needs"),
     ({"settings": {"disasters": "always"}}, "random disasters"),
     ({"settings": {"deadline_days": 99}}, "1 to 30 days"),
     ({"settings": {"missed_turn": "shout"}}, "missed time limit"),
@@ -265,3 +266,27 @@ def test_colonies_share_research_unless_the_creator_says_no(api):
         assert api.get(f"/api/g/{gid}/view", "ann")[1]["production"]["shared_research"] is on          # as the rules engine has it
         assert api.svc.store.get_game(gid)["meta"]["settings"]["shared_research"] is on
     assert Settings.from_dict({"turns": 44}).shared_research is False
+
+
+def test_the_last_human_standing_wins_a_game_with_no_turn_limit(api):
+    gid = api.game("ann", OPEN3, settings={"turns": None})
+    wins = lambda: api.svc.store.get_game(gid)["meta"]["settings"]["win_conditions"]                                                             # noqa: E731
+    assert wins() == ["last_human"]
+    api.refused(f"/api/games/{gid}/start", "ann", {}, "would never end")            # nobody has joined: it would be a solo game
+    api.ok(f"/api/games/{gid}/join", "bob", {"seat": 1})
+    api.ok(f"/api/games/{gid}/start", "ann", {})
+    assert wins() == ["last_human"]
+    api.ok(f"/api/g/{gid}/resign", "bob", {"confirm": True})
+    assert api.svc.store.get_game(gid)["meta"]["status"] == "finished"
+
+
+def test_a_solo_game_has_no_last_human(api):
+    gid = api.game("ann", OPEN3, settings={"turns": None, "win_conditions": ["terran10", "last_human"]})
+    assert api.svc.store.get_game(gid)["meta"]["settings"]["win_conditions"] == ["last_human", "terran10"]
+    api.ok(f"/api/games/{gid}/start", "ann", {})
+    assert api.svc.store.get_game(gid)["meta"]["settings"]["win_conditions"] == ["terran10"]
+
+
+def test_terraforming_goes_with_expanded_technology(api):
+    gid = api.game("ann", AI2, settings={"expanded_tech": True, "optional_rules": ["K_terraforming"]})
+    api.ok(f"/api/games/{gid}/start", "ann", {})

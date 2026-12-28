@@ -478,3 +478,18 @@ def test_people_stay_aboard_when_transports_scatter():
 def test_transports_are_shot_at_never_captured():
     g, c, where, _ = meeting([1], prey={"transport": 1}, flee="scatter")
     assert not c.events[-1]["taken"]
+
+
+def test_terraforming_and_climate_control_go_together_but_not_on_one_planet_at_once():
+    g, _, p = game("expanded_technology")
+    c = step(g, "produce")
+    p.stores["population"] = 30
+    g.seat("p1").mods += ["controlled_environment", "barren_terraforming", "planet_climate_control"]
+    it = produce.rules(c)["install"]["climate_control"]
+    assert produce.fits(it, p) and terraform.offer(c, "p1", p)["to"] == "sub_terran"
+    assert any("both" in why for why in produce.produce(c, "p1", p, {"terraform": 5, "install": {"climate_control": 1}}))
+    terraform.put(c, "p1", p, 5)
+    assert not produce.fits(it, p)
+    assert any("while the planet is terraformed" in why for why in produce.produce(c, "p1", p, {"install": {"climate_control": 1}}))
+    del p.flags["works"]
+    assert produce.produce(c, "p1", p, {"install": {"climate_control": 1}}) == [] and p.attrs["type"] == "minimal_terran"

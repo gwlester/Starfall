@@ -21,7 +21,7 @@ RULES = {"A_simple_growth": "simple_growth", "A_groups_of_5": "groups_of_5", "B_
          "D_weaker_shields": "weaker_shields", "E_range_12": "range_12", "F_research_cap": "research_cap", "H2_draconis_guards": "guards", "I_life_support": "life_support",
          "J_agriculture": "agriculture", "K_terraforming": "terraforming", "L_trade": "trade", "M_overcrowding": "overcrowding", "N_ship_speeds": "ship_speeds",
          "O_wormholes": "wormholes", "P_jump_gates": "gates", "Q_interdiction": "interdiction", "R_cloaking": "cloaking", "S_harvesting": "harvesting", "T_foresight": "foresight", "U_carriers": "carriers"}   # (G, the race advantages, is a trait of each seat)
-WINS = {"terran10": "ten_terran", "pop500": "people_500", "guarded_system": "guarded_star", "secret_target": "secret_target"}
+WINS = {"last_human": "last_person", "terran10": "ten_terran", "pop500": "people_500", "guarded_system": "guarded_star", "secret_target": "secret_target"}
 OLD_WINS = {v: k for k, v in WINS.items()}
 DISASTERS = {"rare": "disasters_rare", "normal": "disasters", "often": "disasters_often"}
 

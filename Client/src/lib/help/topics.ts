@@ -174,7 +174,7 @@ The game's creator can switch this rule off (press ⚙ to see); then progress be
 <p>Some rules of a game add more to them, or more paths.</p>` },
 	{ id: 'expanded', section: 'Production and research', title: 'Expanded technology', need: 'join', game: true, option: 'expanded_tech', body: `
 <p>This game uses the expanded research tree. Corvettes need research first, and carriers for patrol boats can be researched.
-Mega missile bases defend colonies; climate control turns a planet terran.</p>` },
+Mega missile bases defend colonies; climate control makes a planet one class better, at once (25 EDP).</p>` },
 
 	// ---- Fighting ----
 	{ id: 'combat', section: 'Fighting', title: 'Battles', need: 'join', game: true, body: `
@@ -254,7 +254,9 @@ You then know the planets there as if you had explored them. Ships that travel t
 <ul><li>A colony pays for its own planet, in the <b>Production</b> dialog: at least 5 EDP to begin, and more whenever it produces again.</li>
 <li><b>The more you put in, the faster it goes:</b> 5 EDP take 12 turns, 10 take 6 and 15 take 4. Barren planets take half as long again.</li>
 <li>The work stands still while somebody else holds the colony, and is lost if the colony is.</li>
-<li>The new type counts at once: for growth, for who can settle there, and for points.</li></ul>` },
+<li>The new type counts at once: for growth, for who can settle there, and for points.</li>
+<li><b>Controlled Environment</b> is something else: domed cities, so that people can live on a barren planet as it is.</li>
+<li>With expanded technology there is climate control too. A planet cannot have both at the same time.</li></ul>` },
 	{ id: 'overcrowding', section: 'Production and research', title: 'Overcrowding', need: 'join', game: true, option: 'M_overcrowding', body: `
 <p>In this game people over a planet's limit do not die. But they earn nothing, and the colony loses 1 EDP for every 2 million of them.</p>
 <p>So a colony with room for 60 million and 80 million people earns 50 EDP from them: 60, less 10. People go on growing in number, so a colony that is left alone earns less and less. The Production dialog shows the loss. Overcrowded planets pay 2 EDP more for food, if the game has Trade. Emigrants, more room (Agriculture, if the game has it) or new colonies help.</p>
@@ -375,7 +377,7 @@ A private map can only be used in a game for invited users (players are AI or in
 <li><b>Start the game:</b> when you press <b>Start</b> (on the game's Details page), or by itself as soon as every seat is taken.</li>
 <li><b>Turn time limit:</b> how long players have for each turn: 1 to 30 days, or 1 to 15 minutes for a <i>real-time</i> game where everyone plays at once; <i>none</i> for test games.</li>
 <li><b>A player who misses the time limit:</b> leaves the game (see <i>A player who leaves</i>), or is skipped (their turn is played as if they had ended it without orders).</li>
-<li><b>Game length</b> (44 turns or more, or no limit) and <b>ways to win</b>; a game with no turn limit needs at least one.</li>
+<li><b>Game length</b> (44 turns or more, or no limit) and <b>ways to win</b>. With two or more people, the <b>last human standing</b> always wins: who is left when all others who are people are out or have left. A solo game with no turn limit needs another way to win.</li>
 <li><b>Scenario:</b> standard (fleets enter from the edge, optional 25 EDP opening purchase) or quick start (home colonies).</li>
 <li>Options: expanded technology, Capture the Flag, random disasters, bioweapons, and the optional rules (hover one for a summary). The guarded-star rule (H2) needs a map with a guarded star.</li>
 <li><b>A player who leaves</b>: taken over by an AI, frozen, or removed; and how many times you may let someone back in.</li>

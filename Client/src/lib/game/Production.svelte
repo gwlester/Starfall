@@ -25,7 +25,7 @@
 		return r ? mostAt(P, plans, c, Math.min(toGo(P, plans, c, r), c.research_cap ?? Infinity), (o, n) => (o.research = { [tech]: n })) : 0;
 	};
 	const mostToBuy = (c: Json, kind: 'ships' | 'installations', t: string, hv: Set<string>) => {
-		const all = t === 'factory' ? (factoryLimit(hv, c.population_after_growth) ?? Infinity) - c.factories : t === 'planet_shield' ? (c.shield ? 0 : 1) : t === 'climate_control' ? 1 : t in FULL ? FULL[t][1] - (c[FULL[t][0]] || 0) : Infinity;
+		const all = t === 'factory' ? (factoryLimit(hv, c.population_after_growth) ?? Infinity) - c.factories : t === 'planet_shield' ? (c.shield ? 0 : 1) : t === 'climate_control' ? (plans[ckey(c)].terraform ? 0 : 1) : t in FULL ? FULL[t][1] - (c[FULL[t][0]] || 0) : Infinity;
 		return mostAt(P, plans, c, all, (o, n) => (o[kind][t] = n));
 	};
 	// ---- illusions: what is being put together, for one colony at a time ----
@@ -38,7 +38,7 @@
 		o.illusions = [...(o.illusions ?? []), kind === 'ship' ? { ship: what, count: Math.max(1, Math.min(c.illusion_offer.most, Math.round(ghost.count || 1))) } : { star: what, planet: +planet, look: ghost.look }];
 		ghost.what = '';
 	}
-	const mostWorks = (c: Json) => mostAt(P, plans, c, c.terraform.most, (o, n) => (o.terraform = n));
+	const mostWorks = (c: Json) => mostAt(P, plans, c, plans[ckey(c)].installations.climate_control ? 0 : c.terraform.most, (o, n) => (o.terraform = n));
 	const mostSwarm = (c: Json) => mostAt(P, plans, c, c.swarm_offer.most, (o, n) => (o.swarm = n));
 	const delays: number[] = untrack(() => g.view.plagues?.delays || [0]);
 	const delayOf = (c: Json) => plans[ckey(c)].delays?.[rtech(c)] ?? g.view.plagues?.delay[rtech(c).slice(7)] ?? 0;

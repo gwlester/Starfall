@@ -55,7 +55,7 @@
     "sub_terran_farming": {"track": "agriculture", "level": 2, "cost": 35},
     "minimal_terran_farming": {"track": "agriculture", "level": 3, "cost": 45},
     "barren_farming": {"track": "agriculture", "level": 4, "cost": 55, "needs": ["controlled_environment"]}}}}}},
-  "terraforming": {"name": "Terraforming", "text": "Research that lets a planet be made better. It takes turns; the more is put into it, the fewer.", "not_with": ["expanded_technology"], "changes": {"blocks": {
+  "terraforming": {"name": "Terraforming", "text": "Research that lets a planet be made better. It takes turns; the more is put into it, the fewer.", "changes": {"blocks": {
     "produce": {"upgrades": {
       "sub_terran_terraforming": {"track": "terraforming", "level": 1, "cost": 25},
       "minimal_terran_terraforming": {"track": "terraforming", "level": 2, "cost": 35},
@@ -205,6 +205,7 @@
    }
   }
  },
+ "last_person": {"name": "Last human standing: everybody else who is a person is out or has left", "ends": true},
  "ten_terran": {"name": "Control 10 terran planets", "ends": true, "changes": {"blocks": {"tally": {"wins": {"ten_terran": {"count": {"terran": 10}}}}}}},
  "people_500": {"name": "500 million of your own people", "ends": true, "changes": {"blocks": {"tally": {"wins": {"people_500": {"people": 500}}}}}},
  "guarded_star": {"name": "Take the guarded star from its guards", "with": ["guards"], "ends": true, "changes": {"blocks": {"tally": {"wins": {"guarded_star": {"took": "guards"}}}}}},

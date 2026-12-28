@@ -14,7 +14,7 @@ import secrets
 import time
 
 from board import gamemap, identity, settings as board
-from board.settings import AI_LEVELS, Settings
+from board.settings import AI_LEVELS, Settings, people_win
 
 from . import retention, tutorial
 from .engine import EngineError
@@ -159,6 +159,9 @@ class Playing:
             if len(seats) < 2:
                 return 200, {"ok": False, "errors": ["a game needs at least 2 seats"]}
             settings = Settings.from_dict(m["settings"])
+            settings.win_conditions = people_win(settings.win_conditions, sum(bool(s.get("user")) for s in seats))
+            if settings.turns is None and not settings.win_conditions and not settings.capture_the_flag:
+                return 200, {"ok": False, "errors": ["with one person this game would never end: it has no turn limit, and its only way to win is the last human standing. Wait until somebody joins."]}
             map_dict = rec["body"].get("map") or gamemap.load_dict(settings.map_id)
             self._give_entries(m, seats, len(map_dict["entries"]))
             settings.entries = [s["entry"] for s in seats]

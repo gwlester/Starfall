@@ -117,7 +117,7 @@ def income_of(ctx, p: Site, people: int) -> int:
 
 def fits(it: dict, p: Site) -> bool:
     """Can this be put here at all? (What changes a part does nothing for the best kind.)"""
-    return all(p.attrs[a] in to for a, to in it.get("becomes", {}).items())
+    return all(p.attrs[a] in to for a, to in it.get("becomes", {}).items()) and not ("becomes" in it and p.flags.get("works"))    # (terraforming goes on here)
 
 
 def pay_cap(r: dict, people: int) -> int | None:
@@ -295,7 +295,9 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
         elif it.get("requires") not in (None, *seat.mods):
             bad.append(f"you cannot build {t} yet")
         elif not fits(it, p):
-            bad.append(f"{t} does nothing here")
+            bad.append(f"{t} is not possible while the planet is terraformed" if p.flags.get("works") and "becomes" in it else f"{t} does nothing here")
+        elif "becomes" in it and e.get("terraform"):
+            bad.append(f"{t} and terraforming cannot both change the planet at once")
         elif it.get("max") and n + (p.store(it["store"]) if "store" in it else 0) > it["max"]:
             bad.append(f"at most {it['max']} {t}")
         else:

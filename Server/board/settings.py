@@ -10,12 +10,20 @@ DISASTERS = ("off", "rare", "normal", "often")
 MAX_PLAYERS = 12
 DEFAULT_ENTRIES = {2: [1, 3], 3: [1, 2, 3], 4: [1, 2, 3, 4]}     # on a map with 4 entries (the original board)
 WIN_CONDITIONS = {
+    "last_human": {"name": "Last human standing"},          # always on where two or more people play (see `people_win`)
     "terran10": {"name": "Control 10 terran planets"},
     "pop500": {"name": "500 million of your own people"},
     "guarded_system": {"name": "Take the guarded star (Draconis on the original map) from its 5 neutral guards (turns the guards on)"},
     "secret_target": {"name": "Secret target: win when the player you were given is eliminated (needs rule D)",
                       "requires": "D_weaker_shields"},
 }
+
+
+def people_win(wins: list[str], people: int) -> list[str]:
+    """The ways to win of a game with so many people: the last human standing always wins, but not in a solo game."""
+    return ["last_human"] * (people > 1) + [w for w in wins if w != "last_human"]
+
+
 ADVANTAGES = {
     "beavers": "Starts with Industrial Technology; factories always cost 3 EDP.",
     "bwbach": "Own colonies hold more people: red and orange stars +10 million, yellow +5.",

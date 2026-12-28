@@ -24,7 +24,7 @@
 	{#if v.me.target}<p>Your secret target: <b>{g.words!.sideName(v.me.target)}</b> (you win when they are eliminated; nobody else knows)</p>{/if}
 	{#if v.guards}<p class="muted">{v.guards.star} guards: {v.guards.state === 'standing' ? `5 neutral dreadnoughts hold ${v.guards.star}; they come back to full strength unless all fall and someone holds the star with a warship` : 'fallen'}.</p>{/if}
 	{#each L.win_conditions || [] as w (w.id)}
-		<p class="muted">· {w.name}: first to reach it wins{w.id === 'terran10' ? ` (you control ${s.terran})` : w.id === 'pop500' ? ` (you have ${s.housed ?? s.population} million${s.housed != null ? ' with room to live' : ''})` : ''}</p>
+		<p class="muted">· {w.name}{w.id === 'last_human' ? ': who is left when all other people are out or have left' : ': first to reach it wins'}{w.id === 'terran10' ? ` (you control ${s.terran})` : w.id === 'pop500' ? ` (you have ${s.housed ?? s.population} million${s.housed != null ? ' with room to live' : ''})` : ''}</p>
 	{/each}
 	{#if stats}
 		<h4>What you know of the others</h4>
