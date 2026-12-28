@@ -29,7 +29,7 @@
 {#if ruin}<div data-ruins>Ruins of vanished builders: {RUIN[ruin] ?? ruin}.{#if ruin === 'gate' && !mine}{' '}<span class="muted">You need Wormhole theory to use it.</span>{/if}</div>{/if}
 {#each wormholes as w (w.key)}
 	<div data-wormhole={w.key}><b>{w.name[0].toUpperCase() + w.name.slice(1)}</b>: {w.far ? `leads to ${endText(w.far)}` : 'nobody of yours knows where it leads; a survey ship can find out'}.
-		{#if w.loose}<span class="muted">One of its ends does not stay in place.</span>{/if}
+		<span class="muted" data-steady>{w.loose === null ? 'You cannot tell whether it is stable.' : w.loose ? 'It is unstable: one of its ends does not stay in place.' : 'It is stable.'}</span>
 		{#if w.closed}<span class="err">Closed until turn {w.closed}.</span>{/if}
 		{@render through(w)}</div>
 {/each}

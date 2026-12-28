@@ -43,6 +43,7 @@
   "minimal_terran_terraforming": {"kind": "tech", "text": "minimal-terran planets can be made sub-terran"},
   "barren_terraforming": {"kind": "tech", "text": "barren planets can be made sub-terran"},
   "wormhole_theory": {"kind": "tech", "text": "survey ships find ends of wormholes within 3, and the gates of the vanished builders work"},
+  "wormhole_dynamics": {"kind": "tech", "text": "you can tell which of the wormholes you know are stable"},
   "jump_gates": {"kind": "tech", "text": "colonies can build jump gates"},
   "mass_transit": {"kind": "tech", "text": "your ships count half when they go through a passage"},
   "gravity_wells": {"kind": "tech", "text": "colonies can build gravity wells"},

@@ -6,8 +6,8 @@ import { coord, placeStar } from './text.ts';
 /** An order to go through: a wormhole by its id and the end (0 or 1) where the fleet comes out, or "gate" from one star to another. */
 export interface Jump { way: string; start: string | null; to: number | string }
 export interface End { pos: Pt; star: string | null }
-/** One direction of a passage. `far`: null while I do not know where it leads. `closed`: the turn in which it opens again. */
-export interface Way { key: string; name: string; jump: Jump; near: End; far: End | null; loose: boolean; closed: number }
+/** One direction of a passage. `far`: null while I do not know where it leads. `closed`: the turn in which it opens again. `loose`: one end wanders (null: I cannot tell). */
+export interface Way { key: string; name: string; jump: Jump; near: End; far: End | null; loose: boolean | null; closed: number }
 
 /** A fleet at the near end has a goal of its own only while it waits there. */
 export const sameJump = (a: Jump | null | undefined, b: Jump) => !!a && a.way === b.way && a.to === b.to && (a.start ?? null) === b.start;

@@ -9,10 +9,11 @@ A group with the order "jump" goes to the near end and through it at once, at th
 through closes the passage: for (mass / free)² rounds, so one big fleet costs far more than several small ones.
 
 Data ("passages"): survey (tag of the units that find ends from afar, and go where nobody knows the other end; everybody else sees only an end where it is
-itself), theory (upgrade: they see further, and the gates of the vanished work), light (upgrade: its own mass counts half), see [without, with theory]
+itself), theory (upgrade: they see further, and the gates of the vanished work), steady (upgrade: tells
+which wormholes have a loose end; until then nobody is told that there is such a thing), light (upgrade: its own mass counts half), see [without, with theory]
 (how near one has to be to find an end), mass {unit: n}, free (mass that closes nothing), every [least, die] (rounds between moves of a loose end),
-store and parts (a gate is a store of a part, and works from so many on), one_in {pairs, loose, ruins} (one for so many sites), legs and legs_from (ends of a
-junction, and how many sites a map needs to have one), space (percent of ends in empty space), clear (their distance from sites), apart (least distance
+store and parts (a gate is a store of a part, and works from so many on), one_in {ways, junctions, ruins} (one for so many sites; the legs of a junction
+count as ways), legs (of a junction), loose (percent of the ways), space (percent of ends in empty space), clear (their distance from sites), apart (least distance
 between the two ends), ruins {kind: percent}, find (points toward an upgrade in ruins of the kind "archive").
 
 Shared mark "passages": {ways: [{id, name, ends [{pos, site}, ...], loose, moves, open}], ruins {site: kind}, shut {site: open again}, known {seat: {way: [ends]}}}.
@@ -24,7 +25,8 @@ from gamekit.geometry import dist
 
 NEAR = 1e-6
 NAMES = ("Aster", "Borealis", "Cygnet", "Daedalus", "Ember", "Fathom", "Gossamer", "Harbinger", "Icarus", "Juniper", "Kestrel", "Lantern", "Meridian", "Nocturne", "Orpheus", "Pilgrim",
-         "Quill", "Rubicon", "Sable", "Tempest", "Umbra", "Vesper", "Wayfarer", "Zephyr")
+         "Quill", "Rubicon", "Sable", "Tempest", "Umbra", "Vesper", "Wayfarer", "Zephyr", "Argosy", "Beacon", "Cinder", "Drifter", "Eventide", "Falcon", "Gloaming", "Halcyon", "Ivory", "Jester",
+         "Kingfisher", "Lodestar")
 
 
 def data(ctx) -> dict | None:
@@ -44,6 +46,11 @@ def knows(ctx, sid: str, w: dict) -> list[int]:
 
 def learned(ctx, sid: str) -> bool:
     return data(ctx)["theory"] in ctx.game.seat(sid).mods
+
+
+def loose(ctx, sid: str, w: dict) -> bool | None:
+    """Does an end of it wander? None: this seat cannot tell."""
+    return w["loose"] if data(ctx)["steady"] in ctx.game.seat(sid).mods else None
 
 
 def gates(ctx, sid: str) -> dict[str, str]:
@@ -93,7 +100,7 @@ def known(ctx, sid: str) -> dict:
         if ks := knows(ctx, sid, w):
             ends = [dict(e) if i in ks else None for i, e in enumerate(w["ends"])]
             here = any(e and dist(e["pos"], q) <= NEAR for e in ends for q in spots)
-            ways.append({"id": w["id"], "name": w["name"], "ends": ends, "loose": w["loose"], "open": w["open"] if here else 0})
+            ways.append({"id": w["id"], "name": w["name"], "ends": ends, "loose": loose(ctx, sid, w), "open": w["open"] if here else 0})
     mine = gates(ctx, sid)
     return {"ways": ways, "ruins": {s: k for s, k in m["ruins"].items() if sid in g.sites[s].known_by}, "shut": {s: n for s, n in m["shut"].items() if s in mine},
             "known": {sid: {w["id"]: [i for i, e in enumerate(w["ends"]) if e] for w in ways}}}
@@ -144,7 +151,7 @@ def plan(ctx, sid: str, a: dict):
 
 @register("passages")
 class Passages(Block):
-    needs = ("act", "survey", "theory", "light", "see", "mass", "free", "every", "store", "parts", "one_in", "legs", "legs_from", "space", "clear", "apart", "ruins", "find")
+    needs = ("act", "survey", "theory", "steady", "light", "see", "mass", "free", "every", "store", "parts", "one_in", "legs", "loose", "space", "clear", "apart", "ruins", "find")
 
     def run(self, ctx) -> bool:
         return {"place": self._place, "through": self._through, "look": self._look}[ctx.step["act"]](ctx) or True
@@ -165,17 +172,18 @@ class Passages(Block):
                     marks["ruins"][s] = kind
                     break
 
-        def add(name, a, b, loose=False):
+        def add(name, a, b, wanders=False):
             if a and b:
-                marks["ways"].append({"id": f"w{len(marks['ways']) + 1}", "name": name, "ends": [a, b], "loose": loose,
-                                      "moves": self._wait(ctx) if loose else None, "open": 0})
-        for loose, many in ((False, max(1, n // d["one_in"]["pairs"])), (True, max(1, n // d["one_in"]["loose"]))):
-            for _ in range(many):
-                a = self._end(ctx, free)
-                add(names[len(marks["ways"]) % len(names)], a, a and self._end(ctx, free, a), loose)
-        if n >= d["legs_from"]:
-            hub = self._end(ctx, free)
-            name = names[len(marks["ways"]) % len(names)]
+                marks["ways"].append({"id": f"w{len(marks['ways']) + 1}", "name": name, "ends": [a, b], "loose": wanders,
+                                      "moves": self._wait(ctx) if wanders else None, "open": 0})
+        many = max(3, round(n / d["one_in"]["ways"]))
+        hubs = min(round(n / d["one_in"]["junctions"]), many // (2 * d["legs"]))                         # (at most half of all are legs)
+        stray = max(1, round(many * d["loose"] / 100))
+        for i in range(many - hubs * d["legs"]):
+            a = self._end(ctx, free)
+            add(names.pop(0), a, a and self._end(ctx, free, a), i < stray)
+        for _ in range(hubs):
+            hub, name = self._end(ctx, free), names.pop(0)
             for i in range(d["legs"]):
                 add(f"{name} {i + 1}", hub, hub and self._end(ctx, free, hub))
 
@@ -268,7 +276,7 @@ class Passages(Block):
                 new = [i for i, e in enumerate(w["ends"]) if i not in mine.get(w["id"], []) and any(dist(q, e["pos"]) <= n + NEAR for q, n in spots)]
                 if new:
                     mine[w["id"]] = sorted([*mine.get(w["id"], []), *new])
-                    ctx.emit("passage_found", seat=s.id, way=w["id"], name=w["name"], loose=w["loose"], ends=[w["ends"][i] for i in new], leads=len(knows(ctx, s.id, w)) == 2)
+                    ctx.emit("passage_found", seat=s.id, way=w["id"], name=w["name"], loose=loose(ctx, s.id, w), ends=[w["ends"][i] for i in new], leads=len(knows(ctx, s.id, w)) == 2)
         for site, kind in sorted(m["ruins"].items()):
             if kind == "archive" and (who := next((p.owner for p in g.parts(site) if p.owner and p.holder is None), None)):
                 m["ruins"][site] = "empty"

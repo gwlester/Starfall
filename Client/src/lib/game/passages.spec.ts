@@ -41,8 +41,9 @@ describe('wormholes and gates', () => {
 		expect(say({ type: 'jumped', way: 'gate', at: 'Mira' })).toBe("Fleet 'Scouts' went through the gate and came out at 'Mira'.");
 		expect(say({ type: 'jump_waits', until: 9 })).toBe("Fleet 'Scouts' waits: the way through is closed until turn 9.");
 		expect(say({ type: 'jump_failed', reason: 'x' })).toBe("Fleet 'Scouts' could not go through: x.");
-		expect(say({ type: 'passage_found', name: 'Ember', loose: true, leads: false, ends: [{ pos: [1, 2], star: null }] })).toBe('Found an unsteady wormhole, Ember, at (1.0, 2.0). Nobody of yours knows where it leads.');
-		expect(say({ type: 'passage_found', name: 'Sable', loose: false, leads: true, ends: [{ pos: [1, 2], star: 'Vega' }] })).toBe("Found a wormhole, Sable, at 'Vega'.");
+		expect(say({ type: 'passage_found', name: 'Ember', loose: true, leads: false, ends: [{ pos: [1, 2], star: null }] })).toBe('Found an unstable wormhole, Ember, at (1.0, 2.0). Nobody of yours knows where it leads.');
+		expect(say({ type: 'passage_found', name: 'Sable', loose: false, leads: true, ends: [{ pos: [1, 2], star: 'Vega' }] })).toBe("Found a stable wormhole, Sable, at 'Vega'.");
+		expect(say({ type: 'passage_found', name: 'Sable', loose: null, leads: true, ends: [{ pos: [1, 2], star: 'Vega' }] })).toBe("Found a wormhole, Sable, at 'Vega'.");
 		expect(say({ type: 'archive_found', points: 25, tech: 'speed_3' })).toBe("Your settlers at 'Vega' read the archive in the ruins: 25 EDP toward speed 3.");
 		expect(say({ type: 'stopped', reason: 'well', by: 'p2' })).toBe("Fleet 'Scouts' was held for the rest of the turn by the gravity well of Alp at 'Vega'.");
 		expect(say({ type: 'caught_in_well', fleet_owner: 'p2', ships: { cruiser: 2 } })).toBe("Your gravity well at 'Vega' stopped ships of Alp (2 cruiser).");

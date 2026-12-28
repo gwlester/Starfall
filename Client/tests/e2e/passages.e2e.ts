@@ -34,7 +34,7 @@ test('a fleet is sent through a wormhole or a gate, from its card, a star or the
 		home = f.at;
 		v.pending = saved;
 		v.systems.find((s: { name: string }) => s.name === home).planets.find((p: { colony: unknown }) => p.colony).colony.gravity_well = 1;
-		v.passages = { wormholes: [{ id: 'w1', name: 'Ember', loose: true, closed: 0, ends: [{ pos: f.pos, star: home }, null] }, { id: 'w2', name: 'Sable', loose: false, closed: 9, ends: [{ pos: [0.5, 3.5], star: null }, { pos: [6.062, 5.5], star: 'Arcturus' }] }],
+		v.passages = { wormholes: [{ id: 'w1', name: 'Ember', loose: null, closed: 0, ends: [{ pos: f.pos, star: home }, null] }, { id: 'w2', name: 'Sable', loose: false, closed: 9, ends: [{ pos: [0.5, 3.5], star: null }, { pos: [6.062, 5.5], star: 'Arcturus' }] }],
 			ruins: { Sirius: 'rubble' }, gates: [{ star: home, old: false, closed: 0 }, { star: 'Arcturus', old: true, closed: 0 }] };
 		await r.fulfill({ response: res, json: v });
 	});
@@ -71,6 +71,7 @@ test('a fleet is sent through a wormhole or a gate, from its card, a star or the
 	const card = page.locator('[data-spot]');
 	await expect(card).toContainText("leads to 'Arcturus'");
 	await expect(card).toContainText('Closed until turn 9');
+	await expect(card).toContainText('It is stable');
 	await page.screenshot({ path: test.info().outputPath('map.png') });
 	await card.getByRole('button', { name: /through$/ }).click();
 	await expect(page.locator('[data-jump]')).toContainText('and through wormhole Sable');
@@ -80,6 +81,7 @@ test('a fleet is sent through a wormhole or a gate, from its card, a star or the
 	await expect(page.locator('[data-ruins]')).toContainText('nothing but rubble');
 	await page.locator(`[data-star="${home}"]`).click();
 	await expect(page.locator('[data-wormhole="w1:1"]')).toContainText('nobody of yours knows where it leads');
+	await expect(page.locator('[data-wormhole="w1:1"]')).toContainText('You cannot tell whether it is stable');
 	await expect(page.locator('[data-gate]')).toContainText('Jump gate');
 	await page.screenshot({ path: test.info().outputPath('star.png') });
 	expect(asked.map((a) => a.way)).toContain('w2');

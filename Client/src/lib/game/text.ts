@@ -184,7 +184,7 @@ export class Words {
 				case 'jumped': lines.push(`Fleet '${e.name}' went through ${e.way === 'gate' ? 'the gate' : 'the wormhole'} and came out at ${e.at ? placeStar(e.at) : coord(e.to)}.`); done.add(e.fleet); break;
 				case 'jump_waits': lines.push(`Fleet '${e.name}' waits: the way through is closed until turn ${e.until}.`); break;
 				case 'jump_failed': lines.push(`Fleet '${e.name}' could not go through: ${e.reason}.`); break;
-				case 'passage_found': lines.push(`Found ${e.loose ? 'an unsteady wormhole' : 'a wormhole'}, ${e.name}, at ${e.ends.map((x: End) => (x.star ? placeStar(x.star) : coord(x.pos))).join(' and ')}${e.leads ? '' : '. Nobody of yours knows where it leads'}.`); break;
+				case 'passage_found': lines.push(`Found ${e.loose ? 'an unstable wormhole' : e.loose === false ? 'a stable wormhole' : 'a wormhole'}, ${e.name}, at ${e.ends.map((x: End) => (x.star ? placeStar(x.star) : coord(x.pos))).join(' and ')}${e.leads ? '' : '. Nobody of yours knows where it leads'}.`); break;
 				case 'archive_found': lines.push(`Your settlers at ${placeStar(e.star)} read the archive in the ruins: ${e.points} EDP toward ${nice(e.tech)}.`); break;
 				case 'trade_stopped': lines.push(`Your traders at ${placeStar(e.star)} gave up their route: ${e.reason}.`); break;
 				case 'plague_project': lines.push(e.worked ? `Your scientists made a plague: ${plagueText(e)}. A fleet at a star where they live can release it.`

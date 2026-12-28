@@ -6,7 +6,7 @@ Three rules: `wormholes` (with the ruins), `gates` (brings `wormholes`) and `int
 
 ## Wormholes
 
-There from the start, and different in every game. On the original map (54 stars):
+There from the start, and different in every game. Their number follows the size of the map: one for every 7 stars, a quarter of them loose, and one junction (3 of the wormholes) for every 55 stars. So 8 on the original map (54 stars), 14 on one with 100, 24 with 170 and 37 with 260. On the original map:
 
 | Kind | How many | |
 |---|---|---|
@@ -17,6 +17,7 @@ There from the start, and different in every game. On the original map (54 stars
 - About a third of the ends are in empty space, at least 1.2 hexes from any star. The two ends are always far apart. None is at a home star or at the guarded star.
 - **Finding an end:** any ship or colony notices an end exactly where it is. Only a **survey ship** (8 EDP, no weapons, needs no command range) finds one from afar: within 1 hex, or 3 with Wormhole theory.
 - **Going through first:** only survey ships go where nobody of that player has been. After that all its ships can. When a loose end moves, it has to be surveyed again.
+- **Stable or not:** nobody is told, until they have Wormhole dynamics. Before that, a player finds out only when the far end is unknown again.
 - **Going through:** a ship flies to the end and is through in the same turn. If it has just come to a star with enemy warships, it has to fight first.
 - **Coming out in empty space:** the fleet can be given orders there.
 - **Command range goes through** a wormhole whose two ends are known. A fleet that is stranded out of range may fly on if that brings it back.
@@ -42,6 +43,7 @@ What goes through in one turn, from all players together, closes the passage for
 | Technology | EDP | |
 |---|---|---|
 | Wormhole theory | 30 | Survey ships see 3 hexes far; old gates work at stars you have explored |
+| Wormhole dynamics | 40 | You are told which wormholes are stable. Not needed for gates |
 | Jump gates | 60 | A colony can build a gate, in two parts of 20 EDP |
 | Mass transit | 80 | Your ships count half when they go through |
 

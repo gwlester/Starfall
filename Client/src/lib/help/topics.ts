@@ -246,7 +246,8 @@ You then know the planets there as if you had explored them. Ships that travel t
 <li><b>Out in empty space</b> a fleet can get its next order at once.</li>
 <li><b>Command range</b> goes through a wormhole whose two ends you know.</li>
 <li><b>Mass closes it.</b> The more goes through in one turn, the longer it stays closed. Scouts and transports count 1, survey ships and corvettes 2, cruisers 4, dreadnoughts 8. Below 10 in all it stays open; 12 close it for 1 turn, 20 for 4 and 40 for 16. A fleet that comes meanwhile waits.</li>
-<li><b>Unsteady wormholes</b> have one end that wanders off after some turns. Then it has to be surveyed again.</li></ul>
+<li><b>Not all are stable.</b> Of some, one end wanders off after some turns, and has to be surveyed again. Only <b>Wormhole dynamics</b> (40 EDP, after Wormhole theory) tells you which ones.</li>
+<li>The more stars a map has, the more wormholes there are.</li></ul>
 <p><b>Ruins:</b> some stars have ruins of vanished builders; you see them when you explore. Some hold a gate that still works for those who have Wormhole theory. Some hold an archive that helps the research of whoever settles there first. Others are only rubble.</p>` },
 	{ id: 'gates', section: 'Playing', title: 'Jump gates', need: 'join', game: true, option: 'P_jump_gates', body: `
 <ul><li><b>Wormhole theory</b> (30 EDP): your survey ships see further, and old gates in ruins work for you at stars you have explored.</li>

@@ -74,6 +74,42 @@ def test_every_map_gets_them_all_and_they_are_fair(n):
     assert len(hubs) == 3
 
 
+@pytest.mark.parametrize("world", sorted(E.pack.maps))
+def test_the_bigger_the_map_the_more_wormholes(world):
+    for n in (1, 2):
+        g = E.new_game("standard", [{"entry": 1}, {"entry": 2}], seed=f"{n:032x}", options={"rules": ["wormholes"], "map": world})
+        got, stars = g.marks["passages"]["ways"], len(g.top_sites())
+        assert abs(len(got) - stars / 7) <= 1.5 and len({w["name"] for w in got}) == len(got)
+        assert abs(sum(w["loose"] for w in got) - stars / 28) <= 1
+        assert sum(w["name"][-1].isdigit() for w in got) == 3 * round(stars / 55)
+
+
+def test_nobody_is_told_which_are_unstable_before_wormhole_dynamics():
+    g = game()
+    a, b = far_apart(g)
+    m = ways(g, (a, b))
+    m["ways"][0] |= {"loose": True, "moves": 99}
+    put(g, "s", "p1", {"survey_ship": 1}, a)
+    told = lambda: fog.view(step(g, "ask"), "p1")["passages"]["ways"][0]                             # noqa: E731
+    c = step(g, "passages", "look")
+    passages.Passages().run(c)
+    assert told()["loose"] is None and "moves" not in told()
+    assert next(e for e in c.events if e["type"] == "passage_found")["loose"] is None
+    g.seat("p1").mods += ["wormhole_theory", "wormhole_dynamics"]
+    assert told()["loose"] is True
+
+
+def test_dynamics_is_no_way_round_the_gates():
+    g = game()
+    c = step(g, "ask")
+    g.seat("p1").mods.append("wormhole_theory")
+    assert produce.is_open(c, "p1", "wormhole_dynamics") and produce.is_open(c, "p1", "jump_gates")
+    g.seat("p1").mods.append("wormhole_dynamics")
+    assert not produce.is_open(c, "p1", "mass_transit")
+    g.seat("p1").mods.append("jump_gates")
+    assert produce.is_open(c, "p1", "mass_transit")
+
+
 def test_a_wormhole_has_to_be_found_and_then_leads_through_at_once():
     g = game()
     a, b = far_apart(g)
@@ -296,7 +332,7 @@ def test_the_pages_order_and_view():
     g.groups["s"].flags["jump"] = {"way": "gate", "from": a, "to": b}
     v = tr.view_to_old(fog.view(c, "p1") | {"id": "g", "round": 5})
     assert next(f for f in v["fleets"] if f["id"] == "s")["jump"] == {"way": "gate", "start": a, "to": b}
-    assert v["passages"]["wormholes"] == [{"id": "w1", "name": "W1", "loose": False, "closed": 0, "ends": [{"pos": [round(n, 3) for n in g.sites[a].pos], "star": a}, None]}]
+    assert v["passages"]["wormholes"] == [{"id": "w1", "name": "W1", "loose": None, "closed": 0, "ends": [{"pos": [round(n, 3) for n in g.sites[a].pos], "star": a}, None]}]
     assert {x["star"] for x in v["passages"]["gates"]} == {a, b}
     col = next(x for x in v["colonies"] if x["star"] == a)
     assert (col["gate"], col["gravity_well"]) == (2, 1)
