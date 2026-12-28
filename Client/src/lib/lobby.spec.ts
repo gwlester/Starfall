@@ -31,6 +31,11 @@ describe('lobby helpers', () => {
 		expect(t).toContain('the turn is skipped');
 		expect(settingsText({ ...st, deadline_days: null })).not.toContain('Missing');
 	});
+	it('has no opening purchase in a quick start', () => {
+		const of = (st: object) => settingsList(st).find(([k]) => k === 'Opening purchase')![1];
+		expect(of({ scenario: 'space_gamer_2', opening_purchase: true })).toContain('none');
+		expect(of({ scenario: 'standard', opening_purchase: true })).toBe('on');
+	});
 	it('counts down the time left', () => {
 		expect(timeLeft(1000 + 247, true, 1000)).toBe('4:07');
 		expect(timeLeft(1000, true, 2000)).toBe('0:00');

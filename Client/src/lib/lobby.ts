@@ -60,7 +60,7 @@ export function settingsList(st: Json, map?: Json, names: Names = {}): [string, 
 	rows.push(['Game length', st.turns ? `${st.turns} turns` : 'no turn limit']);
 	if (st.win_conditions?.length) rows.push(['Ways to win', st.win_conditions.map((w: string) => names[w] || w).join('; ')]);
 	rows.push(['Scenario', SCENARIOS[st.scenario] || st.scenario]);
-	rows.push(['Opening purchase', st.opening_purchase ? 'on' : 'off']);
+	rows.push(['Opening purchase', st.scenario && st.scenario !== 'standard' ? 'none (only in the standard scenario)' : st.opening_purchase ? 'on' : 'off']);
 	rows.push(['Races', `${RACE_MODES[st.race_choice] || st.race_choice || 'each player picks'}${st.shared_races ? '; players may share a race' : ''}`]);
 	rows.push(['Technology', st.expanded_tech ? 'expanded variant' : 'standard']);
 	rows.push(['Capture the Flag', st.capture_the_flag ? 'on' : 'off']);

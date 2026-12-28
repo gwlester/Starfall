@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Geo, cloudOutline, discOutline, isHexCloud, fit, hash01, toScreen, toWorld, zoomAt, type Pt } from './geo.ts';
+import { AS_IT_IS, Geo, flipFrom, flipText, flipped, type Flip, cloudOutline, discOutline, isHexCloud, fit, hash01, toScreen, toWorld, zoomAt, type Pt } from './geo.ts';
 
 describe('geometry', () => {
 	const g = new Geo([-10, -5, 10, 5]);
@@ -11,6 +11,30 @@ describe('geometry', () => {
 		const back = g.units(g.px([3.5, -2]));
 		expect(back[0]).toBeCloseTo(3.5);
 		expect(back[1]).toBeCloseTo(-2);
+	});
+	it('flips every way round and back, clicks included', () => {
+		const at = (f: Flip, p: Pt) => { const q = new Geo([-10, -5, 10, 5], f).px(p); return [Math.round(q.x), Math.round(q.y)]; };
+		const p: Pt = [3.5, -2], [x, y] = at(AS_IT_IS, p);
+		expect(at(flipped(AS_IT_IS, 'h'), p)).toEqual([Math.round(g.w) - x, y]);
+		expect(at(flipped(AS_IT_IS, 'v'), p)).toEqual([x, Math.round(g.h) - y]);
+		expect(at(flipped(AS_IT_IS, 'd'), p)).toEqual([y, x]);
+		const seen = new Set<string>();
+		for (const a of ['', 'd']) for (const b of ['', 'h']) for (const c of ['', 'v']) {
+			const f = flipFrom(a + b + c), s = new Geo([-10, -5, 10, 5], f), now = s.px(p), u = s.units(now);
+			expect(flipText(f)).toBe(a + b + c);
+			expect(u[0]).toBeCloseTo(3.5);
+			expect(u[1]).toBeCloseTo(-2);
+			seen.add(at(f, p).join());
+			expect([s.w, s.h]).toEqual(f.d ? [g.h, g.w] : [g.w, g.h]);
+			for (const how of ['h', 'v', 'd'] as const) {                 // each flips what is seen now, and twice is as before
+				const next = new Geo(s.bounds, flipped(f, how)).px(p);
+				expect(next.x).toBeCloseTo(how === 'h' ? s.w - now.x : how === 'd' ? now.y : now.x);
+				expect(next.y).toBeCloseTo(how === 'v' ? s.h - now.y : how === 'd' ? now.x : now.y);
+				expect(flipped(flipped(f, how), how)).toEqual(f);
+			}
+		}
+		expect(seen.size).toBe(8);
+		expect(flipFrom(null)).toEqual(AS_IT_IS);
 	});
 	it('fits the map into an area and zooms around a point', () => {
 		const c = fit(g, 800, 600);

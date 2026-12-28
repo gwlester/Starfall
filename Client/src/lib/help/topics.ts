@@ -109,7 +109,7 @@ The link opens the game; a friend without an account signs in or registers there
 	// ---- Playing ----
 	{ id: 'screen', section: 'Playing', title: 'The game screen', need: 'join', game: true, body: `
 <ul><li><b>Top bar:</b> your race, the turn, your ships' speed and range, a 📣 count of announcements, whether your orders are saved, and <b>End turn</b>.</li>
-<li><b>Map:</b> drag to move. To zoom, use the <b>+</b> and <b>−</b> buttons on the map, the scroll wheel of your mouse, or pinch with two fingers on a touch screen. The <b>⤢</b> button shows the whole map. Tap a star to see what you know about it.</li>
+<li><b>Map:</b> drag to move. To zoom, use the <b>+</b> and <b>−</b> buttons on the map, the scroll wheel of your mouse, or pinch with two fingers on a touch screen. The <b>⤢</b> button shows the whole map; <b>⇄</b> flips it (see <i>Flip the map</i>). Tap a star to see what you know about it.</li>
 <li><b>Panels</b> (on a phone, drag the bar at the bottom up): Fleets, Colonies, Stars, Research, Chat, History, and More (score, standing orders, players, feedback, resign).</li></ul>` },
 	{ id: 'turn', section: 'Playing', title: 'Orders and ending your turn', need: 'join', game: true, body: `
 <p>Every order you give is <b>saved by itself</b> (the top bar says <i>Orders saved</i>); there is no send button. Change your mind as often as you like until the turn is played.</p>
@@ -167,6 +167,11 @@ Each colony gets <b>Excess Domestic Product (EDP)</b>: 1 per million people and 
 <li><b>Installations:</b> factories (more EDP), missile bases and planet shields (defense).</li>
 <li><b>Research:</b> EDP put into a technology.</li></ul>
 <p>The dialog adds up what each colony spends. Press <b>Submit production</b>; you can change it until the turn is played. A colony with no plan puts its EDP into the research it paid for last.</p>` },
+	{ id: 'flip', section: 'Playing', title: 'Flip the map', need: 'join', game: true, body: `
+<p>The <b>⇄</b> button on the map opens a small menu: <b>Left–right</b>, <b>Top–bottom</b> and <b>Diagonal</b> each flip the map once more, and you can combine them, which also turns it. <b>As it was</b> goes back. A diagonal flip makes a wide map tall, for a phone held upright.</p>
+<ul><li>Names stay upright and read from left to right.</li>
+<li>Only you see it. It is kept for this game on this device, and the ⇄ button is highlighted while the map is flipped.</li>
+<li>Others may see the map another way round: in chat, use the names of stars and the numbers of entry points rather than "top left".</li></ul>` },
 	{ id: 'opening', section: 'Production and research', title: 'The opening purchase', need: 'join', game: true, body: `
 <p>In some games you spend 25 EDP on ships before turn 1. A dialog asks for it; the total must not go over 25.</p>` },
 	{ id: 'research', section: 'Production and research', title: 'Research', need: 'join', game: true, body: `
@@ -393,7 +398,7 @@ A private map can only be used in a game for invited users (players are AI or in
 <li><b>Turn time limit:</b> how long players have for each turn: 1 to 30 days, or 1 to 15 minutes for a <i>real-time</i> game where everyone plays at once; <i>none</i> for test games.</li>
 <li><b>A player who misses the time limit:</b> leaves the game (see <i>A player who leaves</i>), or is skipped (their turn is played as if they had ended it without orders).</li>
 <li><b>Game length</b> (44 turns or more, or no limit) and <b>ways to win</b>. With two or more people, the <b>last human standing</b> always wins: who is left when all others who are people are out or have left. A game with no turn limit needs one of the other ways to win, or optional rule D (weaker planet shields): without rule D a colony with a planet shield cannot be conquered, so last human standing and Capture the Flag might never decide the game. A solo game with rule D needs a way to win or Capture the Flag.</li>
-<li><b>Scenario:</b> standard (fleets enter from the edge, optional 25 EDP opening purchase) or quick start (home colonies).</li>
+<li><b>Scenario:</b> standard (fleets enter from the edge, optional 25 EDP opening purchase) or quick start (a colonized home star, more ships, Industrial Technology and Speed 3 from the beginning; no opening purchase).</li>
 <li>Options: expanded technology, Capture the Flag, random disasters, bioweapons, and the optional rules (hover one for a summary). The guarded-star rule (H2) needs a map with a guarded star.</li>
 <li><b>A player who leaves</b>: taken over by an AI, frozen, or removed; and how many times you may let someone back in.</li>
 <li><b>Look:</b> <i>Account look</i> (each player's own), or one you pick, which every player then sees in this game.</li></ul>

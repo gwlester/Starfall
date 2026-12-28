@@ -4,7 +4,8 @@
 	// Drag to pan, pinch or wheel to zoom, tap a fleet or star. Right-click (desktop) or long-press gives `onsend`.
 	import type { Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
-	import { S, cloudOutline, discOutline, fit, isHexCloud, type Disc, hash01, toScreen, toWorld, zoomAt, type Cam, type Pt, type XY } from './geo.ts';
+	import { S, cloudOutline, discOutline, fit, flipFrom, flipText, flipped, isHexCloud, type Disc, type Flip, hash01, toScreen, toWorld, zoomAt, type Cam, type Pt, type XY } from './geo.ts';
+	import { pref } from '#lib/session.ts';
 	import { shipCount } from './text.ts';
 	import type { Game } from './game.svelte.ts';
 	import type { Snippet } from 'svelte';
@@ -30,6 +31,14 @@
 		if (!g.geo || !w || !h) return;
 		moved = false;
 		cam = fit(g.geo, w, Math.max(120, h - inset));
+	}
+	let flips = $state(false);
+	const flipKey = $derived('mapFlip:' + g.id);
+	$effect.pre(() => { g.flip = flipFrom(pref(flipKey)); });
+	function flip(how: keyof Flip | null): void {
+		g.flip = how ? flipped(g.flip, how) : flipFrom(null);
+		pref(flipKey, flipText(g.flip) || null);
+		fitView();
 	}
 	export function zoom(f: number): void {
 		moved = true;
@@ -159,6 +168,7 @@
 	function down(e: PointerEvent) {
 		if (e.button !== 0 && e.pointerType === 'mouse') return;
 		svgEl.setPointerCapture(e.pointerId);
+		flips = false;
 		const p = local(e);
 		pointers.set(e.pointerId, p);
 		if (pointers.size === 1) {
@@ -291,6 +301,15 @@
 			<button aria-label="Zoom in" onclick={() => zoom(1.3)}>+</button>
 			<button aria-label="Zoom out" onclick={() => zoom(1 / 1.3)}>−</button>
 			<button aria-label="Show the whole map" onclick={fitView}>⤢</button>
+			<button class={{ on: flipText(g.flip) }} aria-label="Flip the map" title="Flip the map{flipText(g.flip) ? ' (it is flipped now)' : ''}" aria-expanded={flips} onclick={() => (flips = !flips)}>⇄</button>
+			{#if flips}
+				<div class="flips" role="group" aria-label="Flip the map">
+					<button onclick={() => flip('h')}>↔ Left–right</button>
+					<button onclick={() => flip('v')}>↕ Top–bottom</button>
+					<button onclick={() => flip('d')}>⤡ Diagonal</button>
+					<button disabled={!flipText(g.flip)} onclick={() => flip(null)}>As it was</button>
+				</div>
+			{/if}
 		</div>
 		{#if cardPos && card}
 			<div class="card" style="left:{cardPos.x}px;top:{cardPos.y}px" bind:clientWidth={cardW} bind:clientHeight={cardH}>{@render card()}</div>
@@ -314,6 +333,10 @@
 	@media (prefers-reduced-motion: reduce) { .glyph, .glow { animation: none; } }
 	.zoom { position: absolute; left: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
 	.zoom button { width: 34px; height: 34px; padding: 0; font-size: 18px; line-height: 1; opacity: 0.85; }
+	.zoom > .on { border-color: var(--accent); color: var(--accent); opacity: 1; }
+	.zoom .flips { position: absolute; left: 40px; top: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; z-index: 6; }
+	.zoom .flips button { width: auto; height: 34px; padding: 0 10px; font-size: 1em; text-align: left; white-space: nowrap; opacity: 1; }
+	.zoom .flips button:disabled { opacity: 0.45; }
 	.card { position: absolute; width: min(300px, calc(100% - 8px)); max-height: calc(100% - 8px); overflow: auto; z-index: 5;
 		background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px #0008; touch-action: auto; user-select: text; }
 </style>

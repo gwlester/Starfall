@@ -149,3 +149,8 @@ def test_templates(api):
     api.refused("/api/me/templates", "ann", {"name": "one more", "form": form}, "at most 30")
     api.ok("/api/me/templates", "ann", {"name": "renamed", "was": "t0"})                               # also when it is full
     assert len(api.ok("/api/me/templates/delete", "ann", {"name": "Long game"})["templates"]) == 29
+
+
+def test_a_quick_start_has_no_opening_purchase(api):
+    of = lambda **s: api.svc.store.get_game(api.game("ann", FOUR, settings=s))["meta"]["settings"]["opening_purchase"]                               # noqa: E731
+    assert of(opening_purchase=True) and not of(opening_purchase=True, scenario="space_gamer_2") and not of(opening_purchase=False)

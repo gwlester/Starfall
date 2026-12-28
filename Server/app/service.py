@@ -597,7 +597,7 @@ class Service(describe.Describe, Records, Invites, Templates, Playing, Talk, Map
                 missed_turn=str(st.get("missed_turn") or "kick"),
                 scenario=st.get("scenario", "standard"),
                 optional_rules=list(st.get("optional_rules", [])), kicked_policy=st.get("kicked_policy", "ai"),
-                opening_purchase=bool(st.get("opening_purchase", True)), expanded_tech=bool(st.get("expanded_tech", False)),
+                opening_purchase=bool(st.get("opening_purchase", True)) and st.get("scenario", "standard") == "standard", expanded_tech=bool(st.get("expanded_tech", False)),
                 shared_research=bool(st.get("shared_research", True)),
                 disasters=str(st.get("disasters") or "off"), capture_the_flag=bool(st.get("capture_the_flag", False)),
                 bioweapons=bool(st.get("bioweapons", False)),

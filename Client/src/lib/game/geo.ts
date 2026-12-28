@@ -8,21 +8,38 @@ export interface Cam { x: number; y: number; k: number }
 export const S = 48;
 export const MARGIN = 1.6;
 
+/** How a player sees the map: turned over the diagonal first (top left stays), then left to right and top to bottom. Any of the 8 ways round. */
+export interface Flip { d: boolean; h: boolean; v: boolean }
+export const AS_IT_IS: Flip = { d: false, h: false, v: false };
+/** The map as it is seen now, flipped once more. */
+export function flipped(f: Flip, how: keyof Flip): Flip {
+	return how === 'h' ? { ...f, h: !f.h } : how === 'v' ? { ...f, v: !f.v } : { d: !f.d, h: f.v, v: f.h };
+}
+export const flipText = (f: Flip): string => (['d', 'h', 'v'] as const).filter((k) => f[k]).join('');
+export const flipFrom = (t: string | null): Flip => ({ d: !!t?.includes('d'), h: !!t?.includes('h'), v: !!t?.includes('v') });
+
 export class Geo {
-	constructor(public bounds: number[]) {}
+	constructor(public bounds: number[], public flip: Flip = AS_IT_IS) {}
 	/** World units to map pixels. */
 	px(p: Pt): XY {
-		return { x: (p[0] - this.bounds[0] + MARGIN) * S, y: (this.bounds[3] - p[1] + MARGIN) * S };
+		let x = (p[0] - this.bounds[0] + MARGIN) * S, y = (this.bounds[3] - p[1] + MARGIN) * S;
+		if (this.flip.d) [x, y] = [y, x];
+		return { x: this.flip.h ? this.w - x : x, y: this.flip.v ? this.h - y : y };
 	}
 	/** Map pixels to world units. */
 	units(q: XY): Pt {
-		return [q.x / S + this.bounds[0] - MARGIN, this.bounds[3] + MARGIN - q.y / S];
+		let x = this.flip.h ? this.w - q.x : q.x, y = this.flip.v ? this.h - q.y : q.y;
+		if (this.flip.d) [x, y] = [y, x];
+		return [x / S + this.bounds[0] - MARGIN, this.bounds[3] + MARGIN - y / S];
+	}
+	private side(i: number): number {
+		return (this.bounds[i + 2] - this.bounds[i] + 2 * MARGIN) * S;
 	}
 	get w(): number {
-		return (this.bounds[2] - this.bounds[0] + 2 * MARGIN) * S;
+		return this.side(this.flip.d ? 1 : 0);
 	}
 	get h(): number {
-		return (this.bounds[3] - this.bounds[1] + 2 * MARGIN) * S;
+		return this.side(this.flip.d ? 0 : 1);
 	}
 }
 

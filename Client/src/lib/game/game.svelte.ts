@@ -2,7 +2,7 @@
 // and what is selected on screen. Pages and panels share one Game.
 import { api, engine, type Json } from '../api.ts';
 import { app } from '../app.svelte.ts';
-import { Geo } from './geo.ts';
+import { AS_IT_IS, Geo, type Flip } from './geo.ts';
 import { Words } from './text.ts';
 import { Orders } from './orders.svelte.ts';
 
@@ -43,7 +43,9 @@ export class Game {
 	/** True while the chat is on screen, so reading it marks it read. */
 	chatOpen = false;
 	msgBad = $state(false);
-	geo = $derived(this.map ? new Geo(this.map.bounds) : null);
+	/** Which way round this player sees the map (on this device). */
+	flip = $state<Flip>(AS_IT_IS);
+	geo = $derived(this.map ? new Geo(this.map.bounds, this.flip) : null);
 	words = $derived(this.view ? new Words(this.view) : null);
 	stars = $derived(new Map<string, Json>((this.map?.stars || []).map((s: Json) => [s.name, s])));
 	systems = $derived(new Map<string, Json>((this.view?.systems || []).map((s: Json) => [s.name, s])));

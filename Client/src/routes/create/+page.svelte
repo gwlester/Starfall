@@ -54,7 +54,7 @@
 		dl = s.deadline_minutes ? `m${s.deadline_minutes}` : s.deadline_days ? String(s.deadline_days) : ''; missed = s.missed_turn || 'kick';
 		noLimit = !s.turns; turns = s.turns || 44;
 		wins = (s.win_conditions || []).filter((w: string) => w !== 'last_human' && has(O!.win_conditions, w));
-		scenario = s.scenario || 'standard'; opening = s.opening_purchase !== false; expanded = !!s.expanded_tech; sharing = s.shared_research !== false;
+		scenario = s.scenario || 'standard'; opening = scenario !== 'standard' || s.opening_purchase !== false; expanded = !!s.expanded_tech; sharing = s.shared_research !== false;
 		ctf = !!s.capture_the_flag; disasters = s.disasters || 'off'; bio = !!s.bioweapons;
 		kick = s.kicked_policy || 'ai'; takeover = s.takeover_level || 'balanced'; rejoin = s.rejoin_limit || 0;
 		rules = (s.optional_rules || []).filter((r: string) => has(O!.optional_rules, r));
@@ -237,7 +237,8 @@
 			</span>
 			<label for="cScen">Scenario</label>
 			<span><select id="cScen" bind:value={scenario}><option value="standard">standard (enter from the edge)</option><option value="space_gamer_2">quick start (home colonies)</option></select>
-				<label class="inl"><input type="checkbox" bind:checked={opening} disabled={scenario !== 'standard'} /> opening purchase (25 EDP)</label></span>
+				{#if scenario === 'standard'}<label class="inl"><input type="checkbox" bind:checked={opening} /> opening purchase (25 EDP)</label>
+				{:else}<span class="muted" data-testid="quickstart">no opening purchase: you begin with a colonized home star, more ships, Industrial Technology and Speed 3 instead</span>{/if}</span>
 			<span class="lab">Technology</span>
 			<span><label class="inl"><input type="checkbox" bind:checked={expanded} /> expanded technology variant (carriers for patrol boats, mega missile bases, climate control, Improved Defense; corvettes need research).</label> <span class="muted"><b>Better in long games:</b> it has more to pay for, and most of level 3 and 4 comes after turn 44.</span></span>
 			<span class="lab">Capture the Flag</span>
