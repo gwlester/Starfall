@@ -150,8 +150,9 @@ def hold(ctx) -> None:
             continue
         ill = {p.parent for p in g.settled(s.id) if p.flags.get("strain") or p.flags.get("sick")}
         for x in g.groups_of(s.id):
-            if x.site in ill and x.route:
+            if x.site in ill and (x.route or "jump" in x.flags):
                 x.route, x.goal = [], None
+                x.flags.pop("jump", None)
                 ctx.emit("kept_in", seat=s.id, group=x.id, name=x.name, site=x.site)
 
 

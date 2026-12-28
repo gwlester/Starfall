@@ -2,7 +2,8 @@
   "setup": [
     {"block": "guard", "place": true, "rule": "guards"},
     {"block": "targets", "rule": "secret_target"},
-    {"block": "capital", "act": "place", "rule": "capitals"}
+    {"block": "capital", "act": "place", "rule": "capitals"},
+    {"block": "passages", "act": "place", "rule": "wormholes"}
   ],
   "before": [{"block": "buy"}],
   "round": [
@@ -11,6 +12,7 @@
     {"block": "capital", "act": "load", "rule": "capitals"},
     {"block": "move_together"},
     {"block": "standing", "late": true},
+    {"block": "passages", "act": "through", "rule": "wormholes"},
     {"block": "sight"},
     {"block": "explore"},
     {"block": "plagues", "act": "log", "rule": "bioweapons"},
@@ -34,6 +36,7 @@
     {"block": "produce"},
     {"block": "terraform", "rule": "terraforming"},
     {"block": "plagues", "act": "projects", "rule": "bioweapons"},
+    {"block": "passages", "act": "look", "rule": "wormholes"},
     {"block": "meet"},
     {"block": "eliminate"}
   ]

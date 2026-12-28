@@ -16,6 +16,9 @@ roomy (how much more than usual a part holds for this seat, factor), send (when 
   ignores           tracks and rules it takes no notice of (to find out what they are worth)
   terraform         {share (of a site's income), rounds that must be left}
   trade             {within (rounds in which a trader has to pay for itself), share}
+  gates             {most (gates of its own), apart, income (of a site that builds one), rounds that must be left}
+  wells             {near (how close a known enemy is), rounds that must be left}
+  survey            {from (round), income (of a site that builds a survey ship; it wants one at a time)}
   timid             keeps away from places near known enemies, and defends only against weaker ones
 With "rules" {rule: changes} the settings are other ones when a game has chosen that rule (as in a pack's own rules).
 """
@@ -24,7 +27,7 @@ from __future__ import annotations
 import copy
 from functools import lru_cache
 
-from .blocks import capital, fog, holds, plagues, prizes, produce, sites, terraform, trade, travel
+from .blocks import capital, fog, holds, interdict, passages, plagues, prizes, produce, sites, terraform, trade, travel
 from gamekit.engine import Context
 from gamekit.geometry import dist
 from gamekit.pack import changed
@@ -114,6 +117,8 @@ class Planner:
         self.serial = 0
         self.need_explorer = False
         self.ignores = set(level.get("ignores", []))
+        self.ways, self.gate_sites = None, None
+        self.surveying = any(self.surveys(x) for x in self.g.groups_of(sid))
         self.busy_routes: dict[tuple, int] = {}            # (from, to) -> what traders on it can hold
 
     # -- what it knows ------------------------------------------------------------------------------------------
@@ -191,7 +196,7 @@ class Planner:
 
     def free(self, x) -> bool:
         """Can this group take a new order now?"""
-        return x.pos is None or x.site is not None or self.trial.allowed("orders.anywhere", self.sid)
+        return x.pos is None or x.site is not None or travel.resting(self.trial, x) or self.trial.allowed("orders.anywhere", self.sid)
 
     def route(self, x, site: str):
         bad, route, _ = travel.plan(self.trial, self.sid, {"do": "move", "group": x.id, "to": site})
@@ -200,11 +205,56 @@ class Planner:
     def go(self, x, site: str) -> bool:
         if x.site == site:
             return True
-        if self.route(x, site) is None:
+        way = self.route(x, site)
+        jump = self.shortcut(x, site, way)
+        if way is None and jump is None:
             return False
-        self.orders.append({"do": "move", "group": x.id, "to": site})
+        self.orders.append(jump or {"do": "move", "group": x.id, "to": site})
         self.claimed.add(site)
         return True
+
+    def _passages(self) -> list[tuple]:
+        """(order, near end, far end or None) for everything it could go through."""
+        if self.ways is None:
+            self.ways, c = [], self.ctx
+            if passages.data(c) and "wormholes" not in self.ignores:
+                for w in self.g.marks["passages"]["ways"]:
+                    for to in (0, 1):
+                        if w["ends"][1 - to]:
+                            self.ways.append(({"way": w["id"], "to": to}, w["ends"][1 - to], w["ends"][to]))
+                mine = sorted(passages.gates(c, self.sid))
+                self.ways += [({"way": "gate", "from": a, "to": b}, {"pos": self.pos[a], "site": a}, {"pos": self.pos[b], "site": b}) for a in mine for b in mine if a != b]
+                self.ways = [w for w in self.ways if not passages.shut(c, w[0])]
+        return self.ways
+
+    def shortcut(self, x, site: str, way) -> dict | None:
+        """The jump that gets it there sooner than flying does (`way`), if there is one."""
+        if not self._passages():
+            return None
+        here, s, best = travel.start_of(self.trial, x), travel.speed(self.trial, x), None
+        n = len(travel.stops(self.trial, x, way)) if way is not None else 99
+        for a, near, far in self._passages():
+            if far:
+                t = max(1, -(-dist(here, near["pos"]) // s)) + -(-dist(self.pos[site], far["pos"]) // s)
+                if t < n and t < 80 and passages.plan(self.trial, self.sid, order := {"do": "jump", "group": x.id, **a})[0] is None:
+                    n, best = t, order
+        return best
+
+    def surveys(self, x) -> bool:
+        d = passages.data(self.ctx)
+        return bool(d) and all(t in self.ctx.tagged(d["survey"]) for t in x.units)
+
+    def peek(self, x) -> bool:
+        """A survey ship goes through a wormhole of which it does not know where it leads, the nearest first."""
+        here = travel.start_of(self.trial, x)
+        for a, near, far in sorted(self._passages(), key=lambda w: dist(here, w[1]["pos"])):
+            if far is None and a["way"] not in self.claimed:
+                order = {"do": "jump", "group": x.id, **a}
+                if passages.plan(self.trial, self.sid, order)[0] is None:
+                    self.orders.append(order)
+                    self.claimed.add(a["way"])
+                    return True
+        return False
 
     def there_now(self, x, site: str) -> bool:
         """Does it get there this round, if nothing stops it?"""
@@ -431,6 +481,11 @@ class Planner:
         if self.need_explorer and not besieged and left >= ctx.pack.units[lone]["cost"]:                    # a plague is waiting for one
             units[lone], self.need_explorer = 1, False
             left -= ctx.pack.units[lone]["cost"]
+        ship = "survey_ship"
+        if ship in r["units"] and self.level.get("survey") and "wormholes" not in self.ignores and not besieged and not self.surveying and g.round >= self.level["survey"]["from"] \
+                and ctx.rounds - g.round > 15 and income >= self.level["survey"]["income"] and left >= ctx.pack.units[ship]["cost"]:
+            units[ship], self.surveying = 1, True
+            left -= ctx.pack.units[ship]["cost"]
         send = self.roles["send"]
         if p.holder is None and self.places_left and g.round <= ctx.rounds - send["stop"] and people > send["over"] * most and most >= send["least_room"]:
             with_bonus = lambda n: n + produce.extra(r, n, grown)          # noqa: E731
@@ -449,6 +504,7 @@ class Planner:
                 left -= fare(n)
         buy, left = self._works(p, income, left, besieged)
         e |= {k: v for k, v in buy.items() if k != "units"}
+        doors, left = self._doors(p, income, left, people)
         for t, n in buy.get("units", {}).items():
             units[t] = units.get(t, 0) + n
         cap = produce.pay_cap(r, people)
@@ -456,7 +512,7 @@ class Planner:
         need = need if cap is None else min(need, cap - first)
         pay = min(need, max(0, int(income * level["research"]) - first))
         left -= pay + first
-        install = {}
+        install = dict(doors)
         for t, share in level["spend"].items():
             it = r["install"][t]
             late = g.round > ctx.rounds - level.get("stop", {}).get(t, 0)                # it would not pay for itself any more
@@ -524,6 +580,29 @@ class Planner:
                 out["units"] = {best[1]: 1}
                 left -= ctx.pack.units[best[1]]["cost"]
                 self._take(p.parent, best[2], d["units"][best[1]])
+        return out, left
+
+    def _doors(self, p, income: int, left: int, people: int) -> tuple[dict, int]:
+        """Gates, some way apart from each other, and gravity wells where enemies are near. Returns ({item: count}, what is left)."""
+        ctx, out, mods, more = self.ctx, {}, self.g.seat(self.sid).mods, self.ctx.rounds - self.g.round
+        want, d = self.level.get("gates"), passages.data(ctx)
+        if p.holder is not None:
+            return out, left
+        items = produce.rules(ctx)["install"]
+        if want and d and "gates" not in self.ignores and "jump_gate" in items and items["jump_gate"]["requires"] in mods and more >= want["rounds"]:
+            if self.gate_sites is None:
+                self.gate_sites = {q.parent for q in self.g.settled(self.sid) if q.store(d["store"])} | {s for s, k in passages.gates(ctx, self.sid).items() if k == "old"}
+            have, cost = p.store(d["store"]), items["jump_gate"]["cost"]
+            new = len(self.gate_sites) < want["most"] and all(dist(self.pos[p.parent], self.pos[s]) >= want["apart"] for s in self.gate_sites)
+            if (0 < have < d["parts"] or not have and new and income >= want["income"]) and left >= cost:
+                out["jump_gate"] = min(d["parts"] - have, left // cost)
+                left -= out["jump_gate"] * cost
+                self.gate_sites.add(p.parent)
+        want, d = self.level.get("wells"), interdict.data(ctx)
+        if want and d and "interdiction" not in self.ignores and items["gravity_well"]["requires"] in mods and more >= want["rounds"] and not p.store(d["store"]) \
+                and people >= 10 and left >= items["gravity_well"]["cost"] and any(dist(self.pos[p.parent], self.pos[s]) <= want["near"] for s in self.theirs):
+            out["gravity_well"] = 1
+            left -= items["gravity_well"]["cost"]
         return out, left
 
     def _partners(self, site: str) -> list[str]:
@@ -606,6 +685,9 @@ class Planner:
         for x in all_mine:
             if self.free(x) and x.total() == x.count(self.roles["explorer"]):
                 self.explore(x)
+            elif self.free(x) and self.surveys(x) and not self.peek(x) and not (x.site and self.g.round % 2):       # (otherwise it looks for more)
+                stars = sorted(self.pos, key=lambda s: ((sum(map(ord, s + x.id)) + self.g.round) % 7, s))
+                any(self.go(x, s) for s in stars if s != x.site and s not in self.enemies and dist(self.pos[s], travel.start_of(self.trial, x)) <= 8)
         for x in all_mine:
             if self.free(x) and self.armed(x):
                 self.fight(x)

@@ -7,9 +7,9 @@ from gamekit.blocks import Block, register
 
 def allowed(ctx) -> list[str] | None:
     """The orders there are in this game."""
-    from . import plagues, trade
+    from . import passages, plagues, trade
     allow = ctx.step.get("allow")
-    return [*allow, *["release"] * bool(plagues.data(ctx)), *["trade"] * bool(trade.data(ctx))] if allow else allow
+    return [*allow, *["release"] * bool(plagues.data(ctx)), *["trade"] * bool(trade.data(ctx)), *["jump"] * bool(passages.data(ctx))] if allow else allow
 
 
 @register("ask")

@@ -15,7 +15,7 @@ from gamekit import geometry
 from gamekit.geometry import EPS, Point, dist
 from gamekit.state import Group
 from gamekit.blocks import Block, register
-from . import capital, holds, plagues, supply
+from . import capital, holds, interdict, passages, plagues, supply
 
 
 def rules(ctx) -> dict:
@@ -283,8 +283,13 @@ def charted(ctx, g: Group, every: bool = False) -> bool:
     return (all if every else any)(t in held for t in g.units)
 
 
-def plan(ctx, sid: str, a: dict):
-    """Check a move order. Returns (problem, route, goal site)."""
+def resting(ctx, g: Group) -> bool:
+    """Is it in empty space with nowhere to go (it came out of a passage)? Then it takes orders there."""
+    return g.pos is not None and g.site is None and not g.route and bool(passages.data(ctx))
+
+
+def plan(ctx, sid: str, a: dict, spot: bool = False):
+    """Check a move order. Returns (problem, route, goal site). `spot`: the place may be anywhere."""
     r, g, m = rules(ctx), ctx.game.groups.get(a["group"]), ctx.map
     if g is None or g.owner != sid:
         return f"no such group {a['group']!r}", None, None
@@ -313,9 +318,9 @@ def plan(ctx, sid: str, a: dict):
     if charted(ctx, g) and (goal is None or sid not in ctx.game.sites[goal].known_by):
         return "some units of this group go only to sites you know", None, None
     if not anywhere:
-        if goal is None:
+        if goal is None and not spot:
             return "the destination must be a site", None, None
-        if not off and g.site is None:
+        if not off and g.site is None and not resting(ctx, g):
             return "a group must be at a site to receive orders", None, None
         if g.left == goal:
             return "cannot return to the site just left", None, None
@@ -332,7 +337,8 @@ def plan(ctx, sid: str, a: dict):
         way = m.obstacles.route(start, dest)[1:]
     route = ([start] if off else []) + way
     if tied(ctx, g) and supply.reach_of(ctx, sid) is not None:
-        for p in stops(ctx, g, route):
+        ends = stops(ctx, g, route)
+        for p in ends[-1:] if supply.strays(ctx, sid, start) else ends:
             if not supply.in_range(ctx, sid, p):
                 return f"the move would end out of supply range at ({p[0]:.1f}, {p[1]:.1f})", None, None
     return None, route, goal
@@ -355,16 +361,19 @@ def apply_orders(ctx, sid: str, actions: list[dict]) -> list[tuple[int, str]]:
             if err:
                 bad.append((i, err))
     for i, a in enumerate(actions):
-        if a["do"] == "move":
+        if a["do"] in ("move", "jump"):
             err, route, goal = capital.blocked(ctx, sid, [a["group"]]), None, None
             if not err:
-                err, route, goal = plan(ctx, sid, a)
+                err, route, goal = plan(ctx, sid, a) if a["do"] == "move" else passages.plan(ctx, sid, a)
             if err:
                 bad.append((i, err))
                 continue
             g = ctx.game.groups[a["group"]]
             g.goal, g.route = goal, list(route)
             g.flags.pop("trade", None)                     # (a move order ends a trade route)
+            g.flags.pop("jump", None)
+            if a["do"] == "jump":
+                g.flags["jump"] = {k: a[k] for k in ("way", "from", "to") if k in a}
     return bad
 
 
@@ -396,6 +405,7 @@ class MoveTogether(Block):
                 ctx.emit("order_rejected", seat=sid, index=i, reason=why)
         plagues.hold(ctx)
         movers: dict[str, _Mover] = {}
+        wells = {s.id: interdict.wells(ctx, s.id) for s in game.seats} if interdict.data(ctx) else {}
         for gid, g in sorted(game.groups.items()):
             if game.seat(g.owner).status == "removed" or not g.route:
                 continue
@@ -405,7 +415,8 @@ class MoveTogether(Block):
                 route = route[1:] if route and dist(route[0], start) <= EPS else route
                 budget -= r["enter_cost"]
             points = leg(ctx, start, route, budget).points
-            if tied(ctx, g) and supply.reach_of(ctx, g.owner) is not None and not supply.in_range(ctx, g.owner, points[-1]):
+            if tied(ctx, g) and supply.reach_of(ctx, g.owner) is not None and not supply.in_range(ctx, g.owner, points[-1]) \
+                    and not supply.strays(ctx, g.owner, start):
                 d = geometry.path_length(points)
                 while d > 0 and not supply.in_range(ctx, g.owner, geometry.point_along(points, d)[0]):
                     d -= 0.05
@@ -418,6 +429,10 @@ class MoveTogether(Block):
                     d = zone_entry(points, pos, r["zone"])
                     if d is not None:
                         mv.zones.append((d, site, site == goal))
+            for site, who in [] if not wells.get(g.owner) or interdict.slips(ctx, g) else wells[g.owner]:
+                d = zone_entry(points, m.pos[site], interdict.data(ctx)["radius"])
+                if d is not None and d > 1e-6:
+                    mv.zones.append((d, f"~{who}/{site}", False))
             movers[gid] = mv
         self._by_time(ctx, movers)
         for gid, mv in movers.items():
@@ -432,6 +447,8 @@ class MoveTogether(Block):
                         ctx.emit("arrived", group=gid, name=g.name, owner=g.owner, site=mv.stop_site)
                     g.goal = None
             else:
+                if mv.why == "well":
+                    mv.points = _cut(mv.points, mv.stop_d)
                 g.route = _rest(g.route, mv.points, geometry.path_length(mv.points), old is None)
                 g.pos, g.site = mv.points[-1], None
             g.box, g.arrived = None, game.round
@@ -441,6 +458,7 @@ class MoveTogether(Block):
     @staticmethod
     def _by_time(ctx, movers) -> None:
         """Stops, in the order they happen: a group is d/speed of the way through the round after distance d."""
+        from .ask import met_in
         due = sorted((d / mv.speed, gid, site, is_goal) for gid, mv in movers.items() for d, site, is_goal in mv.zones)
         i = 0
         while i < len(due):
@@ -450,16 +468,23 @@ class MoveTogether(Block):
                 i += 1
             stop = []
             for _, gid, site, is_goal in now:
-                if movers[gid].stop_site is None:
-                    if is_goal:
+                if movers[gid].stop_d is None:
+                    if site[0] == "~":
+                        stop.append((gid, site, "well"))
+                    elif is_goal:
                         stop.append((gid, site, "arrived"))
                     elif _enemy_there(ctx, movers, ctx.game.groups[gid], site, t):
                         stop.append((gid, site, "enemy"))
             for gid, site, why in stop:
                 mv = movers[gid]
-                if mv.stop_site is None:
-                    mv.stop_site, mv.why = site, why
+                if mv.stop_d is None:
+                    mv.stop_site, mv.why = None if why == "well" else site, why
                     mv.stop_d = next(d for d, s, _ in mv.zones if s == site)
+                    if why == "well":
+                        g, (who, at) = ctx.game.groups[gid], site[1:].split("/")
+                        ctx.emit("stopped", group=gid, name=g.name, owner=g.owner, site=at, reason="well", by=who)
+                        ctx.emit("caught", seat=who, site=at, by=g.owner, units=dict(g.units))
+                        met_in(ctx, at, who, g.owner)
                     if why == "enemy":
                         g = ctx.game.groups[gid]
                         ctx.emit("stopped", group=gid, name=g.name, owner=g.owner, site=site, reason="enemy")

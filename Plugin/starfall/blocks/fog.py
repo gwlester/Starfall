@@ -10,7 +10,7 @@ The view is made from the cut-down copy of the game, never from the game: what i
 from __future__ import annotations
 
 from gamekit.state import Group
-from . import capital, plagues, produce, sites, supply, tally, terraform, trade, travel
+from . import capital, passages, plagues, produce, sites, supply, tally, terraform, trade, travel
 
 FAR = 1_000_000
 
@@ -88,6 +88,8 @@ def known_game(ctx, sid: str):
         new.marks["capitals"] = capital.known(ctx, sid)
     if (mine := plagues.known(ctx, sid)) is not None:
         new.marks["plagues"] = mine
+    if "passages" in g.marks:
+        new.marks["passages"] = passages.known(ctx, sid)
     for x in new.groups.values():
         x.flags.pop("carries", None), x.flags.pop("strain", None)
     for s in new.sites.values():                           # nobody is told that a sickness will come back, or that somebody made it
@@ -110,7 +112,7 @@ def view(ctx, sid: str) -> dict:
             mine.append({"id": i, "name": x.name, "units": x.units, "pos": x.pos, "site": x.site, "goal": x.goal, "route": x.route, "left": x.left,
                          "merged": x.merged, "arrived": x.arrived, "standing": x.standing,
                          "stops": travel.stops(c, x, x.route) if x.route and "move_together" in has else []}
-                        | ({"loads": x.flags["loads"]} if "loads" in x.flags else {}) | trade.about(x))
+                        | {k: x.flags[k] for k in ("loads", "jump") if k in x.flags} | trade.about(x))
     out = {"me": {"id": sid, "name": me.name, "entry": me.entry, "status": me.status, "mods": me.mods, "points": me.points, "banked": me.banked,
                   "standing": me.standing, "info": me.info},
            "seats": [_seat(d, me, s) | {"traits": _traits(ctx, s)} for s in g.seats], "mine": mine, "others": others,
@@ -124,6 +126,8 @@ def view(ctx, sid: str) -> dict:
         out["score"] = tally.score(c, sid)
     if "guards" in g.marks:
         out["guards"] = g.marks["guards"]
+    if "passages" in g.marks:
+        out["passages"] = {k: g.marks["passages"][k] for k in ("ways", "ruins", "shut")} | {"gates": passages.gates(c, sid)}
     if "plagues" in g.marks:
         p = g.marks["plagues"]
         out["plagues"] = {"hand": p["hands"][sid], "delay": p["delay"][sid], "chance": p["chance"], "delays": p["delays"]}
