@@ -165,7 +165,7 @@ Each colony gets <b>Excess Domestic Product (EDP)</b>: 1 per million people and 
 <ul><li><b>Emigrants</b> leave in new transports (1 EDP each) at that star, ready to settle elsewhere. Every 3 emigrants bring 1 extra person, up to the limit shown.</li>
 <li><b>Ships</b> appear at the colony's star.</li>
 <li><b>Installations:</b> factories (more EDP), missile bases and planet shields (defense).</li>
-<li><b>Research:</b> EDP put into a technology.</li></ul>
+<li><b>Research:</b> EDP put into technologies. Pick one, and <b>another technology…</b> below it to split the EDP between several.</li></ul>
 <p>The dialog adds up what each colony spends. Press <b>Submit production</b>; you can change it until the turn is played. A colony with no plan puts its EDP into the research it paid for last.</p>` },
 	{ id: 'flip', section: 'Playing', title: 'Flip the map', need: 'join', game: true, body: `
 <p>The <b>⇄</b> button on the map opens a small menu: <b>Left–right</b>, <b>Top–bottom</b> and <b>Diagonal</b> each flip the map once more, and you can combine them, which also turns it. <b>As it was</b> goes back. A diagonal flip makes a wide map tall, for a phone held upright.</p>

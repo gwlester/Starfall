@@ -52,3 +52,58 @@ test('production opens by itself when due, adds up the EDP, and is submitted', a
 	await expect(page.getByTestId('production')).toBeVisible();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('a colony splits its research between technologies', async ({ page, request }) => {
+	const id = await newGame(request, 'Split research', { scenario: 'space_gamer_2', optional_rules: ['F_research_cap'] }, 3);
+	const paid: Record<string, number>[] = [];
+	page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/ask/production')) paid.push(r.postDataJSON().colonies[0].research); });
+	await openGame(page, id);
+	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ });
+	const first = dlg.getByLabel(/^Research for/), one = dlg.getByLabel('Research EDP'), more = dlg.getByLabel(/^Another technology for/);
+	await expect(more).toHaveCount(0);                                            // first the first
+	await first.selectOption('speed_4');
+	await one.fill('25');
+	await expect(more.locator('option[value="speed_4"]')).toHaveCount(0);         // not the same again
+	const other = (await more.locator('option').nth(1).getAttribute('value'))!;
+	await more.selectOption(other);
+	const two = dlg.getByLabel(/^EDP for/);
+	await two.fill('5');
+	await expect(dlg.getByTestId('spend')).toHaveText(/spending 30,/);
+	await two.fill('99');                                                         // no more than the rules allow for all of them together (rule F)
+	const most = +(await two.inputValue());
+	expect(most).toBeGreaterThan(0);
+	await one.fill('0');
+	await two.fill('5');
+	await one.fill('25');
+	await dlg.locator('[data-research]').scrollIntoViewIfNeeded();
+	await page.screenshot({ path: test.info().outputPath('split.png') });
+	await dlg.getByRole('button', { name: 'Submit production' }).click();
+	await expect(dlg).toHaveCount(0);
+	expect(paid).toEqual([{ speed_4: 25, [other]: 5 }]);
+	const box = page.getByTestId('production');
+	await expect(box).toContainText('25 EDP to speed 4, 5 EDP to');
+	await box.getByRole('button').first().click();                                // both are there again to change
+	await expect(one).toHaveValue('25');
+	await expect(two).toHaveValue('5');
+	await two.fill('99');
+	await dlg.getByRole('button', { name: 'Submit production' }).click();         // the most the page allows is accepted
+	await expect(dlg).toHaveCount(0);
+	expect(paid[1]).toEqual({ speed_4: 25, [other]: most });
+	await box.getByRole('button').first().click();
+	await first.selectOption('');                                                 // the first one goes, the other stays
+	await expect(first).toHaveValue(other);
+	await expect(one).toHaveValue(String(most));
+	await one.fill('5');
+	await more.selectOption('speed_4');
+	await dlg.getByLabel(/^EDP for/).fill('25');
+	await dlg.getByRole('button', { name: 'Submit production' }).click();
+	await expect(dlg).toHaveCount(0);
+	await request.post(`/api/g/${id}/force_turn`, { headers: { 'X-Dev-User': 'player1' }, data: {} });
+	await page.reload();
+	await expect(page.getByTestId('status')).toContainText('Turn 5');
+	await page.getByRole('tab', { name: 'Research' }).click();
+	const panel = page.getByRole('tabpanel');
+	await expect(panel).toContainText(/25 of 30|25\/30/);
+	await expect(panel).toContainText(/\b5 of |\b5\/\d/);
+	await page.screenshot({ path: test.info().outputPath('after.png') });
+});

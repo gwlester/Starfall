@@ -16,14 +16,16 @@
 	const techs = $derived(techsAfter(P, plans)), hold = $derived(holds(techs));
 	const gained = (c: Json, t: string) => !P.techs.includes(t) && !c.techs.includes(t);
 	const have = (c: Json) => new Set([...techsAfter(P, plans, ckey(c)), ...c.techs]);
-	const rtech = (c: Json) => Object.keys(plans[ckey(c)].research)[0] || '';
-	const rip = (c: Json) => Object.values(plans[ckey(c)].research)[0] || 0;
+	/** What a colony pays for: [technology, EDP], in the order they were picked. */
+	const pays = (c: Json) => Object.entries(plans[ckey(c)].research);
+	const free = (c: Json) => c.research.filter((r: Json) => !(r.id in plans[ckey(c)].research));
 	/** The most each box can take: what the colony can still pay for, and no more than the rules allow. */
 	const mostPeople = (c: Json) => mostAt(P, plans, c, c.population_after_growth, (o, n) => (o.emigrate = n));
-	const mostResearch = (c: Json, tech = rtech(c)) => {
-		const r = c.research.find((x: Json) => x.id === tech);
-		return r ? mostAt(P, plans, c, Math.min(toGo(P, plans, c, r), c.research_cap ?? Infinity), (o, n) => (o.research = { [tech]: n })) : 0;
+	const mostResearch = (c: Json, tech: string, others: Record<string, number>) => {
+		const r = c.research.find((x: Json) => x.id === tech), cap = (c.research_cap ?? Infinity) - Object.values(others).reduce((a, b) => a + b, 0);
+		return r ? mostAt(P, plans, c, Math.min(toGo(P, plans, c, r), cap), (o, n) => (o.research = { ...others, [tech]: n })) : 0;
 	};
+	const without = (c: Json, tech: string) => Object.fromEntries(pays(c).filter(([t]) => t !== tech));
 	const mostToBuy = (c: Json, kind: 'ships' | 'installations', t: string, hv: Set<string>) => {
 		const all = t === 'factory' ? (factoryLimit(hv, c.population_after_growth) ?? Infinity) - c.factories : t === 'planet_shield' ? (c.shield ? 0 : 1) : t === 'climate_control' ? (plans[ckey(c)].terraform ? 0 : 1) : t in FULL ? FULL[t][1] - (c[FULL[t][0]] || 0) : Infinity;
 		return mostAt(P, plans, c, all, (o, n) => (o[kind][t] = n));
@@ -41,11 +43,13 @@
 	const mostWorks = (c: Json) => mostAt(P, plans, c, plans[ckey(c)].installations.climate_control ? 0 : c.terraform.most, (o, n) => (o.terraform = n));
 	const mostSwarm = (c: Json) => mostAt(P, plans, c, c.swarm_offer.most, (o, n) => (o.swarm = n));
 	const delays: number[] = untrack(() => g.view.plagues?.delays || [0]);
-	const delayOf = (c: Json) => plans[ckey(c)].delays?.[rtech(c)] ?? g.view.plagues?.delay[rtech(c).slice(7)] ?? 0;
-	function setResearch(c: Json, tech: string, ip: number) {
-		plans[ckey(c)].research = tech && ip ? { [tech]: ip } : tech ? { [tech]: 0 } : {};
+	const delayOf = (c: Json, tech: string) => plans[ckey(c)].delays?.[tech] ?? g.view.plagues?.delay[tech.slice(7)] ?? 0;
+	/** Pay for `to` in place of `from` (none: one more; to none: no longer), with as much of the EDP as it can take. */
+	function pickResearch(c: Json, from: string, to: string) {
+		const o = plans[ckey(c)], ip = to ? Math.min(o.research[from] || 0, mostResearch(c, to, without(c, from))) : 0;
+		const kept = pays(c).flatMap(([t, n]): [string, number][] => (t !== from ? [[t, n]] : to ? [[to, ip]] : []));
+		o.research = Object.fromEntries(from || !to ? kept : [...kept, [to, 0]]);
 	}
-
 	async function submit() {
 		busy = true;
 		const r = await g.call('production', { colonies: toOrder(P, plans) });
@@ -125,19 +129,31 @@
 				{#each o.illusions ?? [] as i, n (illusionText(i) + n)}<div class="ok">Illusion of {illusionText(i)} <button onclick={() => (o.illusions = o.illusions!.filter((_, k) => k !== n))}>Remove</button></div>{/each}
 			</div>
 		{/if}
-		<div class="row" data-research>Research
-			<select value={rtech(c)} onchange={(e) => setResearch(c, e.currentTarget.value, Math.min(rip(c), mostResearch(c, e.currentTarget.value)))} aria-label="Research for {c.star} {c.planet + 1}">
-				<option value="">(none)</option>
-				{#each c.research as r (r.id)}<option value={r.id}>{nice(r.id)} ({toGo(P, plans, c, r)} EDP to go{r.paid ? (P.shared_research ? ', paid so far: ' : ', this colony has paid ') + r.paid : ''})</option>{/each}
-			</select>
-			<input type="number" min="0" max={mostResearch(c)} value={rip(c)} oninput={(e) => setResearch(c, rtech(c), typed(e, mostResearch(c)))} aria-label="Research EDP" /> EDP
-			{#if isProject(rtech(c))}
-				<span class="muted">a try works in {g.view.plagues.chance[rtech(c).slice(7)] ?? 0}% of cases</span>
-				{#if delays.length > 1}<label>Breaks out <select value={delayOf(c)} onchange={(e) => (plans[ckey(c)].delays = { [rtech(c)]: +e.currentTarget.value })}>
-					{#each delays as d (d)}<option value={d}>{d ? `about ${d} turns after release` : 'at once'}</option>{/each}</select></label>{/if}
-			{/if}
+		<div data-research>
+			{#each pays(c) as [tech, ip], i (i)}
+				<div class="row">{i ? 'and' : 'Research'}
+					{@render technologies(c, tech, i ? `Research ${i + 1} for ${c.star} ${c.planet + 1}` : `Research for ${c.star} ${c.planet + 1}`)}
+					<input type="number" min="0" max={mostResearch(c, tech, without(c, tech))} value={ip} oninput={(e) => (plans[ckey(c)].research[tech] = typed(e, mostResearch(c, tech, without(c, tech))))} aria-label={i ? `EDP for ${nice(tech)}` : 'Research EDP'} /> EDP
+					{#if isProject(tech)}
+						<span class="muted">a try works in {g.view.plagues.chance[tech.slice(7)] ?? 0}% of cases</span>
+						{#if delays.length > 1}<label>Breaks out <select value={delayOf(c, tech)} onchange={(e) => (plans[ckey(c)].delays = { ...plans[ckey(c)].delays, [tech]: +e.currentTarget.value })}>
+							{#each delays as d (d)}<option value={d}>{d ? `about ${d} turns after release` : 'at once'}</option>{/each}</select></label>{/if}
+					{/if}
+				</div>
+			{:else}<div class="row">Research {@render technologies(c, '', `Research for ${c.star} ${c.planet + 1}`)}</div>{/each}
+			{#if pays(c).length && free(c).length}<div class="row">and <select value="" onchange={(e) => { pickResearch(c, '', e.currentTarget.value); e.currentTarget.value = ''; }} aria-label="Another technology for {c.star} {c.planet + 1}">
+				<option value="">another technology…</option>{#each free(c) as r (r.id)}{@render technology(c, r)}{/each}</select></div>{/if}
 		</div>
 	</section>
+{/snippet}
+
+{#snippet technology(c: Json, r: Json)}<option value={r.id}>{nice(r.id)} ({toGo(P, plans, c, r)} EDP to go{r.paid ? (P.shared_research ? ', paid so far: ' : ', this colony has paid ') + r.paid : ''})</option>{/snippet}
+
+{#snippet technologies(c: Json, tech: string, label: string)}
+	<select value={tech} onchange={(e) => pickResearch(c, tech, e.currentTarget.value)} aria-label={label}>
+		<option value="">(none)</option>
+		{#each c.research.filter((r: Json) => r.id === tech || !(r.id in plans[ckey(c)].research)) as r (r.id)}{@render technology(c, r)}{/each}
+	</select>
 {/snippet}
 
 {#snippet buyRow(label: string, kind: 'ships' | 'installations', t: string, req: string | null, hv: Set<string>, c: Json, note: string)}
