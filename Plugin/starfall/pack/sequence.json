@@ -26,6 +26,7 @@
     {"block": "land"},
     {"block": "capital", "act": "set_down", "rule": "capitals"},
     {"block": "raid", "only": "destroy_factories"},
+    {"block": "raid", "only": "cut_swarm", "rule": "harvesting"},
     {"block": "upkeep"},
     {"block": "guard", "rule": "guards"},
     {"block": "mishaps", "rule": "disasters"},

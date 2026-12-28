@@ -8,9 +8,9 @@ from . import cloak
 
 def allowed(ctx) -> list[str] | None:
     """The orders there are in this game."""
-    from . import passages, plagues, trade
+    from . import harvest, passages, plagues, trade
     allow = ctx.step.get("allow")
-    return [*allow, *["release"] * bool(plagues.data(ctx)), *["trade"] * bool(trade.data(ctx)), *["jump"] * bool(passages.data(ctx))] if allow else allow
+    return [*allow, *["release"] * bool(plagues.data(ctx)), *["trade"] * bool(trade.data(ctx)), *["jump"] * bool(passages.data(ctx)), *["cut_swarm"] * bool(harvest.data(ctx))] if allow else allow
 
 
 @register("ask")

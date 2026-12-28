@@ -124,6 +124,11 @@
    "id": "R_cloaking",
    "name": "R. Cloaking and sensors",
    "summary": "Two paths of research against each other. Stealth (40 and 100 EDP): enemies no longer see what your fleets are made of, then fleets of scouts and corvettes can be cloaked. Sensors (30 and 80 EDP): your colonies see enemy fleets 4 hexes away, then nothing stays cloaked within 2."
+  },
+  {
+   "id": "S_harvesting",
+   "name": "S. Star harvesting",
+   "summary": "Research (60 EDP) for swarms of collectors that colonies build around their stars, in three parts of 30 EDP. They earn EDP at every production: most at blue stars, least at red ones."
   }
  ]
 }

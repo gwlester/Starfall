@@ -22,6 +22,7 @@ export class Orders {
 	debarks = $state<Record<string, Debark[]>>({});
 	ravage = $state<Record<string, number>>({});
 	wreck = $state<Record<string, number>>({});
+	cut = $state<Record<string, number>>({});
 	/** Plagues to release: "star#planet" -> which one. */
 	release = $state<Record<string, string>>({});
 	/** Trade routes given this turn: a fleet of traders -> the two stars. */
@@ -96,6 +97,7 @@ export class Orders {
 		this.debarks = {};
 		this.ravage = {};
 		this.wreck = {};
+		this.cut = {};
 		this.release = {};
 		this.trades = {};
 		this.jumps = {};
@@ -108,6 +110,7 @@ export class Orders {
 			else if (o.type === 'debark') this.debarks[o.fleet_id] = [...(this.debarks[o.fleet_id] ?? []), { count: o.count, planet: o.planet ?? null, want: o.want ?? null }];
 			else if (o.type === 'ravage') this.ravage[o.star + '#' + o.planet] = o.count;
 			else if (o.type === 'destroy_factories') this.wreck[o.star + '#' + o.planet] = o.count;
+			else if (o.type === 'cut_swarm') this.cut[o.star + '#' + o.planet] = o.count;
 			else if (o.type === 'release') this.release[o.star + '#' + o.planet] = o.plague;
 			else if (o.type === 'trade') this.trades[o.fleet_id] = o.stops;
 			else if (o.type === 'jump') this.jumps[o.fleet_id] = { way: o.way, start: o.start ?? null, to: o.to };
@@ -132,6 +135,10 @@ export class Orders {
 		for (const [k, count] of Object.entries(this.wreck)) {
 			const [star, planet] = k.split('#');
 			out.push({ type: 'destroy_factories', star, planet: +planet, count });
+		}
+		for (const [k, count] of Object.entries(this.cut)) {
+			const [star, planet] = k.split('#');
+			out.push({ type: 'cut_swarm', star, planet: +planet, count });
 		}
 		for (const [k, plague] of Object.entries(this.release)) {
 			const [star, planet] = k.split('#');
@@ -259,7 +266,7 @@ export class Orders {
 		if (!this.debarks[fid].length) delete this.debarks[fid];
 		this.changed();
 	}
-	setCount(kind: 'ravage' | 'wreck', key: string, n: number): void {
+	setCount(kind: 'ravage' | 'wreck' | 'cut', key: string, n: number): void {
 		if (n > 0) this[kind][key] = n;
 		else delete this[kind][key];
 		this.changed();

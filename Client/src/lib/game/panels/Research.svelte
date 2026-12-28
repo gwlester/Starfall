@@ -5,7 +5,7 @@
 
 	let { g }: { g: Game } = $props();
 	const R = $derived(g.view?.research);
-	const TRACKS = [['ship_speed', 'Ship speed'], ['warships', 'Warships'], ['defense', 'Defense'], ['industry', 'Industry'], ['shipboard', 'Shipboard'], ['life_support', 'Life support'], ['agriculture', 'Agriculture'], ['terraforming', 'Terraforming'], ['gates', 'Wormholes and gates'], ['interdiction', 'Interdiction'], ['stealth', 'Stealth'], ['sensors', 'Sensors'], ['medicine', 'Medicine'], ['bioweapons', 'Bioweapons'], ['projects', 'Plague projects']];
+	const TRACKS = [['ship_speed', 'Ship speed'], ['warships', 'Warships'], ['defense', 'Defense'], ['industry', 'Industry'], ['shipboard', 'Shipboard'], ['life_support', 'Life support'], ['agriculture', 'Agriculture'], ['terraforming', 'Terraforming'], ['harvesting', 'Star harvesting'], ['gates', 'Wormholes and gates'], ['interdiction', 'Interdiction'], ['stealth', 'Stealth'], ['sensors', 'Sensors'], ['medicine', 'Medicine'], ['bioweapons', 'Bioweapons'], ['projects', 'Plague projects']];
 	// (games begun before the paths were split have these two)
 	const OLD = [['weapons', 'Weapons'], ['technology', 'Technology']];
 	const ICON: Record<string, string> = { owned: '✓', in_progress: '◐', available: '○', locked: '✕' };

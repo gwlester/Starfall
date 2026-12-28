@@ -14,6 +14,8 @@ roomy (how much more than usual a part holds for this seat, factor), send (when 
   visitors          its standing order for scouts of others then; "once ill" (forbidden as soon as a site of its own is sick) or one of the rule's
   (roles) worth_it  {upgrade: rounds that must be left for it to pay for itself}
   ignores           tracks and rules it takes no notice of (to find out what they are worth)
+  swarm             {share (of a site's income), pays (how many times over a piece has to pay for itself), draw (what a place
+                    is worth more for each point a piece would earn there), hot (from what a piece earns it comes before factories)}
   terraform         {share (of a site's income), rounds that must be left}
   trade             {within (rounds in which a trader has to pay for itself), share}
   gates             {most (gates of its own), apart, income (of a site that builds one), rounds that must be left}
@@ -27,7 +29,7 @@ from __future__ import annotations
 import copy
 from functools import lru_cache
 
-from .blocks import capital, cloak, fog, holds, interdict, passages, plagues, prizes, produce, sites, terraform, trade, travel
+from .blocks import capital, cloak, fog, harvest, holds, interdict, passages, plagues, prizes, produce, sites, terraform, trade, travel
 from gamekit.engine import Context
 from gamekit.geometry import dist
 from gamekit.pack import changed
@@ -172,7 +174,14 @@ class Planner:
     def worth(self, site: str, special: bool) -> float:
         (attr, times), (more, warm), spots = self.roles["rich"], self.roles["roomy"], self.room(site, special)
         roomy = any(sites.capacity(self.ctx, p, "capacity", self.sid) - p.attrs["capacity"] >= more for p, _ in spots)
-        return (warm if roomy else 1.0) * sum(self.roles["rank"][sites.kind_for(self.ctx, self.sid, p)] * n * (times if p.attrs[attr] else 1) for p, n in spots)
+        return self._sun(site, spots) + (warm if roomy else 1.0) * sum(self.roles["rank"][sites.kind_for(self.ctx, self.sid, p)] * n * (times if p.attrs[attr] else 1) for p, n in spots)
+
+    def _sun(self, site: str, spots: list) -> float:
+        """What a place is worth for the swarm that could be built there."""
+        ctx, want = self.ctx, self.level.get("swarm")
+        if not want or not spots or not harvest.data(ctx) or "harvesting" in self.ignores or harvest.data(ctx)["requires"] not in self.g.seat(self.sid).mods or site in self.own:
+            return 0
+        return want["draw"] * harvest.rate(ctx, site) if harvest.rate(ctx, site) >= want["hot"] and ctx.rounds - self.g.round > 32 and not harvest.full(ctx, site) else 0
 
     def good(self, site: str, special: bool) -> bool:
         return self.worth(site, special) >= self.roles["good"]
@@ -519,7 +528,7 @@ class Planner:
         cap = produce.pay_cap(r, people)
         first = min(first, int(income * max(0.6, level["research"])), left, first if cap is None else cap)          # (they are cheap)
         need = need if cap is None else min(need, cap - first)
-        pay = min(need, max(0, int(income * level["research"]) - first))
+        pay = min(need, max(0, int(income * level["research"]) - first), max(0, left - first))
         left -= pay + first
         install = dict(doors)
         for t, share in level["spend"].items():
@@ -557,6 +566,8 @@ class Planner:
     # -- terraforming and trade ---------------------------------------------------------------------------------------
     def _useful(self, m: str) -> bool:
         """Farming and terraforming are for places it has: is there one this would do something for?"""
+        if m == "solar_collectors":
+            return bool(self.level.get("swarm")) and any(harvest.rate(self.ctx, s) >= self.level["swarm"]["hot"] for s in self.own) and self.ctx.rounds - self.g.round > 24
         kind = m.removesuffix("_farming").removesuffix("_terraforming")
         if kind == m:
             return True
@@ -580,6 +591,17 @@ class Planner:
                 if not put or n >= 5:
                     out["terraform"] = n
                     left -= n
+        want, it = self.level.get("swarm"), harvest.offer(ctx, self.sid, p)
+        if want and it and "harvesting" not in self.ignores and left:
+            n = min(it["most"], left, max(5, int(income * want["share"])))
+            f = produce.rules(ctx)["install"]["factory"]   # factories first, where they bring more for the same
+            per, open_ = ctx.value("install.factory.per_person", f["per_person"], self.sid), f["requires"] in ctx.game.seat(self.sid).mods
+            times = 2 if p.attrs.get("rich") else 1
+            better = open_ and times / ctx.value("install.factory.cost", f["cost"], self.sid) > it["earns"] / it["cost"] and (per is None or p.store(f["store"]) < per * p.store("population"))
+            wait = -(-(it["cost"] - it["put"] % it["cost"]) // n)
+            if (not better or it["earns"] >= want["hot"]) and it["earns"] * (more // 4 - wait) >= want["pays"] * it["cost"]:
+                out["swarm"] = n
+                left -= n
         want, d = self.level.get("trade"), trade.data(ctx)
         if want and d and "trade" not in self.ignores and not besieged and p.holder is None:
             spend = int(income * want["share"])

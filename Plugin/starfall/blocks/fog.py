@@ -10,7 +10,7 @@ The view is made from the cut-down copy of the game, never from the game: what i
 from __future__ import annotations
 
 from gamekit.state import Group
-from . import capital, cloak, passages, plagues, produce, sites, supply, tally, terraform, trade, travel
+from . import capital, cloak, harvest, passages, plagues, produce, sites, supply, tally, terraform, trade, travel
 
 FAR = 1_000_000
 
@@ -55,6 +55,7 @@ def known_game(ctx, sid: str):
     for s in g.sites.values():
         if s.parent and sid in (s.owner, s.holder):
             last[s.parent] = max(last.get(s.parent, 0), s.index)
+    swarms = harvest.seen(ctx, sid, here)
     for i, s in list(new.sites.items()):
         known = sid in g.sites[s.parent or i].known_by
         if not s.parent:
@@ -68,6 +69,8 @@ def known_game(ctx, sid: str):
             s.attrs = {}
         else:
             seen, owner = {k: v for k, v in s.stores.items() if k in d["stores"] and v}, s.owner
+            if i in swarms:
+                seen[harvest.data(ctx)["store"]] = swarms[i]
             s.clear()
             s.owner, s.stores = owner, seen
     me, n = new.seat(sid), 0
@@ -94,6 +97,8 @@ def known_game(ctx, sid: str):
         new.marks["capitals"] = capital.known(ctx, sid)
     if (mine := plagues.known(ctx, sid)) is not None:
         new.marks["plagues"] = mine
+    if harvest.data(ctx):                                  # everybody sees when a star goes dim
+        new.marks["swarms"] = harvest.complete(ctx)
     if "passages" in g.marks:
         new.marks["passages"] = passages.known(ctx, sid)
     for x in new.groups.values():
@@ -134,6 +139,8 @@ def view(ctx, sid: str) -> dict:
         out["guards"] = g.marks["guards"]
     if "passages" in g.marks:
         out["passages"] = {k: g.marks["passages"][k] for k in ("ways", "ruins", "shut")} | {"gates": passages.gates(c, sid)}
+    if "swarms" in g.marks:
+        out["swarms"] = g.marks["swarms"]
     if "plagues" in g.marks:
         p = g.marks["plagues"]
         out["plagues"] = {"hand": p["hands"][sid], "delay": p["delay"][sid], "chance": p["chance"], "delays": p["delays"]}
@@ -164,6 +171,8 @@ def _part(c, sid: str, p) -> dict:
         return out
     if w := terraform.progress(c, p):
         out["works"] = w
+    if n := p.flags.get(harvest.FLAG):
+        out["swarm_put"] = n
     out |= {"holder": p.holder, "held_since": p.held_since, "since": p.since, "paid": p.paid.get(sid, {}), "sick": p.flags.get("sick")}
     if "produce" in c.pack.blocks:
         out |= {"capacity": produce.capacity(c, p, c.pack.blocks["upkeep"]["capacity"]), "due": produce.is_due(c, p), "next": produce.next_due(c, p, c.game.round)}

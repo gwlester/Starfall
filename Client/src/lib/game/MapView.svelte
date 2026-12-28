@@ -71,7 +71,7 @@
 		return out;
 	});
 	const starList = $derived(g.geo ? (g.map.stars as Json[]).map((st) => ({
-		st, s: sc(st.pos), explored: g.systems.has(st.name),
+		st, s: sc(st.pos), explored: g.systems.has(st.name), dark: !!v?.dim_stars?.includes(st.name),
 		// each star pulses on its own rhythm: 2.2 to 6 s from bright to bright; --per is one way, half of that
 		ph: (hash01(st.name, 5) * -6).toFixed(2), per: (1.1 + hash01(st.name, 9) * 1.9).toFixed(2)
 	})) : []);
@@ -250,12 +250,13 @@
 				</g>
 			{/each}
 			{#each starList as x (x.st.name)}
-				<g class="star" data-star={x.st.name} transform="translate({x.s.x} {x.s.y})">
+				<g class={["star", { dark: x.dark }]} data-star={x.st.name} transform="translate({x.s.x} {x.s.y})">
 					<circle r={16 * sz} fill="transparent" />
 					<g class="pulse" style="--ph:{x.ph}s;--per:{x.per}s" transform="scale({sz})">
 						<circle class="glow" r="6" fill={A.starColors[x.st.color]} />
 						<g class="glyph">{@html A.star(x.st.color, 6)}</g>
 					</g>
+					{#if x.dark}<circle class="swarm" data-swarm r={8.5 * sz} fill="none" stroke={A.starColors[x.st.color]} stroke-width={2.5 * sz} stroke-dasharray="{2 * sz} {1.6 * sz}" />{/if}
 					{#if x.explored}<circle r={11 * sz} fill="none" stroke={A.ui.text} stroke-opacity=".45" stroke-width="1" />{/if}
 					{#if g.starSel === x.st.name}<circle r={15 * sz} fill="none" stroke={A.ui.accent} stroke-width="2" />{/if}
 				</g>
@@ -290,6 +291,7 @@
 	svg { display: block; cursor: grab; }
 	.star, .fleet, [data-hole] { cursor: pointer; }
 	.fleet.dim { opacity: 0.55; }
+	.star.dark .pulse { opacity: 0.35; }
 	.hole.at, .sign, .tunnel, .label, .clouds, .range, .route, .entry { pointer-events: none; }
 	/* The star swells and brightens, and a glow grows out of it. Sizes are transforms, so they follow the zoom. */
 	.glyph { animation: pulse var(--per) ease-in-out var(--ph) infinite alternate; }

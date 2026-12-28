@@ -6,7 +6,7 @@
 	import type { Game } from './game.svelte.ts';
 	import Pic from './Pic.svelte';
 	import { PLANET, isProject, nice, plural } from './text.ts';
-	import { FULL, INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, holds, mostAt, plansFrom, spend, techsAfter, toGo, toOrder, typed, worksTurns, type Plan } from './production.ts';
+	import { FULL, INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, holds, mostAt, plansFrom, spend, swarmDone, techsAfter, toGo, toOrder, typed, worksTurns, type Plan } from './production.ts';
 
 	let { g, onclose }: { g: Game; onclose: () => void } = $props();
 	const P = untrack(() => g.view.production);
@@ -29,6 +29,7 @@
 		return mostAt(P, plans, c, all, (o, n) => (o[kind][t] = n));
 	};
 	const mostWorks = (c: Json) => mostAt(P, plans, c, c.terraform.most, (o, n) => (o.terraform = n));
+	const mostSwarm = (c: Json) => mostAt(P, plans, c, c.swarm_offer.most, (o, n) => (o.swarm = n));
 	const delays: number[] = untrack(() => g.view.plagues?.delays || [0]);
 	const delayOf = (c: Json) => plans[ckey(c)].delays?.[rtech(c)] ?? g.view.plagues?.delay[rtech(c).slice(7)] ?? 0;
 	function setResearch(c: Json, tech: string, ip: number) {
@@ -87,6 +88,10 @@
 		{#if c.terraform && c.terraform.most > 0}
 			<div class="row" data-terraform>Terraform into {PLANET[c.terraform.to]} <input type="number" min="0" max={mostWorks(c)} value={o.terraform || 0} disabled={mostWorks(c) < c.terraform.least} oninput={(e) => (o.terraform = typed(e, mostWorks(c)))} aria-label="Terraforming EDP" /> EDP
 				<span class={(o.terraform || 0) > 0 && (o.terraform || 0) < c.terraform.least ? 'err' : 'muted'}>{c.terraform.least ? `at least ${c.terraform.least} to start, ` : `${c.terraform.put} put in, `}at most {c.terraform.most} more{worksTurns(c.terraform, o.terraform || 0) ? ` · done in ${plural(worksTurns(c.terraform, o.terraform || 0)!, 'turn')}` : ''}</span></div>
+		{/if}
+		{#if c.swarm_offer}
+			<div class="row" data-swarm>Swarm <input type="number" min="0" max={mostSwarm(c)} value={o.swarm || 0} disabled={!mostSwarm(c)} oninput={(e) => (o.swarm = typed(e, mostSwarm(c)))} aria-label="Swarm EDP" /> EDP
+				<span class="muted">{c.swarm_offer.pieces} of {c.swarm_offer.parts} parts there{c.swarm_offer.put ? `, ${c.swarm_offer.put} EDP put into the next` : ''}; {c.swarm_offer.cost} EDP each, and each earns {c.swarm_offer.earns} here{swarmDone(c.swarm_offer, o.swarm || 0) ? ` · finishes ${plural(swarmDone(c.swarm_offer, o.swarm || 0), 'part')}` : ''}</span></div>
 		{/if}
 		<div class="row" data-research>Research
 			<select value={rtech(c)} onchange={(e) => setResearch(c, e.currentTarget.value, Math.min(rip(c), mostResearch(c, e.currentTarget.value)))} aria-label="Research for {c.star} {c.planet + 1}">

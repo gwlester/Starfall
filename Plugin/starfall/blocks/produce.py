@@ -13,7 +13,7 @@ from __future__ import annotations
 from gamekit import values
 from gamekit.state import Group, Site
 from gamekit.blocks import Block, register
-from . import holds
+from . import harvest, holds
 from .barrage import armed_at
 from .sites import capacity, kind_for
 
@@ -105,7 +105,7 @@ def income_of(ctx, p: Site, people: int) -> int:
     if not pays(ctx, p):
         return 0
     earn = min(people, capacity(ctx, p, "capacity", p.owner)) if r.get("crowding") else people       # those without room earn nothing
-    return max(0, values.amount(r["income"], {**p.stores, r["people"]: earn}, p.attrs) + food(ctx, p, people) - crowded(ctx, p, people))
+    return max(0, values.amount(r["income"], {**p.stores, r["people"]: earn}, p.attrs) + food(ctx, p, people) - crowded(ctx, p, people)) + harvest.earned(ctx, p) + harvest.back(ctx, p)
 
 
 def fits(it: dict, p: Site) -> bool:
@@ -181,9 +181,9 @@ def offers(ctx, sid: str) -> list[dict]:
                     "install": [] if held else [t for t, it in r["install"].items() if free(it, seat.mods) and fits(it, p)], "most": most,
                     "costs": {t: ctx.value(f"install.{t}.cost", it["cost"], sid) for t, it in r["install"].items()},
                     "upgrades": {m: {"cost": price_for(ctx, sid, m), "paid": paid(ctx, sid, p, m)} for m in r["upgrades"] if m not in seat.mods and is_open(ctx, sid, m)}})
-        more = {"traded": sum(p.store(k) for k in r.get("once", [])), "terraform": terraform.offer(ctx, sid, p) if terraform.data(ctx) else None}
+        more = {"traded": sum(p.store(k) for k in r.get("once", [])), "terraform": terraform.offer(ctx, sid, p) if terraform.data(ctx) else None, "swarm": harvest.offer(ctx, sid, p)}
         if pays(ctx, p):
-            more |= {"food": food(ctx, p, people), "crowded": crowded(ctx, p, people)}
+            more |= {"food": food(ctx, p, people), "crowded": crowded(ctx, p, people), "harvest": harvest.earned(ctx, p), "back": harvest.back(ctx, p)}
         out[-1] |= {k: v for k, v in more.items() if v}
     return out
 
@@ -304,6 +304,12 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
             bad.append(why)
         else:
             spent += works
+    swarm, back = e.get("swarm") or 0, harvest.back(ctx, p)
+    if swarm:
+        if why := harvest.wrong(ctx, sid, p, swarm):
+            bad.append(why)
+        else:
+            spent += swarm
     if spent > income:
         bad.append(f"spends {spent} but makes only {income}")
     if bad:
@@ -318,6 +324,10 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
             holds.put(x, t, aboard)
     if works:
         terraform.put(ctx, sid, p, works)
+    if back:
+        p.flags.pop(harvest.FLAG, None)
+    if swarm:
+        harvest.put(ctx, sid, p, swarm)
     if pays(ctx, p):
         for k in r.get("once", []):                        # income that was only waiting here
             p.stores.pop(k, None)

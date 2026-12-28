@@ -52,6 +52,7 @@
   "cloaking_device": {"kind": "tech", "text": "fleets of only corvettes, scouts and survey ships can be cloaked"},
   "deep_scan": {"kind": "tech", "text": "your colonies see enemy fleets within 4 hexes, also between the stars and in full"},
   "tachyon_net": {"kind": "tech", "text": "enemy fleets within 2 hexes of your colonies cannot be cloaked"},
+  "solar_collectors": {"kind": "tech", "text": "colonies can build swarms that earn EDP by the color of their star"},
   "beavers": {"kind": "trait", "starts_with": ["industrial_technology"], "set": {"install.factory.cost": 3},
     "text": "Starts with Industrial Technology; factories always cost 3 EDP."},
   "bwbach": {"kind": "trait", "add": {"site.capacity.red": 10, "site.capacity.orange": 10, "site.capacity.yellow": 5},

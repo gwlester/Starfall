@@ -19,6 +19,7 @@
 		<br /><span class="muted">{g.words!.colonyLine(c)}</span>
 		{#if c.plague}<br /><span class="err">plague (level {c.plague.level}, {c.plague.left} more turn(s))</span>{/if}
 		{#if c.works}<br /><span class="ok">Terraforming: {worksText(c.works)}</span>{/if}
+		{#if c.swarm_put}<br /><span class="muted">{c.swarm_put} EDP put into the next part of the swarm</span>{/if}
 		<br /><span class={g.words!.prodTag(c).due ? 'due' : 'muted'}>{g.words!.prodTag(c).text}</span>
 	</div>
 {:else}<p class="muted">You have no colonies yet.</p>{/each}

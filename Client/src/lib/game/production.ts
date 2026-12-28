@@ -7,7 +7,7 @@ export interface Plan { emigrate: number; ships: Record<string, number>; install
 	/** For a plague project: after how many turns that plague shall break out. */
 	delays?: Record<string, number>;
 	/** EDP put into making the planet better. */
-	terraform?: number }
+	terraform?: number; swarm?: number }
 
 export const ckey = (c: Json) => c.star + '#' + c.planet;
 export const SHIP_LABEL: Record<string, string> = { scout: 'Scouts', corvette: 'Corvettes', cruiser: 'Cruisers', dreadnought: 'Dreadnoughts',
@@ -59,7 +59,7 @@ export function spend(P: Json, plans: Record<string, Plan>, c: Json): { total: n
 	const fc = factoryCost(have);
 	for (const [k, n] of Object.entries(o.installations)) t += n * (k === 'factory' ? fc : P.costs.installations[k]);
 	for (const ip of Object.values(o.research)) t += ip;
-	t += o.terraform || 0;
+	t += (o.terraform || 0) + (o.swarm || 0);
 	return { total: t, transports, bonus };
 }
 
@@ -77,10 +77,13 @@ export function most(have: number, limit: number, cost: (n: number) => number): 
 /** How many turns a terraforming work still takes with `more` EDP put in now (null: not begun). */
 export const worksTurns = (t: Json, more: number): number | null => (t.put + more > 0 ? Math.ceil(t.work / (t.put + more)) : null);
 
+/** How many parts of a swarm are finished with `more` EDP put in now. */
+export const swarmDone = (s: Json, more: number): number => Math.floor((s.put + more) / s.cost);
+
 /** How far a colony can go with one thing (`set` puts a number of it in a plan), after all else in its plan. */
 export function mostAt(P: Json, plans: Record<string, Plan>, c: Json, limit: number, set: (o: Plan, n: number) => void): number {
 	return most(c.ip, Math.min(limit, c.ip * 8), (n) => {
-		const o = plans[ckey(c)], mine: Plan = { emigrate: o.emigrate, ships: { ...o.ships }, installations: { ...o.installations }, research: { ...o.research }, terraform: o.terraform };
+		const o = plans[ckey(c)], mine: Plan = { emigrate: o.emigrate, ships: { ...o.ships }, installations: { ...o.installations }, research: { ...o.research }, terraform: o.terraform, swarm: o.swarm };
 		set(mine, n);
 		return spend(P, { ...plans, [ckey(c)]: mine }, c).total;
 	});
@@ -98,7 +101,7 @@ export function plansFrom(P: Json): Record<string, Plan> {
 	const out: Record<string, Plan> = {};
 	for (const c of P.colonies) {
 		const o = (P.order || []).find((x: Json) => x.star === c.star && x.planet === c.planet) || {};
-		out[ckey(c)] = { emigrate: o.emigrate || 0, ships: { ...(o.ships || {}) }, installations: { ...(o.installations || {}) }, research: { ...(o.research || {}) }, ...(o.delays ? { delays: { ...o.delays } } : {}), ...(o.terraform ? { terraform: o.terraform } : {}) };
+		out[ckey(c)] = { emigrate: o.emigrate || 0, ships: { ...(o.ships || {}) }, installations: { ...(o.installations || {}) }, research: { ...(o.research || {}) }, ...(o.delays ? { delays: { ...o.delays } } : {}), ...(o.terraform ? { terraform: o.terraform } : {}), ...(o.swarm ? { swarm: o.swarm } : {}) };
 	}
 	return out;
 }
@@ -115,6 +118,7 @@ export function toOrder(P: Json, plans: Record<string, Plan>): Json[] {
 		const picked = Object.fromEntries(Object.entries(o.delays || {}).filter(([k]) => o.research[k] > 0));
 		if (Object.keys(picked).length) e.delays = picked;
 		if (o.terraform) e.terraform = o.terraform;
+		if (o.swarm) e.swarm = o.swarm;
 		return e;
 	});
 }
@@ -127,6 +131,7 @@ export function planSummary(P: Json, plans: Record<string, Plan>, c: Json): stri
 	for (const [k, n] of Object.entries(o.installations)) if (n) bits.push(`${n} ${nice(k)}`);
 	for (const [k, n] of Object.entries(o.research)) if (n) bits.push(`${n} EDP to ${nice(k)}`);
 	if (o.terraform) bits.push(`${o.terraform} EDP to terraforming`);
+	if (o.swarm) bits.push(`${o.swarm} EDP to the swarm`);
 	return `${c.star} planet ${c.planet + 1}: ${bits.join(', ') || 'nothing'} (${spend(P, plans, c).total} of ${c.ip} EDP)`;
 }
 

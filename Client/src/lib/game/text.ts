@@ -28,8 +28,10 @@ export function marketText(m: Json): string {
 	if (!m.makes) return `buys ${buys || 'nothing you can bring'}${buys && m.exotic ? ' (exotic: from 2 less to 3 more)' : ''}`;
 	return `has ${some(m.makes, (k, n) => `${n} ${k}`) || 'nothing'} to sell; buys ${m.takes && buys ? `${buys} (up to ${m.takes} of each)` : 'nothing'}, every 4 turns${m.purse ? `; ${m.purse} EDP earned by trade is waiting` : ''}`;
 }
+/** Parts of a swarm around the star; three are all there is room for. */
+export const swarmText = (n: number) => (n >= 3 ? 'a complete swarm' : `${n} of 3 parts of a swarm`);
 /** What else a colony has: a gate (or half of one) and a gravity well. */
-export const devices = (c: Json) => (c.gate ? (c.gate > 1 ? ', a jump gate' : ', half a jump gate') : '') + (c.gravity_well ? ', a gravity well' : '');
+export const devices = (c: Json) => (c.gate ? (c.gate > 1 ? ', a jump gate' : ', half a jump gate') : '') + (c.gravity_well ? ', a gravity well' : '') + (c.swarm ? `, ${swarmText(c.swarm)}` : '');
 /** A terraforming work, in a few words. */
 export const worksText = (w: Json) => `becomes ${PLANET[w.to]} in ${plural(w.left, 'turn')} (${w.put} EDP put in)`;
 export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
@@ -174,6 +176,11 @@ export class Words {
 					+ (Object.keys(e.built || {}).length ? `, built ${Object.entries(e.built).map(([k, n]) => n + ' ' + nice(k.replace('_cet', ''))).join(', ')}` : '')
 					+ (Object.keys(e.installed || {}).length ? `, installed ${Object.entries(e.installed).map(([k, n]) => n + ' ' + nice(k)).join(', ')}` : '')
 					+ (e.lost_ip ? `, ${e.lost_ip} EDP lost` : '') + (e.died ? `, ${e.died} million died of overcrowding` : '') + '.'); break;
+				case 'swarm': lines.push(`${e.paid} EDP put into the swarm of ${at(e)}${e.new ? `: ${swarmText(e.pieces)} now` : ` (${e.put} toward the next part)`}.`); break;
+				case 'swarm_broken': lines.push(`${e.why === 'siege' ? 'The attack' : 'The flare'} broke a part of the swarm at ${at(e)}${e.owner === me ? '' : ` (${side(e.owner)})`}; ${e.left} left.`); break;
+				case 'star_dimmed': lines.push(`The star ${placeStar(e.star)} has gone dim: a complete swarm surrounds it.`); break;
+				case 'swarm_cut': lines.push(`${e.by === me ? 'Your ships' : `Ships of ${side(e.by)}`} cut down ${plural(e.destroyed, 'part')} of the swarm at ${at(e)}; ${e.left} left.`); break;
+				case 'swarm_cut_failed': lines.push(`Cutting down the swarm at ${at(e)} did not happen: ${e.reason}.`); break;
 				case 'terraforming': lines.push(`${e.paid} EDP put into terraforming ${at(e)} (${e.put} in all).`); break;
 				case 'terraformed': lines.push(`Terraforming is done: ${at(e)} was ${PLANET[e.was]} and is ${PLANET[e.now]} now.`); break;
 				case 'trade_sold': lines.push(`Your traders sold ${e.count} ${e.cargo} at ${at(e)}${e.owner !== me ? ` (${side(e.owner)})` : ''} for ${e.paid} EDP.`); break;

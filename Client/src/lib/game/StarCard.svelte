@@ -49,14 +49,15 @@
 	{@render countBox('ravage', idx, `Ravage: kill`, 'million', Math.min(ravageLimit, m.population), ravageLimit
 		? `your warships here can kill ${ravageLimit} million a turn` : '', !ravageLimit)}
 	{#if m.factories || o.wreck[name + '#' + idx]}{@render countBox('wreck', idx, 'Destroy', `of its ${m.factories} factories`, m.factories, 'at the end of the turn', false)}{/if}
+	{#if m.swarm || o.cut[name + '#' + idx]}{@render countBox('cut', idx, 'Cut down', `of the ${m.swarm} parts of its swarm`, m.swarm, 'at the end of the turn', false)}{/if}
 {/snippet}
 
-{#snippet countBox(kind: 'ravage' | 'wreck', idx: number, before: string, after: string, max: number, note: string, none: boolean)}
+{#snippet countBox(kind: 'ravage' | 'wreck' | 'cut', idx: number, before: string, after: string, max: number, note: string, none: boolean)}
 	{#if none}
 		<div class="muted">Your warships here could kill its people (ravage); none are here now.</div>
 	{:else}
 		<div class="count">
-			{before} <input type="number" min="0" {max} style="width:4em" aria-label={kind === 'ravage' ? 'Millions to kill' : 'Factories to destroy'}
+			{before} <input type="number" min="0" {max} style="width:4em" aria-label={{ ravage: 'Millions to kill', wreck: 'Factories to destroy', cut: 'Swarm parts to cut down' }[kind]}
 				value={val(kind + idx, o[kind][name + '#' + idx] || 0)} oninput={(e) => (counts[kind + idx] = Math.max(0, Math.min(max, Math.round(+e.currentTarget.value || 0))))} /> {after}
 			<button class="small" onclick={() => o.setCount(kind, name + '#' + idx, val(kind + idx, o[kind][name + '#' + idx] || 0))}>{o[kind][name + '#' + idx] ? 'Change' : 'Plan'}</button>
 			{#if note}<span class="muted">({note})</span>{/if}
@@ -68,7 +69,7 @@
 {#if st && v}
 	<section class="sc" style="border-color:{col}" data-card={name}>
 		<header style="background:{col}22">
-			<b style="color:{col}">{name}</b> <span class="muted">{st.color} star · {coord(st.pos)}</span>
+			<b style="color:{col}">{name}</b> <span class="muted">{st.color} star{v.dim_stars?.includes(name) ? ', dimmed by a swarm' : ''} · {coord(st.pos)}</span>
 			<button class="x" aria-label="Close" onclick={() => g.openStar(null)}>✕</button>
 		</header>
 		<div class="body">

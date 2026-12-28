@@ -94,6 +94,14 @@ class DestroyFactoriesOrder:
 
 
 @dataclass
+class CutSwarmOrder:
+    """Star harvesting: destroy parts of the swarm of a colony this player holds as conqueror, at the end of the turn."""
+    star: str
+    planet: int
+    count: int
+
+
+@dataclass
 class LoadCapitalOrder:
     """Capture the Flag: put the capital on this fleet (it needs a transport and must be at the capital star)."""
     fleet_id: str
@@ -135,7 +143,7 @@ class JumpOrder:
 class ProductionOrder:
     """What a player spends in a production phase. `colonies` is a list of dicts, one per colony being spent:
     {"star": name, "planet": index, "emigrate": n, "ships": {type: n}, "installations": {type: n}, "research": {tech: ip},
-    "delays": {plague project: turns}, "terraform": ip}
+    "delays": {plague project: turns}, "terraform": ip, "swarm": ip}
     (every key but star and planet is optional)."""
     colonies: list = field(default_factory=list)
 
@@ -171,6 +179,8 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(LandCapitalOrder(str(d["fleet_id"]), int(d["planet"])))
             elif kind == "destroy_factories":
                 out.append(DestroyFactoriesOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
+            elif kind == "cut_swarm":
+                out.append(CutSwarmOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
             elif kind == "release":
                 out.append(ReleaseOrder(str(d["star"]), int(d["planet"]), str(d["plague"])))
             elif kind == "trade":

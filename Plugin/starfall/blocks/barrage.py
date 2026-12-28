@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from gamekit.geometry import dist
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, register
-from . import cloak, holds
+from . import cloak, harvest, holds
 from .ask import met_in, standing_of
 
 
@@ -401,6 +401,7 @@ class Siege(Block):
         if p.store(s["shield"]) and not lower:
             ev["outcome"] = "shielded"
             return
+        harvest.broken(ctx, p, [sid, p.owner], "siege")
         walls = []
         for d in s["defences"]:
             walls += [Unit(f"{d['tag']}:{i}", p.owner, "", d["unit"], d["class"], True) for i in range(p.store(d["store"]))]

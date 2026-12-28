@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, register
-from . import cloak, holds
+from . import cloak, harvest, holds
 
 
 def pick(rng, weights, purpose: str) -> int:
@@ -104,6 +104,7 @@ class Mishaps(Block):
             if lost:
                 p.stores[people] = have - lost
             ev["settled"].append({"part": p.index, "owner": p.owner, "lost": lost, "stores": {}})
+            harvest.broken(ctx, p, ev["seats"], what)
         for x in g.groups_at(site.id):
             for t in sorted(x.units):
                 gone = sum(g.rng.roll(k["die"], "swept away") == 1 for _ in range(x.count(t)))
