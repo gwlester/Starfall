@@ -21,6 +21,7 @@
 	import Opening from '#lib/game/Opening.svelte';
 	import { plansFrom, planSummary } from '#lib/game/production.ts';
 	import Chat from '#lib/game/panels/Chat.svelte';
+	import ManageFleets from '#lib/game/ManageFleets.svelte';
 	import Standing from '#lib/game/Standing.svelte';
 	import Feedback from '#lib/game/Feedback.svelte';
 	import HelpDialog from '#lib/game/HelpDialog.svelte';
@@ -126,7 +127,7 @@
 		if (g.ending) return;
 		const P = v.production;
 		// nothing done this turn although something could be: a slip of the finger, or a second click?
-		const quiet = !G.ready && !G.tutorial && !P?.submitted && !g.orders.list().length, idle = quiet ? g.words!.idle(g.mine, g.orders).length : 0;
+		const quiet = !G.ready && !G.tutorial && !P?.submitted && !g.orders.list().length, idle = quiet ? g.words!.idle(g.fleets, g.orders).length : 0;
 		const none = idle ? `You have given no orders this turn, and ${idle} fleet${idle > 1 ? 's' : ''} could take some. ` : '';
 		if (P?.colonies.length && !P.submitted) {
 			if (!confirm(`${none}You have not submitted production for ${P.colonies.length} colon${P.colonies.length > 1 ? 'ies' : 'y'} that produce this turn. Unspent EDP goes to each colony's most recent research, or is lost. End the turn anyway?`)) return;
@@ -164,6 +165,7 @@
 {#if v?.opening && !v.me.left}<Opening {g} />{/if}
 {#if feedback}<Feedback {g} onclose={() => (feedback = false)} />{/if}
 {#if help}<HelpDialog {g} onclose={() => (help = false)} />{/if}
+{#if g.managing && v}<ManageFleets {g} fleetId={g.managing} onclose={() => (g.managing = null)} />{/if}
 {#if showSettings}<SettingsDialog {g} onclose={() => (showSettings = false)} />{/if}
 <svelte:head><title>Starfall · {G.name || 'game'}</title></svelte:head>
 

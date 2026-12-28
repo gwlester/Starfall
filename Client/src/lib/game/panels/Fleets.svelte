@@ -13,9 +13,9 @@
 	const seen = $derived((v?.fleets || []).filter((f: Json) => !f.mine));
 
 	const FILTERS = [['need', 'Need orders'], ['has', 'Has orders'], ['all', 'All']] as const;
-	const told = $derived(new Set(g.mine.filter((f: Json) => g.words!.hasOrders(f, g.orders)).map((f: Json) => f.id)));
-	const count = $derived({ need: g.mine.length - told.size, has: told.size, all: g.mine.length });
-	const shown = $derived(g.mine.filter((f: Json) => g.fitsFilter(f)));
+	const told = $derived(new Set(g.fleets.filter((f: Json) => g.words!.hasOrders(f, g.orders)).map((f: Json) => f.id)));
+	const count = $derived({ need: g.fleets.length - told.size, has: told.size, all: g.fleets.length });
+	const shown = $derived(g.fleets.filter((f: Json) => g.fitsFilter(f)));
 
 	// A card that opens (from the list or the map) scrolls into view, whole; one taller than the list shows from its top.
 	let list: HTMLElement | undefined = $state();
@@ -29,7 +29,7 @@
 </script>
 
 {#if v}
-	{#if !g.mine.length}<p class="muted">You have no fleets.</p>
+	{#if !g.fleets.length}<p class="muted">You have no fleets.</p>
 	{:else}
 		<div class="filter" role="group" aria-label="Which fleets to list">
 			{#each FILTERS as [id, label] (id)}<button class={{ on: g.fleetFilter === id }} aria-pressed={g.fleetFilter === id} data-filter={id} onclick={() => (g.fleetFilter = id)}>{label} ({count[id]})</button>{/each}

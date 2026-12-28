@@ -211,7 +211,7 @@ It goes in rounds; after each one a side may withdraw by its standing orders. Th
 <p>These are warships without engines for the way between the stars. They fight like the ship of their class, and never leave the star where they are built.</p>
 <table><thead><tr><th>Boat</th><th>Fights like a</th><th>EDP</th></tr></thead><tbody>
 <tr><td>Patrol boat</td><td>corvette</td><td>4</td></tr><tr><td>Gunboat</td><td>cruiser</td><td>10</td></tr><tr><td>Monitor</td><td>dreadnought</td><td>20</td></tr></tbody></table>
-<p>You can build each as soon as you can build the ship it fights like. If they are in a fleet with other ships, split them off to move the rest (<b>Manage fleets here</b>). When the other ships retreat from a battle, the boats stay and fight on.</p>` },
+<p>You can build each as soon as you can build the ship it fights like. They are not among your fleets: tap their star on the map, and its card lists them under <b>Stationed here</b>, with their damage, their standing orders and <b>Manage fleets here</b>. If they are in a fleet with other ships, split them off to move the rest. When the other ships retreat from a battle, the boats stay and fight on.</p>` },
 	{ id: 'carriers', section: 'Fighting', title: 'Carriers', need: 'join', game: true, option: 'U_carriers', body: `
 <p>Carriers take patrol boats to other stars.</p>
 <table><thead><tr><th>Carrier</th><th>Research</th><th>Cost</th><th>Patrol boats</th><th>Defense</th><th>Points in all</th></tr></thead><tbody>
@@ -291,7 +291,7 @@ You then know the planets there as if you had explored them. Ships that travel t
 <p>Wormholes join places that are far apart. They are there from the start, but you have to find them. Some ends are at a star, others in empty space.</p>
 <ul><li><b>Survey ships</b> (8 EDP, no research needed) find an end from 1 hex away, or 3 once you have Wormhole theory. Other ships and colonies notice an end only exactly where they are.</li>
 <li><b>Who goes first:</b> while you do not know where a wormhole leads (a <b>?</b> on the map), only survey ships can go through. After that all your ships can, except traders.</li>
-<li><b>To go through:</b> select the fleet, choose in <b>Wormholes and gates</b> and press <b>Go through</b>; or tap the star or the end on the map. The fleet flies there and is through in the same turn. If enemy warships are at that star when it arrives, it has to fight first.</li>
+<li><b>To go through:</b> select the fleet. If it is at the wormhole or gate, choose in <b>Wormholes and gates</b> on its card and press <b>Go through</b>. If it is elsewhere, tap the star or the end on the map and press <b>Send … through</b> there. The fleet flies there and is through in the same turn. If enemy warships are at that star when it arrives, it has to fight first.</li>
 <li><b>Out in empty space</b> a fleet can get its next order at once.</li>
 <li><b>Command range</b> goes through a wormhole whose two ends you know.</li>
 <li><b>Mass closes it.</b> The more goes through in one turn, the longer it stays closed. Scouts and transports count 1, survey ships and corvettes 2, cruisers and habitat ships 4, dreadnoughts and carriers 8 (patrol boats aboard 1 each). Below 10 in all it stays open; 12 close it for 1 turn, 20 for 4 and 40 for 16. A fleet that comes meanwhile waits.</li>
@@ -302,7 +302,7 @@ You then know the planets there as if you had explored them. Ships that travel t
 <ul><li><b>Wormhole theory</b> (30 EDP): your survey ships see further, and old gates in ruins work for you at stars you have explored.</li>
 <li><b>Jump gates</b> (60 EDP): a colony can build a gate, in two parts of 20 EDP each.</li>
 <li><b>Mass transit</b> (80 EDP): your ships count half when they go through a gate or a wormhole.</li></ul>
-<p>From any gate you can use, a fleet reaches any other in one turn: select it and use <b>Wormholes and gates</b>, or open the star. What goes through closes both gates as it does a wormhole. Whoever conquers the colony has its gate.</p>` },
+<p>From any gate you can use, a fleet reaches any other in one turn: select it and use <b>Wormholes and gates</b> on its card if it is at the gate, or open the star of the gate. What goes through closes both gates as it does a wormhole. Whoever conquers the colony has its gate.</p>` },
 	{ id: 'interdiction', section: 'Fighting', title: 'Gravity wells', need: 'join', game: true, option: 'Q_interdiction', body: `
 <ul><li><b>Gravity wells</b> (45 EDP): a colony can build one for 15 EDP. Enemy fleets that come within 1.5 hexes are stopped there for the rest of the turn, and go on in the next. You are told who it was.</li>
 <li><b>Interdictors</b> (90 EDP): your cruisers and dreadnoughts do the same around a star where they rest.</li>

@@ -53,3 +53,41 @@ test('carriers show their room, boats are split off, and a habitat ship is unfol
 	await page.locator(`[data-star="${star}"]`).click();
 	await page.screenshot({ path: test.info().outputPath('star.png') });
 });
+
+test('boats that cannot leave are on the star card, not among the fleets', async ({ page, request }) => {
+	const id = await newGame(request, 'Boats', { scenario: 'space_gamer_2', turns: 100 }, 3);
+	await openGame(page, id);
+	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ });
+	const star = (await dlg.locator('b').first().textContent())!.trim();
+	await dlg.getByLabel('Patrol boats (cannot leave)').fill('3');
+	await dlg.getByRole('button', { name: 'Submit production' }).click();
+	await expect(dlg).toHaveCount(0);
+	await request.post(`/api/g/${id}/force_turn`, { headers: { 'X-Dev-User': 'player1' }, data: {} });
+	await page.reload();
+	await expect(page.getByTestId('status')).toContainText('Turn 5');
+	await page.getByRole('tab', { name: 'Fleets' }).click();
+	const rows = page.locator('[data-fleet-row]'), panel = page.getByRole('tabpanel');
+	await expect(panel.locator('[data-filter="all"]')).toHaveText(`All (${await rows.count()})`);
+	await expect(rows.filter({ hasText: 'patrol boat' })).toHaveCount(0);
+	await page.locator(`[data-star="${star}"]`).click({ force: true });
+	const post = page.getByTestId('stationed');
+	await expect(post).toContainText('3 patrol boat');
+	await expect(page.getByTestId('ships-here')).not.toContainText('patrol boat');
+	const boats = (await post.locator('[data-post]').getAttribute('data-post'))!;
+	await page.screenshot({ path: test.info().outputPath('card.png') });
+	await page.getByRole('button', { name: 'Close' }).first().click();
+	await page.locator(`[data-fleet="${boats}"]`).click();                         // its mark on the map opens the star
+	await expect(post).toBeVisible();
+	await expect(page.locator('[data-fleet-row] [aria-pressed="true"]')).toHaveCount(0);
+	await post.getByRole('button', { name: 'Manage fleets here…' }).click();        // to split them, or to put them on a carrier
+	const box = page.getByRole('dialog', { name: /Manage fleets/ });
+	await box.locator(`[data-col="${boats}"]`).locator('.chip').click();
+	await box.locator('[data-col="add"]').click();
+	await box.getByRole('button', { name: 'Apply now' }).click();
+	await expect(box).toHaveCount(0);
+	await expect(post.locator('[data-post]')).toHaveCount(2);
+	await expect(rows.filter({ hasText: 'patrol boat' })).toHaveCount(0);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(post).toBeVisible();
+	await page.screenshot({ path: test.info().outputPath('cardphone.png') });
+});

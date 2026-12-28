@@ -42,6 +42,11 @@ export const placeStar = (n: string) => `'${n}'`;
 /** A destination is a star name or a point. */
 export const placeDest = (d: string | number[] | null | undefined) => (!d ? '?' : typeof d === 'string' ? placeStar(d) : coord(d));
 export const shipCount = (ships: Record<string, number>) => Object.values(ships).reduce((a, b) => a + b, 0);
+/** Ships that never leave their star by themselves (carriers take patrol boats along). */
+const FIXED = new Set(['patrol_boat', 'gunboat', 'monitor']);
+/** Nothing but such ships: it stays where it is, and is found on the card of its star, not among the fleets. */
+export const stationed = (f: Json): boolean => !!f.at && Object.keys(f.ships).length > 0 && Object.entries(f.ships).every(([t, n]) => !n || FIXED.has(t));
+
 /** How many million people a fleet of mine carries: one in each transport, unless the server says who is in which. */
 export const aboard = (f: Json): number => ['transport', 'transport_cet'].reduce((n, t) => n + (f.loads?.[t]?.reduce((a: number, b: number) => a + b, 0) ?? (f.ships?.[t] || 0)), 0);
 export const shipsText = (ships: Record<string, number>) =>

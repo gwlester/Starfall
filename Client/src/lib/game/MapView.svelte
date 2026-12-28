@@ -6,7 +6,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import { S, cloudOutline, discOutline, fit, flipFrom, flipText, flipped, isHexCloud, type Disc, type Flip, hash01, toScreen, toWorld, zoomAt, type Cam, type Pt, type XY } from './geo.ts';
 	import { pref } from '#lib/session.ts';
-	import { shipCount } from './text.ts';
+	import { shipCount, stationed } from './text.ts';
 	import type { Game } from './game.svelte.ts';
 	import type { Snippet } from 'svelte';
 
@@ -209,7 +209,7 @@
 		const fid = t?.getAttribute('data-fleet'), star = t?.getAttribute('data-star');
 		if (fid) {
 			const f = g.view?.fleets.find((x: Json) => x.id === fid);
-			if (f?.mine) g.selectFleet(g.selected === fid ? null : fid);
+			if (f?.mine && !stationed(f)) g.selectFleet(g.selected === fid ? null : fid);
 			else if (f?.at) g.openStar(f.at);
 		} else if (star) g.openStar(g.starSel === star ? null : star);
 		else if (t?.hasAttribute('data-hole')) {

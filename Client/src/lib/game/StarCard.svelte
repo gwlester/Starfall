@@ -4,10 +4,11 @@
 	import { app } from '#lib/app.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import type { Game } from './game.svelte.ts';
-	import { SPECIES, asOf, basesText, wayText, coord, devices, marketText, plagueText, planetText, plural, worksText } from './text.ts';
+	import { SPECIES, asOf, basesText, wayText, coord, devices, marketText, plagueText, planetText, plural, stationed, damageLines, worksText } from './text.ts';
 	import Pic from './Pic.svelte';
 	import Passages from './Passages.svelte';
 	import Ships from './Ships.svelte';
+	import Standing from './Standing.svelte';
 
 	let { g, name, planetExtra }: { g: Game; name: string; planetExtra?: Snippet<[Json, Json]> } = $props();
 	const o = $derived(g.orders);
@@ -29,7 +30,10 @@
 	const st = $derived(g.star(name));
 	const sys = $derived(g.systems.get(name));
 	const col = $derived((app.art as Json).starColors[st?.color] || '#fff');
-	const here = $derived((v?.fleets || []).filter((f: Json) => f.at === name));
+	const here = $derived((v?.fleets || []).filter((f: Json) => f.at === name && !(f.mine && stationed(f))));
+	/** Patrol boats, gunboats and monitors of mine: they are in no list of fleets, so all there is to do with them is here. */
+	const posts = $derived(g.mine.filter((f: Json) => f.at === name && stationed(f)));
+	const canOrder = $derived(!v?.me.left && v?.phase !== 'finished');
 	const cap = $derived(v?.me.capital);
 	const mineAt = (i: number) => (v?.colonies || []).find((c: Json) => c.star === name && c.planet === i);
 	/** An illusion of mine that makes an empty planet look like a colony. */
@@ -122,6 +126,19 @@
 					</div>
 				{/each}
 			{/if}
+			{#if posts.length}
+				<div data-testid="stationed"><b>Stationed here</b> <span class="muted">(cannot leave this star)</span>
+					{#each posts as f (f.id)}
+						<div class="post" data-post={f.id}><Ships ships={f.ships} loads={f.loads} color={g.colorOf(f.owner)} />{#if f.phantom} <span class="plan">illusion</span>{/if}
+							{#if f.damage}<details><summary><span class="err">{plural(damageLines(f.damage).length, 'damaged ship')}</span></summary>{#each damageLines(f.damage) as l, i (i)}<div class="muted">{l}</div>{/each}</details>{/if}
+							{#if canOrder}
+								{#if f.phantom}<label><input type="checkbox" checked={!!o.dispel[f.id]} onchange={(e) => o.setDispel(f.id, e.currentTarget.checked)} /> End it this turn</label>
+								{:else}<button class="small" onclick={() => (g.managing = f.id)}>Manage fleets here…</button>{/if}
+								<Standing {g} fleet={f} />
+							{/if}
+						</div>
+					{/each}</div>
+			{/if}
 			{#if here.length}
 				<div class="muted" data-testid="ships-here">Ships here:
 					{#each here as f, i (f.id ?? i)}<div>{f.mine ? `'${f.name}'` : g.words!.sideName(f.owner)}: <Ships ships={f.ships} dim={f.dim} loads={f.loads} color={g.colorOf(f.owner)} />{#if wayText(f)}{' '}({wayText(f)}){/if}</div>{/each}</div>
@@ -142,6 +159,6 @@
 	.due { color: var(--accent); font-weight: 600; }
 	.send { margin: 4px 0 8px; }
 	.plan { color: var(--accent); }
-	.count { margin: 3px 0; }
+	.count, .post { margin: 3px 0; }
 	.small { padding: 2px 8px; font-size: 0.88em; }
 </style>

@@ -3,7 +3,7 @@
 import { api, engine, type Json } from '../api.ts';
 import { app } from '../app.svelte.ts';
 import { AS_IT_IS, Geo, type Flip } from './geo.ts';
-import { Words } from './text.ts';
+import { Words, stationed } from './text.ts';
 import { Orders } from './orders.svelte.ts';
 
 /** What is asked of the game engine (the plugin's `play_...`); everything else, like chat and resigning, is housekeeping's. */
@@ -50,6 +50,10 @@ export class Game {
 	stars = $derived(new Map<string, Json>((this.map?.stars || []).map((s: Json) => [s.name, s])));
 	systems = $derived(new Map<string, Json>((this.view?.systems || []).map((s: Json) => [s.name, s])));
 	mine = $derived((this.view?.fleets || []).filter((f: Json) => f.mine));
+	/** Those of mine that can go somewhere: the ones listed as fleets. */
+	fleets = $derived(this.mine.filter((f: Json) => !stationed(f)));
+	/** The fleet whose star's fleets are being rearranged from a star card. */
+	managing = $state<string | null>(null);
 	private timer: ReturnType<typeof setInterval> | null = null;
 	/** Housekeeping's part: the pass for my seat at the engine, and what it knows of the game (name, deadline, lesson ...). */
 	private pass = '';
@@ -145,7 +149,7 @@ export class Game {
 		if (art?.startsWith('theme:') && !app.themes[art])                   // a creator's theme: the game's own copy
 			this.call('theme', undefined, true).then((r: Json) => r.theme && app.addTheme({ ...r.theme, id: art.slice(6) }));
 		this.orders.sync(v);
-		if (this.selected && !this.mine.some((f: Json) => f.id === this.selected)) this.selected = null;
+		if (this.selected && !this.fleets.some((f: Json) => f.id === this.selected)) this.selected = null;
 	}
 	async poll(): Promise<void> {
 		if (!this.view?.game?.ready || document.visibilityState !== 'visible') return;

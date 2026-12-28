@@ -53,7 +53,7 @@
 		await g.load(true);
 		// the selected fleet was merged into another: select that one, so it can be sent on at once
 		const into = ords.find((o) => o.type === 'merge' && was && o.fleet_ids.includes(was));
-		if (into && g.mine.some((f: Json) => f.id === into.new_id)) g.selected = into.new_id;
+		if (into && g.fleets.some((f: Json) => f.id === into.new_id)) g.selected = into.new_id;
 		const dropped = g.orders.prune(new Set(g.mine.map((f: Json) => f.id)));
 		void g.orders.findRoutes(true);
 		g.say('Fleets reorganized.' + (dropped ? ` ${dropped} planned order${dropped > 1 ? 's' : ''} for fleets that no longer exist ${dropped > 1 ? 'were' : 'was'} dropped.` : ''));

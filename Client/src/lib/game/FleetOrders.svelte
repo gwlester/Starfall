@@ -6,7 +6,7 @@
 	import { untrack, type Snippet } from 'svelte';
 	import type { Game } from './game.svelte.ts';
 	import { PLANET, aboard, cargoText, damageLines, holdOf, isTrader, marketText, placeDest, planetText, plural } from './text.ts';
-	import { endText, ways, wayOf, wayText } from './passages.ts';
+	import { atEnd, endText, ways, wayOf, wayText } from './passages.ts';
 	import { boatsText } from './production.ts';
 	import ManageFleets from './ManageFleets.svelte';
 
@@ -23,10 +23,8 @@
 	const all = $derived(ways(v, (n) => g.star(n).pos));
 	const given = $derived(o.jumps[f.id]);
 	const jump = $derived(wayOf(all, given ?? (f.id in o.moves ? null : f.jump)));
-	const from = $derived((f.pos || v.me.entry) as [number, number]);
-	const far = (p: number[]) => Math.hypot(p[0] - from[0], p[1] - from[1]);
-	/** The nearest first; this fleet could go to any of them. */
-	const choices = $derived([...all].sort((a, b) => far(a.near.pos) - far(b.near.pos) || a.key.localeCompare(b.key)));
+	/** Those where this fleet is. (The card of a star, or of an end in empty space, sends one there from elsewhere.) */
+	const choices = $derived(all.filter((w) => atEnd(f, w.near)));
 	let which = $state(''), jumpErr = $state('');
 	$effect(() => {
 		const now = jump?.key ?? choices[0]?.key ?? '';

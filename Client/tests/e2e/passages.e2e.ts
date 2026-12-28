@@ -32,6 +32,7 @@ test('a fleet is sent through a wormhole or a gate, from its card, a star or the
 	await page.route('**/runs/*/view', async (r) => {
 		const res = await r.fetch(), v = await res.json(), f = v.fleets.find((x: { mine: boolean; at: string }) => x.mine && x.at);
 		home = f.at;
+		Object.assign(v.fleets.filter((x: { mine: boolean; at: string }) => x.mine && x.at)[1], { at: 'Sirius', pos: v.systems.find((s: { name: string }) => s.name === 'Sirius')?.pos ?? [1, 1], name: 'Faraway' });
 		v.pending = saved;
 		v.systems.find((s: { name: string }) => s.name === home).planets.find((p: { colony: unknown }) => p.colony).colony.gravity_well = 1;
 		v.passages = { wormholes: [{ id: 'w1', name: 'Ember', loose: null, closed: 0, ends: [{ pos: f.pos, star: home }, null] }, { id: 'w2', name: 'Sable', loose: false, closed: 9, ends: [{ pos: [0.5, 3.5], star: null }, { pos: [6.062, 5.5], star: 'Arcturus' }] }],
@@ -58,6 +59,7 @@ test('a fleet is sent through a wormhole or a gate, from its card, a star or the
 	await row.getByRole('button').first().click();
 	// from its card: refused, then through the gate
 	const box = page.locator('[data-passages]');
+	await expect(box.getByLabel('Wormhole or gate').locator('option')).toHaveCount(2);          // not the one that starts elsewhere
 	await box.getByLabel('Wormhole or gate').selectOption('w1:1');
 	await box.getByRole('button', { name: 'Go through' }).click();
 	await expect(box.getByRole('alert')).toContainText('only survey ships');
@@ -83,6 +85,11 @@ test('a fleet is sent through a wormhole or a gate, from its card, a star or the
 	await expect(page.locator('[data-wormhole="w1:1"]')).toContainText('nobody of yours knows where it leads');
 	await expect(page.locator('[data-wormhole="w1:1"]')).toContainText('You cannot tell whether it is stable');
 	await expect(page.locator('[data-gate]')).toContainText('Jump gate');
+	// a fleet elsewhere has none on its card, but is sent through from the star
+	await page.locator('[data-fleet-row]', { hasText: 'Faraway' }).getByRole('button').first().click();
+	await expect(page.locator('[data-manage]')).toBeVisible();
+	await expect(box).toHaveCount(0);
+	await expect(page.locator('[data-gate]').getByRole('button', { name: "Send 'Faraway' through" })).toBeVisible();
 	await page.screenshot({ path: test.info().outputPath('star.png') });
 	expect(asked.map((a) => a.way)).toContain('w2');
 });

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Game } from './game.svelte.ts';
 import { Orders } from './orders.svelte.ts';
 import { boatsText, deckOf } from './production.ts';
-import { PLANET, Words, nice, shipsText } from './text.ts';
+import { PLANET, Words, nice, shipsText, stationed } from './text.ts';
 import { TOPICS, inGame } from '../help/topics.ts';
 
 describe('boats and carriers', () => {
@@ -13,6 +13,11 @@ describe('boats and carriers', () => {
 		expect(boatsText({ carrier_1: 1, patrol_boat: 11 })).toContain('11 of 10 places for patrol boats taken. Boats without a place');
 		expect(boatsText({ carrier_2: 1, gunboat: 1 })).toContain('cannot leave');
 		expect(boatsText({ patrol_boat: 1 })).toMatch(/^Boats without a place on a carrier cannot leave/);
+	});
+	it('stay at their star unless something else is with them', () => {
+		const at = (ships: object, where: string | null = 'Vega') => stationed({ at: where, ships });
+		expect([at({ patrol_boat: 3 }), at({ gunboat: 1, monitor: 2 }), at({ patrol_boat: 1, scout: 0 })]).toEqual([true, true, true]);
+		expect([at({ carrier_1: 1, patrol_boat: 3 }), at({ monitor: 1, scout: 1 }), at({ scout: 1 }), at({}), at({ patrol_boat: 3 }, null)]).toEqual([false, false, false, false, false]);
 	});
 	it('has names for them', () => {
 		expect([nice('carrier_3'), nice('carrier_4_tech'), nice('patrol_boat')]).toEqual(['carrier III', 'carrier IV tech', 'patrol boat']);

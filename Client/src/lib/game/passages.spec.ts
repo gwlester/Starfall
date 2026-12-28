@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Orders } from './orders.svelte.ts';
 import type { Game } from './game.svelte.ts';
-import { ways, wayOf, wayText } from './passages.ts';
+import { atEnd, ways, wayOf, wayText } from './passages.ts';
 import { Words, devices, standingSummary } from './text.ts';
 
 const view = {
@@ -20,6 +20,13 @@ describe('wormholes and gates', () => {
 		expect(all.map(wayText)).toEqual(['wormhole Ember to an unknown place', 'wormhole Sable to empty space at (3.0, 3.0)', "wormhole Sable to 'Mira'", "gate to 'Mira'", "gate to 'Vega'"]);
 		expect(all.map((x) => x.closed)).toEqual([0, 7, 7, 8, 8]);
 		expect(ways({}, () => [0, 0])).toEqual([]);
+	});
+	it('knows which ways start where a fleet is', () => {
+		const from = (f: object) => all.filter((x) => atEnd(f, x.near)).map((x) => x.key);
+		expect(from({ at: 'Vega', pos: [1, 1] })).toEqual(['w1:1', 'gate:Vega:Mira']);
+		expect(from({ at: null, pos: [3, 3] })).toEqual(['w2:1']);
+		expect(from({ at: 'Sirius', pos: [5, 5] })).toEqual([]);
+		expect(from({ at: null, pos: null })).toEqual([]);
 	});
 	it('finds the way an order means', () => {
 		expect(wayOf(all, { way: 'gate', start: 'Vega', to: 'Mira' })?.key).toBe('gate:Vega:Mira');

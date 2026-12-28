@@ -11,6 +11,8 @@ export interface Way { key: string; name: string; jump: Jump; near: End; far: En
 
 /** A fleet at the near end has a goal of its own only while it waits there. */
 export const sameJump = (a: Jump | null | undefined, b: Jump) => !!a && a.way === b.way && a.to === b.to && (a.start ?? null) === b.start;
+/** Is this fleet at that end? */
+export const atEnd = (f: Json, e: End): boolean => (e.star ? f.at === e.star : !!f.pos && f.pos[0] === e.pos[0] && f.pos[1] === e.pos[1]);
 export const endText = (e: End) => (e.star ? placeStar(e.star) : `empty space at ${coord(e.pos)}`);
 
 /** Everything I could send a fleet through. `starPos`: where a star is. */
