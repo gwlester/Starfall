@@ -17,6 +17,7 @@ test('Games page: all boxes start closed, and an opened one is remembered', asyn
 	await mine.click();
 	await page.locator('details.learn > summary').click();
 	await expect(page.locator('#games-mine')).toBeVisible();
+	await expect.poll(() => page.evaluate(() => localStorage.getItem('starfall.lobby.open'))).toContain('learn');      // (the browser tells of an opened box a moment later)
 	await page.reload();
 	await expect(mine).toHaveAttribute('aria-expanded', 'true');
 	await expect(page.locator('details.learn')).toHaveAttribute('open', '');
