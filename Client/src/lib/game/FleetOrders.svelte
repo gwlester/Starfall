@@ -5,7 +5,7 @@
 	import { errorText } from '#lib/api.ts';
 	import { untrack, type Snippet } from 'svelte';
 	import type { Game } from './game.svelte.ts';
-	import { PLANET, aboard, cargoText, holdOf, isTrader, marketText, placeDest, planetText, plural } from './text.ts';
+	import { PLANET, aboard, cargoText, damageLines, holdOf, isTrader, marketText, placeDest, planetText, plural } from './text.ts';
 	import { endText, ways, wayOf, wayText } from './passages.ts';
 	import { boatsText } from './production.ts';
 	import ManageFleets from './ManageFleets.svelte';
@@ -144,6 +144,9 @@
 		</div>
 	{/if}
 
+	{#if f.damage}<details class="box" data-damage><summary><span class="err">{plural(damageLines(f.damage).length, 'damaged ship')}</span></summary>
+		{#each damageLines(f.damage) as l, i (i)}<div class="muted">{l}</div>{/each}
+		<div class="muted">They are repaired at the end of a turn at a star with a colony of yours.</div></details>{/if}
 	{#if boatsText(f.ships)}<div class="muted" data-boats>{boatsText(f.ships)}</div>{/if}
 	{#if f.ships.habitat_ship && !f.phantom}
 		<div class="box" data-unfold><label><input type="checkbox" checked={!!o.unfold[f.id]} onchange={(e) => o.setUnfold(f.id, e.currentTarget.checked)} /> <b>Unfold</b> a habitat ship at the star where this fleet is at the end of the turn</label>

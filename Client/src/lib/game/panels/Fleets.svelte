@@ -41,7 +41,7 @@
 		<div class={["fleet", { sel: g.selected === f.id }]} data-fleet-row={f.id}>
 			<button class="row" onclick={() => g.selectFleet(g.selected === f.id ? null : f.id)} aria-pressed={g.selected === f.id}>
 				<Emblem race={me?.human ? 'human' : me?.race} color={g.colorOf(f.owner)} />
-				<span>{g.words!.fleetStatus(f)}{#if f.phantom} <span class="plan" data-phantom>illusion</span>{/if}{#if f.cloak === 'on'} <span class="plan" data-cloaked>cloaked</span>{/if}{#if f.signals && f.signals !== 'as_is'} <span class="plan" data-signals>{f.signals === 'stronger' ? 'looks twice as big' : 'looks half as big'}</span>{/if}<br /><span class="muted"><Ships ships={f.ships} loads={f.loads} color={g.colorOf(f.owner)} /></span>
+				<span>{g.words!.fleetStatus(f)}{#if f.phantom} <span class="plan" data-phantom>illusion</span>{/if}{#if f.damage}{' '}<span class="hurt" data-hurt>{Object.values(f.damage as Record<string, Json[]>).flat().length} damaged</span>{/if}{#if f.cloak === 'on'} <span class="plan" data-cloaked>cloaked</span>{/if}{#if f.signals && f.signals !== 'as_is'} <span class="plan" data-signals>{f.signals === 'stronger' ? 'looks twice as big' : 'looks half as big'}</span>{/if}<br /><span class="muted"><Ships ships={f.ships} loads={f.loads} color={g.colorOf(f.owner)} /></span>
 					{#if g.selected !== f.id}{#each g.words!.fleetPlan(f, g.orders) as what (what)}<span class="plan" data-plan>{what}</span>{' '}{/each}{/if}</span>
 			</button>
 			{#if g.selected === f.id}{@render selectedExtra?.(f)}{/if}
@@ -63,6 +63,7 @@
 	.filter { display: flex; gap: 4px; margin-bottom: 6px; }
 	.filter button { flex: 1; padding: 4px 6px; font-size: 0.88em; white-space: nowrap; background: none; color: var(--muted); border: 1px solid var(--border); }
 	.filter button.on { color: var(--text); border-color: var(--accent); }
+	.hurt { color: var(--err); margin-left: 6px; font-size: 0.93em; }
 	.plan { color: var(--ok); margin-left: 6px; font-size: 0.93em; }
 	h3 { margin: 12px 0 4px; }
 </style>

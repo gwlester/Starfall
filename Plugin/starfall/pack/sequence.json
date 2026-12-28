@@ -30,6 +30,7 @@
     {"block": "raid", "only": "destroy_factories"},
     {"block": "raid", "only": "cut_swarm", "rule": "harvesting"},
     {"block": "upkeep"},
+    {"block": "mend"},
     {"block": "guard", "rule": "guards"},
     {"block": "mishaps", "rule": "disasters"},
     {"block": "plagues", "act": "toll", "rule": "bioweapons"},

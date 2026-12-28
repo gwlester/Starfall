@@ -180,6 +180,6 @@ def test_standing_orders_lesson(svc):
     assert next_(svc, joe, gid)["ok"] and play(svc, joe, gid, "end_turn")["ok"]
     with edit(svc, gid) as g:
         cor = g.groups[fl["Corvettes"]]
-        assert cor.units == {"corvette": 6} and cor.site is None and cor.goal == "Scorpii"                       # one round, then back
+        assert cor.units == {"corvette": 5} and cor.site is None and cor.goal == "Scorpii"                       # one round (it costs one of six), then back
         assert sum(f.units.get("cruiser", 0) for f in g.groups_of("p2") if f.site == "Barnard") > 0              # the enemy holds it
     assert next_(svc, joe, gid)["ok"] and next_(svc, joe, gid)["ok"] and step_id(svc, joe, gid) is None

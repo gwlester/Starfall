@@ -5,6 +5,8 @@ modifiers know nothing of it. The fullest come first. What gets smaller has to g
 """
 from __future__ import annotations
 
+from gamekit.blocks import points
+
 
 def size(ctx, sid: str) -> int:
     """What a carrier built now can hold."""
@@ -65,7 +67,8 @@ def leave(x, t: str, n: int) -> int:
 
 
 def part(g, new, units: dict) -> None:
-    """The group `new` was split off from g (already without them): it has the fullest ones."""
+    """The group `new` was split off from g (already without them): it has the fullest ones, and the most damaged."""
+    points.part(g, new, units, {t: g.flags["damage"][t] for t in units if t in g.flags.get("damage", {})})
     for t in units:
         kept = g.flags.get("loads", {}).get(t)
         if kept:
@@ -75,6 +78,7 @@ def part(g, new, units: dict) -> None:
 
 
 def join(new, groups) -> None:
+    points.join(new, groups)
     for t in {t for g in groups for t in g.flags.get("loads", {})}:
         put(new, t, [n for g in groups for n in loads(g, t)])
 

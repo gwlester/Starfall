@@ -18,7 +18,7 @@ Without race advantages they play as they always did. With race advantages each 
 | balanced | 8 | 3 : 1 |
 | aggressive | 5 | 5 : 1 |
 
-A corvette is worth 1, a cruiser 3, a dreadnought 6.
+A corvette is worth 1, a cruiser 3, a dreadnought 6. A damaged ship counts for the part of its points it has left. A fleet that lost 30% or more of its points goes to a colony for repairs.
 
 ## With chosen rules
 

@@ -119,12 +119,6 @@ def test_a_deep_scan_sees_through_it():
 
 
 # ---- fighting ----
-def test_who_can_hit_the_higher_classes():
-    c = step(game(), "battle_barrage")
-    assert [round(barrage.chance(c, k, 4), 2) for k in (1, 2, 3)] == [0, 0, 0.17]
-    assert [round(barrage.chance(c, k, 5), 2) for k in (1, 2, 3)] == [0, 0, 0.08]
-
-
 def test_a_carrier_harms_nobody_and_corvettes_cannot_harm_a_big_one():
     g = game()
     a, _ = far_apart(g)

@@ -3,7 +3,7 @@
 	// where each choice can also be "as the empire". Saved with the turn's orders.
 	import type { Json } from '#lib/api.ts';
 	import type { Game } from './game.svelte.ts';
-	import { CLOAK, FLEE, PRIZES, SIGNALS, TARGET_TEXT, VISITORS, standingSummary } from './text.ts';
+	import { CLOAK, DEFENSE, FLEE, OFFENSE, PRIZES, SIGNALS, TARGET_TEXT, VISITORS, standingSummary } from './text.ts';
 
 	let { g, fleet }: { g: Game; fleet?: Json } = $props();
 	const o = $derived(g.orders);
@@ -19,6 +19,9 @@
 
 	// the form, filled from the current orders
 	let T = $state(''), W = $state(''), WN = $state(3), C = $state(''), CN = $state(2), F = $state(false), V = $state('welcome'), Q = $state(false), P = $state('default'), S = $state('default'), K = $state('default'), G = $state('as_is'), H = $state('default'), O = $state('default');
+	let D = $state('any'), B = $state('enough');
+	/** Combat by points (games begun before it have a table of hits). */
+	const byPoints = $derived('offense' in empire);
 	const trading = $derived(!!g.view.game?.options?.optional_rules?.includes('L_trade'));
 	const flight = $derived(trading || !!g.view.game?.options?.optional_rules?.includes('N_ship_speeds'));
 	const cloaks = $derived(!!g.view.me.techs?.includes('cloaking_device') && (!fleet || !!fleet.cloak));
@@ -29,6 +32,8 @@
 	$effect(() => {
 		const st = cur, w = st.withdraw, c = st.colony_attack;
 		T = st.targeting || 'default';
+		B = st.offense || (fleet ? 'default' : 'enough');
+		D = st.defense || (fleet ? 'default' : 'any');
 		W = w ? w.mode : 'default';
 		WN = w ? (w.mode === 'rounds' ? w.n : w.ratio || 3) : 3;
 		C = c ? (!c.attack ? 'no' : c.stop_after ? 'stop' : 'yes') : 'default';
@@ -47,6 +52,7 @@
 	function read(): Json {
 		const x: Json = {};
 		x.targeting = T;
+		if (byPoints) { x.offense = B; x.defense = D; }
 		x.withdraw = W === 'default' ? 'default' : W === 'never' ? { mode: 'never' } : W === 'rounds' ? { mode: 'rounds', n: Math.max(1, Math.round(WN)) } : { mode: 'ratio', ratio: WN > 0 ? WN : 3 };
 		x.colony_attack = C === 'default' ? 'default' : C === 'no' ? { attack: false, stop_after: null } : { attack: true, stop_after: C === 'stop' ? Math.max(1, Math.round(CN)) : null };
 		if (trading) x.prizes = P;
@@ -76,6 +82,16 @@
 		{#if fleet}<option value="default">as the empire</option>{/if}
 		{#each Object.entries(TARGET_TEXT) as [k, t] (k)}<option value={k}>{t}</option>{/each}
 	</select></label></div>
+	{#if byPoints}
+		<div class="row"><label>Each warship's offense <select bind:value={B}>
+			{#if fleet}<option value="default">as the empire</option>{/if}
+			{#each Object.entries(OFFENSE) as [k, t] (k)}<option value={k}>{t}</option>{/each}
+		</select></label></div>
+		<div class="row"><label>Each warship's defense <select bind:value={D}>
+			{#if fleet}<option value="default">as the empire</option>{/if}
+			{#each Object.entries(DEFENSE) as [k, t] (k)}<option value={k}>{t}</option>{/each}
+		</select></label></div>
+	{/if}
 	<div class="row"><label>Withdraw <select bind:value={W}>
 		{#if fleet}<option value="default">as the empire</option>{/if}
 		<option value="never">never</option><option value="rounds">after N rounds</option><option value="ratio">when outgunned N to 1</option>

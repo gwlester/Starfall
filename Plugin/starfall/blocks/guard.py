@@ -35,6 +35,7 @@ class Guard(Block):
         here = sorted({y.owner for y in g.groups.values() if y.site == where and not cloak.veiled(ctx, y)} - {NOBODY})
         if x is not None:
             lost = full - x.total()
+            x.flags.pop("damage", None)
             if lost > 0:
                 x.units = dict(d["units"])
                 ctx.emit("guards_back", seats=here, site=where, restored=lost)

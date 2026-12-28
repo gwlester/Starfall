@@ -181,23 +181,35 @@ Mega missile bases defend colonies; climate control turns a planet terran.</p>` 
 <p>Ships fight only at stars. When your warships meet another player's ships at a star, there is a battle.
 It goes in rounds; after each one a side may withdraw by its standing orders. The History panel shows every round.</p>
 <p>Scouts and transports cannot fight; they withdraw with their side.</p>` },
+	{ id: 'points', section: 'Fighting', title: 'Offense, defense and damage', need: 'join', game: true, body: `
+<table><thead><tr><th>Warship</th><th>Offense</th><th>Defense</th><th>Points in all</th><th>Hit on a roll of</th></tr></thead><tbody>
+<tr><td>Corvette, patrol boat</td><td>3</td><td>1</td><td>4</td><td>1 or 2</td></tr><tr><td>Cruiser, gunboat</td><td>10</td><td>3</td><td>13</td><td>1 to 3</td></tr>
+<tr><td>Dreadnought, monitor</td><td>22</td><td>10</td><td>32</td><td>1 to 4</td></tr></tbody></table>
+<ul><li><b>Offense:</b> each point is one shot in every round, with a six-sided die. Small ships are harder to hit.</li>
+<li><b>Defense:</b> each point stops one hit in every round, no matter who fired.</li>
+<li><b>Damage:</b> each hit that is not stopped takes away one point, of offense or of defense, by chance. A ship without points is destroyed. Each point of damage also has a chance of 1 in 100 to destroy the ship at once.</li>
+<li><b>Repairs:</b> at the end of a turn in which a ship was damaged, it gets back up to a quarter of its points. For the rest it must end a turn at a star with a colony of yours. The fleet's card shows damaged ships; split them off to send them home.</li>
+<li><b>Missile bases</b> fight like corvettes, advanced ones like cruisers, mega missile bases like dreadnoughts. They cannot dodge: all are hit on 1 to 4. Damaged bases are whole again after the attack.</li>
+<li><b>Scouts, transports and other unarmed ships</b> have one point. Scouts and survey ships are hit on a 1, the others on 1 to 3.</li>
+<li><b>Improved Ship Weaponry</b> raises offense to 4, 13 and 28. <b>Improved Defense</b> raises defense to 2, 4 and 13.</li></ul>
+<p>Your standing orders say how your ships divide their offense and their defense. Games begun before this way of fighting go on with the older battles.</p>` },
 	{ id: 'boats', section: 'Fighting', title: 'Patrol boats, gunboats and monitors', need: 'join', game: true, body: `
-<p>These are warships without engines for the way between the stars. They fight like the ship of their class, cost less, and never leave the star where they are built.</p>
+<p>These are warships without engines for the way between the stars. They fight like the ship of their class, and never leave the star where they are built.</p>
 <table><thead><tr><th>Boat</th><th>Fights like a</th><th>EDP</th></tr></thead><tbody>
 <tr><td>Patrol boat</td><td>corvette</td><td>4</td></tr><tr><td>Gunboat</td><td>cruiser</td><td>10</td></tr><tr><td>Monitor</td><td>dreadnought</td><td>20</td></tr></tbody></table>
 <p>You can build each as soon as you can build the ship it fights like. If they are in a fleet with other ships, split them off to move the rest (<b>Manage fleets here</b>). When the other ships retreat from a battle, the boats stay and fight on.</p>` },
 	{ id: 'carriers', section: 'Fighting', title: 'Carriers', need: 'join', game: true, option: 'U_carriers', body: `
 <p>Carriers take patrol boats to other stars.</p>
-<table><thead><tr><th>Carrier</th><th>Research</th><th>Cost</th><th>Patrol boats</th><th>Class when shot at</th></tr></thead><tbody>
-<tr><td>I</td><td>30 EDP</td><td>12 EDP</td><td>10</td><td>2 (cruiser)</td></tr><tr><td>II</td><td>50 EDP</td><td>24 EDP</td><td>20</td><td>3 (dreadnought)</td></tr>
-<tr><td>III</td><td>75 EDP</td><td>36 EDP</td><td>30</td><td>4</td></tr><tr><td>IV</td><td>100 EDP</td><td>48 EDP</td><td>40</td><td>5</td></tr></tbody></table>
+<table><thead><tr><th>Carrier</th><th>Research</th><th>Cost</th><th>Patrol boats</th><th>Defense</th><th>Points in all</th></tr></thead><tbody>
+<tr><td>I</td><td>30 EDP</td><td>12 EDP</td><td>10</td><td>3</td><td>13</td></tr><tr><td>II</td><td>50 EDP</td><td>24 EDP</td><td>20</td><td>10</td><td>32</td></tr>
+<tr><td>III</td><td>75 EDP</td><td>36 EDP</td><td>30</td><td>15</td><td>48</td></tr><tr><td>IV</td><td>100 EDP</td><td>48 EDP</td><td>40</td><td>20</td><td>64</td></tr></tbody></table>
 <ul><li><b>To load:</b> put patrol boats into the carrier's fleet with <b>Manage fleets here</b>. The fleet can leave if all its patrol boats have a place. Gunboats and monitors do not fit.</li>
 <li><b>To leave guards behind,</b> split patrol boats off at a star. To pick them up, merge them again.</li>
-<li><b>In a battle or a siege</b> the boats launch by themselves and fight. The carrier fires at nobody, but it is fired at. Only dreadnoughts and what fights like them can hit classes 4 and 5: 1 shot in 6, and 1 in 12.</li>
+<li><b>In a battle or a siege</b> the boats launch by themselves and fight. The carrier fires at nobody, but it is fired at.</li>
 <li><b>If the carrier is lost,</b> its boats are stranded where they are. If it retreats, the boats it has launched stay behind.</li>
 <li><b>To others a carrier looks like a dreadnought,</b> and nobody sees the boats aboard, until they have launched.</li></ul>` },
 	{ id: 'standing', section: 'Fighting', title: 'Standing orders', need: 'join', game: true, body: `
-<p><b>More → Standing orders</b> sets how your whole empire fights: what to aim at, when to withdraw, whether to attack enemy colonies and for how long,
+<p><b>More → Standing orders</b> sets how your whole empire fights: what to aim at, how each warship divides its offense and its defense, when to withdraw, whether to attack enemy colonies and for how long,
 and whether to wreck your own factories before a colony falls. Press <b>Use these orders</b>.</p>
 <p>A selected fleet has its own <b>standing orders</b> box underneath; set one there to override the empire's orders for that fleet only.</p>` },
 	{ id: 'conquer', section: 'Fighting', title: 'Attack and conquer colonies', need: 'join', game: true, body: `

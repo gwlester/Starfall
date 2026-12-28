@@ -65,7 +65,7 @@
 	<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="mgTitle">
 		<h2 id="mgTitle">Manage fleets {where}</h2>
 		<p class="muted">Drag a ship type onto another fleet, or tap a ship type then tap a fleet. All ships in a fleet move at {g.view.game?.options?.optional_rules?.some((r: string) => r === 'L_trade' || r === 'N_ship_speeds') ? `the speed of the slowest (warships: ${v.me.speed})` : `your current speed (${v.me.speed})`}.
-			Changes apply right away, so you can give the new fleets orders straight after.{cols.some((c) => c.id && g.mine.find((f: Json) => f.id === c.id)?.loads) ? ' When transports are moved, the fullest go first.' : ''}</p>
+			Changes apply right away, so you can give the new fleets orders straight after.{cols.some((c) => c.id && g.mine.find((f: Json) => f.id === c.id)?.loads) ? ' When transports are moved, the fullest go first.' : ''}{cols.some((c) => c.id && g.mine.find((f: Json) => f.id === c.id)?.damage) ? ' When damaged ships are moved, the most damaged go first.' : ''}</p>
 		<div class="row">Move <input type="number" min="1" bind:value={n} aria-label="Ships to move at a time" style="width:4em" /> ships at a time
 			<label><input type="checkbox" bind:checked={all} /> all of that type</label></div>
 		<div class="cols">

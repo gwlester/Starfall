@@ -9,6 +9,7 @@ The view is made from the cut-down copy of the game, never from the game: what i
 """
 from __future__ import annotations
 
+from gamekit.blocks import points
 from gamekit.state import Group
 from . import capital, cloak, foresight, habitat, harvest, illusions, passages, plagues, produce, sites, supply, tally, terraform, trade, travel
 
@@ -137,7 +138,7 @@ def view(ctx, sid: str) -> dict:
             mine.append({"id": i, "name": x.name, "units": x.units, "pos": x.pos, "site": x.site, "goal": x.goal, "route": x.route, "left": x.left,
                          "merged": x.merged, "arrived": x.arrived, "standing": x.standing,
                          "stops": travel.stops(c, x, x.route) if x.route and "move_together" in has else []}
-                        | {k: x.flags[k] for k in ("loads", "jump", "phantom") if k in x.flags} | trade.about(x) | ({"cloak": "on" if cloak.wanted(c, x) else "off"} if cloak.able(c, x) else {})
+                        | {k: x.flags[k] for k in ("loads", "jump", "phantom") if k in x.flags} | ({"damage": n} if points.data(c) and (n := points.shown(c, x)) else {}) | trade.about(x) | ({"cloak": "on" if cloak.wanted(c, x) else "off"} if cloak.able(c, x) else {})
                         | ({"signals": foresight.signals(c, x)} if foresight.knows_how(c, sid, "signals") else {}) | ({"course": x.standing.get("course", ""), "origin": x.standing.get("origin", "")} if foresight.knows_how(c, sid, "course") else {}))
     out = {"me": {"id": sid, "name": me.name, "entry": me.entry, "status": me.status, "mods": me.mods, "points": me.points, "banked": me.banked,
                   "standing": me.standing, "info": me.info},

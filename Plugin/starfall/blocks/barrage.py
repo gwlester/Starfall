@@ -7,6 +7,7 @@ Data ("siege"): defences [{store, unit, tag}], shield (a store that stops attack
 the class of the attackers by so much, and falls with the last defence), scorch (store its owner may destroy).
 Values modifiers may change: battle.shots; battle.screen (of the target's owner: takes away a second shot; a single one is lost on a
 roll of so much or less).
+In a pack with the data "battle_points" units have points instead of being hit once by a table: see gamekit/blocks/points.py.
 Units have a class, and the tag "armed" if they fight; those with the tag "target" do not fire, but are fired at like those that do.
 """
 from __future__ import annotations
@@ -16,7 +17,7 @@ from dataclasses import dataclass, field
 
 from gamekit.geometry import dist
 from gamekit.state import NOBODY
-from gamekit.blocks import Block, register
+from gamekit.blocks import Block, points, register
 from . import boats, cloak, foresight, harvest, holds, illusions
 from .ask import met_in, standing_of
 
@@ -34,6 +35,8 @@ class Unit:
     cls: int
     armed: bool
     target: bool = False                   # fired at like the armed ones
+    lost: list | None = None               # by points: what it has lost
+    worse: int = 0                         # and so much less on the die when it fires
 
 
 @dataclass
@@ -74,6 +77,8 @@ def chance(ctx, firing: int, target: int, judged: bool = False) -> float:
 
 
 def fire(ctx, firing: int, target: int) -> bool:
+    if points.data(ctx):
+        return points.any_hit(ctx, firing, "", points.row(ctx, "", firing)[0], target)
     spec = rules(ctx)["table"][str(firing)][str(target)] if firing > 0 else "never"
     if isinstance(spec, str):
         return spec == "always"
@@ -82,6 +87,8 @@ def fire(ctx, firing: int, target: int) -> bool:
 
 
 def shoot(ctx, u: Unit, target: Unit, shots: int) -> bool:
+    if points.data(ctx):
+        return points.any_hit(ctx, u.cls, target.type, points.guns(ctx, u), target.cls)
     screen = ctx.value("battle.screen", 0, target.owner)
     if screen:
         if shots > 1:
@@ -106,8 +113,8 @@ def units_at(ctx, site: str, sid: str) -> list[Unit]:
     for g in ctx.game.groups_at(site):
         if g.owner == sid and not apart(ctx, g):
             for t in sorted(g.units):
-                d = ctx.pack.units[t]
-                out += [Unit(f"{g.id}:{t}:{i}", sid, g.id, t, d["class"], "armed" in d.get("tags", []), "target" in d.get("tags", [])) for i in range(g.units[t])]
+                d, hurt = ctx.pack.units[t], points.damaged(g, t)
+                out += [Unit(f"{g.id}:{t}:{i}", sid, g.id, t, d["class"], "armed" in d.get("tags", []), "target" in d.get("tags", []), list(hurt[i]) if i < len(hurt) else None) for i in range(g.units[t])]
     return out
 
 
@@ -163,7 +170,10 @@ def remove(ctx, dead: list[Unit]) -> None:
 
 @register("battle_barrage")
 class BattleBarrage(Block):
-    needs = ("table", "max_rounds", "quiet_rounds", "retreat_distance", "zone")
+    needs = ("max_rounds", "quiet_rounds", "retreat_distance", "zone")
+
+    def check(self, pack, step) -> list[str]:
+        return super().check(pack, step) + ["needs 'table'" for _ in range("table" not in step and "battle_points" not in pack.blocks)]
 
     def run(self, ctx) -> bool:
         fought: set[str] = set()
@@ -204,14 +214,22 @@ def battle(ctx, site: str) -> None:
             if b.rounds >= r["max_rounds"]:
                 outcome = "round_limit"
                 break
-            lost = _round(ctx, b)
+            hurt, lucky = {}, []
+            if points.data(ctx):
+                dead, hurt, lucky = points.volley(ctx, [(s, b.armed(s), [u for u in b.units if g.enemies(s, u.owner)]) for s in sorted(b.sides)],
+                                                  lambda u: standing_of(g, u.owner, u.group), {s for s in b.sides if ctx.allowed("battle.fires_first", s)})
+                lost = {o: [u for u in dead if u.owner == o] for o in sorted({u.owner for u in dead})}
+            else:
+                lost = _round(ctx, b)
             b.rounds += 1
             dead = [u for us in lost.values() for u in us]
-            b.log.append({"round": b.rounds, "destroyed": {o: tally(us) for o, us in lost.items()}})
+            b.log.append({"round": b.rounds, "destroyed": {o: tally(us) for o, us in lost.items()}} | ({"damage": dict(sorted(hurt.items()))} if hurt else {})
+                         | ({"lucky": {o: tally([u for u in lucky if u.owner == o]) for o in sorted({u.owner for u in lucky})}} if lucky else {}))
             remove(ctx, dead)
             gone = {u.id for u in dead}
             b.units = [u for u in b.units if u.id not in gone]
-            b.quiet = 0 if dead else b.quiet + 1
+            points.save(ctx, b.units)
+            b.quiet = 0 if dead or hurt else b.quiet + 1
             if len(b.live()) <= 1:
                 break
             if not any(u.armed for u in b.units):
@@ -263,8 +281,10 @@ def _round(ctx, b: Battle) -> dict[str, list[Unit]]:
 
 
 def strength(ctx, b: Battle, sid: str) -> float:
-    """Expected kills a round against the enemies present."""
+    """Expected kills a round against the enemies present (by points: the part of them)."""
     foes = [u for u in b.units if ctx.game.enemies(sid, u.owner)]
+    if points.data(ctx):
+        return points.strength(ctx, b.armed(sid), foes)
     total = 0.0
     for u in b.armed(sid) if foes else []:
         total += sum(chance(ctx, u.cls, e.cls, True) for e in foes) / len(foes)
@@ -428,7 +448,10 @@ class Siege(Block):
         while ev["outcome"] is None:
             force = units_at(ctx, site, sid)
             for u in force if lower else ():
-                u.cls = max(0, u.cls - lower)
+                if points.data(ctx):
+                    u.worse = lower
+                else:
+                    u.cls = max(0, u.cls - lower)
             if not any(u.armed for u in force):
                 ev["outcome"] = "repelled"
                 break
@@ -437,13 +460,20 @@ class Siege(Block):
                 ev["outcome"] = "called_off"
                 break
             n += 1
-            lost, fallen = self._round(ctx, sid, p.owner, firing, force, walls)
+            hurt = {}
+            if points.data(ctx):
+                dead, hurt, _ = points.volley(ctx, [("in", firing, walls), ("out", walls, force)], lambda u: standing_of(g, u.owner, u.group or None),
+                                              {k for k, s_ in (("in", sid), ("out", p.owner)) if ctx.allowed("battle.fires_first", s_)})
+                lost, fallen = [u for u in dead if u.group], [u for u in dead if not u.group]
+            else:
+                lost, fallen = self._round(ctx, sid, p.owner, firing, force, walls)
             remove(ctx, lost)
+            points.save(ctx, [u for u in force if u not in lost])
             walls = [u for u in walls if u not in fallen]
             for d in s["defences"]:
                 left = sum(1 for u in walls if u.type == d["unit"])
                 p.stores[d["store"]] = left
-            ev["rounds"].append({"round": n, "attackers_lost": tally(lost), "defences_lost": tally(fallen)})
+            ev["rounds"].append({"round": n, "attackers_lost": tally(lost), "defences_lost": tally(fallen)} | ({"damage": {("attackers" if o == sid else "defences"): n for o, n in sorted(hurt.items())}} if hurt else {}))
             if g.seat(p.owner).standing.get("scorch") and walls and len(walls) * 2 <= first:
                 p.stores[s["scorch"]] = 0
             if not walls:

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from gamekit import geometry
 from gamekit.geometry import EPS, Point, dist
 from gamekit.state import Group
-from gamekit.blocks import Block, register
+from gamekit.blocks import Block, points, register
 from . import boats, capital, cloak, foresight, holds, illusions, interdict, passages, plagues, supply
 
 
@@ -133,6 +133,7 @@ def reorganize(ctx, sid: str, a: dict) -> str | None:
     for t, n in g.units.items():
         G[ids[t]] = Group(ids[t], sid, {t: n}, g.pos, g.site, g.box, left=g.left, arrived=g.arrived,
                           name=default_name(ctx, sid, {t: n}), standing=dict(g.standing), flags=_ill(g))
+        points.put(G[ids[t]], t, points.damaged(g, t))
         if t in g.flags.get("loads", {}):
             holds.put(G[ids[t]], t, holds.loads(g, t))
     return None

@@ -8,7 +8,7 @@ import re
 from gamekit.geometry import GameRng
 from gamekit.state import Game, Group, Seat, Site
 
-STANDING = {"targeting": "targeting", "withdraw": "withdraw", "colony_attack": "siege", "destroy_factories": "scorch", "visitors": "visitors", "quarantine": "quarantine", "prizes": "prizes", "flee": "flee", "cloak": "cloak", "signals": "signals", "course": "course", "origin": "origin"}
+STANDING = {"targeting": "targeting", "offense": "offense", "defense": "defense", "withdraw": "withdraw", "colony_attack": "siege", "destroy_factories": "scorch", "visitors": "visitors", "quarantine": "quarantine", "prizes": "prizes", "flee": "flee", "cloak": "cloak", "signals": "signals", "course": "course", "origin": "origin"}
 OLD_STANDING = {v: k for k, v in STANDING.items()}
 STATUS = {"eliminated": "out", "kicked": "frozen"}
 COLORS = {"B": "blue", "F": "green", "G": "yellow", "K": "orange", "M": "red"}
@@ -404,7 +404,7 @@ def view_to_old(v: dict) -> dict:
     sid = me["id"]
     fleets = [{"id": x["id"], "name": x["name"], "owner": sid, "mine": True, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "destination": x["goal"],
                "route": [_pt(p) for p in x["route"]], "stops": [_pt(p) for p in x["stops"]], "task_force": x["merged"], "last_star": x["left"],
-               "standing": _ren(x["standing"], OLD_STANDING)} | {k: x[k] for k in ("loads", "trade", "prize", "cloak", "signals", "phantom") if x.get(k)} | {k: x[k] for k in ("course", "origin") if k in x}
+               "standing": _ren(x["standing"], OLD_STANDING)} | {k: x[k] for k in ("loads", "trade", "prize", "cloak", "signals", "phantom", "damage") if x.get(k)} | {k: x[k] for k in ("course", "origin") if k in x}
               | ({"jump": _jump(x["jump"])} if x.get("jump") else {}) for x in v["mine"]]
     fleets += [{"id": None, "owner": x["owner"], "mine": False, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "task_force": False} | ({"dim": x["dim"]} if "dim" in x else {}) | ({"bound_for": _pt(x["goal"]) if isinstance(x["goal"], list | tuple) else x["goal"]} if "goal" in x else {}) | ({"came_from": x["origin"]} if "origin" in x else {}) for x in v["others"]]
     systems, colonies = [], []

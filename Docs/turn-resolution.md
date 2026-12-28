@@ -85,14 +85,28 @@ A battle happens in every star hex that holds warships of one player and ships o
 
 If ships of several players share a star hex and none of them has warships, there is no battle. Ships that arrived this turn are moved out (section 5.5). If all arrived this turn, the side with fewer ships moves out; on a tie, all of them do.
 
-### 5.2 Barrage round
+### 5.2 A round
 
-1. **Targets.** Each warship of each side picks a target among enemy ships by its standing order (5.4).
-2. **Fire.** All sides fire at once. Within one side, warships fire one by one, in an order grouped by target. Once a target is destroyed, other warships aimed at it lose their shot this round.
-   - Hit chance comes from the attack table.
-   - With Improved Ship Weaponry, a miss is followed at once by one more shot at the same target.
-   - Ships destroyed by enemy fire this round still fire this round.
-3. **Remove.** Destroyed ships are removed after all sides have fired.
+Combat by points, a battle type of the game engine; the numbers are in `pack/blocks.json`, "battle_points". Games begun before this way of fighting go on with the older table of hits.
+
+| | Offense | Defense | Hull | Hit on |
+|---|---|---|---|---|
+| Corvette, patrol boat | 3 | 1 | | 1-2 |
+| Cruiser, gunboat | 10 | 3 | | 1-3 |
+| Dreadnought, monitor | 22 | 10 | | 1-4 |
+| Missile base, advanced, mega | 3, 10, 22 | 1, 3, 10 | | 1-4 |
+| Carrier I, II, III, IV | 0 | 3, 10, 15, 20 | 10, 22, 33, 44 | 1-3, 1-4, 1-4, 1-4 |
+| Scout, survey ship | 0 | 0 | 1 | 1 |
+| Transport, trader, habitat ship | 0 | 0 | 1 | 1-3 |
+
+1. **Shots.** Each point of offense a ship has left is one shot. Its standing orders (5.4) say at whom. Ships of one side know what the others of it fire at. Unarmed ships are fired at only when no warship or carrier can be.
+2. **Fire.** All sides fire at once, one six-sided die for each shot. Badgers fire before the others.
+3. **Defense.** Each point a ship has left stops one hit a round, as its standing orders say.
+4. **Damage.** Each other hit takes one point, of offense, defense or hull by chance, in proportion to what is left. At none the ship is destroyed. For each point of damage there is also 1 chance in 100 that the ship is destroyed at once (a lucky hit).
+
+**Improved Ship Weaponry** raises offense to 4, 13 and 28, **Improved Defense** raises defense to 2, 4 and 13 (carriers III and IV: 19 and 25). A damaged ship has the same part of the higher number. They do not change what a ship can take.
+
+**Damage stays.** Its owner sees it, others do not. At the end of a turn (block `mend`) a ship at a star with a free colony of its owner is whole again. Elsewhere, a ship damaged this turn gets back up to a quarter of its points, rounded up; more only at a colony. In a split the most damaged go to the new fleet.
 
 ### 5.3 After each round
 
@@ -100,13 +114,15 @@ If ships of several players share a star hex and none of them has warships, ther
   - Sides decide in this order: those that arrived this turn first. If several sides arrived, fewer warships goes first; a remaining tie is decided by a logged roll.
   - A side that withdraws leaves at once and is out of the battle. Later sides see the new situation before deciding.
 - **End of battle.** The battle ends when ships of only one player remain, or when no side has warships left. In the second case, the sides that arrived this turn withdraw.
-- **Stalemate cap.** If 3 rounds in a row destroy nothing, the side that arrived this turn withdraws. If both arrived, the side with fewer warships withdraws.
+- **Stalemate cap.** If 3 rounds in a row do no damage, the side that arrived this turn withdraws. If both arrived, the side with fewer warships withdraws.
 
 ### 5.4 Standing orders (defaults)
 
-- **Targeting:** spread fire evenly over enemy ships, warships first. Options: focus the strongest, or focus the weakest.
+- **Targeting:** the strongest first, warships before others. Options: the weakest first, or spread (each ship begins with another one).
+- **Offense:** enough to destroy one, then the next. Options: everything at one, or divided evenly over all.
+- **Defense:** stops hits as they come. Options: divided evenly among those who fire at the ship (what one of them does not use is wasted), or all against the one with the most shots.
 - **Withdraw:** when enemy combat strength is at least 3× ours after a round. Never when defending a star hex that holds our own colony. Options: never, after N rounds, or at an X:1 ratio.
-- **Combat strength:** the sum over warships of the expected kills per round against the opposing mix. It is computed from the attack table.
+- **Combat strength:** what part of all the points of the other side a round would destroy on average, after its defense.
 - **Unarmed ships:** scouts and transports withdraw with their side. If their side has no warships left, they withdraw at the first chance.
 - **Per-fleet overrides:** a `standing` order with `fleet_id` sets targeting, withdraw or colony attack for that fleet only (the value `default` goes back to the empire's order). Applied at the start of the turn, or after movement for a fleet a split or merge makes this turn. A split keeps the parent's overrides; a merge keeps them only if all the merged fleets agree. In battle, if any fleet of a side has its own withdraw order, each fleet decides for itself (side strengths still decide the ratio); fleets with immobile ships stay. Each warship aims by its own fleet's targeting. In a colony attack only fleets set to attack fire, and each stops after its own round limit.
 - **Screen:** a "Standing orders" panel for the whole empire (including destroying your own factories when half an attacked colony's bases are lost) and a box under the selected fleet for its overrides. Both are sent with the turn's orders.
@@ -220,14 +236,14 @@ Nothing else leaves the server. AI players get the same view.
 ## 10d. Optional rules A-F
 
 - **A, simple growth:** no emigration bonus; growth is population/5 on terran and /10 on sub-terran, rounded to nearest. **A option, groups of 5:** emigrants, transport splits and landings go in fives, except a whole colony or all of a fleet's transports.
-- **B:** cruisers and advanced missile bases hit corvettes and missile bases on 1-3 (not 1-2).
+- **B:** cruisers, gunboats and advanced missile bases hit corvettes and patrol boats on 1-3 (not 1-2).
 - **C:** Robotic Industry allows at most 4 factories per million people.
-- **D, weaker shields:** a shield moves attacking ships one row down the attack table (corvette as scout, so it cannot hit; cruiser as corvette; dreadnought as cruiser) instead of blocking; defending fire is unchanged; the shield falls when the last base does (at once if there are none).
+- **D, weaker shields:** attacking ships need 1 less on the die, instead of being blocked; defending fire is unchanged; the shield falls when the last base does (at once if there are none).
 - **E:** Unlimited Ship Range gives range 16.
 - **F:** a colony may put at most 1 EDP per million people into research each production.
 - **H2, Draconis guards** (`engine/neutral.py`): 5 neutral dreadnoughts at Draconis that never move, never withdraw and fight anyone who arrives. At the end of each turn they come back to 5, unless all were destroyed and some player has a warship there: then they are gone for good. Neutrals use the owner id `neutral` (not a player: no production, no contact, no score).
 - **Ways to win added:** "guarded system" (turns the guards on): the player holding Draconis with a warship when the guards fall wins; "secret target" (needs rule D): each player is secretly given another player at the start and wins when that player is eliminated.
-- **Expanded tech variant** (creation option): its own research tree. Corvettes need Corvette research (also for the opening purchase). Carriers can be researched (10o, rule U). Mega missile bases (30 EDP, class 3) defend colonies. Climate control (25 EDP, once) turns a non-terran planet terran. Scout Speed +1 adds 1 to fleets of only scouts. Advanced Ship Range gives range 16. Improved Defense: a ship firing at that player gets no second shot from Improved Ship Weaponry, and a ship without it loses its shot on 1-3.
+- **Expanded tech variant** (creation option): its own research tree. Corvettes need Corvette research (also for the opening purchase). Carriers can be researched (10o, rule U). Mega missile bases (30 EDP, class 3) defend colonies. Climate control (25 EDP, once) turns a non-terran planet terran. Scout Speed +1 adds 1 to fleets of only scouts. Advanced Ship Range gives range 16. Improved Defense: see 5.2.
 
 ## 10e. Random disasters (`engine/disasters.py`)
 

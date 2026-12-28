@@ -8,7 +8,7 @@
   "roomy": [10, 1.15],
   "good": 6, "guess": 4, "walls": {"missile_bases": 1, "adv_missile_bases": 2, "mega_missile_bases": 4},
   "wants": ["sub_terran", "any"],
-  "keep_away": 3.0,
+  "keep_away": 3.0, "mend": 0.3,
   "send": {"over": 0.5, "keep": 0.4, "least": 3, "least_room": 10, "stop": 6}
  },
  "traits": {

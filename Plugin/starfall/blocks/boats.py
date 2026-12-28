@@ -65,6 +65,7 @@ def launch(ctx, groups) -> None:
 
 def leave_behind(ctx, x):
     """The group is about to leave a fight. Returns (does it go at all?, the group of those that stay or None)."""
+    from . import holds
     from .travel import default_name
     from gamekit.state import Group
     held = fixed(ctx, x.units)
@@ -76,4 +77,5 @@ def leave_behind(ctx, x):
         x.lose(t, n)
     gid = ctx.game.new_group_id(x.owner)
     new = ctx.game.groups[gid] = Group(gid, x.owner, held, x.pos, x.site, arrived=x.arrived, name=default_name(ctx, x.owner, held), standing=dict(x.standing))
+    holds.part(x, new, held)
     return True, new

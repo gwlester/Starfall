@@ -6,12 +6,14 @@
   "rounds": 44,
   "choose": {"map": true, "rounds": [10, 999], "no_limit": true},
   "standing": {
-    "targeting": "spread",
+    "targeting": "strongest",
+    "offense": "enough",
+    "defense": "any",
     "withdraw": {"mode": "ratio", "ratio": 3.0},
     "siege": {"attack": true, "stop_after": null},
     "scorch": false
   },
-  "nobody": {"targeting": "spread", "withdraw": {"mode": "never"}, "siege": {"attack": false, "stop_after": null}, "scorch": false},
+  "nobody": {"targeting": "strongest", "offense": "enough", "defense": "any", "withdraw": {"mode": "never"}, "siege": {"attack": false, "stop_after": null}, "scorch": false},
   "races": {
     "beavers": {"name": "Beavers", "color": "#a0693a"},
     "bwbach": {"name": "Bwbach", "color": "#c4ccd8"},

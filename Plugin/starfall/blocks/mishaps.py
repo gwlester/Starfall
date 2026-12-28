@@ -18,7 +18,7 @@ sick site) and "emptied" (parts it emptied).
 from __future__ import annotations
 
 from gamekit.state import NOBODY
-from gamekit.blocks import Block, register
+from gamekit.blocks import Block, points, register
 from . import cloak, foresight, harvest, holds
 
 
@@ -112,6 +112,7 @@ class Mishaps(Block):
             for t in sorted(x.units):
                 gone = sum(g.rng.roll(k["die"], "swept away") == 1 for _ in range(x.count(t)))
                 if gone:
+                    points.thin(ctx, x, t, gone)
                     holds.tell(ctx, x.owner, site.id, holds.lose(ctx, x, t, gone))
                     mine = ev["units"].setdefault(x.owner, {})
                     mine[t] = mine.get(t, 0) + gone

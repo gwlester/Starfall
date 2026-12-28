@@ -49,7 +49,6 @@ Habitats and swarms together (88 turns):
 
 - No order was refused.
 - Left alone, computer players rarely get that far: a fifth do the research, around turn 54, and one in seven unfolds a habitat.
-- A habitat costs 60 EDP with its first people, and earns up to 20 at every production. That looks strong on paper. In these games the 160 EDP of research before it ate up the gain.
 
 ## Open
 

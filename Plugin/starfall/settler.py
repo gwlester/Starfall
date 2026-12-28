@@ -33,6 +33,7 @@ import copy
 from functools import lru_cache
 
 from .blocks import boats, capital, cloak, fog, foresight, habitat, harvest, holds, illusions, interdict, passages, plagues, prizes, produce, sites, terraform, trade, travel
+from gamekit.blocks import points
 from gamekit.engine import Context
 from gamekit.geometry import dist
 from gamekit.pack import changed
@@ -149,7 +150,14 @@ class Planner:
                     self.theirs.add(s)
 
     def value(self, x) -> float:
-        return 0 if illusions.is_one(x) else sum(self.roles["value"].get(t, 0) * n for t, n in x.units.items())
+        return 0 if illusions.is_one(x) else (1 - self.wounds(x)) * sum(self.roles["value"].get(t, 0) * n for t, n in x.units.items())
+
+    def wounds(self, x) -> float:
+        """What part of all its points this group has lost (known only of its own groups)."""
+        if "damage" not in x.flags:
+            return 0
+        whole = sum(n * points.full(self.ctx, t, self.ctx.pack.units[t]["class"]) for t, n in x.units.items())
+        return sum(sum(e[:3]) for t in x.units for e in points.damaged(x, t)) / whole
 
     def walls(self, site: str) -> float:
         """The missile bases it knows of there (only a census tells)."""
@@ -446,6 +454,8 @@ class Planner:
     def fight(self, x) -> None:
         if x.site in self.own and boats.room(self.ctx, x.units) > 3 * sum(boats.fixed(self.ctx, x.units).values()):
             return                                         # it waits until there are boats for it
+        if self.wounds(x) >= self.roles.get("mend", 2) and x.site not in self.own and any(self.go(x, s) for s in self.near(x, self.own - set(self.enemies))):
+            return                                         # home for repairs
         if x.site in self.held and not self._garrison(x):  # leaving would give it back
             return
         mine, need = self.value(x), self.level["attack"]

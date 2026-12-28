@@ -269,7 +269,18 @@ export class Words {
 					}
 					const lost = Object.entries(tot).map(([o, t]) => side(o) + ' lost ' + Object.entries(t).map(([k, n]) => n + ' ' + nice(k)).join(', ')).join('; ');
 					const wd = e.withdrew.map((w: Json) => side(w.player) + ' withdrew to ' + coord(w.to)).join('; ');
-					lines.push(`Battle at '${e.star}': ${e.rounds.length} round(s). ${lost || 'no losses'}${wd ? '. ' + wd : ''}.`); break;
+					const sum: Record<string, number> = {}, luck: string[] = [];
+					for (const r of e.rounds) {
+						for (const [o, n] of Object.entries(r.damage || {})) sum[o] = (sum[o] || 0) + (n as number);
+						for (const [o, t] of Object.entries(r.lucky || {})) for (const [k, n] of Object.entries(t as Json)) luck.push(`A lucky hit destroyed ${n} ${nice(k)} of ${side(o)}`);
+					}
+					const hurt = Object.entries(sum).map(([o, n]) => `${side(o)} took ${plural(n, 'point')} of damage`).join('; ');
+					lines.push(`Battle at '${e.star}': ${e.rounds.length} round(s). ${lost || 'no losses'}${hurt ? '. ' + hurt : ''}${luck.length ? '. ' + luck.join('. ') : ''}${wd ? '. ' + wd : ''}.`);
+					if (e.rounds.some((r: Json) => r.damage)) for (const r of e.rounds) {
+						const bits = Object.keys({ ...r.damage, ...r.destroyed }).map((o) => `${side(o)} ${plural(r.damage?.[o] || 0, 'point')}${r.destroyed[o] ? ', lost ' + Object.entries(r.destroyed[o]).map(([k, n]) => n + ' ' + nice(k)).join(', ') : ''}`);
+						lines.push(`· Round ${r.round}: ${bits.join('; ') || 'nobody was hurt'}.`);
+					}
+					break;
 				}
 				case 'colony_conquered': case 'colony_reverted': case 'overpopulation': case 'colony_abandoned':
 					lines.push(`${e.type.replace('_', ' ')} at '${e.star}'${e.lost ? ': ' + e.lost + ' million died' : ''}${e.cause === 'plague' ? ' (the plague killed everyone)' : ''}.`); break;
@@ -284,6 +295,12 @@ export class Words {
 
 // ---- standing orders ----
 export const TARGET_TEXT: Record<string, string> = { spread: 'spread fire over the enemy', strongest: 'aim at their strongest ships', weakest: 'aim at their weakest ships' };
+/** How each warship divides its shots, and what its defense stops (combat by points). */
+export const OFFENSE: Record<string, string> = { enough: 'fire enough to destroy one, then at the next', concentrate: 'fire everything at one ship', divide: 'divide fire evenly over all' };
+export const DEFENSE: Record<string, string> = { any: 'stop hits as they come', even: 'divided evenly among those who fire', strongest: 'all against the strongest attacker' };
+/** "cruiser: 8 of 13 points left (6 offense, 2 defense)" for each damaged ship of a fleet of mine. */
+export const damageLines = (d: Record<string, Json[]> | undefined): string[] =>
+	Object.entries(d || {}).flatMap(([t, all]) => all.map((x) => `${nice(t)}: ${x.left} of ${x.full} points left (${x.offense} offense, ${x.defense} defense)`));
 export const withdrawText = (w: Json) => (w.mode === 'never' ? 'never withdraw' : w.mode === 'rounds' ? `withdraw after ${w.n} round${w.n > 1 ? 's' : ''}` : `withdraw when outgunned ${w.ratio} to 1`);
 export const attackText = (c: Json) => (!c.attack ? 'do not attack colonies' : c.stop_after ? `attack colonies, call it off after ${c.stop_after} round${c.stop_after > 1 ? 's' : ''}` : 'attack colonies until they fall');
 /** "the stars A, B and C" */
@@ -298,5 +315,5 @@ export const SIGNALS: Record<string, string> = { as_is: 'look as they are', stro
 export const VISITORS: Record<string, string> = { welcome: 'let scouts of others land', forbid: 'forbid scouts to land', fire: 'forbid scouts to land and shoot at them' };
 export function standingSummary(x: Json): string {
 	return Object.entries(x).filter(([k]) => !['destroy_factories', 'visitors', 'quarantine'].includes(k))
-		.map(([k, v]) => (k === 'targeting' ? TARGET_TEXT[v as string] : k === 'prizes' ? `enemy traders: ${PRIZES[v as string]}` : k === 'flee' ? `when outnumbered, unarmed ships ${FLEE[v as string]}` : k === 'cloak' ? CLOAK[v as string] : k === 'signals' ? SIGNALS[v as string] : k === 'course' || k === 'origin' ? `forecasts show ${v ? `it ${k === 'course' ? 'going to' : 'coming from'} ${placeStar(v as string)}` : 'nothing'}` : k === 'withdraw' ? withdrawText(v) : attackText(v))).join('; ');
+		.map(([k, v]) => (k === 'targeting' ? TARGET_TEXT[v as string] : k === 'offense' ? OFFENSE[v as string] : k === 'defense' ? `defense: ${DEFENSE[v as string]}` : k === 'prizes' ? `enemy traders: ${PRIZES[v as string]}` : k === 'flee' ? `when outnumbered, unarmed ships ${FLEE[v as string]}` : k === 'cloak' ? CLOAK[v as string] : k === 'signals' ? SIGNALS[v as string] : k === 'course' || k === 'origin' ? `forecasts show ${v ? `it ${k === 'course' ? 'going to' : 'coming from'} ${placeStar(v as string)}` : 'nothing'}` : k === 'withdraw' ? withdrawText(v) : attackText(v))).join('; ');
 }
