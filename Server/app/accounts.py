@@ -58,6 +58,10 @@ class Accounts:
             for n in self.store.list_notices(name):
                 self.store.delete_notice(n["id"])
             self._forget_messages(name, FORMER)
+            for r in self.store.list_results(name):
+                self.store.delete_result(name, r["game"])
+            for t in self.store.list_templates(name):
+                self.store.delete_template(name, t["name"].lower())
             for r in self.store.list_maps():
                 if r.get("owner") == name:
                     if r["status"] == "public":
@@ -88,7 +92,7 @@ class Accounts:
 
     def _forget_in_game(self, rec: dict, name: str) -> None:
         m, gid = rec["meta"], rec["id"]
-        seated = any(s.get("user") == name or s.get("invite") == name for s in m["seats"])
+        seated = any(s.get("user") == name or s.get("invite") == name for s in m["seats"]) or name in m.get("invited", [])
         if m.get("creator") != name and not seated:
             return
         rec = self.store.get_game(gid)                   # the list has no game body
@@ -105,6 +109,10 @@ class Accounts:
                     s.update(user=None, race=None, human_name=None, human_color=None, entry=None)
                 if s.get("invite") == name:
                     s.update(kind="open", invite=None)
+            m["invited"] = [x for x in m.get("invited", []) if x != name]
+            for s in m.get("asked", []):
+                if s.get("invite") == name:
+                    s["invite"] = FORMER
             self.store.put_game(rec)
             return
         def change(rec):
@@ -113,6 +121,10 @@ class Accounts:
                 for k in ("user", "invite"):
                     if s.get(k) == name:
                         s[k] = FORMER
+            m["invited"] = [x for x in m.get("invited", []) if x != name]
+            for s in m.get("asked", []):
+                if s.get("invite") == name:
+                    s["invite"] = FORMER
             if m.get("creator") == name:
                 m["creator"] = FORMER
         pid = self._pid_of(m, name)

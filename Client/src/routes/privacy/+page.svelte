@@ -22,6 +22,9 @@
 			A sign-in leaves a random token in your browser's storage. There are no cookies.</li>
 		{/if}
 		<li><b>Your play:</b> the games you are in, descriptions you write for games, your orders, chat messages, feedback you send, announcements for you, and messages the admins send you (with when you read them).</li>
+		<li><b>Being found:</b> people who create games can look for players to invite by the beginning of a user name or display name, and see those two names. You can turn that off on the Account page.</li>
+		<li><b>Templates:</b> the game settings you save under a name. Only you see them.</li>
+		<li><b>Your record:</b> for each game you finished or left: whether you won, your points and place, and whether you resigned or were removed. It stays after the game is deleted. You see it on the Account page. Before a game starts, those who look at it see how many games against people you have played, won and left.</li>
 		<li><b>Your creations:</b> star maps and themes you save.</li>
 		{#if app.aws}
 		<li><b>Terms of service:</b> which version you last agreed to, when, and from which internet (IP) address. Only the admins see it, and it is deleted with your account.</li>
@@ -53,7 +56,7 @@
 	</ul>
 
 	<h3>Removing your data</h3>
-	<p>Use <b>Delete my account</b> on the <a href={resolve('/account')}>Account</a> page. It removes your account, sessions, announcements, messages from the admins, private maps and themes, lessons and the games you created that have not started.
+	<p>Use <b>Delete my account</b> on the <a href={resolve('/account')}>Account</a> page. It removes your account, your record, templates, sessions, announcements, messages from the admins, private maps and themes, lessons and the games you created that have not started.
 		In games in play your seat is given up; in games that go on or are finished (with their descriptions), chat, feedback and public maps or themes your name is replaced by "former player".</p>
 	{#if app.aws}
 	<p id="data-deletion">To delete your data: sign in (with Google or Facebook too), open <b>Account</b>, press <b>Delete my account</b>, and sign in once more when asked.

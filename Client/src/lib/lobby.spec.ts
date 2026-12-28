@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gameState, seatLabel, settingsList, settingsText, timeLeft, timeLimit } from './lobby.ts';
+import { gameState, seatLabel, settingsList, settingsText, timeLeft, timeLimit, RECORD, recordText } from './lobby.ts';
 
 describe('lobby helpers', () => {
 	it('says where a game stands', () => {
@@ -40,5 +40,20 @@ describe('lobby helpers', () => {
 		expect(timeLeft(null, false, 1000)).toBe('');
 		expect(timeLimit({ deadline_minutes: 1 })).toBe('1 minute per turn (real time)');
 		expect(timeLimit({})).toBe('no time limit');
+	});
+});
+
+describe('a player\'s record', () => {
+	const r = { games: 3, won: 1, lost: 2, resigned: 1, kicked: 0, finished: 2, points: 35, average_points: 17.5, average_place: 1.5, average_empires: 3 };
+	it('in rows', () => {
+		const say = Object.fromEntries(RECORD.map(([k, f]) => [k, f(r)]));
+		expect(say).toMatchObject({ Games: '3', Won: '1', Lost: '2', 'Average points': '17.5', 'Average place': '1.5 of 3' });
+		expect(RECORD.at(-1)![1]({ ...r, finished: 0 })).toBe('–');
+	});
+	it('as others see it', () => {
+		expect(recordText(undefined)).toBe('');
+		expect(recordText({ games: 0 })).toBe('no games against people yet');
+		expect(recordText({ games: 1, won: 1 })).toBe('1 game against people, 1 won');
+		expect(recordText({ games: 5, won: 2, resigned: 1, kicked: 2 })).toBe('5 games against people, 2 won; resigned from 1, removed from 2 for missing the time limit');
 	});
 });

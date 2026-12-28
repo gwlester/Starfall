@@ -1,9 +1,13 @@
 <script lang="ts">
 	// Create a game: seats, who plays what, how it ends, optional rules, and the look (art set) players see.
+	// It can begin as a copy of another game (?copy=<id>) or from a template, both in the shape of what it sends.
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { api, errorText, type Json } from '#lib/api.ts';
+	import { page } from '$app/state';
+	import PlayerPicker from '#lib/components/PlayerPicker.svelte';
+	import PlayerSearch from '#lib/components/PlayerSearch.svelte';
 	import DescriptionEditor from '#lib/components/DescriptionEditor.svelte';
 	import { app } from '#lib/app.svelte.ts';
 	import { ART_SETS } from '#lib/art/sets.js';
@@ -14,8 +18,63 @@
 	let O = $state<Json | null>(null);
 	let err = $state(''), busy = $state(false);
 	onMount(async () => {
-		O = await api('/api/options');
+		const [o, t] = await Promise.all([api('/api/options'), api('/api/me/templates').catch(() => ({}) as Json)]);
+		templates = t.templates || [];
+		const from = page.url.searchParams.get('copy');
+		const r = from ? await api(`/api/games/${from}/copy`) : null;
+		O = o;
+		if (r?.form) { fill(r.form); note = `The settings${r.form.invited ? ' and players' : ''} of '${r.form.name.replace(/ \(copy\)$/, '')}' are filled in. Change what you like.`; }
+		else if (r) err = errorText(r);
 	});
+
+	let templates = $state<{ name: string; form: Json }[]>([]), using = $state(''), tName = $state(''), tMsg = $state(''), note = $state('');
+	let invited = $state<{ name: string; display: string }[]>([]);
+	/** Fill the page in with what a game was created with (Server/app/templates.py). What no longer exists is left as the page has it. */
+	function fill(f: Json) {
+		const s = f.settings || {};
+		const has = (list: Json[] | undefined, id: unknown) => (list || []).some((x) => (x.id ?? x) === id);
+		if (f.name) name = f.name;
+		about = f.description || '';
+		play = f.creator_plays !== false;
+		if (f.random_stars) { map = RANDOM; rndStars = f.random_stars; }
+		else map = has(O!.maps, s.map_id) ? s.map_id : 'original';
+		const top = map === RANDOM ? O!.max_players || 12 : O!.maps.find((m: Json) => m.id === map)?.max_players || 4;
+		n = Math.min(top, Math.max(2, f.seats?.length || 3));
+		seats = Array.from({ length: 12 }, (_, i) => { const x = f.seats?.[i]; return x ? { kind: x.kind, invite: x.invite || '', ai_level: x.ai_level || 'balanced', entry: x.entry ? String(x.entry) : '', race: x.race || '' } : seat(i); });
+		invited = f.invited || [];
+		side = f.side_choice || 'pick'; vis = f.visibility || 'public'; autoStart = !!f.auto_start;
+		artSet = has(O!.art_sets, f.art_set) || has(O!.themes, f.art_set) ? f.art_set : 'any';
+		race = s.race_choice || 'pick'; shared = !!s.shared_races;
+		dl = s.deadline_minutes ? `m${s.deadline_minutes}` : s.deadline_days ? String(s.deadline_days) : ''; missed = s.missed_turn || 'kick';
+		noLimit = !s.turns; turns = s.turns || 44;
+		wins = (s.win_conditions || []).filter((w: string) => w !== 'last_human' && has(O!.win_conditions, w));
+		scenario = s.scenario || 'standard'; opening = s.opening_purchase !== false; expanded = !!s.expanded_tech; sharing = s.shared_research !== false;
+		ctf = !!s.capture_the_flag; disasters = s.disasters || 'off'; bio = !!s.bioweapons;
+		kick = s.kicked_policy || 'ai'; takeover = s.takeover_level || 'balanced'; rejoin = s.rejoin_limit || 0;
+		rules = (s.optional_rules || []).filter((r: string) => has(O!.optional_rules, r));
+	}
+	function useTemplate() {
+		const t = templates.find((x) => x.name === using);
+		if (!t) return;
+		const kept = invited;
+		fill(t.form);
+		invited = kept;
+		tName = t.name;
+		note = `The settings of the template '${t.name}' are filled in.`;
+	}
+	async function keepTemplate() {
+		const same = templates.find((t) => t.name.toLowerCase() === tName.trim().toLowerCase());
+		if (same && !confirm(`Replace your template '${same.name}'?`)) return;
+		const { me: _me, invited: _i, name: _n, ...form } = body(null);
+		const r = await api('/api/me/templates', { name: tName, form });
+		tMsg = r.ok ? `Saved. You find it at the top of this page.` : errorText(r);
+		if (r.ok) templates = r.templates;
+	}
+	async function dropTemplate() {
+		if (!confirm(`Delete your template '${using}'?`)) return;
+		const r = await api('/api/me/templates/delete', { name: using });
+		if (r.ok) (templates = r.templates), (using = '');
+	}
 
 	type Seat = { kind: 'open' | 'invite' | 'ai'; invite: string; ai_level: string; entry: string; race: string };
 	const seat = (i: number): Seat => ({ kind: i >= 2 ? 'ai' : 'open', invite: '', ai_level: 'balanced', entry: '', race: '' });
@@ -43,6 +102,7 @@
 	}
 	/** With two or more people the last human standing always wins: a way to win nobody has to pick. */
 	const people = $derived(seats.slice(0, n).filter((s) => s.kind !== 'ai').length);
+	const openSeats = $derived(seats.slice(0, n).filter((s) => s.kind === 'open').length - (play ? 1 : 0));
 	/** As the server sees it (board/settings.py, `endless`): shielded colonies cannot be conquered without rule D. */
 	const endless = $derived(!noLimit || wins.length ? '' : people < 2 && !ctf ? 'A solo game with no turn limit needs one of the ways to win below.'
 		: rules.includes('D_weaker_shields') ? ''
@@ -59,19 +119,21 @@
 				return;
 			}
 		busy = true;
-		const body = {
-			name, description: about, creator_plays: play, side_choice: side, visibility: vis, art_set: artSet, auto_start: autoStart,
+		const r = await api('/api/games', body(randomMap));
+		busy = false;
+		if (r.ok && app.aws) await app.load(); // the weekly count moved on
+		if (r.ok) goto(resolve('/games/[id]', { id: r.id }));
+		else err = errorText(r);
+	}
+	function body(randomMap: mapgen.StarMap | null) {
+		return {
+			name, description: about, creator_plays: play, side_choice: side, visibility: vis, art_set: artSet, auto_start: autoStart, invited: invited.map((p) => p.name), random_stars: map === RANDOM ? +rndStars : null,
 			seats: seats.slice(0, n).map((s) => ({ kind: s.kind, invite: s.invite, ai_level: s.ai_level, entry: s.entry ? +s.entry : null, race: s.race || null })),
 			me: play && race === 'pick' ? me : null,
 			settings: { map_id: map === RANDOM ? 'original' : map, random_map: randomMap, shared_races: shared, deadline_days: dl && !dl.startsWith('m') ? +dl : null, deadline_minutes: dl.startsWith('m') ? +dl.slice(1) : null, missed_turn: missed, turns: noLimit ? null : turns, win_conditions: wins, scenario, opening_purchase: opening,
 				expanded_tech: expanded, shared_research: sharing, disasters, bioweapons: bio, capture_the_flag: ctf, kicked_policy: kick, race_choice: race, takeover_level: takeover,
 				rejoin_limit: rejoin, optional_rules: rules }
 		};
-		const r = await api('/api/games', body);
-		busy = false;
-		if (r.ok && app.aws) await app.load(); // the weekly count moved on
-		if (r.ok) goto(resolve('/games/[id]', { id: r.id }));
-		else err = errorText(r);
 	}
 </script>
 
@@ -85,6 +147,9 @@
 	{:else if !O}
 		<p class="muted">Loading…</p>
 	{:else}
+		{#if templates.length}<p class="row" data-testid="templates"><label class="inl">Start from a template <select bind:value={using} onchange={useTemplate}><option value="">none</option>{#each templates as t (t.name)}<option value={t.name}>{t.name}</option>{/each}</select></label>
+			{#if using}<button onclick={dropTemplate}>Delete this template</button>{/if}</p>{/if}
+		{#if note}<p class="muted" role="status" data-testid="filled">{note}</p>{/if}
 		<div class="form">
 			<label for="cName">Name</label><input id="cName" maxlength="60" bind:value={name} />
 			<label for="cAbout">Description</label>
@@ -105,7 +170,7 @@
 				<span class="lab">Seat {i + 1}</span>
 				<span class="seat" data-seat={i}>
 					<select aria-label="Seat {i + 1} kind" bind:value={s.kind}><option value="open">open</option><option value="invite">invite a user</option><option value="ai">AI</option></select>
-					{#if s.kind === 'invite'}<input aria-label="Seat {i + 1} user name" placeholder="user name" bind:value={s.invite} />{/if}
+					{#if s.kind === 'invite'}<input aria-label="Seat {i + 1} user name" placeholder="user name" bind:value={s.invite} /><PlayerSearch one label="Find a player for seat {i + 1}" onpick={([p]) => (s.invite = p.name)} />{/if}
 					{#if s.kind === 'ai'}
 						<select aria-label="Seat {i + 1} AI level" bind:value={s.ai_level}>{#each O.ai_levels as l (l)}<option>{l}</option>{/each}</select>
 						<select aria-label="Seat {i + 1} AI race" bind:value={s.race}><option value="">race: any free one</option>{#each O.sides as sd (sd.id)}<option value={sd.id}>{sd.name}</option>{/each}</select>
@@ -113,6 +178,9 @@
 					<select aria-label="Seat {i + 1} entry point" bind:value={s.entry}><option value="">entry point: any</option>{#each entryNums as e (e)}<option value={String(e)}>entry point {e}</option>{/each}</select>
 				</span>
 			{/each}
+			<span class="lab top">Invite players</span>
+			<div class="wide"><PlayerPicker bind:value={invited} />
+				<span class="muted">Each gets an announcement. You can invite more players than there are open seats: the first to take them get in.{#if invited.length && !openSeats}{' '}<b class="err">There is no open seat for them.</b>{/if}</span></div>
 			<label for="cRace">Races</label>
 			<select id="cRace" bind:value={race}><option value="pick">each player picks a race or Human</option><option value="by_seat">set by entry point</option><option value="random">assigned at random</option></select>
 			<span class="lab">Shared races</span>
@@ -121,7 +189,7 @@
 			<label for="cSide">Entry points</label>
 			<select id="cSide" bind:value={side}><option value="pick">each player picks</option><option value="random">assigned at random at the start</option></select>
 			<label for="cVis">Who can join</label>
-			<select id="cVis" bind:value={vis}><option value="public" disabled={!!M?.private || privateLook}>anyone (open seats)</option><option value="invite">invited users only</option></select>
+			<select id="cVis" bind:value={vis}><option value="public" disabled={!!M?.private || privateLook}>anyone (open seats)</option><option value="invite">invited users only, or with the invitation link</option></select>
 			<label for="cAuto">Start the game</label>
 			<select id="cAuto" bind:value={autoStart}><option value={false}>when I press Start</option><option value={true}>by itself when every seat is taken</option></select>
 			<label for="cDl">Turn time limit</label>
@@ -184,6 +252,8 @@
 		</div>
 		{#if err}<p class="err" role="alert">{err}</p>{/if}
 		<p><button class="primary" disabled={busy} onclick={create}>Create</button></p>
+		<p class="row" data-testid="keep"><label class="inl">Keep these settings as a template <input maxlength="60" placeholder="its name" bind:value={tName} /></label>
+			<button disabled={!tName.trim()} onclick={keepTemplate}>Save the template</button> <span class="muted" role="status">{tMsg || 'Seats, rules and description; not who is invited.'}</span></p>
 	{/if}
 </main>
 
@@ -192,9 +262,9 @@
 	@media (min-width: 1200px) { .form { grid-template-columns: repeat(2, minmax(120px, 210px) 1fr); column-gap: 20px; } }       /* two settings side by side */
 	.form > label, .lab { color: var(--muted); }
 	.form > * { min-width: 0; }
-	.form > .about { grid-column: 2 / -1; }
+	.form > .about, .form > .wide { grid-column: 2 / -1; }
 	.form > .about p { margin: 0 0 6px; }
-	.form > label[for='cAbout'] { grid-column: 1; align-self: start; }
+	.form > label[for='cAbout'], .form > .top { grid-column: 1; align-self: start; }
 	.seat { display: flex; gap: 6px; flex-wrap: wrap; }
 	.inl { display: inline-flex; gap: 6px; align-items: center; color: var(--text); }
 	.blk { display: block; color: var(--text); }
@@ -205,5 +275,5 @@
 	.rules > .sub { break-before: avoid; }
 	.group legend { padding: 0 6px; color: var(--muted); }
 	select, input:not([type='checkbox']) { max-width: 100%; min-width: 0; }
-	@media (max-width: 600px) { .form { grid-template-columns: minmax(0, 1fr); } .form > .about { grid-column: 1; } .inl { display: flex; } }
+	@media (max-width: 600px) { .form { grid-template-columns: minmax(0, 1fr); } .form > .about, .form > .wide { grid-column: 1; } .inl { display: flex; } }
 </style>

@@ -49,3 +49,6 @@ Server/tools/cache/
 backend.hcl
 Infrastructure/build/
 .terraform.lock.hcl.bak
+
+# how the computer players did in test games (Plugin/tools/ai_record.py makes it; it goes out with a release from this folder)
+/Server/app/ai_tests.json

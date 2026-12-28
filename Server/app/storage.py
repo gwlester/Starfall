@@ -56,6 +56,14 @@ class Storage:
     def list_feedback(self) -> list[dict]: raise NotImplementedError
     def set_feedback_done(self, fid: int, done: bool) -> bool: raise NotImplementedError
     def put_feedback(self, f: dict) -> None: raise NotImplementedError
+    # how a player did in a game (records.py)
+    def put_result(self, user: str, gid: str, r: dict) -> None: raise NotImplementedError
+    def list_results(self, user: str) -> list[dict]: raise NotImplementedError
+    def delete_result(self, user: str, gid: str) -> None: raise NotImplementedError
+    # settings a creator keeps under a name (templates.py)
+    def put_template(self, user: str, key: str, t: dict) -> None: raise NotImplementedError
+    def list_templates(self, user: str) -> list[dict]: raise NotImplementedError
+    def delete_template(self, user: str, key: str) -> None: raise NotImplementedError
     # notices (one user's announcements)
     def add_notice(self, n: dict) -> int: raise NotImplementedError
     def list_notices(self, user: str) -> list[dict]: raise NotImplementedError
@@ -102,6 +110,8 @@ CREATE TABLE IF NOT EXISTS chat     (id INTEGER PRIMARY KEY AUTOINCREMENT, game 
 CREATE INDEX IF NOT EXISTS chat_game ON chat (game, id);
 CREATE TABLE IF NOT EXISTS maps     (id TEXT PRIMARY KEY, meta TEXT NOT NULL, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS themes   (id TEXT PRIMARY KEY, meta TEXT NOT NULL, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS results  (user TEXT NOT NULL, game TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (user, game));
+CREATE TABLE IF NOT EXISTS templates (user TEXT NOT NULL, key TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (user, key));
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
@@ -239,6 +249,26 @@ class SqliteStorage(Storage):
         d["done"] = bool(done)
         self._exec("UPDATE feedback SET data = ? WHERE id = ?", (json.dumps(d), fid))
         return True
+
+    # how a player did in a game
+    def put_result(self, user, gid, r):
+        self._exec("INSERT OR REPLACE INTO results (user, game, data) VALUES (?, ?, ?)", (user, gid, json.dumps(r)))
+
+    def list_results(self, user):
+        return [json.loads(r[0]) for r in self._all("SELECT data FROM results WHERE user = ? ORDER BY game", (user,))]
+
+    def delete_result(self, user, gid):
+        self._exec("DELETE FROM results WHERE user = ? AND game = ?", (user, gid))
+
+    # settings kept under a name
+    def put_template(self, user, key, t):
+        self._exec("INSERT OR REPLACE INTO templates (user, key, data) VALUES (?, ?, ?)", (user, key, json.dumps(t)))
+
+    def list_templates(self, user):
+        return [json.loads(r[0]) for r in self._all("SELECT data FROM templates WHERE user = ? ORDER BY key", (user,))]
+
+    def delete_template(self, user, key):
+        self._exec("DELETE FROM templates WHERE user = ? AND key = ?", (user, key))
 
     # notices
     def _insert(self, sql, args):

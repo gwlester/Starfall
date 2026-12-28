@@ -64,6 +64,15 @@
 		G = r.games || [];
 		W = r.waiting || [];
 	}
+	/** How the computer players do, by level and race: in people's games and in test games. */
+	let R = $state<Json | null>(null), rSort = $state('level');
+	async function aiRecord() {
+		R = await api('/api/admin/ai_record');
+	}
+	const share = (r?: Json) => (r ? `${Math.round((100 * r.won) / r.games)}%` : '–');
+	const mean = (r: Json | undefined, k: string) => (r ? (r[k] / r.games).toFixed(1) : '–');
+	const raceName = (id: string) => R?.races.find((x: Json) => x.id === id)?.name || id;
+	const aiRows = $derived(rSort === 'race' ? (R?.races || []).flatMap((x: Json) => R!.rows.filter((r: Json) => r.race === x.id)) : R?.rows || []);
 	async function announcements() {
 		A = (await api('/api/admin/announcements')).announcements || [];
 	}
@@ -263,6 +272,21 @@
 			</table></div>
 		{:else}<p class="muted">Every game has started.</p>{/if}
 		</details>
+		<details class="sec" data-section="ais" open={opened.includes('ais')} ontoggle={(e) => { fold('ais', e.currentTarget.open); if (e.currentTarget.open) aiRecord(); }}>
+			<summary>{@render head('How the computer players do', '')}</summary>
+			{#if R?.rows}
+				<p class="muted">People's games: {R.games} finished with computer players that were there from the start.{#if R.tests.games}{' '}Test games: {R.tests.games}, of {R.tests.empires} computer players each, {R.tests.turns} turns, any level and race against any other;
+					every second one with the races' advantages. With {R.tests.empires} empires, an even share of wins is {Math.round(100 / (R.tests.empires || 4))}%.{:else}{' '}No test games on this server.{/if}</p>
+				<label>By <select bind:value={rSort}><option value="level">level</option><option value="race">race</option></select></label>
+				<div class="wide"><table class="ais"><thead><tr><th rowspan="2">Level</th><th rowspan="2">Race</th><th colspan="4">Test games</th><th colspan="5">People's games</th></tr>
+					<tr><th>played</th><th>won</th><th>points</th><th>place</th><th>played</th><th>won</th><th>points</th><th>place</th><th>of</th></tr></thead><tbody>
+					{#each aiRows as r (r.level + r.race)}<tr><td>{r.level}</td><td>{raceName(r.race)}</td>
+						<td>{r.tests?.games ?? 0}</td><td>{share(r.tests)}</td><td>{mean(r.tests, 'points')}</td><td>{mean(r.tests, 'place')}</td>
+						<td>{r.played?.games ?? 0}</td><td>{share(r.played)}</td><td>{mean(r.played, 'points')}</td><td>{mean(r.played, 'place')}</td><td>{mean(r.played, 'of')}</td></tr>{/each}
+				</tbody></table></div>
+				<p class="muted">Points and place are averages. Lessons and games an admin ended do not count, nor a computer player that took over from a person.</p>
+			{:else}<p class="muted">Loading…</p>{/if}
+		</details>
 		<details class="sec" data-section="maps" open={opened.includes('maps')} ontoggle={(e) => fold('maps', e.currentTarget.open)}>
 		<summary>{@render head('Star maps', `${MP.pending?.length || 0} waiting`)}</summary>
 		<p class="muted">Creators offer their maps to everyone; approve them to make them public. Open one to look before you decide. Taking a public map back (not approved) leaves games already using it alone.</p>
@@ -367,6 +391,10 @@
 {#snippet head(title: string, count: string)}<h2>{title}</h2>{#if count}<span class="muted">({count})</span>{/if}{/snippet}
 
 <style>
+	.ais th, .ais td { padding: 2px 10px 2px 0; text-align: right; }
+	.ais th:nth-child(-n + 2), .ais td:nth-child(-n + 2) { text-align: left; }
+	.ais thead tr:nth-child(2) th { text-align: right; }
+	.wide { overflow-x: auto; }
 	h1 { font-size: 1.3em; }
 	h2 { font-size: 0.9em; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin: 0; border: 0; padding: 0; display: inline; }
 	.sec { margin: 14px 0; }

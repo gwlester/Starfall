@@ -1,0 +1,115 @@
+import { expect, test } from './fixtures.ts';
+import { asDevUser } from './util.ts';
+
+// More players invited than there are seats, a copy of a game, a template, and the records of players and computer players.
+test('invite more than there is room for, then copy the game', async ({ page }) => {
+	const name = `Crowd ${Date.now()}`;
+	page.on('dialog', (d) => d.accept());
+	await asDevUser(page, 'player1');
+	await page.goto('/create');
+	await page.getByLabel('Name', { exact: true }).fill(name);
+	await page.locator('#cN').selectOption('2');
+	await page.locator('#cTurns').fill('70');
+	await page.locator('#cVis').selectOption('invite');
+	await page.getByLabel('Seat 2 kind').selectOption('invite');                   // a seat for one user: found in the same window
+	await page.getByRole('button', { name: 'Find a player for seat 2' }).click();
+	await page.getByLabel("Player's name").fill('player2');
+	await page.getByRole('dialog').getByRole('button', { name: /player.?2/i }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.getByLabel('Seat 2 user name')).toHaveValue('player2');
+	await page.getByLabel('Seat 2 kind').selectOption('open');
+	await page.getByRole('button', { name: 'Find players' }).click();
+	const box = page.getByRole('dialog');
+	await box.getByLabel("Player's name").fill('nosuchone');
+	await expect(box).toContainText('Nobody found');
+	await box.getByLabel("Player's name").fill('player');
+	for (const who of [/player.?2/i, /player.?3/i]) await box.getByLabel(who).check();
+	await expect(box.getByTestId('picked')).toContainText(/player.?2.*player.?3/i);
+	await page.screenshot({ path: test.info().outputPath('search.png') });
+	await box.getByRole('button', { name: 'Add 2 to the list' }).click();
+	await expect(page.getByTestId('players').locator('.chip')).toHaveCount(2);
+	await page.getByTestId('players').scrollIntoViewIfNeeded();
+	await page.screenshot({ path: test.info().outputPath('invite.png') });
+	await page.getByRole('button', { name: 'Create', exact: true }).click();
+	await expect(page.getByTestId('invited')).toContainText(/player.?2.*player.?3/i);
+	const game = page.url();
+	await expect(page.locator('[data-record]').first()).toContainText('against people');
+	await page.screenshot({ path: test.info().outputPath('details.png'), fullPage: true });
+
+	await asDevUser(page, 'player2');
+	await page.goto('/');
+	await expect(page.locator('.notice', { hasText: name })).toContainText('invites you');
+	await page.goto(game);
+	await expect(page.getByTestId('asked')).toContainText('first to take');
+	await page.getByRole('button', { name: 'Take this seat' }).click();
+	await expect(page.getByText('(you)')).toBeVisible();
+	await asDevUser(page, 'player3');
+	await page.goto(game);
+	await expect(page.getByTestId('asked')).toContainText('All its seats are taken');
+
+	await asDevUser(page, 'player1');
+	await page.goto(game);
+	await page.getByTestId('copy').click();
+	await expect(page.getByTestId('filled')).toContainText('settings and players');
+	await expect(page.getByLabel('Name', { exact: true })).toHaveValue(`${name} (copy)`);
+	await expect(page.locator('#cTurns')).toHaveValue('70');
+	await expect(page.locator('#cN')).toHaveValue('2');
+	await expect(page.locator('#cVis')).toHaveValue('invite');
+	await expect(page.getByTestId('players').locator('.chip')).toHaveCount(2);
+	await page.getByRole('button', { name: 'Create', exact: true }).click();
+	await expect(page.getByRole('heading', { name: `${name} (copy)` })).toBeVisible();
+});
+
+test('a template fills the create page in', async ({ page }) => {
+	const name = `Tpl ${Date.now()}`;
+	page.on('dialog', (d) => d.accept());
+	await asDevUser(page, 'player1');
+	await page.goto('/create');
+	await page.locator('#cMap').selectOption('__random');
+	await page.getByLabel('number of stars').fill('80');
+	await page.locator('#cN').selectOption('5');
+	await page.getByLabel('Seat 5 AI level').selectOption('cowardly');
+	await page.locator('#cDis').selectOption('rare');
+	await page.locator('#cDl').selectOption('m5');
+	await page.getByLabel('no turn limit').check();
+	await page.locator('label.blk', { hasText: 'D. Weaker planet shields' }).locator('input').check();
+	await page.getByLabel('Keep these settings as a template').fill(name);
+	await page.getByRole('button', { name: 'Save the template' }).click();
+	await expect(page.getByTestId('keep')).toContainText('Saved');
+	await page.reload();
+	await page.getByLabel('Start from a template').selectOption(name);
+	await expect(page.locator('#cMap')).toHaveValue('__random');
+	await expect(page.getByLabel('number of stars')).toHaveValue('80');
+	await expect(page.locator('#cN')).toHaveValue('5');
+	await expect(page.getByLabel('Seat 5 AI level')).toHaveValue('cowardly');
+	await expect(page.locator('#cDis')).toHaveValue('rare');
+	await expect(page.locator('#cDl')).toHaveValue('m5');
+	await expect(page.getByLabel('no turn limit')).toBeChecked();
+	await expect(page.locator('label.blk', { hasText: 'D. Weaker planet shields' }).locator('input')).toBeChecked();
+	await page.screenshot({ path: test.info().outputPath('template.png') });
+	await page.getByRole('button', { name: 'Create', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Seats' })).toBeVisible();
+	await page.goto('/create');
+	await page.getByLabel('Start from a template').selectOption(name);
+	await page.getByRole('button', { name: 'Delete this template' }).click();
+	await expect(page.locator('option', { hasText: name })).toHaveCount(0);
+});
+
+test('the records: a player\'s own, and the computer players\' for admins', async ({ page }) => {
+	await asDevUser(page, 'player3');
+	await page.goto('/account');
+	await expect(page.getByTestId('record')).toContainText('Average place');
+	const box = page.getByTestId('findable').getByRole('checkbox');
+	await expect(box).toBeChecked();
+	await box.uncheck();
+	await page.reload();
+	await expect(box).not.toBeChecked();
+	await box.check();
+	await page.screenshot({ path: test.info().outputPath('account.png'), fullPage: true });
+	await page.goto('/admin');
+	const table = page.locator('[data-section="ais"]');
+	await expect(table.locator('tbody tr')).toHaveCount(20);
+	await table.getByLabel('By').selectOption('race');
+	await expect(table.locator('tbody tr').first()).toContainText('cowardly');
+	await table.screenshot({ path: test.info().outputPath('ais.png') });
+});

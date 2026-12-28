@@ -108,6 +108,14 @@ def _get(svc, req: Request):
         return svc.me(u)
     if p == "/api/me/passkeys":
         return svc.passkeys_list(u)
+    if p == "/api/me/record":
+        return svc.my_record(u)
+    if p == "/api/me/templates":
+        return svc.templates(u)
+    if p == "/api/players":
+        return svc.find_players(u, q.get("q", ""))
+    if p == "/api/admin/ai_record":
+        return svc.admin_ai_record(u)
     if p == "/api/dev/users":
         return (200, {"users": list(DEV_USERS) if svc.dev else []})
     if p == "/api/games":
@@ -151,6 +159,8 @@ def _get(svc, req: Request):
         return svc.get_lobby(u, m.group(1))
     if m and m.group(2) == "map":
         return svc.lobby_map(u, m.group(1))
+    if m and m.group(2) == "copy":
+        return svc.copy_of(u, m.group(1))
     m = GAME_RE.match(p)
     if m and m.group(2) in ("game", "theme"):
         return svc.play(u, m.group(1), m.group(2), {}, q)
@@ -194,6 +204,12 @@ def _post(svc, req: Request):
         return svc.claim_guest(u, str(body.get("token", "")))
     if p == "/api/me/display":
         return svc.set_display(u, body.get("display", ""))
+    if p == "/api/me/findable":
+        return svc.set_findable(u, bool(body.get("on")))
+    if p == "/api/me/templates":
+        return svc.save_template(u, body.get("name"), body.get("form"))
+    if p == "/api/me/templates/delete":
+        return svc.delete_template(u, body.get("name"))
     if p == "/api/me/passkeys/begin":
         return svc.passkey_add_begin(u, req.header("Origin"))
     if p == "/api/me/passkeys/finish":
@@ -257,6 +273,8 @@ def _post(svc, req: Request):
         gid, act = m.groups()
         if act == "join":
             return svc.join(u, gid, body.get("seat"), body.get("entry"), body.get("identity"), body.get("code"))
+        if act == "invited":
+            return svc.set_invited(u, gid, body.get("invited"))
         if act == "code":
             return svc.invite_code(u, gid, str(body.get("action", "")))
         if act == "readmit":

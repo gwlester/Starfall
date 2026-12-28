@@ -218,7 +218,8 @@ class Table:
         if self.phase == "finished":
             return True
         began, left = sum(1 for s in self.g.seats if s.info.get("human")), self.people()
-        if began >= 2 and len(left) == 1 and "capitals" not in self.g.options.get("rules", []):
+        rules = self.g.options.get("rules", [])
+        if began >= 2 and len(left) == 1 and ("capitals" not in rules or "last_person" in rules):
             self.finished({"reason": "last_human", "winners": [left[0].id], "turn": self.g.round})
         elif began and not left:
             self.finished({"reason": "humans", "winners": tally.result(self.ctx)["winners"], "turn": self.g.round})

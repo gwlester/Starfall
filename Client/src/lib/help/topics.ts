@@ -89,12 +89,20 @@ Seats marked <i>invite</i> are kept for one user. Your race and entry point stay
 The game's creator starts the game, or it starts by itself when every seat is taken if the creator chose that; you get an announcement when it does.</p>
 <p><b>Real-time games</b> (turns of minutes) that start by themselves need everyone there. After you take a seat, keep Starfall open, on any page: a strip at the top shows how many seats are taken,
 and a box (and the browser tab's title) tells you when the game starts. Whoever is not on the site when the last seat is taken, or has not touched the page for half an hour, loses their seat and gets an announcement; the game waits for someone else.</p>` },
+	{ id: 'record', section: 'Games', title: 'Your record', need: 'join', body: `
+<p>The <b>Account</b> page shows how you have done, separately for games against people and solo games: games, wins, losses, points in all and on average, and your average place.</p>
+<ul><li>If you resign, or are removed for missing the time limit, the game counts as lost at once. If the creator lets you back in, that is taken back.</li>
+<li>Points and places are counted only for games you played to the end.</li>
+<li>Lessons do not count, nor games that are deleted before their end or ended by an admin.</li>
+<li>Before a game starts, its <b>Details</b> page shows for everybody who joined how many games against people they have played, won and left. Once it has started, nobody sees that.</li></ul>` },
 	{ id: 'invite-link', section: 'Games', title: 'Invite a friend', need: 'join', body: `
 <p>Once you have a seat in a game that has not started and still has open seats, its <b>Details</b> page has <b>Invite a friend</b>:
 <b>Copy invitation link</b> (then paste it into an email or message), <b>Share…</b> on phones and tablets, or <b>Email…</b>.
 The link opens the game; a friend without an account signs in or registers there and comes straight back to it.</p>
 <p>In an <i>invitation only</i> game the link carries a code that lets whoever has it take an open seat. The game's creator can make a
-<b>New link</b> (links already sent stop working) or <b>Turn the link off</b>, so that only invited players can join.</p>` },
+<b>New link</b> (links already sent stop working) or <b>Turn the link off</b>, so that only invited players can join.</p>
+<p>If the creator of a game <b>invites you</b>, you get an announcement, and the game is among those you can join. More players can be invited than there are seats: the first to take the open seats get in, and the others are told when the game starts without them.</p>
+<p>Creators find players by the beginning of a user name or display name. If you do not want to be found, turn that off under <b>Being invited</b> on the <b>Account</b> page.</p>` },
 	{ id: 'others', section: 'Games', title: 'Other games in play', need: 'view', body: `
 <p>You may see games you are not in: they are listed under <b>Other games</b> on the Games page. <b>Details</b> shows the seats, settings and turn.</p>` },
 
@@ -378,8 +386,9 @@ You can change it on the game's <b>Details</b> page until the game starts; playe
 <li><b>Map:</b> the original map, a map from the Maps page (yours or a public one), or <i>a new random map, just for this game</i> with the number of stars you give.
 A private map can only be used in a game for invited users (players are AI or invited).</li>
 <li><b>Players and seats:</b> 2 up to the map's number of entry points (4 on the original map, up to 12 on others); each seat is open, kept for an invited user, or an AI (with a level and race). Tick <i>I play in this game</i> to take the first open seat.</li>
+<li><b>Invite players:</b> press 🔍, search by at least 3 letters of a user name or display name, and pick the players: up to 30, also more than there are open seats: the first to take them get in. Each gets an announcement. Until the game starts you can change who is invited on its <b>Details</b> page. To hold a seat for one certain user, set that seat to <i>invite a user</i> instead (🔍 finds them too).</li>
 <li><b>Races and entry points:</b> chosen by each player, fixed, or random. Tick <i>players may share a race</i> to let several players have the same race; each copy plays by that race's rules with its own title and color. Without it, seats past the four races play as Humans.</li>
-<li><b>Who can join:</b> anyone, or invited users only.</li>
+<li><b>Who can join:</b> anyone, or invited users only (and those you give the invitation link).</li>
 <li><b>Start the game:</b> when you press <b>Start</b> (on the game's Details page), or by itself as soon as every seat is taken.</li>
 <li><b>Turn time limit:</b> how long players have for each turn: 1 to 30 days, or 1 to 15 minutes for a <i>real-time</i> game where everyone plays at once; <i>none</i> for test games.</li>
 <li><b>A player who misses the time limit:</b> leaves the game (see <i>A player who leaves</i>), or is skipped (their turn is played as if they had ended it without orders).</li>
@@ -390,6 +399,10 @@ A private map can only be used in a game for invited users (players are AI or in
 <li><b>Look:</b> <i>Account look</i> (each player's own), or one you pick, which every player then sees in this game.</li></ul>
 <p><b>Quick solo game</b> (next to <b>Create a game</b> on the Games page) makes and starts a game for you alone against 1 to 7 AIs in one press:
 AIs of random levels, races assigned at random, a map made for the game, standard rules and no turn time limit. It is named with the date and time you made it, and is invitation only, so nobody else can join.</p>` },
+	{ id: 'again', section: 'Creating games', title: 'Copies and templates', need: 'creator', body: `
+<ul><li><b>Create a game like this one</b>, at the bottom of a game's <b>Details</b> page, opens the create page with the settings of that game filled in. If you created it, the players are too: those you invited and those who joined. Change what you like, then press <b>Create</b>.</li>
+<li><b>Templates:</b> at the bottom of the create page, give the settings a name and press <b>Save the template</b>. Next time, pick it at the top of the page. Saving under the same name replaces it. A template holds the seats, rules, time limit and description, but not who is invited. You can keep 30; only you see them.</li>
+<li>A game on a random map is copied with the number of stars: the new game gets a new map.</li></ul>` },
 	{ id: 'length', section: 'Creating games', title: 'Which rules suit a long game?', need: 'creator', body: `
 <p>A game has 44 turns or more: you set how many. Some rules only show what they can do in a long game, or one with <b>no turn limit</b>:</p>
 <table><thead><tr><th>Rule</th><th>Best length</th><th>Why</th></tr></thead><tbody>

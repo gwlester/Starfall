@@ -202,3 +202,16 @@ def test_bigger_transports_need_the_smaller_ones_first():
     me.mods.append("life_support_2")
     assert produce.is_open(PLUGIN._context(g), "p1", "life_support_3")
 
+
+
+@pytest.mark.parametrize("wins, over", [(["last_human"], True), ([], False)])
+def test_the_last_human_standing_in_capture_the_flag(wins, over):
+    """Where the game says so (every new one does); games begun before it go on until one capital is left."""
+    import games
+    from starfall.plugin import PLUGIN
+    s = games.SETTINGS | {"capture_the_flag": True, "win_conditions": wins}
+    seats = [{"name": f"P{i}", "entry": i, "ai": None if i < 3 else "balanced", "human": i < 3, "race": None, "title": f"T{i}", "color": "#fff"} for i in (1, 2, 3)]
+    status, out = PLUGIN.reply("new", {"id": "x", "seed": "3" * 32, "options": {"settings": s}, "seats": seats})
+    assert status == 200, out
+    status, out = PLUGIN.reply("do", {"state": out["state"], "name": "leave", "args": {"seat": "p2", "how": "resigned"}})
+    assert status == 200 and (out["answer"]["sync"]["phase"] == "finished") == over

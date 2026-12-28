@@ -26,6 +26,9 @@ from .plans import Plans
 from .passkeys import Passkeys
 from .accounts import FORMER, FORMER_DISPLAY, Accounts
 from . import describe
+from .records import Records
+from .invites import Invites, names
+from .templates import Templates, asked
 from .digest import Digest
 from .messages import Messages
 from .terms import VERSION as TERMS_VERSION, Terms
@@ -60,7 +63,7 @@ def public_user(u: dict) -> dict:
     return {"name": u["name"], "display": u.get("display") or u["name"], "email": u.get("email", ""), "roles": list(u.get("roles", [])),
             "disabled": bool(u.get("disabled")), "system_auth": bool(u.get("system_auth")),
             "has_password": bool(u.get("pw_hash")), "guest": bool(u.get("guest")), "passkeys": len(u.get("passkeys", [])), "created": u.get("created"), "last_seen": u.get("last_seen"),
-            "subscribed_until": u.get("subscribed_until"), "bought_until": u.get("bought_until"), "via": u.get("via")}
+            "subscribed_until": u.get("subscribed_until"), "bought_until": u.get("bought_until"), "via": u.get("via"), "findable": not u.get("unlisted")}
 
 
 def cognito_via(claims: dict) -> str:
@@ -89,7 +92,7 @@ def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service(describe.Describe, Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, Plans, Digest, Messages, Terms, Versions):
+class Service(describe.Describe, Records, Invites, Templates, Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, Plans, Digest, Messages, Terms, Versions):
     def __init__(self, store: Storage, log=None, dev: bool = False, cloud=None, engine: Engine | None = None):
         self.store = store
         self.engine = engine                                  # the game engine, which runs the games
@@ -401,6 +404,10 @@ class Service(describe.Describe, Playing, Talk, Maps, Themes, Guests, Quick, Pre
                                 "max_players": 4, "stars": 54}
 
     @staticmethod
+    def _invited(m: dict, name: str) -> bool:
+        return name in m.get("invited", []) or any(s.get("invite") == name for s in m["seats"])
+
+    @staticmethod
     def _pid_of(meta: dict, user: str) -> str | None:
         for i, s in enumerate(meta["seats"]):
             if s.get("user") == user:
@@ -499,7 +506,7 @@ class Service(describe.Describe, Playing, Talk, Maps, Themes, Guests, Quick, Pre
             if self._pid_of(m, u["name"]) or m["creator"] == u["name"]:
                 mine.append(self._summary(rec, u))
             elif m["status"] == "lobby" and has(u, "join") and (
-                    m["visibility"] == "public" or any(s.get("invite") == u["name"] for s in m["seats"])):
+                    m["visibility"] == "public" or self._invited(m, u["name"])):
                 open_.append(self._summary(rec, u) | {"needs_subscription": bool(self.check_join(u, m))})
             elif m["status"] != "lobby" and not m.get("tutorial") and (has(u, "view") or has(u, "admin")):
                 others.append(self._summary(rec, u))
@@ -570,6 +577,9 @@ class Service(describe.Describe, Playing, Talk, Maps, Themes, Guests, Quick, Pre
             if kind == "ai" and s.get("race") in identity.races():
                 seat["race"] = s["race"]
             seats.append(seat)
+        invited, wrong = self._check_invited(u, body.get("invited"))
+        errors += wrong
+        wanted = asked(seats)
         if body.get("creator_plays", True):                 # the creator takes the first human seat
             human = next((s for s in seats if s["kind"] in ("open", "invite") and
                           (s["kind"] == "open" or s["invite"] == u["name"])), None)
@@ -664,12 +674,13 @@ class Service(describe.Describe, Playing, Talk, Maps, Themes, Guests, Quick, Pre
                 "side_choice": "random" if body.get("side_choice") == "random" else "pick",
                 "art_set": art_set, "art_fixed": art_set != "any", "art_name": theme["name"] if theme else None,
                 "settings": settings.to_dict(), "seats": seats, "turn": None, "deadline": None, "waiting": [],
-                "ready": [], "phase": None, "auto_start": bool(body.get("auto_start"))} | (extra_meta or {})
+                "ready": [], "phase": None, "auto_start": bool(body.get("auto_start")), "asked": wanted, "invited": invited} | (extra_meta or {})
         if visibility == "invite":                          # the code in a copied invitation link (R44-5)
             meta["invite_code"] = secrets.token_urlsafe(6)
         self.store.put_game({"id": gid, "meta": meta, "body": {"map": map_dict} | ({"theme": theme} if theme else {})})
         if counted:
             self.note_created(u)
+        self._tell_invited(gid, meta, names(meta))
         self.log("game_created", game=gid, by=u["name"], seats=[s["kind"] for s in seats])
         return 200, {"ok": True, "id": gid}
 
@@ -683,6 +694,11 @@ class Service(describe.Describe, Playing, Talk, Maps, Themes, Guests, Quick, Pre
             self._start_if_full(gid)                       # the engine was away when the last seat was taken
             rec = self.store.get_game(gid)
         out = self._summary(rec, u) | {"settings": rec["meta"]["settings"], "description": rec["meta"].get("description", "")}
+        if rec["meta"]["status"] == "lobby":
+            out["records"] = self._seat_records(rec["meta"])
+            out["asked"] = self._invited(rec["meta"], u["name"])        # to come
+            if rec["meta"]["creator"] == u["name"]:
+                out["invited"] = [{"name": n, "display": self.display_of(n)} for n in rec["meta"].get("invited", [])]
         if rec["meta"]["status"] == "lobby" and rec["meta"]["settings"].get("deadline_minutes"):
             out["here"] = self._here_count(rec["meta"], _now())
         if rec["meta"]["status"] != "lobby" and out["can_manage"]:
@@ -722,7 +738,7 @@ class Service(describe.Describe, Playing, Talk, Maps, Themes, Guests, Quick, Pre
             if err := self.check_join(u, m):
                 return 200, {"ok": False, "errors": [err], "subscription": True}
             by_code = bool(code) and bool(m.get("invite_code")) and secrets.compare_digest(str(code), m["invite_code"])
-            if m["visibility"] == "invite" and not by_code and not any(x.get("invite") == u["name"] for x in m["seats"]):
+            if m["visibility"] == "invite" and not by_code and not self._invited(m, u["name"]):
                 return 200, {"ok": False, "errors": ["this game is by invitation"]}
             if entry is not None and m.get("side_choice") == "pick":
                 if entry not in range(1, self._n_entries(m) + 1) or any(x.get("entry") == entry for i, x in enumerate(m["seats"]) if i != seat):
@@ -733,6 +749,7 @@ class Service(describe.Describe, Playing, Talk, Maps, Themes, Guests, Quick, Pre
                 return 200, {"ok": False, "errors": [err]}
             s.update(fields)
             s["user"] = u["name"]
+            self._clear_notices(u["name"], gid, "invited")
             if m["settings"].get("deadline_minutes"):
                 self.store.note_here(u["name"], _now())
             away = self._give_up_away_seats(m, u["name"])

@@ -109,6 +109,7 @@ class Playing:
         for left in range(TRIES - 1, -1, -1):
             rec = self._game(gid)
             events = self._read(rec)
+            self._keep_records(rec, events)
             if change:
                 change(rec)
             try:
@@ -133,8 +134,12 @@ class Playing:
 
     def _drop(self, gid: str, started: bool = True) -> None:
         """Delete a game and all about it, here and at the engine. The engine first: if it cannot be reached, nothing is lost and we can try again."""
+        rec = self.store.get_game(gid)
         if started:
             self.engine.delete(gid)
+        if rec and rec["meta"]["status"] == "lobby":
+            self._invitations_over(gid, rec["meta"], False)
+        self._forget_records(rec)
         self.store.delete_game(gid)
         self.store.delete_chat_of(gid)
 
@@ -176,6 +181,7 @@ class Playing:
             self._read(rec)
             self.store.put_game(rec, expect_version=rec["version"])
             self._game_started(gid, m)
+            self._invitations_over(gid, m, True)
         self.log("game_started", game=gid, by=u["name"], seats=len(seats))
         self.refill_games()
         return 200, {"ok": True}

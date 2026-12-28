@@ -205,6 +205,26 @@ class DynamoStorage(Storage):
         self.put_feedback(dict(self._j(it), id=fid, done=bool(done)))
         return True
 
+    # -- how a player did in a game (user names have no '#') --------------------------------------------------
+    def put_result(self, user, gid, r):
+        self._put(f"result#{user}#{gid}", r, f"result:{user}", gid)
+
+    def list_results(self, user):
+        return [self._j(i) for i in self._query(f"result:{user}")]
+
+    def delete_result(self, user, gid):
+        self._delete(f"result#{user}#{gid}")
+
+    # -- settings kept under a name -------------------------------------------------------------------------
+    def put_template(self, user, key, t):
+        self._put(f"template#{user}#{key}", t, f"template:{user}", key)
+
+    def list_templates(self, user):
+        return [self._j(i) for i in self._query(f"template:{user}")]
+
+    def delete_template(self, user, key):
+        self._delete(f"template#{user}#{key}")
+
     # -- notices -------------------------------------------------------------------------------------------
     def add_notice(self, n):
         nid = self._next_id("notice")

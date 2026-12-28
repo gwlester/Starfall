@@ -77,3 +77,18 @@ export function settingsList(st: Json, map?: Json, names: Names = {}): [string, 
 export function settingsText(st: Json, map?: Json, names: Names = {}): string {
 	return settingsList(st, map, names).map(([k, v]) => `${k}: ${v}`).join(' · ');
 }
+
+/** The rows of a player's record (Server/app/records.py): what they are called, and what they say. */
+export const RECORD: [string, (r: Json) => string][] = [
+	['Games', (r) => String(r.games)], ['Won', (r) => String(r.won)], ['Lost', (r) => String(r.lost)],
+	['· of these resigned', (r) => String(r.resigned)], ['· of these removed for missing the time limit', (r) => String(r.kicked)],
+	['Points in all', (r) => String(r.points)], ['Average points', (r) => (r.finished ? String(r.average_points) : '–')],
+	['Average place', (r) => (r.finished ? `${r.average_place} of ${r.average_empires}` : '–')]
+];
+/** What others see of it before a game starts. */
+export function recordText(r: Json | undefined): string {
+	if (!r) return '';
+	if (!r.games) return 'no games against people yet';
+	const left = [r.resigned && `resigned from ${r.resigned}`, r.kicked && `removed from ${r.kicked} for missing the time limit`].filter(Boolean).join(', ');
+	return `${r.games} game${r.games === 1 ? '' : 's'} against people, ${r.won} won${left ? `; ${left}` : ''}`;
+}

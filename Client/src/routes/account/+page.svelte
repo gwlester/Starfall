@@ -7,6 +7,7 @@
 	import { creationOptions, credentialJson, passkeyError, passkeysHere } from '#lib/passkey.ts';
 	import { when } from '#lib/lobby.ts';
 	import type { Json } from '#lib/api.ts';
+	import { RECORD } from '#lib/lobby.ts';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { setToken } from '#lib/session.ts';
@@ -55,6 +56,13 @@
 		await loadKeys();
 		kOk = true;
 		kMsg = 'Passkey added. Next time, choose "passkey" on the sign-in page.';
+	}
+	let record = $state<Json | null>(null);
+	onMount(() => { api('/api/me/record').then((r) => { if (r.people) record = r; }, () => {}); });
+	async function findable(e: Event & { currentTarget: HTMLInputElement }) {
+		const box = e.currentTarget, r = await api('/api/me/findable', { on: box.checked });
+		if (r.ok) app.me = { ...app.me, findable: r.findable };
+		else box.checked = !box.checked;
 	}
 	onMount(loadKeys);
 	async function addKey() {
@@ -132,6 +140,20 @@
 	<div class="card">User name (to sign in) <b>{app.me.name}</b><br />
 		<span class="muted">{app.me.email || 'no email'} · roles: {(app.me.roles || []).join(', ') || 'none'}{#if viaOther} · signs in with {provider}{/if}</span></div>
 	</section>
+	<section data-testid="findable">
+	<h2>Being invited</h2>
+	<label><input type="checkbox" checked={app.me.findable} onchange={findable} /> Creators of games can find me to invite me</label>
+	<p class="muted">They search by the beginning of the name you sign in with or the one others see, and see both, nothing else. Without this, only someone who knows your exact user name can invite you.</p>
+	</section>
+	{#if record}
+	<section data-testid="record">
+	<h2>Your games so far</h2>
+	<table class="rec"><thead><tr><th></th><th>Against people</th><th>Solo</th></tr></thead><tbody>
+		{#each RECORD as [name, of] (name)}<tr><th>{name}</th><td>{of(record.people)}</td><td>{of(record.solo)}</td></tr>{/each}
+	</tbody></table>
+	<p class="muted">Games you finished or left. Lessons do not count, nor games that were deleted or ended by an admin. Before a game starts, others see how many games against people you have played, won and left.</p>
+	</section>
+	{/if}
 	{#if app.aws}
 	<section>
 	<h2>Plan</h2>
@@ -227,6 +249,8 @@
 </main>
 
 <style>
+	.rec th { text-align: left; font-weight: normal; color: var(--muted); padding: 2px 16px 2px 0; }
+	.rec td { padding: 2px 16px 2px 0; }
 	label { min-width: 90px; color: var(--muted); }
 	.panels .row > input, .panels .row > select, .panels .row > :global(.pw) { flex: 1; min-width: 0; }
 </style>

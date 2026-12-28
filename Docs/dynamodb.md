@@ -41,6 +41,9 @@ Terraform makes the table (`Infrastructure/modules/site/data.tf`), once for the 
 | `oldgame#<id>` | (none) | gz: the record of a game from before the engine, as it was then | 30 days |
 | `chat#<n>` | `chat:<game>` / n | a chat message | (deleted with the game) |
 | `notice#<n>` | `notice:<user>` / n | a notice for a player | |
+| `result#<user>#<game>` | `result:<user>` / game | how a player did in a game they finished or left; stays when the game is deleted, goes with the account | |
+| `result#:ai#<game>` | `result::ai` / game | how the computer players did in a finished game, by level and race | |
+| `template#<user>#<name>` | `template:<user>` / name | settings a creator keeps for new games | |
 | `sysnotice#<n>` | `sysnotice` / n | an announcement | |
 | `feedback#<n>` | `feedback` / n | feedback (the admin page) | |
 | `map#<id>`, `theme#<id>` | `map` / id, `theme` / id | the list entry | |

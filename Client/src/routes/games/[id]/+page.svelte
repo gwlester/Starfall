@@ -6,12 +6,13 @@
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/app.svelte.ts';
 	import { api, errorText, type Json } from '#lib/api.ts';
-	import { RACE_MODES, when, type Ident } from '#lib/lobby.ts';
+	import { RACE_MODES, recordText, when, type Ident } from '#lib/lobby.ts';
 	import GameSettings from '#lib/components/GameSettings.svelte';
 	import { ART_SETS } from '#lib/art/sets.js';
 	import DescriptionEditor from '#lib/components/DescriptionEditor.svelte';
 	import Markdown from '#lib/components/Markdown.svelte';
 	import { MOST, count } from '#lib/markdown.ts';
+	import PlayerPicker from '#lib/components/PlayerPicker.svelte';
 	import IdentPicker from '#lib/components/IdentPicker.svelte';
 
 	const gid = $derived(page.params.id as string);
@@ -27,6 +28,14 @@
 		if (!r.ok) { msg = errorText(r); return; }
 		msg = '';
 		draft = null;
+		await load();
+	}
+	let asking = $state<{ name: string; display: string }[] | null>(null);       // who is invited, while the creator changes it
+	async function invite() {
+		const r = await api(`/api/games/${gid}/invited`, { invited: asking!.map((p) => p.name) });
+		if (!r.ok) { msg = errorText(r); return; }
+		msg = '';
+		asking = null;
 		await load();
 	}
 	const code = $derived(page.url.searchParams.get('code'));          // from a copied invitation link (R44-5)
@@ -127,6 +136,7 @@
 				{#if isMine(s)}
 					· <span style:color={s.color || null}>{s.side || (pickRace ? 'race: any free one' : 'race given at the start')}</span>{s.entry ? ` · entry point ${s.entry}` : ''}
 				{:else if s.user && s.chosen}<span class="muted"> · side chosen</span>{/if}
+				{#if g.records?.[s.seat]}<div class="muted" data-record>{recordText(g.records[s.seat])}</div>{/if}
 
 				{#if canJoin(s)}
 					<div class="row">
@@ -156,6 +166,21 @@
 		{/each}
 		</div>
 
+		{#if g.status === 'lobby' && g.asked && !g.me}
+			<p class="due" data-testid="asked">{g.creator} invites you to this game. {g.seats.some(canJoin) ? 'The first to take the open seats get in.' : 'All its seats are taken now. If somebody leaves, you can still join.'}</p>
+		{/if}
+		{#if g.status === 'lobby' && own}
+			<div class="card" data-testid="invited">
+				<b>Invited players</b> <span class="muted">(the first to take the open seats get in; there can be more of them than seats)</span>
+				{#if asking}
+					<PlayerPicker bind:value={asking} />
+					<div class="row"><button class="primary" onclick={invite}>Save</button><button onclick={() => (asking = null)}>Cancel</button></div>
+				{:else}
+					<div class="muted">{g.invited?.length ? g.invited.map((p: Json) => p.display + (g!.seats.some((s: Json) => s.user === p.name) ? ' (joined)' : '')).join(', ') : 'nobody yet'}</div>
+					<div class="row"><button onclick={() => (asking = [...(g!.invited || [])])}>Invite players</button></div>
+				{/if}
+			</div>
+		{/if}
 		{#if g.status === 'lobby' && g.me && freeSeats && (g.visibility === 'public' || g.invite_code)}
 			<div class="card invite" data-testid="invite">
 				<b>Invite a friend</b> <span class="muted">({freeSeats} open seat{freeSeats === 1 ? '' : 's'}{g.visibility === 'invite' ? '; the link lets its holder take one' : ''})</span>
@@ -199,6 +224,7 @@
 			{/if}
 			{#if g.can_manage}<div class="row"><button onclick={() => act('delete', {}, 'Delete this game for everyone?')}>Delete</button></div>{/if}
 		{/if}
+		{#if app.can('creator')}<div class="row"><a href={resolve('/create') + '?copy=' + g.id} data-testid="copy">Create a game like this one</a> <span class="muted">{own ? 'the same settings and players' : 'the same settings'}; you can change them first</span></div>{/if}
 		{#if info}<div class="due" role="status">{info}</div>{/if}
 		{#if msg}<div class="err" role="alert">{msg}</div>{/if}
 	{:else}
