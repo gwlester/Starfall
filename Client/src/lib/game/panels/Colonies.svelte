@@ -7,6 +7,7 @@
 
 	let { g }: { g: Game } = $props();
 	const C = $derived(g.view?.colonies || []);
+	const ghosts = $derived(g.view?.foresight?.illusions);
 	const starColor = (n: string) => (app.art as Json).starColors[g.star(n)?.color] || 'inherit';
 </script>
 
@@ -25,6 +26,10 @@
 		<br /><span class={g.words!.prodTag(c).due ? 'due' : 'muted'}>{g.words!.prodTag(c).text}</span>
 	</div>
 {:else}<p class="muted">You have no colonies yet.</p>{/each}
+{#if ghosts}
+	<div class="col" data-illusions><b>Illusions</b>: {ghosts.used} of {ghosts.most}, fleets and colonies together
+		{#each ghosts.colonies as c (c.star + c.planet)}<br /><button class="link" onclick={() => g.openStar(c.star)}><b style="color:{starColor(c.star)}">{c.star}</b></button> planet {c.planet + 1} looks like a {c.look} colony of yours{/each}</div>
+{/if}
 
 <style>
 	.col { margin: 6px 0; }

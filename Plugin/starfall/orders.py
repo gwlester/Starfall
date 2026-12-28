@@ -113,6 +113,14 @@ class AssimilateOrder:
 
 
 @dataclass
+class DispelOrder:
+    """Deception: end an illusion of this player's, a fleet or a colony."""
+    fleet_id: Optional[str] = None
+    star: Optional[str] = None
+    planet: Optional[int] = None
+
+
+@dataclass
 class LoadCapitalOrder:
     """Capture the Flag: put the capital on this fleet (it needs a transport and must be at the capital star)."""
     fleet_id: str
@@ -154,7 +162,8 @@ class JumpOrder:
 class ProductionOrder:
     """What a player spends in a production phase. `colonies` is a list of dicts, one per colony being spent:
     {"star": name, "planet": index, "emigrate": n, "ships": {type: n}, "installations": {type: n}, "research": {tech: ip},
-    "delays": {plague project: turns}, "terraform": ip, "swarm": ip, "mask": "weak", "strong", "uninhabited" or "none"}
+    "delays": {plague project: turns}, "terraform": ip, "swarm": ip, "mask": "weak", "strong", "uninhabited" or "none",
+    "illusions": [{"ship": type, "count": n} or {"star": name, "planet": index, "look": "weak" or "strong"}]}
     (every key but star and planet is optional)."""
     colonies: list = field(default_factory=list)
 
@@ -194,6 +203,8 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(CutSwarmOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
             elif kind == "assimilate":
                 out.append(AssimilateOrder(str(d["star"]), int(d["planet"]), bool(d.get("stop"))))
+            elif kind == "dispel":
+                out.append(DispelOrder(str(d["fleet_id"])) if d.get("fleet_id") else DispelOrder(None, str(d["star"]), int(d["planet"])))
             elif kind == "release":
                 out.append(ReleaseOrder(str(d["star"]), int(d["planet"]), str(d["plague"])))
             elif kind == "trade":

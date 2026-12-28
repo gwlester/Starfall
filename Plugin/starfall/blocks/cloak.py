@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from gamekit.geometry import dist
 from gamekit.state import NOBODY
-from . import foresight
+from . import foresight, illusions
 
 
 def data(ctx) -> dict | None:
@@ -28,7 +28,7 @@ def _near(ctx, sid: str, pos, spec: dict) -> bool:
 def able(ctx, x) -> bool:
     d = data(ctx)
     return bool(d) and x.owner != NOBODY and d["full"] in ctx.game.seat(x.owner).mods and bool(x.units) and all(t in d["units"] for t in x.units) \
-        and "prize" not in x.flags and "trade" not in x.flags
+        and "prize" not in x.flags and "trade" not in x.flags and not illusions.is_one(x)
 
 
 def wanted(ctx, x) -> bool:
@@ -56,7 +56,7 @@ def dimmed(ctx, sid: str, x) -> bool:
 
 def look(ctx, sid: str, x) -> dict | None:
     """What a seat that can see the place of a group sees of it: None, {units}, or {units: {}, dim}."""
-    if ctx.game.enemies(sid, x.owner) and veiled(ctx, x):
+    if ctx.game.enemies(sid, x.owner) and veiled(ctx, x) or illusions.is_one(x) and sid != x.owner and not illusions.fools(ctx, sid, x.owner):
         return None
     if scanned(ctx, sid, x):
         return {"units": dict(x.units)}

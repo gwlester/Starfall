@@ -1,8 +1,8 @@
-# Foresight and deception: the first two parts
+# Foresight and deception: all three parts
 
-Status: 2026-12-28, an experiment on the branch `foresight` (which also has everything of `gates`, `cloaking` and `harvest`). It can be played on the pages as optional rule T. Nothing is released. Illusions are not built yet.
+Status: 2026-12-28, an experiment on the branch `foresight` (which also has everything of `gates`, `cloaking` and `harvest`). It can be played on the pages as optional rule T. Nothing is released.
 
-Rule `foresight`, code `Plugin/starfall/blocks/foresight.py`.
+Rule `foresight`, code `Plugin/starfall/blocks/foresight.py` and `illusions.py`.
 
 | Path | Level | Technology | EDP |
 |---|---|---|---|
@@ -13,6 +13,7 @@ Rule `foresight`, code `Plugin/starfall/blocks/foresight.py`.
 | Deception | 1 | False signals | 30 |
 | | 2 | False course | 50 |
 | | 3 | Masks | 70 |
+| | 4 | Illusions | 100 |
 
 - **Memory.** With this rule a player sees who lives at a star only while they have a ship or a colony there. After that the game shows what they saw at the end of the last turn they were there, with the turn. Traded star charts (bioweapons) pass on newer reports, as old as they are. Own colonies that are lost, and those of eliminated players, are not remembered.
 - **Statistics** add up that memory, for each other player. People are counted only where a census was taken.
@@ -22,7 +23,12 @@ Rule `foresight`, code `Plugin/starfall/blocks/foresight.py`.
 - **An "uninhabited" colony** is not attacked, visited or traded with by those taken in, and they do not meet its owner there. The owner sees them. Whoever tries to settle there finds out, and their people stay aboard. Whoever found out, or attacked a weak or strong looking colony, sees it as it is for 4 turns. A capital cannot look uninhabited: everybody knows where it is.
 - **What still gives it away:** the owner's ships at the star, a gravity well, a complete swarm.
 - **Assimilation** (order `assimilate`, for a colony one holds): 12 turns without its EDP. An armed enemy who is seen at the star starts them again. Then the colony changes hands for good. Both sides are told at the start, at each new start and at the end, and see how many turns are left.
-- **Who is fooled:** a trick of level N fools Foresight N and lower. Forecasting sees through false signals, Census through a false course, Assimilation through masks. Deep scan sees everything. A battle or siege shows the fleets to those who fought, until the end of the next turn.
+- **Illusions** (`illusions` in a colony's production entry): 10 EDP each, one for every three colonies owned. The order `dispel` ends one and frees its place.
+  - **A phantom fleet** shows 1 to 10 scouts, corvettes, cruisers or dreadnoughts, of a kind the player can build. It starts at the colony that makes it and is sent around like a real fleet, but cannot be split, merged or cloaked, nor go through gates and wormholes. Enemies who are fooled stop for it.
+  - **A phantom colony** stands on an empty planet the player knows, within 4 hexes of a colony of theirs. It looks weak (a quarter of the people) or strong (full, a shield, 20 missile bases, 10 factories).
+  - **The end:** a fleet ends where a battle would have begun, a colony when it is attacked. Warships that are not there also end when they have stood for a turn at a star where fooled players live. Those who were fooled there are told that it was an illusion, and whose. The owner is told how it ended.
+  - **They do nothing else:** no points, no exploring, no sight, no control of a star. Anybody can settle where a phantom colony is noted. The owner is told of that only if they can see it.
+- **Who is fooled:** a trick of level N fools Foresight N and lower. Forecasting sees through false signals, Census through a false course, Assimilation through masks and illusions. Deep scan sees everything. A battle or siege shows the fleets to those who fought, until the end of the next turn.
 - **No origin** is shown for new ships, for traders on a route, and for a fleet that came through a gate or a wormhole: the passage stays a secret. Nothing is shown either of fleets with low emissions.
 - **Orders tell nothing.** An order is checked against what the player knows, not against what is so. It is refused only for reasons the player can see, and otherwise fails when it is carried out.
 
@@ -30,6 +36,9 @@ Rule `foresight`, code `Plugin/starfall/blocks/foresight.py`.
 
 - Forecasting and Census have changed places, and the same level is now fooled. As designed, nobody able to see a forecast could have been fooled by a false course.
 - Forecasting also shows fleets that one could not see otherwise, if they are bound for one's own colonies. Without that it would have shown next to nothing.
+
+- Warships that are not there end after a turn at an enemy's star. In the design they would have stayed until somebody fought them, and for 10 EDP could have kept a colony from building ships for a long time.
+- The highest level of Foresight sees through illusions too. By the rule "level N fools N and lower" nobody could ever have done so.
 
 ## What whole games say
 
@@ -78,7 +87,22 @@ Four "balanced" computer players, 88 turns, 32 games each, the same with and wit
 
 `test_nothing_gives_an_uninhabited_colony_away` plays a whole turn at the star, with nobody there and with such a colony, and compares all that the other player is told, word for word.
 
+## Illusions in whole games
+
+Four "balanced" computer players, 88 turns, 84 games each, the same with and without Illusions (all else of the rule in both):
+
+| | Points | Best | Lead of the first | Colonies captured in a game |
+|---|---|---|---|---|
+| Without | 15.2 | 38.2 | 23.9 | 28.0 |
+| With | 15.2 | 38.5 | 24.6 | 26.8 |
+
+- The lead changed by +0.8 (give or take 2.7): no growth that could be told from chance. No order was refused.
+- About half of the players research them, around turn 67. 20 illusions were made in a game, and 13 of them ended by being met, attacked or left standing.
+- Computer players make only phantom fleets of 5 warships and send them to stars of others. They do not make phantom colonies. What a person can do with illusions is not measured.
+
+The tests compare what a fooled player is told of a phantom fleet and a phantom colony, word for word, with what they would be told of real ones.
+
 ## Open
 
 - Whether Forecasting and False course are worth their price to people, who can draw more from an origin than the computer players do.
-- Illusions.
+- What illusions are worth to people. That needs people to play with them.

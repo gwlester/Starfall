@@ -10,14 +10,14 @@ The view is made from the cut-down copy of the game, never from the game: what i
 from __future__ import annotations
 
 from gamekit.state import Group
-from . import capital, cloak, foresight, harvest, passages, plagues, produce, sites, supply, tally, terraform, trade, travel
+from . import capital, cloak, foresight, harvest, illusions, passages, plagues, produce, sites, supply, tally, terraform, trade, travel
 
 FAR = 1_000_000
 
 
 def around(g, sid: str) -> set[str]:
     """Sites where this seat has a group or has settled."""
-    return {x.site for x in g.groups.values() if x.owner == sid and x.site} | {p.parent for p in g.settled(sid)}
+    return {x.site for x in g.groups.values() if x.owner == sid and x.site and not illusions.is_one(x)} | {p.parent for p in g.settled(sid)}
 
 
 def _looks(d: dict, s) -> dict:
@@ -106,6 +106,7 @@ def known_game(ctx, sid: str):
     if harvest.data(ctx):                                  # everybody sees when a star goes dim
         new.marks["swarms"] = harvest.complete(ctx)
     if foresight.data(ctx):
+        new.marks["illusions"] = {"sites": {i: n for i, n in illusions.noted(ctx).items() if n["owner"] == sid}, "away": []}
         new.marks["seen"], new.marks["foretold"] = {sid: when}, foresight.foretold(ctx, sid)
     if "passages" in g.marks:
         new.marks["passages"] = passages.known(ctx, sid)
@@ -133,7 +134,7 @@ def view(ctx, sid: str) -> dict:
             mine.append({"id": i, "name": x.name, "units": x.units, "pos": x.pos, "site": x.site, "goal": x.goal, "route": x.route, "left": x.left,
                          "merged": x.merged, "arrived": x.arrived, "standing": x.standing,
                          "stops": travel.stops(c, x, x.route) if x.route and "move_together" in has else []}
-                        | {k: x.flags[k] for k in ("loads", "jump") if k in x.flags} | trade.about(x) | ({"cloak": "on" if cloak.wanted(c, x) else "off"} if cloak.able(c, x) else {})
+                        | {k: x.flags[k] for k in ("loads", "jump", "phantom") if k in x.flags} | trade.about(x) | ({"cloak": "on" if cloak.wanted(c, x) else "off"} if cloak.able(c, x) else {})
                         | ({"signals": foresight.signals(c, x)} if foresight.knows_how(c, sid, "signals") else {}) | ({"course": x.standing.get("course", ""), "origin": x.standing.get("origin", "")} if foresight.knows_how(c, sid, "course") else {}))
     out = {"me": {"id": sid, "name": me.name, "entry": me.entry, "status": me.status, "mods": me.mods, "points": me.points, "banked": me.banked,
                   "standing": me.standing, "info": me.info},
@@ -145,7 +146,7 @@ def view(ctx, sid: str) -> dict:
         for s in out["sites"]:
             if s["id"] in when:
                 s["seen"] = when[s["id"]]
-        out["foresight"] = {"level": foresight.level(c, sid), "statistics": foresight.statistics(c, sid, when), "foretold": g.marks["foretold"]}
+        out["foresight"] = {"level": foresight.level(c, sid), "statistics": foresight.statistics(c, sid, when), "foretold": g.marks["foretold"]} | ({"illusions": made} if (made := illusions.summary(c, sid)) else {})
     if "move_together" in has:
         out["me"]["speed"] = c.value("group.speed", travel.rules(c)["speed"], sid)
     if "supply_range" in has:

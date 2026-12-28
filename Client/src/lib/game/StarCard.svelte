@@ -32,6 +32,8 @@
 	const here = $derived((v?.fleets || []).filter((f: Json) => f.at === name));
 	const cap = $derived(v?.me.capital);
 	const mineAt = (i: number) => (v?.colonies || []).find((c: Json) => c.star === name && c.planet === i);
+	/** An illusion of mine that makes an empty planet look like a colony. */
+	const ghostAt = (i: number) => ((v?.foresight?.illusions?.colonies ?? []) as Json[]).find((x) => x.star === name && x.planet === i);
 	/** The plagues I hold that were made for whoever lives there. */
 	const plaguesFor = (p: Json): Json[] => {
 		const who = p.colony && (v?.players || []).find((x: Json) => x.id === p.colony.owner);
@@ -101,6 +103,8 @@
 					<div class="planet">
 						<Pic planet={p.type} /> <b>Planet {p.index + 1}</b>: {planetText(p)}
 						{#if p.colony}<br /><span class="ok">{colonyText(p)}</span>{/if}
+						{#if ghostAt(p.index)}<div data-ghost><span class="plan">Your illusion: others see a colony of yours that looks {ghostAt(p.index)!.look}.</span>
+							<label><input type="checkbox" checked={!!o.dispel[name + '#' + p.index]} onchange={(e) => o.setDispel(name + '#' + p.index, e.currentTarget.checked)} /> End it this turn</label></div>{/if}
 						{#if mineAt(p.index)?.mask}<br /><span class="muted" data-mask>To others it looks {mineAt(p.index).mask}.</span>{/if}
 						{#if mineAt(p.index)?.status === 'conquered' && mineAt(p.index).assimilated_in != null}<br /><span class="err">Its people are being won over: {plural(mineAt(p.index).assimilated_in, 'more turn')}.</span>{/if}
 						{#if p.market}<br /><span class="muted" data-market>Market: {marketText(p.market)}</span>{/if}
@@ -137,6 +141,7 @@
 	p { margin: 4px 0; }
 	.due { color: var(--accent); font-weight: 600; }
 	.send { margin: 4px 0 8px; }
+	.plan { color: var(--accent); }
 	.count { margin: 3px 0; }
 	.small { padding: 2px 8px; font-size: 0.88em; }
 </style>

@@ -41,7 +41,7 @@
 		<div class={["fleet", { sel: g.selected === f.id }]} data-fleet-row={f.id}>
 			<button class="row" onclick={() => g.selectFleet(g.selected === f.id ? null : f.id)} aria-pressed={g.selected === f.id}>
 				<Emblem race={me?.human ? 'human' : me?.race} color={g.colorOf(f.owner)} />
-				<span>{g.words!.fleetStatus(f)}{#if f.cloak === 'on'} <span class="plan" data-cloaked>cloaked</span>{/if}{#if f.signals && f.signals !== 'as_is'} <span class="plan" data-signals>{f.signals === 'stronger' ? 'looks twice as big' : 'looks half as big'}</span>{/if}<br /><span class="muted"><Ships ships={f.ships} loads={f.loads} color={g.colorOf(f.owner)} /></span>
+				<span>{g.words!.fleetStatus(f)}{#if f.phantom} <span class="plan" data-phantom>illusion</span>{/if}{#if f.cloak === 'on'} <span class="plan" data-cloaked>cloaked</span>{/if}{#if f.signals && f.signals !== 'as_is'} <span class="plan" data-signals>{f.signals === 'stronger' ? 'looks twice as big' : 'looks half as big'}</span>{/if}<br /><span class="muted"><Ships ships={f.ships} loads={f.loads} color={g.colorOf(f.owner)} /></span>
 					{#if g.selected !== f.id}{#each g.words!.fleetPlan(f, g.orders) as what (what)}<span class="plan" data-plan>{what}</span>{' '}{/each}{/if}</span>
 			</button>
 			{#if g.selected === f.id}{@render selectedExtra?.(f)}{/if}

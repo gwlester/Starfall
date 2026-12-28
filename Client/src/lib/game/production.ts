@@ -9,7 +9,15 @@ export interface Plan { emigrate: number; ships: Record<string, number>; install
 	/** EDP put into making the planet better. */
 	terraform?: number; swarm?: number;
 	/** Deception: what the colony looks like to others (absent: as before). */
-	mask?: string }
+	mask?: string;
+	/** Deception: fleets and colonies that do not exist. */
+	illusions?: Illusion[] }
+
+export type Illusion = { ship: string; count: number } | { star: string; planet: number; look: string };
+export const illusionText = (i: Illusion) => ('ship' in i ? `a fleet of ${i.count} ${nice(i.ship)}` : `a colony at ${i.star} planet ${i.planet + 1} that looks ${i.look}`);
+/** How many more illusions all the plans together may make. */
+export const illusionsLeft = (P: Json, plans: Record<string, Plan>): number =>
+	Math.max(0, ...P.colonies.map((c: Json) => c.illusion_offer?.left ?? 0)) - Object.values(plans).reduce((n, o) => n + (o.illusions?.length ?? 0), 0);
 
 export const ckey = (c: Json) => c.star + '#' + c.planet;
 export const SHIP_LABEL: Record<string, string> = { scout: 'Scouts', corvette: 'Corvettes', cruiser: 'Cruisers', dreadnought: 'Dreadnoughts',
@@ -61,7 +69,7 @@ export function spend(P: Json, plans: Record<string, Plan>, c: Json): { total: n
 	const fc = factoryCost(have);
 	for (const [k, n] of Object.entries(o.installations)) t += n * (k === 'factory' ? fc : P.costs.installations[k]);
 	for (const ip of Object.values(o.research)) t += ip;
-	t += (o.terraform || 0) + (o.swarm || 0) + (maskOf(c, o) !== 'none' ? c.mask_offer.cost : 0);
+	t += (o.terraform || 0) + (o.swarm || 0) + (maskOf(c, o) !== 'none' ? c.mask_offer.cost : 0) + (o.illusions?.length ? o.illusions.length * c.illusion_offer.cost : 0);
 	return { total: t, transports, bonus };
 }
 
@@ -88,7 +96,7 @@ export const swarmDone = (s: Json, more: number): number => Math.floor((s.put + 
 /** How far a colony can go with one thing (`set` puts a number of it in a plan), after all else in its plan. */
 export function mostAt(P: Json, plans: Record<string, Plan>, c: Json, limit: number, set: (o: Plan, n: number) => void): number {
 	return most(c.ip, Math.min(limit, c.ip * 8), (n) => {
-		const o = plans[ckey(c)], mine: Plan = { emigrate: o.emigrate, ships: { ...o.ships }, installations: { ...o.installations }, research: { ...o.research }, terraform: o.terraform, swarm: o.swarm, mask: o.mask };
+		const o = plans[ckey(c)], mine: Plan = { emigrate: o.emigrate, ships: { ...o.ships }, installations: { ...o.installations }, research: { ...o.research }, terraform: o.terraform, swarm: o.swarm, mask: o.mask, illusions: o.illusions };
 		set(mine, n);
 		return spend(P, { ...plans, [ckey(c)]: mine }, c).total;
 	});
@@ -106,7 +114,7 @@ export function plansFrom(P: Json): Record<string, Plan> {
 	const out: Record<string, Plan> = {};
 	for (const c of P.colonies) {
 		const o = (P.order || []).find((x: Json) => x.star === c.star && x.planet === c.planet) || {};
-		out[ckey(c)] = { emigrate: o.emigrate || 0, ships: { ...(o.ships || {}) }, installations: { ...(o.installations || {}) }, research: { ...(o.research || {}) }, ...(o.delays ? { delays: { ...o.delays } } : {}), ...(o.terraform ? { terraform: o.terraform } : {}), ...(o.swarm ? { swarm: o.swarm } : {}), ...(o.mask ? { mask: o.mask } : {}) };
+		out[ckey(c)] = { emigrate: o.emigrate || 0, ships: { ...(o.ships || {}) }, installations: { ...(o.installations || {}) }, research: { ...(o.research || {}) }, ...(o.delays ? { delays: { ...o.delays } } : {}), ...(o.terraform ? { terraform: o.terraform } : {}), ...(o.swarm ? { swarm: o.swarm } : {}), ...(o.mask ? { mask: o.mask } : {}), ...(o.illusions?.length ? { illusions: [...o.illusions] } : {}) };
 	}
 	return out;
 }
@@ -125,6 +133,7 @@ export function toOrder(P: Json, plans: Record<string, Plan>): Json[] {
 		if (o.terraform) e.terraform = o.terraform;
 		if (o.swarm) e.swarm = o.swarm;
 		if (c.mask_offer && (o.mask || c.mask_offer.now)) e.mask = maskOf(c, o);
+		if (o.illusions?.length) e.illusions = o.illusions;
 		return e;
 	});
 }
@@ -139,6 +148,7 @@ export function planSummary(P: Json, plans: Record<string, Plan>, c: Json): stri
 	if (o.terraform) bits.push(`${o.terraform} EDP to terraforming`);
 	if (o.swarm) bits.push(`${o.swarm} EDP to the swarm`);
 	if (maskOf(c, o) !== 'none') bits.push(`${c.mask_offer.cost} EDP for a mask (looks ${maskOf(c, o)})`);
+	for (const i of o.illusions ?? []) bits.push(`illusion of ${illusionText(i)}`);
 	return `${c.star} planet ${c.planet + 1}: ${bits.join(', ') || 'nothing'} (${spend(P, plans, c).total} of ${c.ip} EDP)`;
 }
 

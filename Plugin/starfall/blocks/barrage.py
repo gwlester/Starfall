@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from gamekit.geometry import dist
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, register
-from . import cloak, foresight, harvest, holds
+from . import cloak, foresight, harvest, holds, illusions
 from .ask import met_in, standing_of
 
 
@@ -96,8 +96,8 @@ def escorting(g) -> bool:
 
 
 def apart(ctx, g) -> bool:
-    """Has it no part in what happens at its site: with a prize, or cloaked?"""
-    return escorting(g) or cloak.veiled(ctx, g)
+    """Has it no part in what happens at its site: with a prize, cloaked, or not there at all?"""
+    return escorting(g) or illusions.is_one(g) or cloak.veiled(ctx, g)
 
 
 def units_at(ctx, site: str, sid: str) -> list[Unit]:

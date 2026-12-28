@@ -8,7 +8,7 @@ Data ("upkeep"): people (store), capacity (attribute), by (attribute of the whol
 from __future__ import annotations
 
 from gamekit.blocks import Block, register
-from . import capital, foresight, holds
+from . import capital, foresight, holds, illusions
 from .ask import met_in
 from .barrage import apart, armed_at
 
@@ -39,6 +39,8 @@ def check_land(ctx, sid: str, a: dict, landing: int = 0) -> str | None:
     g = ctx.game.groups.get(a["group"])
     if g is None or g.owner != sid:
         return f"no such group {a['group']!r}"
+    if illusions.is_one(g):
+        return "an illusion carries nobody"
     if capital.carrier(ctx, sid) == g.id:
         return "the group carrying your capital cannot land people"
     if why := capital.blocked(ctx, sid, [g.id]):

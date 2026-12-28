@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Game } from './game.svelte.ts';
 import { Orders } from './orders.svelte.ts';
-import { maskOf, mostAt, planSummary, plansFrom, spend, toOrder } from './production.ts';
+import { illusionsLeft, maskOf, mostAt, planSummary, plansFrom, spend, toOrder } from './production.ts';
 import { Words, asOf, basesText, standingSummary, statText, wayText } from './text.ts';
 
 describe('foresight and deception', () => {
@@ -35,6 +35,26 @@ describe('foresight and deception', () => {
 		expect(planSummary(P, plans, c)).toContain('3 EDP for a mask (looks strong) (3 of 20 EDP)');
 		expect(plansFrom({ ...P, order: toOrder(P, plans) })['Vega#0'].mask).toBe('strong');
 	});
+	it('illusions are paid for, and there are only so many for all colonies together', () => {
+		const c = (planet: number) => ({ star: 'Vega', planet, ip: 30, bonus_limit: 0, research: [], population_after_growth: 20, illusion_offer: { cost: 10, left: 2, most: 10, ships: ['scout'], looks: ['weak'] } });
+		const P = { techs: [], colonies: [c(0), c(1)], costs: { ships: {}, installations: {} }, order: [] }, plans = plansFrom(P);
+		expect(illusionsLeft(P, plans)).toBe(2);
+		plans['Vega#0'].illusions = [{ ship: 'scout', count: 4 }];
+		plans['Vega#1'].illusions = [{ star: 'Mira', planet: 0, look: 'weak' }];
+		expect([illusionsLeft(P, plans), spend(P, plans, P.colonies[0]).total]).toEqual([0, 10]);
+		expect(planSummary(P, plans, P.colonies[0])).toContain('illusion of a fleet of 4 scout');
+		expect(planSummary(P, plans, P.colonies[1])).toContain('illusion of a colony at Mira planet 1 that looks weak');
+		expect(plansFrom({ ...P, order: toOrder(P, plans) })).toEqual(plans);
+		expect(illusionsLeft({ colonies: [] }, {})).toBe(0);
+	});
+	it('tells how an illusion ends', () => {
+		const w = new Words({ turn: 5, me: { id: 'p1', entry: [0, 0], techs: [] }, players: [{ id: 'p2', side_name: 'Alp' }], fleets: [] });
+		const say = (e: Record<string, unknown>) => w.reportLines([{ type: 'illusion', star: 'Vega', ...e } as never])[0];
+		expect(say({ owner: 'p1', how: 'battle', ships: { cruiser: 5 } })).toBe("Your illusion of a fleet of 5 cruiser at 'Vega' has ended: it was attacked.");
+		expect(say({ owner: 'p1', how: 'stood', ships: { cruiser: 5 } })).toContain('it stood there and did nothing');
+		expect(say({ owner: 'p1', how: 'settled', planet: 1 })).toBe("Your illusion of a colony at 'Vega' planet 2 has ended: somebody really lives there.");
+		expect(say({ owner: 'p2', how: 'siege', planet: 1 })).toBe("The colony at 'Vega' planet 2 was an illusion made by Alp. Nothing was ever there.");
+	});
 	it('tells how people are won over', () => {
 		const w = new Words({ turn: 5, me: { id: 'p1', entry: [0, 0], techs: [] }, players: [{ id: 'p2', side_name: 'Alp' }], fleets: [] });
 		const say = (e: Record<string, unknown>) => w.reportLines([{ star: 'Vega', planet: 0, ...e } as never])[0];
@@ -49,6 +69,10 @@ describe('foresight and deception', () => {
 	});
 	it('orders are saved and read again', () => {
 		const g = { id: 'g1', call: vi.fn(async () => ({ ok: true })), refreshView: vi.fn(async () => {}) } as unknown as Game, o = new Orders(g, 0);
+		o.setDispel('f7', true);
+		o.setDispel('Vega#1', true);
+		o.setDispel('f8', true);
+		o.setDispel('f8', false);
 		o.setAssim('Vega#0', true, false);
 		o.setAssim('Mira#1', false, true);
 		o.setAssim('Wolf#0', true, false);
@@ -57,6 +81,8 @@ describe('foresight and deception', () => {
 		const again = new Orders(g, 0);
 		again.sync({ turn: 1, pending: o.list() });
 		expect(again.fstand).toEqual({ f1: { signals: 'stronger', course: 'Vega', origin: 'Mira' } });
+		expect(again.dispel).toEqual({ f7: true, 'Vega#1': true });
+		expect(new Words({ turn: 1, me: {}, players: [], fleets: [] }).hasOrders({ id: 'f7', ships: {} }, again)).toBe(true);
 		expect(again.assim).toEqual({ 'Vega#0': true, 'Mira#1': false });
 		expect(o.list().filter((x) => x.type === 'assimilate')).toEqual([{ type: 'assimilate', star: 'Vega', planet: 0, stop: false }, { type: 'assimilate', star: 'Mira', planet: 1, stop: true }]);
 		o.stop(); again.stop();

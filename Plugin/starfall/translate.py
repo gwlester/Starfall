@@ -186,18 +186,20 @@ ORDER = {   # the first engine's order type -> (action, {old field: new field})
     "destroy_factories": ("destroy_factories", {"star": "site", "planet": "part", "count": "count"}),
     "cut_swarm": ("cut_swarm", {"star": "site", "planet": "part", "count": "count"}),
     "assimilate": ("win_over", {"star": "site", "planet": "part", "stop": "stop"}),
+    "dispel": ("dispel", {"fleet_id": "group", "star": "site", "planet": "part"}),
     "load_capital": ("load_capital", {"fleet_id": "group"}),
     "land_capital": ("land_capital", {"fleet_id": "group", "planet": "part"}),
     "trade": ("trade", {"fleet_id": "group", "stops": "stops"}),
     "jump": ("jump", {"fleet_id": "group", "way": "way", "start": "from", "to": "to"}),
     "release": ("release", {"star": "site", "planet": "part", "plague": "plague"}),
 }
-ENTRY = {"star": "site", "planet": "part", "emigrate": "send", "ships": "units", "installations": "install", "research": "pay", "delays": "delays", "terraform": "terraform", "swarm": "swarm", "mask": "mask"}
+ENTRY = {"star": "site", "planet": "part", "emigrate": "send", "ships": "units", "installations": "install", "research": "pay", "delays": "delays", "terraform": "terraform", "swarm": "swarm", "mask": "mask", "illusions": "illusions"}
+GHOST = {"ship": "unit", "count": "count", "star": "site", "planet": "part", "look": "look"}
 
 
 def order_from_old(o: dict) -> dict:
     if o["type"] == "production":
-        return {"do": "produce", "sites": [_ren(c, ENTRY) for c in o["colonies"]]}
+        return {"do": "produce", "sites": [_ren(c, ENTRY) | ({"illusions": [_ren(i, GHOST) for i in c["illusions"]]} if c.get("illusions") else {}) for c in o["colonies"]]}
     do, names = ORDER[o["type"]]
     return {"do": do, **{names[k]: copy.deepcopy(v) for k, v in o.items() if k in names}}
 
@@ -248,6 +250,7 @@ EVENT = {   # new type -> (the first engine's type, {new field: old field})
     "winning": ("assimilation", {"seats": "participants", "site": "star", "part": "planet"}),
     "win_failed": ("assimilation_failed", {"seat": "player", "site": "star", "part": "planet"}),
     "mask_fell": ("mask_fell", {"seat": "player", "site": "star", "part": "planet"}),
+    "illusion": ("illusion", {"seat": "player", "site": "star", "part": "planet", "units": "ships"}),
     "dimmed": ("star_dimmed", {"seats": "participants", "site": "star"}),
     "sold": ("trade_sold", {"seat": "player", "group": "fleet", "site": "star", "part": "planet"}),
     "trade_stopped": ("trade_stopped", {"seat": "player", "group": "fleet", "site": "star"}),
@@ -394,7 +397,7 @@ def view_to_old(v: dict) -> dict:
     sid = me["id"]
     fleets = [{"id": x["id"], "name": x["name"], "owner": sid, "mine": True, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "destination": x["goal"],
                "route": [_pt(p) for p in x["route"]], "stops": [_pt(p) for p in x["stops"]], "task_force": x["merged"], "last_star": x["left"],
-               "standing": _ren(x["standing"], OLD_STANDING)} | {k: x[k] for k in ("loads", "trade", "prize", "cloak", "signals") if x.get(k)} | {k: x[k] for k in ("course", "origin") if k in x}
+               "standing": _ren(x["standing"], OLD_STANDING)} | {k: x[k] for k in ("loads", "trade", "prize", "cloak", "signals", "phantom") if x.get(k)} | {k: x[k] for k in ("course", "origin") if k in x}
               | ({"jump": _jump(x["jump"])} if x.get("jump") else {}) for x in v["mine"]]
     fleets += [{"id": None, "owner": x["owner"], "mine": False, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "task_force": False} | ({"dim": x["dim"]} if "dim" in x else {}) | ({"bound_for": _pt(x["goal"]) if isinstance(x["goal"], list | tuple) else x["goal"]} if "goal" in x else {}) | ({"came_from": x["origin"]} if "origin" in x else {}) for x in v["others"]]
     systems, colonies = [], []
@@ -427,7 +430,8 @@ def view_to_old(v: dict) -> dict:
 def _foresight(f: dict) -> dict:
     """What a player can work out. `statistics`: of others, from what the player saw last (None: not researched). `oldest`: the turn of the oldest report."""
     return {"level": f["level"], "statistics": f["statistics"] and [_ren(r, {"seat": "player", "points": "points", "parts": "colonies", "sites": "stars", "people": "population", "counted": "counted", "oldest": "oldest"}) for r in f["statistics"]],
-            "foretold": {s: {"techs": x["has"], "paying": x["pays"]} for s, x in f["foretold"].items()}}
+            "foretold": {s: {"techs": x["has"], "paying": x["pays"]} for s, x in f["foretold"].items()}} | ({"illusions": {"most": m["most"], "used": m["used"], "colonies": [{"star": x["site"], "planet": x["part"], "look": x["look"]} for x in m["sites"]],
+                                                                                                                         "places": [{"star": x["site"], "planet": x["part"]} for x in m["places"]]}} if (m := f.get("illusions")) else {})
 
 
 def score_to_old(s: dict) -> dict:
@@ -450,7 +454,7 @@ def production_to_old(v: dict, pack) -> dict:
                      "emigrate_step": o["lots"], "can_emigrate": not o["held"], "ships": o["units"], "installations": o["install"],
                      "ship_options": [] if o["besieged"] else list(ships), "installation_options": [] if o["held"] else list(inst), "techs": o["usable"],
                      "research": research, "factory_limit": o["most"]["factory"], "factory_cost": o["costs"]["factory"]}
-                    | {k: o[k] for k in ("food", "traded", "terraform", "crowded", "harvest", "back") if o.get(k)} | ({"swarm_offer": o["swarm"]} if o.get("swarm") else {}) | ({"mask_offer": o["mask"]} if o.get("mask") else {}) | ({"assimilated_in": o["winning"]} if o.get("winning") else {}) | {k: s[k] for k in DEVICES if s.get(k)})
+                    | {k: o[k] for k in ("food", "traded", "terraform", "crowded", "harvest", "back") if o.get(k)} | ({"swarm_offer": o["swarm"]} if o.get("swarm") else {}) | ({"mask_offer": o["mask"]} if o.get("mask") else {}) | ({"illusion_offer": _ren(o["illusions"], {"cost": "cost", "left": "left", "most": "most", "units": "ships", "looks": "looks"})} if o.get("illusions") else {}) | ({"assimilated_in": o["winning"]} if o.get("winning") else {}) | {k: s[k] for k in DEVICES if s.get(k)})
     costs = {t: x["costs"] for x in v["producing"][:1] for t in ("x",)}.get("x") or {t: it["cost"] for t, it in inst.items()}
     return {"production_turn": v["round"], "colonies": rows, "techs": techs, "shared_research": bool(pack.blocks["produce"].get("pooled")),
             **({"crowding": c["one_in"]} if (c := pack.blocks["produce"].get("crowding")) else {}),

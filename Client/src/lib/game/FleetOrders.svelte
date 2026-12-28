@@ -123,10 +123,14 @@
 	</div>
 	<div class="row">
 		<button onclick={rename}>Rename</button>
-		<button data-manage onclick={() => (managing = true)}>Manage fleets here…</button>
+		{#if !f.phantom}<button data-manage onclick={() => (managing = true)}>Manage fleets here…</button>{/if}
 	</div>
+	{#if f.phantom}
+		<div class="box" data-phantom><b>An illusion.</b> <span class="muted">It explores, lands and fights nothing, and ends when it meets enemies who believe in it.</span>
+			<label><input type="checkbox" checked={!!o.dispel[f.id]} onchange={(e) => o.setDispel(f.id, e.currentTarget.checked)} /> End it this turn</label></div>
+	{/if}
 
-	{#if choices.length && !trader && !f.prize}
+	{#if choices.length && !trader && !f.prize && !f.phantom}
 		<div class="box" data-passages>
 			<b>Wormholes and gates</b>
 			<div class="row">

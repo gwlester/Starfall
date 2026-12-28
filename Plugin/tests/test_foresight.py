@@ -329,7 +329,7 @@ def test_whole_games_of_computer_players(rules):
     from starfall.plugin import PLUGIN
     g = E.new_game("standard", [{"entry": i + 1, "ai": lv} for i, lv in enumerate(("aggressive", "balanced", "cautious", "cowardly"))], seed=f"{3:032x}", options={"rules": rules})
     for s in g.seats:
-        s.mods += [*SEES[:2], "false_signals", "masks", "assimilation"]
+        s.mods += [*SEES[:2], "false_signals", "masks", "illusions"]
     refused = 0
     while g.stage != "finished" and g.round < 40:
         if not g.requests:
@@ -548,3 +548,202 @@ def test_masks_and_assimilation_in_the_words_of_the_pages():
     assert tr.order_from_old({"type": "production", "colonies": [{"star": "Vega", "planet": 0, "mask": "weak"}]})["sites"] == [{"site": "Vega", "part": 0, "mask": "weak"}]
     e = tr.event_to_old({"type": "winning", "how": "begun", "seats": ["p1"], "site": "Vega", "part": 0, "owner": "p2", "by": "p1", "left": 12, "round": 3})
     assert e == {"type": "assimilation", "how": "begun", "participants": ["p1"], "star": "Vega", "planet": 0, "owner": "p2", "by": "p1", "left": 12, "turn": 3}
+
+
+# -- illusions ------------------------------------------------------------------------------------------------------------------------
+
+def ghost(g, i, owner, units, name):
+    x = put(g, i, owner, units, name)
+    x.flags["phantom"] = True
+    return x
+
+
+def ready(n=5, rules=("foresight",)):
+    """A game after its opening, before the orders of round 7: (game, star of p1, star of p2, the one next to it)."""
+    g = E.new_game("standard", [{"entry": 1}, {"entry": 2}], seed=f"{n:032x}", options={"rules": list(rules)})
+    while not g.requests or g.requests[0].kind == "buy":
+        g = E.submit(g, g.requests[0].seat, g.requests[0].default, g.requests[0].id)[0] if g.requests else (E.run(g), g)[1]
+    g.round = 7
+    g.groups.clear()
+    g.seat("p1").mods += ["false_signals", "false_course", "masks", "illusions"]
+    a, b = far_apart(g)
+    near = min((s.id for s in g.top_sites() if s.id not in (a, b)), key=lambda s: dist(g.sites[s].pos, g.sites[b].pos))
+    settle(g, a, "p1"), settle(g, b, "p2")
+    return g, a, b, near
+
+
+def play(g, orders=None):
+    """One round: (game, events)."""
+    ev, now = [], g.round
+    while g.round == now:
+        if g.requests:
+            q = g.requests[0]
+            g, more = E.submit(g, q.seat, (orders or {}).get(q.seat, []), q.id)
+        else:
+            more = E.run(g)
+        ev += more
+    return g, ev
+
+
+def told(g, ev, sid="p2"):
+    return json.dumps([fog.report(step(g, "ask"), sid, ev), view(g, sid)], sort_keys=True)
+
+
+@pytest.mark.parametrize("where", ["on its way", "at its colony", "seen by sensors"])
+def test_a_phantom_fleet_is_told_like_a_real_one(where):
+    """Word for word, before and after a whole round."""
+    said = []
+    for real in (True, False):
+        g, a, b, near = ready(rules=RULES)
+        g.seat("p2").mods += [*SEES, "deep_scan"][:4 if where == "seen by sensors" else 3]
+        g.seat("p1").standing["siege"] = {"attack": False}
+        x0, y0 = g.sites[b].pos
+        x = put(g, "x", "p1", {"cruiser": 5}, {"on its way": (x0 + 9, y0), "at its colony": (x0 + 2, y0), "seen by sensors": (x0 + 3.5, y0 + 1)}[where])
+        x.route, x.goal, x.left = ([(x0 + 3.5, y0 + 40)], None, a) if where == "seen by sensors" else ([(x0, y0)], b, a)
+        if not real:
+            x.flags["phantom"] = True
+        assert any(o["units"] for o in others(g))
+        before = json.dumps(view(g), sort_keys=True)
+        g, ev = play(g)
+        said.append(before + told(g, ev))
+        if where == "at its colony":
+            assert g.groups["x"].site == b and '"sighting"' in said[-1]
+    assert said[0] == said[1]
+
+
+def test_a_phantom_fleet_does_nothing():
+    from starfall.blocks import tally
+    g, a, b, near = ready()
+    base = json.dumps(view(g, "p1")["score"])
+    ghost(g, "x", "p1", {"cruiser": 5}, b).arrived = 7
+    v = view(g, "p1")
+    assert not v["others"] and not next((s["known"] for s in v["sites"] if s["id"] == b), False) and json.dumps(v["score"]) == base and v["mine"][0]["phantom"]
+    c = step(g, "ask")
+    assert not barrage.armed_at(c, b, "p1") and tally.controllers(c, g.sites[f"{b}/0"]) == ["p2"]
+    for a_, why in (({"do": "split", "group": "x", "units": {"cruiser": 1}, "new_id": "n"}, "reorganized"), ({"do": "land", "group": "x", "count": 1, "part": 0}, "carries nobody")):
+        with pytest.raises(Refused, match=why):
+            E.submit(g, "p1", [a_])
+    g, ev = play(g)
+    assert "p1" not in g.sites[b].known_by and "p2" not in g.seat("p1").met and "p1" in g.seat("p2").met and g.groups["x"].units == {"cruiser": 5}
+    assert not [e for e in ev if e["type"] in ("explored", "battle", "siege")]
+    g, ev = play(g)                                        # it stood there for a round, and did not attack
+    assert "x" not in g.groups and [(e["seat"], e["how"]) for e in ev if e["type"] == "illusion"] == [("p1", "stood"), ("p2", "stood")]
+
+
+def test_a_phantom_fleet_ends_in_its_first_battle_and_stops_only_those_who_believe_in_it():
+    for believes in (True, False):
+        g, a, b, near = ready()
+        if not believes:
+            g.seat("p2").mods += [*SEES, "assimilation"]
+        ghost(g, "x", "p1", {"dreadnought": 5}, near)
+        y = put(g, "y", "p2", {"cruiser": 1}, near)
+        assert bool([o for o in others(g) if o["units"]]) == believes
+        c = step(g, "move_together")
+        assert travel._enemy_there(c, {}, y, near, 0) == believes
+        g, ev = play(g)
+        ends = [(e["seat"], e["how"], e["owner"]) for e in ev if e["type"] == "illusion"]
+        assert ends == ([("p1", "battle", "p1"), ("p2", "battle", "p1")] if believes else []) and ("x" in g.groups) != believes
+        assert "y" in g.groups and not [e for e in ev if e["type"] == "battle"]
+
+
+def phantom_colony(look="strong", n=5):
+    g, a, b, near = ready(n)
+    p = settle(g, near, "p1")
+    p.clear()
+    g.sites[near].known_by.append("p2")
+    g.marks["illusions"] = {"sites": {p.id: {"owner": "p1", "look": look}}, "away": []}
+    return g, near, p
+
+
+def test_a_phantom_colony_looks_like_one():
+    for look, stores in (("strong", {"shield": 1, "missile_bases": 20, "factories": 10, "population": 60}), ("weak", {"population": 15})):
+        said = []
+        for real in (True, False):
+            g, near, p = phantom_colony(look)
+            g.seat("p2").mods += SEES
+            if real:
+                g.marks["illusions"]["sites"].clear()
+                p.owner, p.since, p.stores = "p1", 1, dict(stores)
+            put(g, "y", "p2", {"scout": 1}, near).arrived = 7
+            before = json.dumps(view(g), sort_keys=True)
+            g, ev = play(g)
+            said.append(before + told(g, ev))
+            assert "p1" in g.seat("p2").met and ("p2" in g.seat("p1").met) == real
+        assert said[0] == said[1]
+        assert view(g, "p1")["foresight"]["illusions"]["sites"] == [{"site": near, "part": 0, "look": look}]
+        g.seat("p2").mods.append("assimilation")
+        assert part(g, near)[0]["owner"] is None
+
+
+def test_a_phantom_colony_ends_when_it_is_attacked_or_settled():
+    g, near, p = phantom_colony()
+    put(g, "y", "p2", {"cruiser": 1}, near)
+    g, ev = play(g)
+    assert [(e["seat"], e["how"], e["part"]) for e in ev if e["type"] == "illusion"] == [("p1", "siege", 0), ("p2", "siege", 0)] and part(g, near)[0]["owner"] is None
+    g, near, p = phantom_colony()
+    p.owner, p.stores = "p2", {"population": 5}            # (p1 cannot know)
+    g, ev = play(g)
+    assert g.marks["illusions"]["sites"] and not [e for e in ev if e["type"] == "illusion"] and part(g, near)[0]["owner"] == "p2"
+    put(g, "z", "p1", {"scout": 1}, near)
+    g, ev = play(g)
+    assert not g.marks["illusions"]["sites"] and [(e["seat"], e["how"]) for e in ev if e["type"] == "illusion"] == [("p1", "settled")]
+
+
+def test_illusions_are_made_at_production_and_dispelled():
+    g, a, b, near = ready()
+    c0 = min((s.id for s in g.top_sites() if s.id != a), key=lambda s: dist(g.sites[s].pos, g.sites[a].pos))
+    settle(g, c0, "p1").clear()                            # an empty place nearby
+    far = settle(g, near, "p1")
+    far.clear()
+    g.round = 9
+    entry = lambda *i: [{"do": "produce", "sites": [{"site": a, "part": 0, "illusions": list(i)}]}]                                             # noqa: E731
+    fleet = {"unit": "corvette", "count": 10}
+    with pytest.raises(Refused, match="at most 0 more"):
+        E.submit(g, "p1", entry(fleet))
+    others_ = [s.id for s in g.top_sites() if s.id not in (a, b, c0, near)][:5]
+    for s in others_:
+        settle(g, s, "p1").since = 8
+    row = next(r for r in view(g, "p1")["producing"])["illusions"]
+    assert row["left"] == 2 and row["cost"] == 10 and row["units"][:2] == ["scout", "corvette"] and "cruiser" not in row["units"]
+    if dist(g.sites[c0].pos, g.sites[a].pos) <= 4:
+        assert {"site": c0, "part": 0} in view(g, "p1")["foresight"]["illusions"]["places"]
+    colony = {"site": c0, "part": 0, "look": "weak"}
+    for bad, why in (({"unit": "dreadnought", "count": 1}, "no illusion can show"), ({"unit": "corvette", "count": 11}, "1 to 10"), ({"unit": "corvette", "count": True}, "1 to 10"), ({**colony, "look": "pink"}, "look must"), ({**colony, "site": a}, "empty place")):
+        with pytest.raises(Refused, match=why):
+            E.submit(g, "p1", entry(bad))
+    with pytest.raises(Refused):
+        E.submit(g, "p1", entry(colony, colony))
+    g, ev = play(g, {"p1": entry(fleet, colony)})
+    made = next(e for e in ev if e["type"] == "production" and e["site"] == a)
+    assert made["illusions"] == 2 and made["spent"] >= 20
+    x = next(x for x in g.groups.values() if "phantom" in x.flags)
+    assert x.units == {"corvette": 10} and x.site == a and view(g, "p1")["foresight"]["illusions"]["used"] == 2
+    E.run(g)
+    with pytest.raises(Refused, match="no illusion of yours"):
+        E.submit(g, "p2", [{"do": "dispel", "group": x.id}])
+    g, ev = play(g, {"p1": [{"do": "dispel", "group": x.id}, {"do": "dispel", "site": c0, "part": 0}]})
+    assert x.id not in g.groups and not g.marks["illusions"]["sites"] and view(g, "p1")["foresight"]["illusions"]["used"] == 0
+
+
+def test_the_illusions_of_somebody_who_is_out_end():
+    g, near, p = phantom_colony()
+    ghost(g, "x", "p1", {"cruiser": 1}, near)
+    for q in g.settled("p1"):
+        q.clear()
+    g, ev = play(g)
+    assert g.seat("p1").status == "out" and not g.groups and not g.marks["illusions"]["sites"]
+
+
+def test_illusions_in_the_words_of_the_pages():
+    from starfall import orders, translate as tr
+    from starfall.play import order_dict
+    old = lambda d: tr.order_from_old(order_dict(orders.parse([d]).orders[0]))                               # noqa: E731
+    assert {k: v for k, v in old({"type": "dispel", "fleet_id": "x"}).items() if v is not None} == {"do": "dispel", "group": "x"}
+    assert {k: v for k, v in old({"type": "dispel", "star": "Vega", "planet": 0}).items() if v is not None} == {"do": "dispel", "site": "Vega", "part": 0}
+    e = old({"type": "production", "colonies": [{"star": "Vega", "planet": 0, "illusions": [{"ship": "scout", "count": 2}, {"star": "Mira", "planet": 1, "look": "weak"}]}]})
+    assert e["sites"][0]["illusions"] == [{"unit": "scout", "count": 2}, {"site": "Mira", "part": 1, "look": "weak"}]
+    g, near, p = phantom_colony()
+    for s in g.seats:
+        s.info["color"] = "#123456"
+    f = tr.view_to_old(view(g, "p1") | {"id": "g", "round": 7})["foresight"]["illusions"]
+    assert f["colonies"] == [{"star": near, "planet": 0, "look": "strong"}] and f["used"] == 1

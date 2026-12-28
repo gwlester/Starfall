@@ -286,7 +286,11 @@ You then know the planets there as if you had explored them. Ships that travel t
 <tr><td>Uninhabited</td><td>An empty planet. Nobody fooled by it attacks, visits or trades there. A capital cannot look uninhabited</td></tr></tbody></table>
 <ul><li>Whoever attacks a masked colony, or tries to settle a planet that only looks empty, sees it as it is for 4 turns. The settlers stay aboard.</li>
 <li>Your ships at the star, and a gravity well, can still be noticed.</li></ul>
-<p><b>Who is fooled?</b> Forecasting sees through false signals, Census sees through a false course too, and Assimilation sees through masks as well. Everybody else sees the false picture, and nothing says that it is false. A battle shows the fleets as they are to everybody in it, until the end of the next turn.</p>` },
+<p><b>Illusions</b> (100 EDP): fleets and colonies that do not exist. A colony makes them in the production window, for 10 EDP each. You can have one for every three colonies you own.</p>
+<ul><li><b>A fleet</b> of up to 10 ships of a kind you could build. It starts at the colony that makes it, and you send it around like a real one. Enemies stop for it. It ends when it meets enemies who believe in it. Warships that are not there also end when they have stood for a turn at a star where such enemies live.</li>
+<li><b>A colony</b> on an empty planet that you know, within 4 hexes of a colony of yours. It can look weak (a quarter of the people it has room for) or strong (full, with a shield and 20 missile bases). It ends when somebody attacks it. Anybody can settle there.</li>
+<li>Illusions never fight, explore, land, hold anything or count for points, and you see nothing through them. When one ends, everybody it fooled there is told that it was one, and whose.</li></ul>
+<p><b>Who is fooled?</b> Forecasting sees through false signals, Census sees through a false course too, and Assimilation sees through everything. Everybody else sees the false picture, and nothing says that it is false. A battle shows the fleets as they are to everybody in it, until the end of the next turn.</p>` },
 	{ id: 'harvesting', section: 'Production and research', title: 'Star harvesting', need: 'join', game: true, option: 'S_harvesting', body: `
 <p>With <b>Solar collectors</b> (60 EDP) your colonies can build swarms of collectors around their stars. A star has room for three parts, whoever builds them. A part costs 30 EDP.</p>
 <table><thead><tr><th>Star</th><th>Blue</th><th>Green</th><th>Yellow</th><th>Orange</th><th>Red</th></tr></thead><tbody>

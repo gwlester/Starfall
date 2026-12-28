@@ -105,6 +105,9 @@ def hidden(ctx, sid: str, p) -> bool:
 
 def face(ctx, sid: str, p) -> tuple[str | None, dict]:
     """(owner, stores) as this seat sees them where it is."""
+    from .illusions import look
+    if data(ctx) and (seen := look(ctx, sid, p)):
+        return seen
     it = mask(ctx, sid, p)
     if it is None:
         return p.owner, p.stores
@@ -128,7 +131,7 @@ def fooled(ctx, p) -> set[str]:
 def in_sight(ctx, sid: str, other: str, site: str) -> bool:
     """Does this seat, if it is at that site, see anything of the other there?"""
     from . import cloak
-    return not data(ctx) or any(x.owner == other and not cloak.veiled(ctx, x) for x in ctx.game.groups_at(site)) or any(other in (p.owner, p.holder) and not hidden(ctx, sid, p) for p in ctx.game.parts(site))
+    return not data(ctx) or any(x.owner == other and cloak.look(ctx, sid, x) for x in ctx.game.groups_at(site)) or any(other in (p.owner, p.holder) and not hidden(ctx, sid, p) for p in ctx.game.parts(site))
 
 
 def unmask(ctx, p, sid: str) -> None:
@@ -275,7 +278,7 @@ def stores_seen(ctx, sid: str) -> list[str]:
 def _snapshot(ctx, sid: str, site) -> dict:
     from . import harvest
     show = [*stores_seen(ctx, sid), *([harvest.data(ctx)["store"]] if harvest.data(ctx) else [])]
-    faces = {p.index: face(ctx, sid, p) for p in ctx.game.parts(site) if p.owner}
+    faces = {p.index: face(ctx, sid, p) for p in ctx.game.parts(site)}
     parts = {str(i): {"owner": owner, "stores": {k: v for k, v in stores.items() if k in show and v}} for i, (owner, stores) in faces.items() if owner}
     return {"round": ctx.game.round, "parts": parts}
 

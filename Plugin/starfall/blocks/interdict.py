@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from gamekit.geometry import Point, dist
 from gamekit.state import NOBODY
+from . import illusions
 
 
 def data(ctx) -> dict | None:
@@ -23,7 +24,7 @@ def wells(ctx, sid: str) -> list[tuple[str, str]]:
             out.add((p.parent, p.owner))
     able = {s.id for s in g.seats if d["ships"]["requires"] in s.mods}
     for x in g.groups.values():
-        if x.owner in able and x.owner != NOBODY and x.site and not x.route and g.enemies(sid, x.owner) and (x.arrived or 0) < g.round \
+        if x.owner in able and x.owner != NOBODY and x.site and not x.route and not illusions.is_one(x) and g.enemies(sid, x.owner) and (x.arrived or 0) < g.round \
                 and any(ctx.pack.units[t]["class"] >= d["ships"]["class"] for t in x.units):
             out.add((x.site, x.owner))
     return sorted(out)

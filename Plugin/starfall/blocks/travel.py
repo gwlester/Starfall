@@ -15,7 +15,7 @@ from gamekit import geometry
 from gamekit.geometry import EPS, Point, dist
 from gamekit.state import Group
 from gamekit.blocks import Block, register
-from . import capital, cloak, foresight, holds, interdict, passages, plagues, supply
+from . import capital, cloak, foresight, holds, illusions, interdict, passages, plagues, supply
 
 
 def rules(ctx) -> dict:
@@ -51,6 +51,8 @@ def default_name(ctx, sid: str, units: dict, merged: bool = False) -> str:
 def reorganize(ctx, sid: str, a: dict) -> str | None:
     """Carry out one split, merge or dissolve order. Returns what is wrong, or None."""
     G = ctx.game.groups
+    if any(i in G and illusions.is_one(G[i]) for i in (a["groups"] if a["do"] == "merge" else [a["group"]])):
+        return "an illusion cannot be reorganized"
     if any(i in G and "prize" in G[i].flags for i in (a["groups"] if a["do"] == "merge" else [a["group"]])):
         return "a group with a prize takes it home first"
     if any(i in G and "trade" in G[i].flags for i in (a["groups"] if a["do"] == "merge" else [a["group"]])):
@@ -483,8 +485,9 @@ class MoveTogether(Block):
                     if why == "well":
                         g, (who, at) = ctx.game.groups[gid], site[1:].split("/")
                         ctx.emit("stopped", group=gid, name=g.name, owner=g.owner, site=at, reason="well", by=who)
-                        ctx.emit("caught", seat=who, site=at, by=g.owner, **(cloak.look(ctx, who, g) or {"units": dict(g.units)}))
-                        met_in(ctx, at, who, g.owner)
+                        if not illusions.is_one(g) or illusions.fools(ctx, who, g.owner):
+                            ctx.emit("caught", seat=who, site=at, by=g.owner, **(cloak.look(ctx, who, g) or {"units": dict(g.units)}))
+                            met_in(ctx, at, who, g.owner, secretly=illusions.is_one(g))
                     if why == "enemy":
                         g = ctx.game.groups[gid]
                         ctx.emit("stopped", group=gid, name=g.name, owner=g.owner, site=site, reason="enemy")
@@ -494,7 +497,7 @@ def _enemy_there(ctx, movers, g: Group, site: str, t: float) -> bool:
     if cloak.veiled(ctx, g, ctx.map.pos[site]):
         return False
     for o in ctx.game.groups.values():
-        if o.id == g.id or not ctx.game.enemies(g.owner, o.owner) or cloak.veiled(ctx, o, ctx.map.pos[site]):
+        if o.id == g.id or not ctx.game.enemies(g.owner, o.owner) or cloak.veiled(ctx, o, ctx.map.pos[site]) or illusions.is_one(o) and not illusions.fools(ctx, g.owner, o.owner):
             continue
         p = movers[o.id].at(t) if o.id in movers else o.pos
         if p is not None and dist(p, ctx.map.pos[site]) <= rules(ctx)["zone"] + 1e-7:
@@ -541,7 +544,7 @@ class Sight(Block):
                 if (seen := cloak.look(ctx, owner, g)) is None:
                     continue
                 ctx.emit("sighting", seat=owner, site=site, by=g.owner, **seen)
-                met_in(ctx, site, owner, g.owner, secretly=not foresight.in_sight(ctx, g.owner, owner, site))
+                met_in(ctx, site, owner, g.owner, secretly=illusions.is_one(g) or not foresight.in_sight(ctx, g.owner, owner, site))
         return True
 
 

@@ -98,7 +98,7 @@ export class Words {
 		return to ? `${nm} at ${coord(f.pos)} in transit to ${to}` : `${nm} at ${coord(f.pos)}`;
 	}
 	/** This turn's orders for a fleet, in a few words each (for its closed card). */
-	fleetPlan(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'fstand' | 'previews' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump> }): string[] {
+	fleetPlan(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'fstand' | 'previews' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump>; dispel?: Record<string, boolean> }): string[] {
 		const out: string[] = [], to = o.moves[f.id], n = o.previews[f.id]?.stops.length;
 		const route = o.trades?.[f.id] ?? (f.id in o.moves ? null : f.trade?.stops);
 		if (f.prize) out.push(`takes captured traders home${f.destination ? ` to ${placeDest(f.destination)}` : ''}`);
@@ -110,17 +110,18 @@ export class Words {
 		else if (!f.destination && !f.route?.length && o.stays(f)) out.push('stays here');
 		for (const d of o.debarks[f.id] ?? []) out.push(`lands ${d.count} on ${d.planet != null ? `planet ${d.planet + 1}` : `the best ${d.want === 'any' ? '' : (d.want ?? '').replace('_', '-') + ' '}planet`}`);
 		for (const c of o.capital) if (c.fleet_id === f.id) out.push(c.type === 'load_capital' ? 'loads the capital' : `lands the capital on planet ${c.planet + 1}`);
+		if (o.dispel?.[f.id]) out.push('ends');
 		if (o.fstand[f.id]) out.push('own standing orders');
 		return out;
 	}
 	/** Is this fleet told what to do: an order this turn, to stay, or still on its way? (Standing orders only say how it fights.)
 	 *  One that lands only some of its transports still waits to hear about the others. */
-	hasOrders(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump> }): boolean {
+	hasOrders(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump>; dispel?: Record<string, boolean> }): boolean {
 		const landing = (o.debarks[f.id] ?? []).reduce((n, d) => n + d.count, 0), carried = aboard(f);
-		return !!f.prize || f.id in o.moves || !!o.jumps?.[f.id] || !!f.jump || !!o.trades?.[f.id] || (landing > 0 && landing >= carried) || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length || o.stays(f);
+		return !!f.prize || !!o.dispel?.[f.id] || f.id in o.moves || !!o.jumps?.[f.id] || !!f.jump || !!o.trades?.[f.id] || (landing > 0 && landing >= carried) || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length || o.stays(f);
 	}
 	/** Fleets that could be given an order now and have none: one in open space takes none without Unlimited Ship Communication. */
-	idle(fleets: Json[], o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump> }): Json[] {
+	idle(fleets: Json[], o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump>; dispel?: Record<string, boolean> }): Json[] {
 		return fleets.filter((f) => (f.at || !f.pos || (this.v.passages && !f.route?.length) || this.v.me.techs?.includes('unlimited_ship_communication')) && !this.hasOrders(f, o));
 	}
 	/** "through wormhole Ember to 'Sirius'" */
@@ -205,6 +206,12 @@ export class Words {
 					break;
 				}
 				case 'assimilation_failed': lines.push(`Winning over the people of ${at(e)} did not begin: you do not hold that colony.`); break;
+				case 'illusion': {
+					const mine = e.owner === me, what = e.ships ? `fleet of ${Object.entries(e.ships).map(([k, n]) => n + ' ' + nice(k)).join(', ')} at ${placeStar(e.star)}` : `colony at ${at(e)}`;
+					lines.push(mine ? `Your illusion of a ${what} has ended: ${e.how === 'settled' ? 'somebody really lives there' : e.how === 'stood' ? 'it stood there and did nothing' : 'it was attacked'}.`
+						: `The ${what} was an illusion made by ${side(e.owner)}. Nothing was ever there.`);
+					break;
+				}
 				case 'mask_fell': lines.push(`${at(e)} could not pay for its mask: others see it as it is now.`); break;
 				case 'star_dimmed': lines.push(`The star ${placeStar(e.star)} has gone dim: a complete swarm surrounds it.`); break;
 				case 'swarm_cut': lines.push(`${e.by === me ? 'Your ships' : `Ships of ${side(e.by)}`} cut down ${plural(e.destroyed, 'part')} of the swarm at ${at(e)}; ${e.left} left.`); break;

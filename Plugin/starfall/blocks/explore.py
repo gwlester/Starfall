@@ -7,7 +7,7 @@ from __future__ import annotations
 from gamekit import values
 from gamekit.state import Site
 from gamekit.blocks import Block, register
-from . import cloak, foresight, holds, travel
+from . import cloak, foresight, holds, illusions, travel
 
 
 @register("explore")
@@ -17,10 +17,10 @@ class Explore(Block):
     def run(self, ctx) -> bool:
         g, s = ctx.game, ctx.step
         skip = {(sid, x) for sid, acts in g.orders.items() for a in acts if a["do"] == "skip" for x in a["sites"]}
-        jobs = {(x.owner, x.site) for x in g.groups.values() if x.site and x.arrived == g.round and g.seat(x.owner).status == "active"}
+        jobs = {(x.owner, x.site) for x in g.groups.values() if x.site and x.arrived == g.round and not illusions.is_one(x) and g.seat(x.owner).status == "active"}
         risky = sorted((u for u, d in ctx.pack.units.items() if s["at_risk"] in d.get("tags", [])), key=list(ctx.pack.units).index)
         for sid, name in sorted(jobs - skip):
-            site, here = g.sites[name], [x for x in g.groups_at(name) if x.owner == sid]
+            site, here = g.sites[name], [x for x in g.groups_at(name) if x.owner == sid and not illusions.is_one(x)]
             if sid not in site.known_by and all(travel.charted(ctx, x, every=True) for x in here):
                 continue                                   # (they were stopped here on their way, and are no explorers)
             new, lost, gone = sid not in site.known_by, {}, 0
@@ -46,7 +46,7 @@ class Explore(Block):
             ctx.emit("explored", seat=sid, site=name, attrs=dict(site.attrs), first=new, opened=opened, lost=lost,
                      parts=[dict(p.attrs) for p in g.parts(site)],
                      groups=[{"owner": x.owner, **seen, "merged": x.merged} for x in g.groups_at(name) if x.owner != sid and (seen := cloak.look(ctx, sid, x))],
-                     settled=[{"owner": owner, "part": p.index, "stores": dict(stores)} for p in g.parts(site) if p.owner and p.owner != sid for owner, stores in [foresight.face(ctx, sid, p)] if owner])
+                     settled=[{"owner": owner, "part": p.index, "stores": dict(stores)} for p in g.parts(site) if p.owner != sid for owner, stores in [foresight.face(ctx, sid, p)] if owner])
         return True
 
     @staticmethod

@@ -6,7 +6,7 @@
 	import type { Game } from './game.svelte.ts';
 	import Pic from './Pic.svelte';
 	import { PLANET, isProject, nice, plural } from './text.ts';
-	import { FULL, INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, holds, maskOf, mostAt, plansFrom, spend, swarmDone, techsAfter, toGo, toOrder, typed, worksTurns, type Plan } from './production.ts';
+	import { FULL, INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, holds, illusionText, illusionsLeft, maskOf, mostAt, plansFrom, spend, swarmDone, techsAfter, toGo, toOrder, typed, worksTurns, type Plan } from './production.ts';
 
 	let { g, onclose }: { g: Game; onclose: () => void } = $props();
 	const P = untrack(() => g.view.production);
@@ -28,6 +28,16 @@
 		const all = t === 'factory' ? (factoryLimit(hv, c.population_after_growth) ?? Infinity) - c.factories : t === 'planet_shield' ? (c.shield ? 0 : 1) : t === 'climate_control' ? 1 : t in FULL ? FULL[t][1] - (c[FULL[t][0]] || 0) : Infinity;
 		return mostAt(P, plans, c, all, (o, n) => (o[kind][t] = n));
 	};
+	// ---- illusions: what is being put together, for one colony at a time ----
+	let ghost = $state<{ at: string; what: string; count: number; look: string }>({ at: '', what: '', count: 5, look: 'strong' });
+	const wishes = $derived(new Set(Object.values(plans).flatMap((o) => (o.illusions ?? []).flatMap((i) => ('star' in i ? [i.star + '#' + i.planet] : [])))));
+	const spots = $derived(((g.view.foresight?.illusions?.places ?? []) as Json[]).filter((p) => !wishes.has(ckey(p))));
+	const pickedGhost = (c: Json) => (ghost.at === ckey(c) && ghost.what ? ghost.what : 'ship:' + c.illusion_offer.ships.at(-1));
+	function conjure(c: Json) {
+		const [kind, what, planet] = pickedGhost(c).split(':'), o = plans[ckey(c)];
+		o.illusions = [...(o.illusions ?? []), kind === 'ship' ? { ship: what, count: Math.max(1, Math.min(c.illusion_offer.most, Math.round(ghost.count || 1))) } : { star: what, planet: +planet, look: ghost.look }];
+		ghost.what = '';
+	}
 	const mostWorks = (c: Json) => mostAt(P, plans, c, c.terraform.most, (o, n) => (o.terraform = n));
 	const mostSwarm = (c: Json) => mostAt(P, plans, c, c.swarm_offer.most, (o, n) => (o.swarm = n));
 	const delays: number[] = untrack(() => g.view.plagues?.delays || [0]);
@@ -98,6 +108,20 @@
 			<div class="row" data-mask><label>To others it looks <select value={maskOf(c, o)} onchange={(e) => (o.mask = e.currentTarget.value)}>
 				<option value="none">as it is</option>{#each c.mask_offer.kinds as k (k)}<option value={k}>{k}</option>{/each}</select></label>
 				<span class="muted">a mask costs {c.mask_offer.cost} EDP at each production</span></div>
+		{/if}
+		{#if c.illusion_offer && (illusionsLeft(P, plans) > 0 || o.illusions?.length)}
+			<div data-illusions>
+				{#if illusionsLeft(P, plans) > 0}
+					<div class="row"><label>Illusion of <select value={pickedGhost(c)} onchange={(e) => { ghost.at = ckey(c); ghost.what = e.currentTarget.value; }}>
+						{#each c.illusion_offer.ships as t (t)}<option value={'ship:' + t}>a fleet of {nice(t)}s</option>{/each}
+						{#each spots as p (ckey(p))}<option value={`star:${p.star}:${p.planet}`}>a colony at {p.star} planet {p.planet + 1}</option>{/each}</select></label>
+						{#if pickedGhost(c).startsWith('ship')}<input type="number" min="1" max={c.illusion_offer.most} bind:value={ghost.count} aria-label="Ships shown" />
+						{:else}<select bind:value={ghost.look} aria-label="How the colony looks">{#each c.illusion_offer.looks as k (k)}<option>{k}</option>{/each}</select>{/if}
+						<button disabled={c.ip - s.total < c.illusion_offer.cost} onclick={() => conjure(c)}>Add</button>
+						<span class="muted">{c.illusion_offer.cost} EDP each; {illusionsLeft(P, plans)} more possible</span></div>
+				{/if}
+				{#each o.illusions ?? [] as i, n (illusionText(i) + n)}<div class="ok">Illusion of {illusionText(i)} <button onclick={() => (o.illusions = o.illusions!.filter((_, k) => k !== n))}>Remove</button></div>{/each}
+			</div>
 		{/if}
 		<div class="row" data-research>Research
 			<select value={rtech(c)} onchange={(e) => setResearch(c, e.currentTarget.value, Math.min(rip(c), mostResearch(c, e.currentTarget.value)))} aria-label="Research for {c.star} {c.planet + 1}">

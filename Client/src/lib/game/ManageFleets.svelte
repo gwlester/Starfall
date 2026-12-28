@@ -15,7 +15,7 @@
 		return {
 			v,
 			where: sel.at ? 'at ' + placeStar(sel.at) : sel.pos ? 'at ' + coord(sel.pos) : 'waiting to enter at ' + coord(v.me.entry),
-			cols: g.mine.filter((f: Json) => keyOf(f) === keyOf(sel)).map((f: Json) => ({ id: f.id, name: f.name, orig: { ...f.ships }, ships: { ...f.ships } })) as Column[]
+			cols: g.mine.filter((f: Json) => !f.phantom && keyOf(f) === keyOf(sel)).map((f: Json) => ({ id: f.id, name: f.name, orig: { ...f.ships }, ships: { ...f.ships } })) as Column[]
 		};
 	});
 	const v = start.v, where = start.where;

@@ -21,6 +21,7 @@ Shared mark "passages": {ways: [{id, name, ends [{pos, site}, ...], loose, moves
 from __future__ import annotations
 
 from gamekit.blocks import Block, register
+from . import illusions
 from gamekit.geometry import dist
 
 NEAR = 1e-6
@@ -94,7 +95,7 @@ def shut(ctx, a: dict) -> int:
 def known(ctx, sid: str) -> dict:
     """What a seat knows of all this, in the same form."""
     g, m = ctx.game, ctx.game.marks["passages"]
-    spots = [x.pos for x in g.groups.values() if x.owner == sid and x.pos] + [ctx.map.pos[p.parent] for p in g.settled(sid)]
+    spots = [x.pos for x in g.groups.values() if x.owner == sid and x.pos and not illusions.is_one(x)] + [ctx.map.pos[p.parent] for p in g.settled(sid)]
     ways = []
     for w in m["ways"]:
         if ks := knows(ctx, sid, w):
@@ -132,6 +133,8 @@ def plan(ctx, sid: str, a: dict):
         return f"no such group {a['group']!r}", None, None
     if "prize" in g.flags or "trade" in g.flags or travel.charted(ctx, g):
         return "traders and groups with a prize cannot go through", None, None
+    if illusions.is_one(g):
+        return "an illusion cannot go through", None, None
     if ctx.has_unit(g, "immobile"):
         return "some units of this group can never leave their site (split them off first)", None, None
     why, near, far = ends_of(ctx, sid, a)

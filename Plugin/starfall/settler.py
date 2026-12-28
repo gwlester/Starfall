@@ -23,6 +23,7 @@ roomy (how much more than usual a part holds for this seat, factor), send (when 
   survey            {from (round), income (of a site that builds a survey ship; it wants one at a time)}
   win_over          {rounds that must be left, people} for winning over the people of a part it holds
   mask              {income (of a site that wears one), near (how close known others are)}
+  illusions         {income (of a site that makes one), rounds that must be left}: fleets sent to others' sites, where there is nothing to say that they are none
   timid             keeps away from places near known enemies, and defends only against weaker ones
 With "rules" {rule: changes} the settings are other ones when a game has chosen that rule (as in a pack's own rules).
 """
@@ -31,7 +32,7 @@ from __future__ import annotations
 import copy
 from functools import lru_cache
 
-from .blocks import capital, cloak, fog, foresight, harvest, holds, interdict, passages, plagues, prizes, produce, sites, terraform, trade, travel
+from .blocks import capital, cloak, fog, foresight, harvest, holds, illusions, interdict, passages, plagues, prizes, produce, sites, terraform, trade, travel
 from gamekit.engine import Context
 from gamekit.geometry import dist
 from gamekit.pack import changed
@@ -119,7 +120,7 @@ class Planner:
         self.orders: list[dict] = []
         self.claimed: set[str] = set()                     # sites some group is already heading for
         self.serial = 0
-        self.need_explorer = False
+        self.need_explorer, self.conjured = False, 0
         self.ignores = set(level.get("ignores", []))
         self.ways, self.gate_sites = None, None
         self.surveying = any(self.surveys(x) for x in self.g.groups_of(sid))
@@ -148,14 +149,14 @@ class Planner:
                     self.theirs.add(s)
 
     def value(self, x) -> float:
-        return sum(self.roles["value"].get(t, 0) * n for t, n in x.units.items())
+        return 0 if illusions.is_one(x) else sum(self.roles["value"].get(t, 0) * n for t, n in x.units.items())
 
     def walls(self, site: str) -> float:
         """The missile bases it knows of there (only a census tells)."""
         return sum(v * p.store(k) for p in self.g.parts(site) if p.owner != self.sid for k, v in self.roles.get("walls", {}).items())
 
     def armed(self, x) -> bool:
-        return x.total() > 0 and all(t in self.roles["value"] for t in x.units)
+        return not illusions.is_one(x) and x.total() > 0 and all(t in self.roles["value"] for t in x.units)
 
     def carried(self, x) -> int:
         return holds.people(self.ctx, x)
@@ -198,7 +199,7 @@ class Planner:
 
     # -- orders to groups -----------------------------------------------------------------------------------------
     def mine(self) -> list:
-        return sorted((x for x in self.trial.game.groups_of(self.sid) if "prize" not in x.flags), key=lambda x: x.id)
+        return sorted((x for x in self.trial.game.groups_of(self.sid) if "prize" not in x.flags and not illusions.is_one(x)), key=lambda x: x.id)
 
     def new_id(self) -> str:
         while True:
@@ -483,6 +484,23 @@ class Planner:
                 if p.owner and p.holder == self.sid and foresight.winning(self.ctx, p) is None and p.store(self.ctx.pack.blocks["upkeep"]["people"]) >= want["people"]:
                     self.orders.append({"do": "win_over", "site": s, "part": p.index})
 
+    def haunt(self) -> None:
+        """Every illusion of a fleet goes where others live, each to another place, and stays at home while there is none it can reach."""
+        gone: set[str] = set()
+        for x in sorted((x for x in self.trial.game.groups_of(self.sid) if illusions.is_one(x) and self.free(x)), key=lambda x: x.id):
+            for s in self.near(x, self.theirs - set(self.enemies) - gone):
+                if s != x.site and self.route(x, s) is not None:
+                    self.orders.append({"do": "move", "group": x.id, "to": s})
+                    gone.add(s)
+                    break
+
+    def _ghosts(self, p, income: int, so_far) -> list[dict]:
+        want, it = self.level.get("illusions"), illusions.offer(so_far, self.sid, so_far.game.sites[p.id])
+        if not want or not it or "deception" in self.ignores or it["left"] <= self.conjured * (not produce.rules(self.ctx).get("pooled")) or income < want["income"] or not self.theirs or self.ctx.rounds - self.g.round < want["rounds"]:
+            return []
+        best = max(it["units"], key=lambda t: self.roles["value"].get(t, 0))
+        return [{"unit": best, "count": it["most"] // 2}] if best in self.roles["value"] else []
+
     def _mask(self, p, income: int) -> str:
         """Where others are near, a site without a shield looks empty: then nobody attacks it."""
         want = self.level.get("mask")
@@ -531,6 +549,10 @@ class Planner:
         if offer := foresight.mask_offer(ctx, sid, p):
             e["mask"] = self._mask(p, income)
             left -= offer["cost"] * (e["mask"] != "none")
+        if ghosts := self._ghosts(p, income, so_far):
+            e["illusions"] = ghosts
+            self.conjured += 1
+            left -= illusions.data(ctx)["cost"]
         if self.need_explorer and not besieged and left >= ctx.pack.units[lone]["cost"]:                    # a plague is waiting for one
             units[lone], self.need_explorer = 1, False
             left -= ctx.pack.units[lone]["cost"]
@@ -759,6 +781,7 @@ class Planner:
                 self.fight(x)
         if cloak.data(self.ctx):
             self.hide()
+        self.haunt()
         self.raze()
         self.win_over()
         out, made = self._allowed(self.orders), self.production()

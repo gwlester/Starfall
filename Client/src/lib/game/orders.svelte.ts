@@ -23,6 +23,8 @@ export class Orders {
 	ravage = $state<Record<string, number>>({});
 	wreck = $state<Record<string, number>>({});
 	cut = $state<Record<string, number>>({});
+	/** Illusions of mine that shall end: a fleet's id, or star#planet. */
+	dispel = $state<Record<string, boolean>>({});
 	/** Winning over the people of a colony I hold: begin (true) or stop (false). */
 	assim = $state<Record<string, boolean>>({});
 	/** Plagues to release: "star#planet" -> which one. */
@@ -101,6 +103,7 @@ export class Orders {
 		this.wreck = {};
 		this.cut = {};
 		this.assim = {};
+		this.dispel = {};
 		this.release = {};
 		this.trades = {};
 		this.jumps = {};
@@ -115,6 +118,7 @@ export class Orders {
 			else if (o.type === 'destroy_factories') this.wreck[o.star + '#' + o.planet] = o.count;
 			else if (o.type === 'cut_swarm') this.cut[o.star + '#' + o.planet] = o.count;
 			else if (o.type === 'assimilate') this.assim[o.star + '#' + o.planet] = !o.stop;
+			else if (o.type === 'dispel') this.dispel[o.fleet_id ?? o.star + '#' + o.planet] = true;
 			else if (o.type === 'release') this.release[o.star + '#' + o.planet] = o.plague;
 			else if (o.type === 'trade') this.trades[o.fleet_id] = o.stops;
 			else if (o.type === 'jump') this.jumps[o.fleet_id] = { way: o.way, start: o.start ?? null, to: o.to };
@@ -147,6 +151,10 @@ export class Orders {
 		for (const [k, on] of Object.entries(this.assim)) {
 			const [star, planet] = k.split('#');
 			out.push({ type: 'assimilate', star, planet: +planet, stop: !on });
+		}
+		for (const k of Object.keys(this.dispel)) {
+			const [star, planet] = k.split('#');
+			out.push(planet === undefined ? { type: 'dispel', fleet_id: k } : { type: 'dispel', star, planet: +planet });
 		}
 		for (const [k, plague] of Object.entries(this.release)) {
 			const [star, planet] = k.split('#');
@@ -280,6 +288,11 @@ export class Orders {
 		this.changed();
 	}
 	/** Release a plague there this turn (null: do not). One plague can only be released once. */
+	setDispel(key: string, on: boolean): void {
+		if (on) this.dispel[key] = true;
+		else delete this.dispel[key];
+		this.changed();
+	}
 	/** `now`: is it going on already? */
 	setAssim(key: string, on: boolean, now: boolean): void {
 		if (on === now) delete this.assim[key];

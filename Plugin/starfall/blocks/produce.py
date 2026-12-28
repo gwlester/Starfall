@@ -13,7 +13,7 @@ from __future__ import annotations
 from gamekit import values
 from gamekit.state import Group, Site
 from gamekit.blocks import Block, register
-from . import foresight, harvest, holds
+from . import foresight, harvest, holds, illusions
 from .barrage import armed_at
 from .sites import capacity, kind_for
 
@@ -182,7 +182,7 @@ def offers(ctx, sid: str) -> list[dict]:
                     "costs": {t: ctx.value(f"install.{t}.cost", it["cost"], sid) for t, it in r["install"].items()},
                     "upgrades": {m: {"cost": price_for(ctx, sid, m), "paid": paid(ctx, sid, p, m)} for m in r["upgrades"] if m not in seat.mods and is_open(ctx, sid, m)}})
         more = {"traded": sum(p.store(k) for k in r.get("once", [])), "terraform": terraform.offer(ctx, sid, p) if terraform.data(ctx) else None, "swarm": harvest.offer(ctx, sid, p),
-                "mask": foresight.mask_offer(ctx, sid, p), "winning": (foresight.winning(ctx, p) or {}).get("left")}
+                "mask": foresight.mask_offer(ctx, sid, p), "illusions": illusions.offer(ctx, sid, p), "winning": (foresight.winning(ctx, p) or {}).get("left")}
         if pays(ctx, p):
             more |= {"food": food(ctx, p, people), "crowded": crowded(ctx, p, people), "harvest": harvest.earned(ctx, p), "back": harvest.back(ctx, p)}
         out[-1] |= {k: v for k, v in more.items() if v}
@@ -311,6 +311,12 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
             bad.append(why)
         else:
             spent += swarm
+    ghosts = e.get("illusions") or []
+    if ghosts:
+        if why := illusions.wrong(ctx, sid, p, ghosts):
+            bad.append(why)
+        else:
+            spent += illusions.data(ctx)["cost"] * len(ghosts)
     face, worn = e.get("mask"), p.flags.get("mask")
     if face is not None:
         if why := foresight.wrong_mask(ctx, sid, p, face):
@@ -334,6 +340,8 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
         x = g.groups[gid] = Group(gid, sid, {t: n}, ctx.map.pos[p.parent], p.parent, name=default_name(ctx, sid, {t: n}))
         if t not in built:
             holds.put(x, t, aboard)
+    if ghosts:
+        illusions.make(ctx, sid, p, ghosts)
     if worn:
         p.flags["mask"] = worn
     elif p.flags.pop("mask", None):
@@ -357,7 +365,7 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
     died = max(0, p.store(people) - capacity(ctx, p, "capacity")) if p.holder is None and not r.get("crowding") else 0
     p.stores[people] -= died
     ctx.emit("production", seat=sid, site=p.parent, part=p.index, growth=grown, income=income, spent=spent, sent=send, bonus=bonus,
-             built=arrivals, installed=installed, died=died, people=p.store(people), wasted=income - spent, next=next_due(ctx, p, g.round + 1), **({"mask": worn, "mask_cost": upkeep} if worn else {}))
+             built=arrivals, installed=installed, died=died, people=p.store(people), wasted=income - spent, next=next_due(ctx, p, g.round + 1), **({"mask": worn, "mask_cost": upkeep} if worn else {}), **({"illusions": len(ghosts)} if ghosts else {}))
     if p.store(people) <= 0:
         ctx.emit("abandoned", seats=[sid], site=p.parent, part=p.index, lost=0)
         p.clear()

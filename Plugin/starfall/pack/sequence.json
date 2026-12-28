@@ -15,6 +15,7 @@
     {"block": "passages", "act": "through", "rule": "wormholes"},
     {"block": "sight"},
     {"block": "explore"},
+    {"block": "illusions", "act": "clash", "rule": "foresight"},
     {"block": "plagues", "act": "log", "rule": "bioweapons"},
     {"block": "prizes", "act": "chase", "rule": "flight"},
     {"block": "battle_barrage"},
@@ -41,6 +42,7 @@
     {"block": "passages", "act": "look", "rule": "wormholes"},
     {"block": "meet"},
     {"block": "eliminate"},
+    {"block": "illusions", "act": "show", "rule": "foresight"},
     {"block": "foresight", "rule": "foresight"}
   ]
 }

@@ -3,14 +3,14 @@ from __future__ import annotations
 
 from gamekit.state import NOBODY, Group
 from gamekit.blocks import Block, register
-from . import cloak, foresight
+from . import cloak, foresight, illusions
 
 
 def allowed(ctx) -> list[str] | None:
     """The orders there are in this game."""
     from . import harvest, passages, plagues, trade
     allow = ctx.step.get("allow")
-    return [*allow, *["release"] * bool(plagues.data(ctx)), *["trade"] * bool(trade.data(ctx)), *["jump"] * bool(passages.data(ctx)), *["cut_swarm"] * bool(harvest.data(ctx)), *["win_over"] * bool(foresight.data(ctx))] if allow else allow
+    return [*allow, *["release"] * bool(plagues.data(ctx)), *["trade"] * bool(trade.data(ctx)), *["jump"] * bool(passages.data(ctx)), *["cut_swarm"] * bool(harvest.data(ctx)), *["win_over"] * bool(foresight.data(ctx)), *["dispel"] * bool(illusions.data(ctx))] if allow else allow
 
 
 @register("ask")
@@ -35,7 +35,7 @@ class Ask(Block):
             trial = Context(ctx.pack, known_game(ctx, req.seat) if foresight.data(ctx) else ctx.game.copy())
             errors = capital.load(trial, req.seat, actions) + travel.apply_orders(trial, req.seat, actions)
             errors += plagues.check_orders(trial, req.seat, actions) + trade.check_orders(trial, req.seat, actions)
-            errors += foresight.check_orders(trial, req.seat, actions) + sites.check_orders(trial, req.seat, actions) + produce.check_orders(trial, req.seat, actions)
+            errors += foresight.check_orders(trial, req.seat, actions) + illusions.check_orders(trial, req.seat, actions) + sites.check_orders(trial, req.seat, actions) + produce.check_orders(trial, req.seat, actions)
         if errors:
             raise Refused(sorted(errors, key=lambda e: e[0]))
         ctx.game.orders[req.seat] = actions
