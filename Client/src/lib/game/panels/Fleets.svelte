@@ -48,7 +48,7 @@
 	{/each}
 	</div>
 	<h3>Enemy ships seen ({seen.length})</h3>
-	{#each seen as f (f.id)}
+	{#each seen as f, i (f.id ?? i)}
 		<div class="muted"><Emblem race={v.players.find((p: Json) => p.id === f.owner)?.race} color={g.colorOf(f.owner)} size={13} />
 			{g.words!.sideName(f.owner)} at {f.at ? `'${f.at}'` : g.words!.placeOf(f)}: <Ships ships={f.ships} color={g.colorOf(f.owner)} /></div>
 	{:else}<p class="muted">None</p>{/each}

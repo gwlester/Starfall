@@ -107,7 +107,7 @@
 			{/if}
 			{#if here.length}
 				<div class="muted" data-testid="ships-here">Ships here:
-					{#each here as f (f.id)}<div>{f.mine ? `'${f.name}'` : g.words!.sideName(f.owner)}: <Ships ships={f.ships} loads={f.loads} color={g.colorOf(f.owner)} /></div>{/each}</div>
+					{#each here as f, i (f.id ?? i)}<div>{f.mine ? `'${f.name}'` : g.words!.sideName(f.owner)}: <Ships ships={f.ships} loads={f.loads} color={g.colorOf(f.owner)} /></div>{/each}</div>
 			{/if}
 		</div>
 	</section>
