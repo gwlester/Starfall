@@ -245,7 +245,17 @@ test('creating a game with every choice', async ({ page }) => {
 	await last.scrollIntoViewIfNeeded();
 	await page.screenshot({ path: test.info().outputPath('ways.png') });
 	const wins = page.getByLabel(/first to reach it wins/);
+	const endless = page.getByTestId('endless'), ruleD = page.locator('label.blk', { hasText: 'D. Weaker planet shields' }).locator('input');        // no turn limit: shields must not make it endless
+	await expect(endless).toContainText('Capture the Flag and last human standing cannot decide the game alone');
+	await expect(endless).toHaveCSS('color', 'rgb(248, 81, 73)');
+	await endless.scrollIntoViewIfNeeded();
+	await page.screenshot({ path: test.info().outputPath('endless.png') });
+	await ruleD.check();
+	await expect(endless).toHaveCount(0);
+	await ruleD.uncheck();
+	await expect(endless).toBeVisible();
 	await wins.first().check();
+	await expect(endless).toHaveCount(0);
 	await wins.last().check();
 	await wins.last().uncheck();
 	await page.getByLabel('Random disasters').selectOption({ index: 1 });

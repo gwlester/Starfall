@@ -24,6 +24,19 @@ def people_win(wins: list[str], people: int) -> list[str]:
     return ["last_human"] * (people > 1) + [w for w in wins if w != "last_human"]
 
 
+def endless(s: "Settings", people: int) -> str | None:
+    """Why a game with these settings might never end (None: it can be won, or it has a last turn). A colony with a planet shield cannot
+    be conquered, unless rule D is on: then nobody need ever be out, and no capital need ever fall."""
+    if s.turns is not None or any(w != "last_human" for w in s.win_conditions):
+        return None
+    if people < 2 and not s.capture_the_flag:
+        return "a solo game with no turn limit needs at least one way to win"
+    if "D_weaker_shields" in s.optional_rules:
+        return None
+    what = " and ".join(["Capture the Flag"] * s.capture_the_flag + ["last human standing"] * (people > 1))
+    return f"with no turn limit, {what} cannot decide the game alone: colonies with a planet shield cannot be conquered. Pick rule D (weaker planet shields) or another way to win"
+
+
 ADVANTAGES = {
     "beavers": "Starts with Industrial Technology; factories always cost 3 EDP.",
     "bwbach": "Own colonies hold more people: red and orange stars +10 million, yellow +5.",

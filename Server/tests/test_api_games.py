@@ -269,7 +269,7 @@ def test_colonies_share_research_unless_the_creator_says_no(api):
 
 
 def test_the_last_human_standing_wins_a_game_with_no_turn_limit(api):
-    gid = api.game("ann", OPEN3, settings={"turns": None})
+    gid = api.game("ann", OPEN3, settings={"turns": None, "optional_rules": ["D_weaker_shields"]})
     wins = lambda: api.svc.store.get_game(gid)["meta"]["settings"]["win_conditions"]                                                             # noqa: E731
     assert wins() == ["last_human"]
     api.refused(f"/api/games/{gid}/start", "ann", {}, "would never end")            # nobody has joined: it would be a solo game
@@ -290,3 +290,21 @@ def test_a_solo_game_has_no_last_human(api):
 def test_terraforming_goes_with_expanded_technology(api):
     gid = api.game("ann", AI2, settings={"expanded_tech": True, "optional_rules": ["K_terraforming"]})
     api.ok(f"/api/games/{gid}/start", "ann", {})
+
+
+D = ["D_weaker_shields"]
+
+
+@pytest.mark.parametrize("seats, settings, says", [
+    (OPEN3, {}, "last human standing cannot decide"), (OPEN3, {"optional_rules": D}, None), (OPEN3, {"win_conditions": ["terran10"]}, None), (OPEN3, {"win_conditions": ["guarded_system"]}, None),
+    (OPEN3, {"win_conditions": ["last_human"]}, "last human standing cannot decide"), (OPEN3, {"turns": 44}, None), (OPEN3, {"turns": 44, "capture_the_flag": True}, None),
+    (OPEN3, {"capture_the_flag": True}, "Capture the Flag and last human standing cannot decide"), (OPEN3, {"capture_the_flag": True, "optional_rules": D}, None),
+    (OPEN3, {"capture_the_flag": True, "win_conditions": ["pop500"]}, None), (OPEN3, {"win_conditions": ["secret_target"], "optional_rules": D}, None),
+    (AI2, {"capture_the_flag": True}, "Capture the Flag cannot decide"), (AI2, {"capture_the_flag": True, "optional_rules": D}, None), (AI2, {"optional_rules": D}, "a solo game"), (AI2, {"win_conditions": ["pop500"]}, None),
+])
+def test_shields_must_not_make_a_game_endless(api, seats, settings, says):
+    body = {"name": "G", "creator_plays": True, "seats": seats, "settings": {"turns": None} | settings}
+    if says:
+        api.refused("/api/games", "ann", body, says)
+    else:
+        api.ok("/api/games", "ann", body)

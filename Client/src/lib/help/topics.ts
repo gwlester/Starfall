@@ -218,7 +218,7 @@ and whether to wreck your own factories before a colony falls. Press <b>Use thes
 <p>A selected fleet has its own <b>standing orders</b> box underneath; set one there to override the empire's orders for that fleet only.</p>` },
 	{ id: 'conquer', section: 'Fighting', title: 'Attack and conquer colonies', need: 'join', game: true, body: `
 <p>When only your ships are left at a star after the battle, your warships attack enemy colonies there (unless your standing orders say not to).
-An undefended colony falls at once; otherwise your ships fight its missile bases. A colony with a planet shield cannot be attacked.</p>
+An undefended colony falls at once; otherwise your ships fight its missile bases. A colony with a planet shield cannot be attacked, unless the game has optional rule D (weaker planet shields).</p>
 <p>You hold a conquered colony as long as a warship of yours stays at its star. Tap the star: its panel lets you <b>ravage</b> it (kill its people; limited by your warships there)
 or <b>destroy its factories</b>.</p>` },
 	{ id: 'capital', section: 'Fighting', title: 'Capture the Flag: your capital', need: 'join', game: true, option: 'capture_the_flag', body: `
@@ -383,7 +383,7 @@ A private map can only be used in a game for invited users (players are AI or in
 <li><b>Start the game:</b> when you press <b>Start</b> (on the game's Details page), or by itself as soon as every seat is taken.</li>
 <li><b>Turn time limit:</b> how long players have for each turn: 1 to 30 days, or 1 to 15 minutes for a <i>real-time</i> game where everyone plays at once; <i>none</i> for test games.</li>
 <li><b>A player who misses the time limit:</b> leaves the game (see <i>A player who leaves</i>), or is skipped (their turn is played as if they had ended it without orders).</li>
-<li><b>Game length</b> (44 turns or more, or no limit) and <b>ways to win</b>. With two or more people, the <b>last human standing</b> always wins: who is left when all others who are people are out or have left. A solo game with no turn limit needs another way to win.</li>
+<li><b>Game length</b> (44 turns or more, or no limit) and <b>ways to win</b>. With two or more people, the <b>last human standing</b> always wins: who is left when all others who are people are out or have left. A game with no turn limit needs one of the other ways to win, or optional rule D (weaker planet shields): without rule D a colony with a planet shield cannot be conquered, so last human standing and Capture the Flag might never decide the game. A solo game with rule D needs a way to win or Capture the Flag.</li>
 <li><b>Scenario:</b> standard (fleets enter from the edge, optional 25 EDP opening purchase) or quick start (home colonies).</li>
 <li>Options: expanded technology, Capture the Flag, random disasters, bioweapons, and the optional rules (hover one for a summary). The guarded-star rule (H2) needs a map with a guarded star.</li>
 <li><b>A player who leaves</b>: taken over by an AI, frozen, or removed; and how many times you may let someone back in.</li>

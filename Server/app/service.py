@@ -15,7 +15,7 @@ import threading
 import time
 
 from board import gamemap, identity, mapcheck, rules
-from board.settings import ADVANTAGES, AI_LEVELS, DISASTERS, MAX_PLAYERS, WIN_CONDITIONS, Settings, people_win
+from board.settings import ADVANTAGES, AI_LEVELS, DISASTERS, MAX_PLAYERS, WIN_CONDITIONS, Settings, endless, people_win
 
 from . import auth
 from .engine import Engine
@@ -614,8 +614,8 @@ class Service(describe.Describe, Playing, Talk, Maps, Themes, Guests, Quick, Pre
             parent = by_id.get(rid, {}).get("parent")
             if parent and parent != "H_victory" and parent not in settings.optional_rules:
                 errors.append(f"{by_id[rid]['name']}: needs {by_id[parent]['name']}")
-        if settings.turns is None and not settings.win_conditions and not settings.capture_the_flag:
-            errors.append("a solo game with no turn limit needs at least one way to win")
+        if why := endless(settings, sum(s["kind"] != "ai" for s in seats)):
+            errors.append(why)
         if settings.deadline_days is not None and not 1 <= settings.deadline_days <= 30:
             errors.append("turn deadline: 1 to 30 days, or none")
         if settings.deadline_minutes is not None and not 1 <= settings.deadline_minutes <= 15:
