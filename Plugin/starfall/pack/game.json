@@ -4,7 +4,7 @@
   "version": "1",
   "seats": [2, 12],
   "rounds": 44,
-  "choose": {"map": true, "rounds": [10, 44], "no_limit": true},
+  "choose": {"map": true, "rounds": [10, 999], "no_limit": true},
   "standing": {
     "targeting": "spread",
     "withdraw": {"mode": "ratio", "ratio": 3.0},

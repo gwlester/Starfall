@@ -50,6 +50,32 @@
    }
   }
  },
+  "agriculture": {"name": "Agriculture", "text": "Research that lets planets hold more people, one type of planet at each level.", "changes": {"blocks": {"produce": {"farms": {"attr": "type", "factor": 0.5, "per_head": 0.5}, "upgrades": {
+    "terran_farming": {"track": "agriculture", "level": 1, "cost": 25},
+    "sub_terran_farming": {"track": "agriculture", "level": 2, "cost": 35},
+    "minimal_terran_farming": {"track": "agriculture", "level": 3, "cost": 45},
+    "barren_farming": {"track": "agriculture", "level": 4, "cost": 55, "needs": ["controlled_environment"]}}}}}},
+  "terraforming": {"name": "Terraforming", "text": "Research that lets a planet be made better. It takes turns; the more is put into it, the fewer.", "not_with": ["expanded_technology"], "changes": {"blocks": {
+    "produce": {"upgrades": {
+      "sub_terran_terraforming": {"track": "terraforming", "level": 1, "cost": 25},
+      "minimal_terran_terraforming": {"track": "terraforming", "level": 2, "cost": 35},
+      "barren_terraforming": {"track": "terraforming", "level": 3, "cost": 45, "needs": ["controlled_environment"]}}},
+    "terraform": {"attr": "type", "works": {
+      "sub_terran": {"to": "terran", "requires": "sub_terran_terraforming", "work": 60, "least": 5, "most": 15},
+      "minimal_terran": {"to": "sub_terran", "requires": "minimal_terran_terraforming", "work": 60, "least": 5, "most": 15},
+      "barren": {"to": "sub_terran", "requires": "barren_terraforming", "work": 90, "least": 5, "most": 22}}}}}},
+  "overcrowding": {"name": "Overcrowding", "text": "People over a planet's limit stay alive, but the colony earns less.", "changes": {"blocks": {"produce": {"crowding": {"one_in": 2}}}}},
+  "trade": {"name": "Trade", "text": "Traders carry food, metals and goods between planets and bring in EDP.", "changes": {"blocks": {
+    "standing": {"seat_keys": {"$add": ["prizes"]}, "group_keys": {"$add": ["prizes"]}, "choices": {"prizes": ["fire", "capture"]}},
+    "prizes": {"prey": "trader", "catch": {"sides": 6, "upto": 3}, "name": "Escort"},
+    "move_together": {"slower": {"tag": "trader", "by": 1}, "names": {"trader_small": "Small Traders", "trader_medium": "Traders", "trader_large": "Large Traders"}},
+    "produce": {"units": {"$add": ["trader_small", "trader_medium", "trader_large"]}, "income": {"$add": [{"per": "trade", "rate": 1}]}, "once": ["trade"]},
+    "trade": {"people": "population", "every": 4, "purse": "trade", "takes": 3, "far": [6, 1], "duty": 2, "hungry": {"food": 2}, "abroad": true, "safe": true, "exotic": [-2, -1, 0, 1, 2, 3],
+      "units": {"trader_small": 3, "trader_medium": 6, "trader_large": 12},
+      "goods": {
+        "food": {"from": {"when": {"type": "terran"}, "per": "population", "one_in": 4}, "prices": [[{"type": "terran"}, 0], [{"type": "sub_terran"}, 1], [{}, 2]]},
+        "metals": {"from": {"when": {"rich": true}, "per": "population", "one_in": 2}, "prices": [[{"rich": true}, 0], [{"has_factories": true}, 2], [{}, 1]]},
+        "goods": {"from": {"when": {"has_factories": true}, "per": "factories", "one_in": 1}, "prices": [[{"has_factories": true}, 0], [{}, 2]]}}}}}},
  "medicine": {
   "name": "Medicine",
   "changes": {

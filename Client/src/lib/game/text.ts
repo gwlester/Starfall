@@ -12,9 +12,23 @@ export const WHY: Record<string, string> = { turns: 'the last turn has been play
 /** A species as a word: of a race, or people without one. */
 export const SPECIES: Record<string, string> = { beavers: 'Beavers', bwbach: 'Bwbach', alp: 'Alp', badgers: 'Badgers', human: 'Humans' };
 export const isProject = (id: string) => id.startsWith('plague_');
-export const nice = (id: string) => (isProject(id) ? `plague against ${SPECIES[id.slice(7)] || id.slice(7)}` : id.replace(/_/g, ' '));
+export const nice = (id: string) => (isProject(id) ? `plague against ${SPECIES[id.slice(7)] || id.slice(7)}` : id.replace(/^trader_(.*)/, '$1_trader').replace(/_/g, ' '));
 /** A plague somebody holds, in a few words. */
 export const plagueText = (p: Json) => `level ${p.level} against ${SPECIES[p.against] || p.against}${p.hard ? ', hard to cure' : ''}${p.delay ? `, breaks out after about ${p.delay} turns` : ''}`;
+/** Traders: ships that go to and fro between two stars by themselves. */
+export const isTrader = (f: Json) => Object.keys(f.ships).length > 0 && Object.keys(f.ships).every((t) => t.startsWith('trader_'));
+export const TRADER: Record<string, number> = { trader_small: 3, trader_medium: 6, trader_large: 12 };
+export const holdOf = (ships: Record<string, number>) => Object.entries(ships).reduce((n, [t, k]) => n + (TRADER[t] || 0) * k, 0);
+export const cargoText = (c: Record<string, number>) => Object.entries(c).map(([k, n]) => `${n} ${k}`).join(', ');
+/** What a market sells and buys, in a few words. */
+export function marketText(m: Json): string {
+	const some = (o: Record<string, number>, f: (k: string, n: number) => string) => Object.entries(o).filter(([, n]) => n > 0).map(([k, n]) => f(k, n)).join(', ');
+	const buys = some(m.prices, (k, n) => `${k} for ${n}`);
+	if (!m.makes) return `buys ${buys || 'nothing you can bring'}${buys && m.exotic ? ' (exotic: from 2 less to 3 more)' : ''}`;
+	return `has ${some(m.makes, (k, n) => `${n} ${k}`) || 'nothing'} to sell; buys ${m.takes && buys ? `${buys} (up to ${m.takes} of each)` : 'nothing'}, every 4 turns${m.purse ? `; ${m.purse} EDP earned by trade is waiting` : ''}`;
+}
+/** A terraforming work, in a few words. */
+export const worksText = (w: Json) => `becomes ${PLANET[w.to]} in ${plural(w.left, 'turn')} (${w.put} EDP put in)`;
 export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const fmtN = (v: number) => v.toFixed(1).replace('-', '\u2212');
 export const coord = (pt: number[]) => `(${fmtN(pt[0])}, ${fmtN(pt[1])})`;
@@ -56,8 +70,11 @@ export class Words {
 		return to ? `${nm} at ${coord(f.pos)} in transit to ${to}` : `${nm} at ${coord(f.pos)}`;
 	}
 	/** This turn's orders for a fleet, in a few words each (for its closed card). */
-	fleetPlan(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'fstand' | 'previews' | 'stays'>): string[] {
+	fleetPlan(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'fstand' | 'previews' | 'stays'> & { trades?: Record<string, string[]> }): string[] {
 		const out: string[] = [], to = o.moves[f.id], n = o.previews[f.id]?.stops.length;
+		const route = o.trades?.[f.id] ?? (f.id in o.moves ? null : f.trade?.stops);
+		if (f.prize) out.push(`takes captured traders home${f.destination ? ` to ${placeDest(f.destination)}` : ''}`);
+		if (route) out.push(`trades between ${placeStar(route[0])} and ${placeStar(route[1])}`);
 		if (to) out.push(`→ ${placeDest(to)}${n ? ` (${n} turn${n > 1 ? 's' : ''})` : ''}`);
 		else if (to === null) out.push('holds');
 		else if (!f.destination && !f.route?.length && o.stays(f)) out.push('stays here');
@@ -68,12 +85,12 @@ export class Words {
 	}
 	/** Is this fleet told what to do: an order this turn, to stay, or still on its way? (Standing orders only say how it fights.)
 	 *  One that lands only some of its transports still waits to hear about the others. */
-	hasOrders(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'>): boolean {
+	hasOrders(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]> }): boolean {
 		const landing = (o.debarks[f.id] ?? []).reduce((n, d) => n + d.count, 0), carried = aboard(f);
-		return f.id in o.moves || (landing > 0 && landing >= carried) || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length || o.stays(f);
+		return !!f.prize || f.id in o.moves || !!o.trades?.[f.id] || (landing > 0 && landing >= carried) || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length || o.stays(f);
 	}
 	/** Fleets that could be given an order now and have none: one in open space takes none without Unlimited Ship Communication. */
-	idle(fleets: Json[], o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'>): Json[] {
+	idle(fleets: Json[], o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]> }): Json[] {
 		return fleets.filter((f) => (f.at || !f.pos || this.v.me.techs?.includes('unlimited_ship_communication')) && !this.hasOrders(f, o));
 	}
 	prodTag(c: Json): { text: string; due: boolean } {
@@ -140,6 +157,16 @@ export class Words {
 					+ (Object.keys(e.built || {}).length ? `, built ${Object.entries(e.built).map(([k, n]) => n + ' ' + nice(k.replace('_cet', ''))).join(', ')}` : '')
 					+ (Object.keys(e.installed || {}).length ? `, installed ${Object.entries(e.installed).map(([k, n]) => n + ' ' + nice(k)).join(', ')}` : '')
 					+ (e.lost_ip ? `, ${e.lost_ip} EDP lost` : '') + (e.died ? `, ${e.died} million died of overcrowding` : '') + '.'); break;
+				case 'terraforming': lines.push(`${e.paid} EDP put into terraforming ${at(e)} (${e.put} in all).`); break;
+				case 'terraformed': lines.push(`Terraforming is done: ${at(e)} was ${PLANET[e.was]} and is ${PLANET[e.now]} now.`); break;
+				case 'trade_sold': lines.push(`Your traders sold ${e.count} ${e.cargo} at ${at(e)}${e.owner !== me ? ` (${side(e.owner)})` : ''} for ${e.paid} EDP.`); break;
+				case 'traders_chased': {
+					const mine = e.owner === me, took = Object.entries(e.taken as Record<string, Record<string, number>>).map(([p, s]) => `${shipsText(s)} captured by ${p === me ? 'you' : side(p)}`);
+					const parts = [...(shipCount(e.fled) ? [`${shipsText(e.fled)} fled`] : []), ...took, ...(shipCount(e.lost) ? [`${shipsText(e.lost)} destroyed`] : [])];
+					lines.push(`${mine ? 'Your traders' : `Traders of ${side(e.owner)}`} ran into enemy warships at ${placeStar(e.star)}: ${parts.join(', ')}.`); break;
+				}
+				case 'prize_home': lines.push(`Captured traders came home: ${shipsText(e.ships)} of ${side(e.of)} arrived at ${placeStar(e.star)} and ${shipCount(e.ships) === 1 ? 'is' : 'are'} yours${e.money ? `, with ${e.money} EDP` : ''}.`); break;
+				case 'trade_stopped': lines.push(`Your traders at ${placeStar(e.star)} gave up their route: ${e.reason}.`); break;
 				case 'plague_project': lines.push(e.worked ? `Your scientists made a plague: ${plagueText(e)}. A fleet at a star where they live can release it.`
 					: `The project for a plague against ${SPECIES[e.against] || e.against} failed this time.`); break;
 				case 'plague_released': lines.push(`You released a plague at ${at(e)}${e.delay ? `; it should break out in about ${e.delay} turns` : ''}.`); break;
@@ -192,8 +219,9 @@ export const attackText = (c: Json) => (!c.attack ? 'do not attack colonies' : c
 function stars(l: string[]): string {
 	return (l.length > 1 ? 'the stars ' : 'the star ') + l.map((s) => `'${s}'`).join(', ').replace(/, ([^,]*)$/, ' and $1');
 }
+export const PRIZES: Record<string, string> = { fire: 'fire at them', capture: 'make them heave to, and escort them home' };
 export const VISITORS: Record<string, string> = { welcome: 'let scouts of others land', forbid: 'forbid scouts to land', fire: 'forbid scouts to land and shoot at them' };
 export function standingSummary(x: Json): string {
 	return Object.entries(x).filter(([k]) => !['destroy_factories', 'visitors', 'quarantine'].includes(k))
-		.map(([k, v]) => (k === 'targeting' ? TARGET_TEXT[v as string] : k === 'withdraw' ? withdrawText(v) : attackText(v))).join('; ');
+		.map(([k, v]) => (k === 'targeting' ? TARGET_TEXT[v as string] : k === 'prizes' ? `enemy traders: ${PRIZES[v as string]}` : k === 'withdraw' ? withdrawText(v) : attackText(v))).join('; ');
 }

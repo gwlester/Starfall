@@ -10,7 +10,7 @@ The view is made from the cut-down copy of the game, never from the game: what i
 from __future__ import annotations
 
 from gamekit.state import Group
-from . import capital, plagues, produce, sites, supply, tally, travel
+from . import capital, plagues, produce, sites, supply, tally, terraform, trade, travel
 
 FAR = 1_000_000
 
@@ -110,7 +110,7 @@ def view(ctx, sid: str) -> dict:
             mine.append({"id": i, "name": x.name, "units": x.units, "pos": x.pos, "site": x.site, "goal": x.goal, "route": x.route, "left": x.left,
                          "merged": x.merged, "arrived": x.arrived, "standing": x.standing,
                          "stops": travel.stops(c, x, x.route) if x.route and "move_together" in has else []}
-                        | ({"loads": x.flags["loads"]} if "loads" in x.flags else {}))
+                        | ({"loads": x.flags["loads"]} if "loads" in x.flags else {}) | trade.about(x))
     out = {"me": {"id": sid, "name": me.name, "entry": me.entry, "status": me.status, "mods": me.mods, "points": me.points, "banked": me.banked,
                   "standing": me.standing, "info": me.info},
            "seats": [_seat(d, me, s) | {"traits": _traits(ctx, s)} for s in g.seats], "mine": mine, "others": others,
@@ -148,8 +148,12 @@ def _part(c, sid: str, p) -> dict:
     out = {"index": p.index, "attrs": p.attrs, "owner": p.owner, "stores": p.stores}
     if "land" in c.pack.blocks:
         out |= {"counts_as": sites.kind_for(c, sid, p), "capacity_for_you": sites.capacity(c, p, c.pack.blocks["upkeep"]["capacity"], sid)}
+    if (m := trade.shown(c, sid, p)):
+        out["market"] = m
     if sid not in (p.owner, p.holder):
         return out
+    if w := terraform.progress(c, p):
+        out["works"] = w
     out |= {"holder": p.holder, "held_since": p.held_since, "since": p.since, "paid": p.paid.get(sid, {}), "sick": p.flags.get("sick")}
     if "produce" in c.pack.blocks:
         out |= {"capacity": produce.capacity(c, p, c.pack.blocks["upkeep"]["capacity"]), "due": produce.is_due(c, p), "next": produce.next_due(c, p, c.game.round)}

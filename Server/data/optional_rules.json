@@ -79,6 +79,26 @@
    "id": "I_life_support",
    "summary": "Research (15, 30 and 60 EDP) that makes new transports carry 2, 4 and then 8 million people instead of 1, for the same 1 EDP each. Transports built before keep their size.",
    "name": "I. Enhanced life support: bigger transports"
+  },
+  {
+   "id": "J_agriculture",
+   "summary": "Research (25, 35, 45 and 55 EDP) for one type of planet at a time: terran, sub-terran, minimal-terran, barren. Those planets hold 20 million more people, and room nobody lives in grows food worth EDP: half an EDP for each million, up to half an EDP for each million who live there.",
+   "name": "J. Agriculture: bigger planets, and food from unused land"
+  },
+  {
+   "id": "K_terraforming",
+   "summary": "Research (25, 35 and 45 EDP) that lets a colony make its planet better: sub-terran into terran, minimal-terran and barren into sub-terran. It takes turns; the more EDP you put in, the fewer. Not with expanded technology.",
+   "name": "K. Terraforming"
+  },
+  {
+   "id": "L_trade",
+   "summary": "Small, medium and large traders (6, 10 and 18 EDP) carry food, metals and goods between two stars you know by themselves and earn EDP. Colonies of other races pay exotic prices. Traders flee from warships, which may capture them and escort them home.",
+   "name": "L. Trade: ships that carry goods"
+  },
+  {
+   "id": "M_overcrowding",
+   "summary": "People over a planet's limit no longer die. They stay but earn nothing, and their colony loses 1 EDP for every 2 million of them. With Trade, such planets pay more for food.",
+   "name": "M. Overcrowding: people over a planet's limit stay alive"
   }
  ]
 }

@@ -54,6 +54,7 @@
   "max_merged": 15,
   "max_waypoints": 12,
   "unlimited": "unlimited",
+  "charted": "charted",
   "names": {
    "scout": "Scouts",
    "transport": "Transports",
@@ -260,7 +261,8 @@
  "upkeep": {
   "people": "population",
   "capacity": "capacity",
-  "by": "color"
+  "by": "color",
+  "by_part": "type"
  },
  "produce": {
   "people": "population",

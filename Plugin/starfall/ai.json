@@ -68,6 +68,24 @@
   }
  },
  "rules": {
+  "agriculture": {"levels": {
+    "cowardly": {"upgrades": {"$add": ["terran_farming", "sub_terran_farming", "minimal_terran_farming", "barren_farming"]}},
+    "cautious": {"upgrades": {"$add": ["terran_farming", "sub_terran_farming", "minimal_terran_farming", "barren_farming"]}},
+    "balanced": {"upgrades": {"$add": ["terran_farming", "sub_terran_farming", "minimal_terran_farming", "barren_farming"]}},
+    "aggressive": {"upgrades": {"$add": ["terran_farming", "sub_terran_farming", "minimal_terran_farming", "barren_farming"]}}
+  }},
+  "terraforming": {"levels": {
+    "cowardly": {"upgrades": {"$add": ["sub_terran_terraforming", "minimal_terran_terraforming", "barren_terraforming"]}, "terraform": {"share": 0.4}},
+    "cautious": {"upgrades": {"$add": ["sub_terran_terraforming", "minimal_terran_terraforming", "barren_terraforming"]}, "terraform": {"share": 0.4}},
+    "balanced": {"upgrades": {"$add": ["sub_terran_terraforming", "minimal_terran_terraforming", "barren_terraforming"]}, "terraform": {"share": 0.4}},
+    "aggressive": {"upgrades": {"$add": ["sub_terran_terraforming", "minimal_terran_terraforming", "barren_terraforming"]}, "terraform": {"share": 0.4}}
+  }},
+  "trade": {"levels": {
+    "cowardly": {"trade": {"within": 14, "share": 0.4}},
+    "cautious": {"trade": {"within": 14, "share": 0.4}},
+    "balanced": {"trade": {"within": 14, "share": 0.4}},
+    "aggressive": {"trade": {"within": 14, "share": 0.4}}
+  }},
   "groups_of_5": {"roles": {"group": 10}},
   "life_support": {
    "roles": {"worth_it": {"life_support_2": 14, "life_support_3": 30, "life_support_4": 40}},

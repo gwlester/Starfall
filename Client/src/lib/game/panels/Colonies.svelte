@@ -3,7 +3,7 @@
 	import type { Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
 	import type { Game } from '../game.svelte.ts';
-	import { PLANET } from '../text.ts';
+	import { PLANET, worksText } from '../text.ts';
 
 	let { g }: { g: Game } = $props();
 	const C = $derived(g.view?.colonies || []);
@@ -18,6 +18,7 @@
 		{#if c.status === 'conquered'}<span class="err">held by {g.words!.sideName(c.other)}</span>{/if}
 		<br /><span class="muted">{g.words!.colonyLine(c)}</span>
 		{#if c.plague}<br /><span class="err">plague (level {c.plague.level}, {c.plague.left} more turn(s))</span>{/if}
+		{#if c.works}<br /><span class="ok">Terraforming: {worksText(c.works)}</span>{/if}
 		<br /><span class={g.words!.prodTag(c).due ? 'due' : 'muted'}>{g.words!.prodTag(c).text}</span>
 	</div>
 {:else}<p class="muted">You have no colonies yet.</p>{/each}

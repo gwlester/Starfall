@@ -22,6 +22,8 @@ export class Orders {
 	wreck = $state<Record<string, number>>({});
 	/** Plagues to release: "star#planet" -> which one. */
 	release = $state<Record<string, string>>({});
+	/** Trade routes given this turn: a fleet of traders -> the two stars. */
+	trades = $state<Record<string, string[]>>({});
 	capital = $state<Json[]>([]);
 	standing = $state<Json | null>(null);
 	fstand = $state<Record<string, Json>>({});
@@ -86,6 +88,7 @@ export class Orders {
 		this.ravage = {};
 		this.wreck = {};
 		this.release = {};
+		this.trades = {};
 		this.capital = [];
 		this.standing = null;
 		this.fstand = {};
@@ -96,10 +99,11 @@ export class Orders {
 			else if (o.type === 'ravage') this.ravage[o.star + '#' + o.planet] = o.count;
 			else if (o.type === 'destroy_factories') this.wreck[o.star + '#' + o.planet] = o.count;
 			else if (o.type === 'release') this.release[o.star + '#' + o.planet] = o.plague;
+			else if (o.type === 'trade') this.trades[o.fleet_id] = o.stops;
 			else if (o.type === 'load_capital' || o.type === 'land_capital') this.capital.push(o);
 			else if (o.type === 'standing') {
 				const x: Json = {};
-				for (const k of ['targeting', 'withdraw', 'colony_attack', 'destroy_factories', 'visitors', 'quarantine']) if (o[k] != null) x[k] = o[k];
+				for (const k of ['targeting', 'withdraw', 'colony_attack', 'destroy_factories', 'visitors', 'quarantine', 'prizes']) if (o[k] != null) x[k] = o[k];
 				if (o.fleet_id) this.fstand[o.fleet_id] = x;
 				else this.standing = x;
 			} else if (PASS.includes(o.type)) this.other.push(o);
@@ -122,6 +126,7 @@ export class Orders {
 			const [star, planet] = k.split('#');
 			out.push({ type: 'release', star, planet: +planet, plague });
 		}
+		for (const [fleet_id, stops] of Object.entries(this.trades)) out.push({ type: 'trade', fleet_id, stops });
 		out.push(...this.capital);
 		if (this.standing) out.push({ type: 'standing', ...this.standing });
 		for (const [fleet_id, x] of Object.entries(this.fstand)) out.push({ type: 'standing', fleet_id, ...x });
@@ -191,6 +196,7 @@ export class Orders {
 	}
 	async moveTo(fid: string, dest: Dest): Promise<string | null> {
 		if (dest === null) {
+			delete this.trades[fid];
 			this.moves[fid] = null;
 			delete this.previews[fid];
 			this.changed();
@@ -201,6 +207,7 @@ export class Orders {
 		this.moves[fid] = dest;
 		this.setStay({ id: fid }, false);
 		delete this.debarks[fid];
+		delete this.trades[fid];
 		this.previews[fid] = { route: r.route, stops: r.stops };
 		this.changed();
 		return null;
@@ -208,6 +215,14 @@ export class Orders {
 	cancelMove(fid: string): void {
 		delete this.moves[fid];
 		delete this.previews[fid];
+		this.changed();
+	}
+	/** Give a fleet of traders a route (null: take back what was given this turn). */
+	setTrade(fid: string, stops: string[] | null): void {
+		delete this.moves[fid];
+		delete this.previews[fid];
+		if (stops) this.trades[fid] = stops;
+		else delete this.trades[fid];
 		this.changed();
 	}
 	/** Plan a landing, or change the one already planned for that place; a count of 0 takes it back. */
@@ -252,7 +267,7 @@ export class Orders {
 	/** Drop orders for fleets that are gone (after a merge or another reorganization). Returns how many. */
 	prune(live: Set<string>): number {
 		let n = 0;
-		for (const m of [this.moves, this.debarks, this.fstand, this.previews] as Record<string, unknown>[])
+		for (const m of [this.moves, this.debarks, this.fstand, this.previews, this.trades] as Record<string, unknown>[])
 			for (const id of Object.keys(m)) if (!live.has(id)) {
 				delete m[id];
 				n++;

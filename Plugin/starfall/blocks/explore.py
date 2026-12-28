@@ -7,7 +7,7 @@ from __future__ import annotations
 from gamekit import values
 from gamekit.state import Site
 from gamekit.blocks import Block, register
-from . import holds
+from . import holds, travel
 
 
 @register("explore")
@@ -21,6 +21,8 @@ class Explore(Block):
         risky = sorted((u for u, d in ctx.pack.units.items() if s["at_risk"] in d.get("tags", [])), key=list(ctx.pack.units).index)
         for sid, name in sorted(jobs - skip):
             site, here = g.sites[name], [x for x in g.groups_at(name) if x.owner == sid]
+            if sid not in site.known_by and all(travel.charted(ctx, x, every=True) for x in here):
+                continue                                   # (they were stopped here on their way, and are no explorers)
             new, lost, gone = sid not in site.known_by, {}, 0
             if new and not any(ctx.has_unit(x, s["escort"]) for x in here):
                 for x in here:

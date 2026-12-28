@@ -11,7 +11,7 @@ a unit there. An empty part can have several controllers.
 from __future__ import annotations
 
 from gamekit.blocks import Block, register
-from . import capital
+from . import capital, sites
 from .barrage import armed_at
 
 
@@ -29,6 +29,7 @@ def score(ctx, sid: str) -> dict:
     out = {"points": 0, "count": {k: 0 for k in d["count"]}, "people": 0}
     if g.seat(sid).status in ("out", "removed"):
         return out
+    crowd = ctx.pack.blocks.get("produce", {}).get("crowding")
     for p in g.sites.values():
         if not p.parent or not p.attrs:
             continue
@@ -39,6 +40,8 @@ def score(ctx, sid: str) -> dict:
                 out["count"][kind] += 1
         if p.owner == sid and not p.holder:
             out["people"] += p.store(d["people"])
+            if crowd:                                      # (those there is no room for do not count for a victory)
+                out["housed"] = out.get("housed", 0) + min(p.store(d["people"]), sites.capacity(ctx, p, "capacity", sid))
     return out
 
 
@@ -61,7 +64,7 @@ def _reached(ctx, s, how: dict) -> bool:
     if "count" in how:
         return all(sc["count"][k] >= n for k, n in how["count"].items())
     if "people" in how:
-        return sc["people"] >= how["people"]
+        return sc.get("housed", sc["people"]) >= how["people"]
     if "took" in how:                                      # only at the end of the very round it happened
         m = g.marks.get(how["took"]) or {}
         return m.get("round") == g.round - 1 and s.id in m.get("by", [])

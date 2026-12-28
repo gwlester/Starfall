@@ -121,7 +121,7 @@
 			<label for="cMissed">A player who misses the time limit</label>
 			<select id="cMissed" bind:value={missed} disabled={!dl}><option value="kick">leaves the game (see "A player who leaves")</option><option value="skip">is skipped: their turn is played as if they ended it without orders</option></select>
 			<label for="cTurns">Game length</label>
-			<span><input id="cTurns" type="number" min="10" max="44" bind:value={turns} disabled={noLimit} style="width:5em" /> turns
+			<span><input id="cTurns" type="number" min="44" max="999" bind:value={turns} disabled={noLimit} style="width:5em" /> turns
 				<label class="inl"><input type="checkbox" bind:checked={noLimit} /> no turn limit</label></span>
 			<span class="lab">Ways to win</span>
 			<span>
@@ -149,7 +149,7 @@
 				<span class="muted">(missed the time limit or resigned; not after "empire removed")</span></span>
 			<fieldset class="group">
 				<legend>Optional rules</legend>
-				<p class="muted hint">C, D and E are about late technologies: they need 44 turns or more. So do the higher levels of I. <a href={resolve('/help') + '#help-length'} target="_blank" rel="noopener">Which rules suit a long game?</a></p>
+				<p class="muted hint">C, D and E are about late technologies: they need 44 turns or more. So do the higher levels of I, and J, K and L are at their best in games of 60 turns or more. <a href={resolve('/help') + '#help-length'} target="_blank" rel="noopener">Which rules suit a long game?</a></p>
 				<div class="rules">
 				<label class="blk" title="What any colony pays for a technology counts for your whole empire. Without this rule each colony pays for its own, and the first to pay in full gives it to all."><input type="checkbox" bind:checked={sharing} /> Colonies share research</label>
 				{#each O.optional_rules.filter((r: Json) => r.id !== 'H_victory' && (!r.parent || r.parent === 'H_victory')) as r (r.id)}

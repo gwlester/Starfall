@@ -4,7 +4,7 @@
 /** Who may see a topic: anyone (even signed out), a role, or only on a dev server. */
 export type Need = 'anyone' | 'join' | 'view' | 'creator' | 'admin' | 'dev';
 /** A game option a topic is about; the in-game help leaves it out when the game does not use it. */
-export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages' | 'I_life_support';
+export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages' | 'I_life_support' | 'J_agriculture' | 'K_terraforming' | 'L_trade' | 'M_overcrowding';
 
 /** Where a topic applies: the local server (our own sign-in) or AWS (Cognito, subscriptions). Unset: both. */
 export type Mode = 'local' | 'aws';
@@ -217,6 +217,39 @@ You then know the planets there as if you had explored them. Ships that travel t
 <li><b>Landing:</b> you choose how many people land, not how many ships. The emptiest transports go first; a transport is used up when it is empty.</li>
 <li><b>Splitting a fleet:</b> the fullest transports go to the new fleet first.</li>
 <li><b>Mind the risk:</b> when a transport is lost, everybody aboard is lost with it. Explore first, or send a warship along.</li></ul>` },
+	{ id: 'agriculture', section: 'Production and research', title: 'Agriculture', need: 'join', game: true, option: 'J_agriculture', body: `
+<p>Four technologies, one for each type of planet: terran (25 EDP), sub-terran (35), minimal-terran (45) and barren (55, needs Controlled Environment). For all your planets of that type:</p>
+<ul><li><b>More room:</b> they hold 20 million more people.</li>
+<li><b>Food:</b> the room nobody lives in yet is farmed. It brings 1 EDP for every 2 million people that could still live there, each time the colony produces, but never more than 1 EDP for every 2 million who do live there. So a half full planet grows the most food.</li></ul>
+<p>The Production dialog shows how much of a colony's EDP comes from food.</p>` },
+	{ id: 'terraforming', section: 'Production and research', title: 'Terraforming', need: 'join', game: true, option: 'K_terraforming', body: `
+<p>Make a planet better: sub-terran into terran (research 25 EDP), minimal-terran into sub-terran (35), barren into sub-terran (45, needs Controlled Environment).</p>
+<ul><li>A colony pays for its own planet, in the <b>Production</b> dialog: at least 5 EDP to begin, and more whenever it produces again.</li>
+<li><b>The more you put in, the faster it goes:</b> 5 EDP take 12 turns, 10 take 6 and 15 take 4. Barren planets take half as long again.</li>
+<li>The work stands still while somebody else holds the colony, and is lost if the colony is.</li>
+<li>The new type counts at once: for growth, for who can settle there, and for points.</li></ul>` },
+	{ id: 'overcrowding', section: 'Production and research', title: 'Overcrowding', need: 'join', game: true, option: 'M_overcrowding', body: `
+<p>In this game people over a planet's limit do not die. But they earn nothing, and the colony loses 1 EDP for every 2 million of them.</p>
+<p>So a colony with room for 60 million and 80 million people earns 50 EDP from them: 60, less 10. People go on growing in number, so a colony that is left alone earns less and less. The Production dialog shows the loss. Overcrowded planets pay 2 EDP more for food, if the game has Trade. Emigrants, more room (Agriculture, if the game has it) or new colonies help.</p>
+<p>For the "500 million" victory, only people who have room count.</p>` },
+	{ id: 'trade', section: 'Production and research', title: 'Trade', need: 'join', game: true, option: 'L_trade', body: `
+<p>Colonies can build <b>traders</b>: small (6 EDP, room for 3), medium (10 EDP, room for 6) and large (18 EDP, room for 12). Select the new fleet, choose two stars and press <b>Start trading</b>. It then goes to and fro by itself.</p>
+<table><thead><tr><th>Cargo</th><th>Comes from</th><th>Sells for</th></tr></thead><tbody>
+<tr><td>Food</td><td>terran planets</td><td>1 EDP on sub-terran planets, 2 on minimal-terran and barren ones</td></tr>
+<tr><td>Metals</td><td>mineral-rich planets</td><td>2 EDP where there are factories, 1 elsewhere</td></tr>
+<tr><td>Goods</td><td>planets with factories</td><td>2 EDP where there are none</td></tr></tbody></table>
+<ul><li><b>Overcrowded planets are hungry:</b> where more people live than have room, food brings 2 EDP more than usual, on terran planets too. They have no food to sell until everybody has room again.</li>
+<li>Anything from 6 hexes away or more brings 1 EDP more.</li>
+<li><b>Markets are not endless.</b> What a planet has to sell and how much it buys depends on its people and factories. Open its star to see. Every 4 turns there is new stock.</li>
+<li><b>Exotic:</b> you can trade with players you have met. A colony of another race pays from 2 EDP less to 3 more than usual. Each colony has its own taste, it changes every 4 turns, and you only learn it when you arrive.</li>
+<li>The money is added to what a colony of yours has at its next production. A trader that earned it abroad brings it home first. The owner of a foreign market earns 1 EDP for every 2 units you sell there.</li>
+<li><b>Known stars only:</b> traders go only to stars you have explored, or that another player has told you about. They do not explore.</li>
+<li>Traders have no weapons, and are 1 hex a turn slower than your other ships. A fleet with a trader in it goes at the trader's speed. Command range does not matter to them.</li></ul>
+<p><b>Danger.</b> The colony they visit leaves traders alone. Other warships do not:</p>
+<ul><li>Traders always try to flee, before the shooting starts. Your own warships there each keep one enemy warship busy. Every other one may go after one trader, and the faster it is, the more likely it catches it.</li>
+<li><b>Your standing orders</b> say what your warships do with a trader they catch: fire at it, or make it <b>heave to</b>.</li>
+<li>One warship then escorts each captured trader to your nearest colony. There the ship, its cargo and its money are yours.</li>
+<li>An escort takes no orders and no part in battles until it is home. If enemy warships catch it, they can take the trader back.</li></ul>` },
 
 	// ---- Other players ----
 	{ id: 'players', section: 'Other players', title: 'Meeting other empires', need: 'join', game: true, body: `
@@ -240,7 +273,7 @@ A private map can only be used in a game for invited users (players are AI or in
 <li><b>Start the game:</b> when you press <b>Start</b> (on the game's Details page), or by itself as soon as every seat is taken.</li>
 <li><b>Turn time limit:</b> how long players have for each turn: 1 to 30 days, or 1 to 15 minutes for a <i>real-time</i> game where everyone plays at once; <i>none</i> for test games.</li>
 <li><b>A player who misses the time limit:</b> leaves the game (see <i>A player who leaves</i>), or is skipped (their turn is played as if they had ended it without orders).</li>
-<li><b>Game length</b> (10 to 44 turns, or no limit) and <b>ways to win</b>; a game with no turn limit needs at least one.</li>
+<li><b>Game length</b> (44 turns or more, or no limit) and <b>ways to win</b>; a game with no turn limit needs at least one.</li>
 <li><b>Scenario:</b> standard (fleets enter from the edge, optional 25 EDP opening purchase) or quick start (home colonies).</li>
 <li>Options: expanded technology, Capture the Flag, random disasters, bioweapons, and the optional rules (hover one for a summary). The guarded-star rule (H2) needs a map with a guarded star.</li>
 <li><b>A player who leaves</b>: taken over by an AI, frozen, or removed; and how many times you may let someone back in.</li>
@@ -248,7 +281,7 @@ A private map can only be used in a game for invited users (players are AI or in
 <p><b>Quick solo game</b> (next to <b>Create a game</b> on the Games page) makes and starts a game for you alone against 1 to 7 AIs in one press:
 AIs of random levels, races assigned at random, a map made for the game, standard rules and no turn time limit. It is named with the date and time you made it, and is invitation only, so nobody else can join.</p>` },
 	{ id: 'length', section: 'Creating games', title: 'Which rules suit a long game?', need: 'creator', body: `
-<p>A full game has 44 turns. Some rules only show what they can do in a long game, or one with <b>no turn limit</b>:</p>
+<p>A game has 44 turns or more: you set how many. Some rules only show what they can do in a long game, or one with <b>no turn limit</b>:</p>
 <table><thead><tr><th>Rule</th><th>Best length</th><th>Why</th></tr></thead><tbody>
 <tr><td>Ways to win: 10 terran planets, 500 million people, guarded star, secret target</td><td>no turn limit</td><td>They need a big empire. Nobody got there within 60 turns: 500 million people took about 80, 10 terran planets usually more than 100. The guarded star and the secret target depend on somebody going for them.</td></tr>
 <tr><td>Capture the Flag</td><td>no turn limit</td><td>The last capital seldom stands alone by turn 44; half of such games were decided by about turn 60.</td></tr>
@@ -257,9 +290,11 @@ AIs of random levels, races assigned at random, a map made for the game, standar
 <tr><td>Random disasters</td><td>any</td><td>They strike from the start, but the higher levels of Medicine need a long game.</td></tr>
 <tr><td>E. Ship range 16</td><td>no turn limit</td><td>It changes Unlimited Ship Range, which is hardly researched before turn 44.</td></tr>
 <tr><td>I. Enhanced life support</td><td>44 turns or no limit</td><td>There are three levels to research, one after the other.</td></tr>
+<tr><td>J. Agriculture, K. Terraforming, L. Trade</td><td>60 turns or more</td><td>They pay off slowly: planets fill up, change and trade over many turns.</td></tr>
+<tr><td>M. Overcrowding</td><td>any</td><td>From about turn 30 on, full planets need your care.</td></tr>
 <tr><td>C. Robotic Industry limit, D. weaker planet shields</td><td>44 turns or no limit</td><td>These technologies come late: around turn 44 and after.</td></tr>
 <tr><td>Colonies share research, simple growth, stronger cruisers, research limit, racial advantages</td><td>any</td><td>They matter from the first turns on.</td></tr></tbody></table>
-<p>The turns were measured in games of computer players; people may be quicker. Short games (up to 20 turns) are best with few options.</p>` },
+<p>The turns were measured in games of computer players; people may be quicker.</p>` },
 	{ id: 'manage', section: 'Creating games', title: 'Run your game', need: 'creator', body: `
 <ul><li>On your game's <b>Details</b> page, press <b>Start the game</b> when you are ready; empty seats can go to AI players. Nobody can join after that.</li>
 <li><b>Delete</b> removes a game that has not started. Games nobody starts are deleted after 30 days (not those Starfall made), and finished games 90 days after they end.</li>
@@ -400,7 +435,7 @@ export function inGame(t: Topic, options: { expanded_tech?: boolean; disasters?:
 	if (!t.option || !options) return true;
 	if (t.option === 'bioweapons') return !!options.bioweapons;
 	if (t.option === 'disasters') return !!options.disasters && options.disasters !== 'off';
-	if (t.option === 'G_racial_advantages' || t.option === 'I_life_support') return (options.optional_rules || []).includes(t.option);
+	if (t.option === 'G_racial_advantages' || t.option === 'I_life_support' || t.option === 'J_agriculture' || t.option === 'K_terraforming' || t.option === 'L_trade' || t.option === 'M_overcrowding') return (options.optional_rules || []).includes(t.option);
 	return !!options[t.option];
 }
 

@@ -41,6 +41,12 @@ def state(g) -> dict:
     return g.marks.setdefault("plagues", {"hands": {}, "delay": {}, "tries": {}, "made": {}, "exposed": {}, "turned": {}})
 
 
+def race(ctx, sid: str) -> str | None:
+    """A seat's race, also in a game without plagues (None: humans)."""
+    s = ctx.game.seat(sid)
+    return next((m for m in s.mods if ctx.pack.modifiers.get(m, {}).get("kind") == "trait"), None)
+
+
 def species(ctx, sid: str) -> str:
     s, all_ = ctx.game.seat(sid), data(ctx)["species"]
     return next((x for x in (s.info.get("race"), *s.mods) if x in all_), all_[-1])

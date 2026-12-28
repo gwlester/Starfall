@@ -4,7 +4,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import type { Game } from './game.svelte.ts';
-	import { SPECIES, coord, plagueText, planetText } from './text.ts';
+	import { SPECIES, coord, marketText, plagueText, planetText, worksText } from './text.ts';
 	import Pic from './Pic.svelte';
 	import Ships from './Ships.svelte';
 
@@ -90,6 +90,8 @@
 					<div class="planet">
 						<Pic planet={p.type} /> <b>Planet {p.index + 1}</b>: {planetText(p)}
 						{#if p.colony}<br /><span class="ok">{colonyText(p)}</span>{/if}
+						{#if p.market}<br /><span class="muted" data-market>Market: {marketText(p.market)}</span>{/if}
+						{#if mineAt(p.index)?.works}<br /><span class="ok">Terraforming: {worksText(mineAt(p.index).works)}</span>{/if}
 						{#if plaguesFor(p).length}
 							<label class="release">Release a plague <select value={o.release[name + '#' + p.index] || ''} onchange={(e) => o.setRelease(name + '#' + p.index, e.currentTarget.value || null)}>
 								<option value="">no</option>{#each plaguesFor(p) as h (h.id)}<option value={h.id}>{plagueText(h)}</option>{/each}</select></label>

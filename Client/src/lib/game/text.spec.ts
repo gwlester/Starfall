@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aboard, Words, attackText, coord, plural, standingSummary, withdrawText, placeDest, planetText, shipsText, shipCount } from './text.ts';
+import { aboard, cargoText, holdOf, isTrader, marketText, nice, worksText, Words, attackText, coord, plural, standingSummary, withdrawText, placeDest, planetText, shipsText, shipCount } from './text.ts';
 
 const view = {
 	turn: 5,
@@ -9,6 +9,54 @@ const view = {
 	result: null
 };
 const w = new Words(view);
+
+describe('trade and terraforming', () => {
+	it('names traders and what they carry', () => {
+		expect(nice('trader_large')).toBe('large trader');
+		expect(isTrader({ ships: { trader_small: 2 } })).toBe(true);
+		expect(isTrader({ ships: { trader_small: 2, corvette: 1 } })).toBe(false);
+		expect(holdOf({ trader_small: 2, trader_medium: 1 })).toBe(12);
+		expect(cargoText({ food: 3, goods: 1 })).toBe('3 food, 1 goods');
+	});
+	it('tells what a market sells and buys', () => {
+		const own = { prices: { food: 2, metals: 0, goods: 2 }, makes: { food: 0, metals: 4, goods: 0 }, takes: 5, purse: 7 };
+		expect(marketText(own)).toBe('has 4 metals to sell; buys food for 2, goods for 2 (up to 5 of each), every 4 turns; 7 EDP earned by trade is waiting');
+		expect(marketText({ ...own, makes: {}, takes: 0, purse: 0 })).toBe('has nothing to sell; buys nothing, every 4 turns');
+		expect(marketText({ prices: { food: 2 }, exotic: true })).toBe('buys food for 2 (exotic: from 2 less to 3 more)');
+		expect(marketText({ prices: { food: 0 }, exotic: true })).toBe('buys nothing you can bring');
+	});
+	it('tells how a planet changes', () => {
+		expect(worksText({ to: 'terran', put: 10, left: 1 })).toBe('becomes terran in 1 turn (10 EDP put in)');
+	});
+	it('a trader on its route has its orders', () => {
+		const f = { id: 't', at: 'Vega', ships: { trader_small: 1 }, destination: null }, o = { moves: {}, debarks: {}, capital: [], fstand: {}, previews: {}, stays: () => false };
+		expect(w.hasOrders(f, o)).toBe(false);
+		expect(w.hasOrders(f, { ...o, trades: { t: ['Vega', 'Mira'] } })).toBe(true);
+		expect(w.fleetPlan(f, { ...o, trades: { t: ['Vega', 'Mira'] } })).toEqual(["trades between 'Vega' and 'Mira'"]);
+		expect(w.fleetPlan({ ...f, trade: { stops: ['Vega', 'Mira'] } }, { ...o, moves: { t: null } })).toEqual(['holds']);
+	});
+	it('tells what became of traders that met warships', () => {
+		expect(w.reportLines([
+			{ type: 'traders_chased', star: 'Vega', owner: 'p1', fled: { trader_small: 2 }, taken: { p2: { trader_large: 1 } }, lost: { trader_medium: 1 } },
+			{ type: 'traders_chased', star: 'Vega', owner: 'p2', fled: {}, taken: { p1: { trader_large: 1 } }, lost: {} },
+			{ type: 'prize_home', star: 'Mira', of: 'p2', ships: { trader_large: 1 }, money: 4 }
+		])).toEqual(["Your traders ran into enemy warships at 'Vega': 2 small trader fled, 1 large trader captured by Alp, 1 medium trader destroyed.",
+			"Traders of Alp ran into enemy warships at 'Vega': 1 large trader captured by you.", "Captured traders came home: 1 large trader of Alp arrived at 'Mira' and is yours, with 4 EDP."]);
+		expect(standingSummary({ prizes: 'capture' })).toBe('enemy traders: make them heave to, and escort them home');
+	});
+	it('an escort needs no orders', () => {
+		const f = { id: 'x', at: 'Vega', ships: { corvette: 1, trader_small: 1 }, destination: 'Mira', prize: { of: 'p2' } }, o = { moves: {}, debarks: {}, capital: [], fstand: {}, previews: {}, stays: () => false };
+		expect(w.hasOrders({ ...f, destination: null }, o)).toBe(true);
+		expect(w.fleetPlan(f, o)).toEqual(["takes captured traders home to 'Mira'"]);
+	});
+	it('reports both', () => {
+		expect(w.reportLines([
+			{ type: 'trade_sold', fleet: 't', star: 'Vega', planet: 0, cargo: 'food', count: 3, paid: 9, owner: 'p2' }, { type: 'trade_sold', fleet: 't', star: 'Mira', planet: 1, cargo: 'goods', count: 1, paid: 2, owner: 'p1' },
+			{ type: 'trade_stopped', star: 'Vega', reason: 'off the map' }, { type: 'terraforming', star: 'Mira', planet: 1, paid: 5, put: 15 }, { type: 'terraformed', star: 'Mira', planet: 1, was: 'barren', now: 'sub_terran' }
+		])).toEqual(["Your traders sold 3 food at 'Vega' planet 1 (Alp) for 9 EDP.", "Your traders sold 1 goods at 'Mira' planet 2 for 2 EDP.", "Your traders at 'Vega' gave up their route: off the map.",
+			"5 EDP put into terraforming 'Mira' planet 2 (15 in all).", "Terraforming is done: 'Mira' planet 2 was barren and is sub-terran now."]);
+	});
+});
 
 describe('words', () => {
 	it('names places, ships and planets', () => {

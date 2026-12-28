@@ -13,6 +13,9 @@ roomy (how much more than usual a part holds for this seat, factor), send (when 
   plagues           makes bioweapons, where the game has them, and sends them to those it has met
   visitors          its standing order for scouts of others then; "once ill" (forbidden as soon as a site of its own is sick) or one of the rule's
   (roles) worth_it  {upgrade: rounds that must be left for it to pay for itself}
+  ignores           tracks and rules it takes no notice of (to find out what they are worth)
+  terraform         {share (of a site's income), rounds that must be left}
+  trade             {within (rounds in which a trader has to pay for itself), share}
   timid             keeps away from places near known enemies, and defends only against weaker ones
 With "rules" {rule: changes} the settings are other ones when a game has chosen that rule (as in a pack's own rules).
 """
@@ -21,7 +24,7 @@ from __future__ import annotations
 import copy
 from functools import lru_cache
 
-from .blocks import capital, fog, holds, plagues, produce, sites, travel
+from .blocks import capital, fog, holds, plagues, produce, sites, terraform, trade, travel
 from gamekit.engine import Context
 from gamekit.geometry import dist
 from gamekit.pack import changed
@@ -110,6 +113,8 @@ class Planner:
         self.claimed: set[str] = set()                     # sites some group is already heading for
         self.serial = 0
         self.need_explorer = False
+        self.ignores = set(level.get("ignores", []))
+        self.busy_routes: dict[tuple, int] = {}            # (from, to) -> what traders on it can hold
 
     # -- what it knows ------------------------------------------------------------------------------------------
     def _look(self) -> None:
@@ -169,7 +174,7 @@ class Planner:
 
     # -- orders to groups -----------------------------------------------------------------------------------------
     def mine(self) -> list:
-        return sorted(self.trial.game.groups_of(self.sid), key=lambda x: x.id)
+        return sorted((x for x in self.trial.game.groups_of(self.sid) if "prize" not in x.flags), key=lambda x: x.id)
 
     def new_id(self) -> str:
         while True:
@@ -273,6 +278,8 @@ class Planner:
     def _house_rules(self) -> dict:
         """The standing orders it wants: when to leave a battle and, with bioweapons, whom to let land."""
         want = {"withdraw": dict(self.level["withdraw"])}
+        if trade.data(self.ctx):
+            want["prizes"] = "capture"
         if plagues.data(self.ctx):
             ill, v = any(p.flags.get("sick") for p in self.g.settled(self.sid)), self.level.get("visitors", "once ill")
             want["quarantine"] = True
@@ -406,13 +413,13 @@ class Planner:
         g, seat, items = self.g, self.g.seat(sid), r["upgrades"]
         grown = produce.growth(ctx, p)
         people = p.store(r["people"]) + grown
-        income = produce.values.amount(r["income"], {**p.stores, r["people"]: people}, p.attrs) if produce.pays(ctx, p) else 0
+        income = produce.income_of(ctx, p, people)
         mods = so_far.game.seat(sid).mods
         needs = {m: (produce.price_for(so_far, sid, m), produce.paid(so_far, sid, p, m)) for m in items if m not in mods and produce.is_open(so_far, sid, m)}
         plague = self._weapon(so_far)
         plague = plague if plague in needs else None
         first = max(0, needs[plague][0] - needs[plague][1]) if plague else 0
-        needs = {m: n for m, n in needs.items() if m != plague and items[m]["track"] not in ("bioweapons", "projects")
+        needs = {m: n for m, n in needs.items() if m != plague and items[m]["track"] not in ("bioweapons", "projects", *self.ignores) and self._useful(m)
                  and ctx.rounds - g.round >= self.roles.get("worth_it", {}).get(m, 0)}
         up = next((m for m in level["upgrades"] if m in needs), None) or min(needs, key=lambda m: (needs[m][0], m), default=None)
         need = needs[up][0] - needs[up][1] if up else 0
@@ -438,6 +445,10 @@ class Planner:
                 if self.level.get("room_first"):
                     self.spare -= with_bonus(n)
                 left -= fare(n)
+        buy, left = self._works(p, income, left, besieged)
+        e |= {k: v for k, v in buy.items() if k != "units"}
+        for t, n in buy.get("units", {}).items():
+            units[t] = units.get(t, 0) + n
         cap = produce.pay_cap(r, people)
         first = min(first, int(income * max(0.6, level["research"])), left, first if cap is None else cap)          # (they are cheap)
         need = need if cap is None else min(need, cap - first)
@@ -476,6 +487,107 @@ class Planner:
                 e["delays"] = {plague: 4 if ctx.rounds - g.round > 10 else 2}
         return [e, {"pay": {up: min(income, need)}} if up else {}, {}]
 
+    # -- terraforming and trade ---------------------------------------------------------------------------------------
+    def _useful(self, m: str) -> bool:
+        """Farming and terraforming are for places it has: is there one this would do something for?"""
+        kind = m.removesuffix("_farming").removesuffix("_terraforming")
+        if kind == m:
+            return True
+        ours = [p for p in self.g.settled(self.sid) if p.holder is None and p.attrs["type"] == kind]
+        if m.endswith("_farming"):                         # (it takes a while until they are full)
+            people = self.ctx.pack.blocks["upkeep"]["people"]
+            ours = [p for p in ours if produce.rules(self.ctx).get("farms") or p.store(people) >= 0.6 * sites.capacity(self.ctx, p, "capacity")]
+        if m.endswith("_farming") and self.level.get("farm_any"):
+            ours = [p for p in self.g.settled(self.sid) if p.holder is None and p.attrs["type"] == kind]
+        return bool(ours) and self.ctx.rounds - self.g.round > 12
+
+    def _works(self, p, income: int, left: int, besieged: bool) -> tuple[dict, int]:
+        """What one site pays for terraforming and for traders. Returns ({terraform, units}, what is left)."""
+        ctx, out, more = self.ctx, {}, self.ctx.rounds - self.g.round
+        want, it = self.level.get("terraform"), terraform.job(ctx, self.sid, p) if terraform.data(ctx) else None
+        if want and it and "terraforming" not in self.ignores:
+            put = terraform.put_in(p)
+            done = p.flags.get("works", {}).get("done", 0)
+            n = min(it["most"] - put, left, max(int(income * want["share"]), it["least"] - put))
+            if n > 0 and put + n >= it["least"] and (it["work"] - done) / (put + n) <= more - 1:
+                if not put or n >= 5:
+                    out["terraform"] = n
+                    left -= n
+        want, d = self.level.get("trade"), trade.data(ctx)
+        if want and d and "trade" not in self.ignores and not besieged and p.holder is None:
+            spend = int(income * want["share"])
+            best = max(((self._route_worth(p.parent, s, size) - ctx.pack.units[t]["cost"] / min(want["within"], more * 0.6), t, s) for t, size in d["units"].items()
+                        if ctx.pack.units[t]["cost"] <= min(left, spend) for s in self._partners(p.parent)), default=(0, None, None))
+            if best[0] > 0:
+                out["units"] = {best[1]: 1}
+                left -= ctx.pack.units[best[1]]["cost"]
+                self._take(p.parent, best[2], d["units"][best[1]])
+        return out, left
+
+    def _partners(self, site: str) -> list[str]:
+        d = trade.data(self.ctx)
+        abroad = [s for s in sorted(self.theirs - self.own) if trade.places(self.ctx, self.sid, s) and (d.get("safe") or s not in self.enemies)] if d.get("abroad") else []
+        return [s for s in [*(s for s in sorted(self.own) if s not in self.enemies), *abroad] if s != site and dist(self.pos[s], self.pos[site]) <= 12]
+
+    def _markets(self, site: str) -> list:
+        """The markets there; of others' it can only guess how many people they have."""
+        out = []
+        for p in trade.places(self.ctx, self.sid, site):
+            if self.sid not in (p.owner, p.holder):
+                p = copy.copy(p)
+                p.stores = {trade.data(self.ctx)["people"]: int(0.4 * p.attrs["capacity"])}
+            out.append(p)
+        return out
+
+    def _take(self, a: str, b: str, size: int) -> None:
+        for way in ((a, b), (b, a)):
+            self.busy_routes[way] = self.busy_routes.get(way, 0) + size
+
+    def _route_worth(self, a: str, b: str, size: int) -> float:
+        """What a trader for `size` brings each round between two sites, with those that go there already."""
+        ctx, d = self.ctx, trade.data(self.ctx)
+        way = dist(self.pos[a], self.pos[b])
+        rounds = max(1, -(-way // travel.slowed(ctx, ctx.value("group.speed", travel.rules(ctx)["speed"], self.sid))))
+        trips, total = d["every"] / (2 * rounds), 0.0
+        for x, y in ((a, b), (b, a)):
+            here, there = self._markets(x), self._markets(y)
+            room, taken = size, self.busy_routes.get((x, y), 0)
+            for each, kind in sorted(((max([trade.expected(ctx, d, self.sid, k, q, way) for q in there] or [0]), k) for k in d["goods"]), reverse=True):
+                if not each:
+                    continue
+                n = min(sum(trade.makes(ctx, d, kind, q) for q in here), sum(q.store(d["people"]) // d["takes"] for q in there if trade.price(ctx, d, kind, q, way))) / max(trips, 1)
+                used = min(n, taken)
+                taken -= used
+                n = min(room, n - used)
+                total += n * each
+                room -= n
+        return total / (2 * rounds)
+
+    def trade(self, groups: list) -> set[str]:
+        """Every trader has a route: the best there is for it now. Returns the groups that are traders."""
+        d, out = trade.data(self.ctx), set()
+        if not d:
+            return out
+        fresh = []
+        for x in (x for x in groups if trade.is_trader(self.ctx, x)):
+            out.add(x.id)
+            t = x.flags.get("trade")
+            if t and all(s in self.own or s in self.theirs and trade.places(self.ctx, self.sid, s) for s in t["stops"]):
+                self._take(*t["stops"], trade.hold(self.ctx, x))
+            elif x.site:
+                fresh.append(x)
+        for x in fresh:
+            size = trade.hold(self.ctx, x)
+            pairs = [(self._route_worth(a, b, size) / (1 + 0.1 * min(dist(self.pos[x.site], self.pos[a]), dist(self.pos[x.site], self.pos[b]))), a, b)
+                     for a in sorted(self.own) for b in self._partners(a) if (a < b or b not in self.own) and a not in self.enemies]
+            for worth, a, b in sorted(pairs, reverse=True)[:5]:
+                near = a if dist(self.pos[x.site], self.pos[a]) <= dist(self.pos[x.site], self.pos[b]) else b
+                if worth > 0 and (x.site == near or self.route(x, near) is not None):
+                    self.orders.append({"do": "trade", "group": x.id, "stops": [near, b if near == a else a]})
+                    self._take(a, b, size)
+                    break
+        return out
+
     # -- all of it ------------------------------------------------------------------------------------------------------
     def answer(self) -> list[dict]:
         have = self.g.seat(self.sid).standing
@@ -484,7 +596,7 @@ class Planner:
         self.split()
         self.gather()
         all_mine = self.mine()
-        busy = self.deliver(all_mine)
+        busy = self.deliver(all_mine) | self.trade(all_mine)
         all_mine = [x for x in all_mine if x.id not in busy]
         for x in all_mine:                                 # settlers first: they pick their places before anyone else
             if self.free(x) and self.carried(x):
@@ -503,7 +615,7 @@ class Planner:
         """Without what would be refused. That should not happen, but an order must never hold up a game."""
         for _ in range(5):
             t = Context(self.ctx.pack, self.g.copy(), self.ctx.step)
-            bad = {i for i, _ in travel.apply_orders(t, self.sid, orders) + sites.check_orders(t, self.sid, orders) + plagues.check_orders(t, self.sid, orders)}
+            bad = {i for i, _ in travel.apply_orders(t, self.sid, orders) + sites.check_orders(t, self.sid, orders) + plagues.check_orders(t, self.sid, orders) + trade.check_orders(t, self.sid, orders)}
             if not bad:
                 return orders
             orders = [a for i, a in enumerate(orders) if i not in bad]

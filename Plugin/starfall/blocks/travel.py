@@ -2,7 +2,7 @@
 stopped at a site where an enemy is.
 
 Data ("move_together"): speed, enter_cost, slow_speed, zone (radius around a site), max_merged, max_waypoints,
-unlimited (tag of units not tied to supply), lots {of, units} (these units split only in lots of so many, or all),
+unlimited (tag of units not tied to supply), slower {tag, by} (units that are so much slower than the others of their seat), charted (tag of units that go only to sites their seat knows, and find out nothing), lots {of, units} (these units split only in lots of so many, or all),
 names {unit: plural}, merged_name, mixed_name.
 """
 from __future__ import annotations
@@ -51,6 +51,10 @@ def default_name(ctx, sid: str, units: dict, merged: bool = False) -> str:
 def reorganize(ctx, sid: str, a: dict) -> str | None:
     """Carry out one split, merge or dissolve order. Returns what is wrong, or None."""
     G = ctx.game.groups
+    if any(i in G and "prize" in G[i].flags for i in (a["groups"] if a["do"] == "merge" else [a["group"]])):
+        return "a group with a prize takes it home first"
+    if any(i in G and "trade" in G[i].flags for i in (a["groups"] if a["do"] == "merge" else [a["group"]])):
+        return "a trader on its route cannot be reorganized"
     if a["do"] == "merge":
         ids = a["groups"]
         if len(ids) < 2 or len(set(ids)) != len(ids):
@@ -80,7 +84,7 @@ def reorganize(ctx, sid: str, a: dict) -> str | None:
             return f"you already have a group called '{name}'"
         same = all(g.standing == gs[0].standing for g in gs)
         new = G[a["new_id"]] = Group(a["new_id"], sid, units, gs[0].pos, gs[0].site, gs[0].box, left=gs[0].left, merged=True,
-                               arrived=max((g.arrived or 0) for g in gs) or None, flags=_ill(*gs),
+                               arrived=max((g.arrived or 0) for g in gs) or None, flags=_ill(*gs) | _aboard(gs),
                                name=name or default_name(ctx, sid, units, merged=True), standing=dict(gs[0].standing) if same else {})
         holds.join(new, gs)
         return None
@@ -125,6 +129,18 @@ def reorganize(ctx, sid: str, a: dict) -> str | None:
         if t in g.flags.get("loads", {}):
             holds.put(G[ids[t]], t, holds.loads(g, t))
     return None
+
+
+def _aboard(groups) -> dict:
+    """The goods and the money of traders that become one group (see blocks/trade.py)."""
+    cargo, out = {}, {}
+    for g in groups:
+        for k, n in g.flags.get("cargo", {}).items():
+            cargo[k] = cargo.get(k, 0) + n
+    if cargo:
+        out = {"cargo": cargo, "from": next(g.flags["from"] for g in groups if g.flags.get("cargo"))}
+    money = sum(g.flags.get("money", 0) for g in groups)
+    return out | ({"money": money} if money else {})
 
 
 def _ill(*groups) -> dict:
@@ -215,9 +231,15 @@ def zone_entry(points: list[Point], center: Point, radius: float) -> float | Non
 
 
 def speed(ctx, g: Group) -> float:
-    """The seat's speed; a group of one kind of unit may have its own (group.speed.<unit>)."""
+    """The seat's speed; a group of one kind of unit may have its own (group.speed.<unit>). One with slower units goes at their speed."""
     v = ctx.value("group.speed", rules(ctx)["speed"], g.owner)
-    return float(ctx.value(f"group.speed.{next(iter(g.units))}", v, g.owner) if len(g.units) == 1 else v)
+    v = ctx.value(f"group.speed.{next(iter(g.units))}", v, g.owner) if len(g.units) == 1 else v
+    return float(slowed(ctx, v) if (s := rules(ctx).get("slower")) and ctx.has_unit(g, s["tag"]) else v)
+
+
+def slowed(ctx, v: float) -> float:
+    """What is left of a speed for the slower units ("slower": {tag, by}), at least 1."""
+    return max(1, v - rules(ctx)["slower"]["by"])
 
 
 def start_of(ctx, g: Group) -> Point:
@@ -247,9 +269,17 @@ def stops(ctx, g: Group, route: list[Point]) -> list[Point]:
 
 
 def tied(ctx, g: Group) -> bool:
-    """Does supply range limit this group?"""
+    """Does supply range limit this group? (Not one that takes a prize home.)"""
+    if "prize" in g.flags:
+        return False
     free = ctx.tagged(rules(ctx)["unlimited"])
     return any(t not in free and n > 0 for t, n in g.units.items())
+
+
+def charted(ctx, g: Group, every: bool = False) -> bool:
+    """May this group go only to sites that its seat knows? (every: is it made of nothing but such units?)"""
+    held = ctx.tagged(rules(ctx).get("charted"))
+    return (all if every else any)(t in held for t in g.units)
 
 
 def plan(ctx, sid: str, a: dict):
@@ -257,6 +287,8 @@ def plan(ctx, sid: str, a: dict):
     r, g, m = rules(ctx), ctx.game.groups.get(a["group"]), ctx.map
     if g is None or g.owner != sid:
         return f"no such group {a['group']!r}", None, None
+    if "prize" in g.flags:
+        return "a group with a prize takes it home first", None, None
     anywhere = ctx.allowed("orders.anywhere", sid)
     off = g.pos is None
     start, to = start_of(ctx, g), a.get("to")
@@ -277,6 +309,8 @@ def plan(ctx, sid: str, a: dict):
             return "that is off the map", None, None
         goal = m.site_near(dest, 0.05)
         dest = m.pos[goal] if goal else dest
+    if charted(ctx, g) and (goal is None or sid not in ctx.game.sites[goal].known_by):
+        return "some units of this group go only to sites you know", None, None
     if not anywhere:
         if goal is None:
             return "the destination must be a site", None, None
@@ -329,6 +363,7 @@ def apply_orders(ctx, sid: str, actions: list[dict]) -> list[tuple[int, str]]:
                 continue
             g = ctx.game.groups[a["group"]]
             g.goal, g.route = goal, list(route)
+            g.flags.pop("trade", None)                     # (a move order ends a trade route)
     return bad
 
 

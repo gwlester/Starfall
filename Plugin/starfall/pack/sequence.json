@@ -14,6 +14,7 @@
     {"block": "sight"},
     {"block": "explore"},
     {"block": "plagues", "act": "log", "rule": "bioweapons"},
+    {"block": "prizes", "act": "chase", "rule": "trade"},
     {"block": "battle_barrage"},
     {"block": "plagues", "act": "visitors", "rule": "bioweapons"},
     {"block": "siege"},
@@ -28,7 +29,10 @@
     {"block": "mishaps", "rule": "disasters"},
     {"block": "plagues", "act": "toll", "rule": "bioweapons"},
     {"block": "capital", "act": "fall", "rule": "capitals"},
+    {"block": "prizes", "act": "home", "rule": "trade"},
+    {"block": "trade", "rule": "trade"},
     {"block": "produce"},
+    {"block": "terraform", "rule": "terraforming"},
     {"block": "plagues", "act": "projects", "rule": "bioweapons"},
     {"block": "meet"},
     {"block": "eliminate"}

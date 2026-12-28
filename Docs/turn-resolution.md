@@ -269,6 +269,34 @@ Creation option, off by default. Only in the plugin: the old server never had it
 - **Losses:** which transport is lost is rolled when they are not all alike; everybody aboard dies (event `people_lost`).
 - **AI:** all research level 2, and higher levels only while enough turns are left (30 and 40). They send away as many people as before, in fewer ships.
 
+## 10i. Optional rule J: agriculture (`Plugin/starfall/blocks/produce.py`, "farms")
+
+- **Research:** one technology for each type of planet: terran 25, sub-terran 35, minimal-terran 45, barren 55 EDP (the last needs Controlled Environment). Planets of that type hold 20 million more people.
+- **Food:** a colony on such a planet earns (capacity − people) × 0.5 EDP more when it produces, but never more than half an EDP for each million who live there.
+
+## 10j. Optional rule K: terraforming (`Plugin/starfall/blocks/terraform.py`)
+
+- **Research:** sub-terran into terran 25, minimal-terran into sub-terran 35, barren into sub-terran 45 EDP (needs Controlled Environment). Not together with expanded technology, whose Climate Control does the same at once.
+- **Work:** 60, for barren planets 90. A colony pays from its own income when it produces, at least 5 EDP to begin and at most 15 in all (22 for barren). Every turn the work goes on by all that has been put in so far: 60 takes 12 turns with 5 EDP, 6 with 10, 4 with 15. It rests while somebody else holds the colony, and is lost with the colony.
+
+## 10k. Optional rule L: trade (`Plugin/starfall/blocks/trade.py`, `prizes.py`)
+
+- **Traders:** small 6 EDP with room for 3, medium 10 and 6, large 18 and 12. Unarmed, not tied to command range, 1 slower than the player's other ships (at least 1); a fleet with a trader goes at its speed.
+- **Known stars only:** a fleet with a trader goes only to stars its player has explored or been told about. Traders alone explore nothing where they are stopped on their way.
+- **Order `trade`** (fleet_id, stops): two stars; the fleet goes to and fro by itself until it gets a move order.
+- **Cargo:** food from terran planets (1 for 4 million people), sells for 1 on sub-terran, 2 on minimal-terran and barren; metals from mineral-rich planets (1 for 2 million), sell for 2 where there are factories, else 1; goods from factories (1 each), sell for 2 where there are none. 1 more from 6 hexes on. A market buys 1 of each kind for 3 million people. Markets are fresh every 4 turns.
+- **Abroad:** with players met. A colony of another race pays from 2 less to 3 more, by dice for each colony and cargo, anew every 4 turns and known on arrival. The owner of the market earns 1 EDP for 2 units.
+- **Overcrowded planets** (rule M) pay 2 more for food, terran ones too, and sell none.
+- **Money** goes to the colony where the trader sells at home, or is carried to the next own colony, and is part of its next production.
+- **Fleeing** (before ship combat): the hosts of a trader on its route leave it alone. Where any other armed enemy is, traders leave as in a retreat; those in a mixed fleet leave it. Each warship of the traders' player keeps one enemy warship busy, the strongest first. Each other one that can move, the weakest first, has one try at one trader: a roll of 1 to 3 on a six-sided die catches it, 1 more for each point of speed it is faster (always 1 to 5).
+- **Standing order `prizes`** (empire or fleet): `fire` (default) shoots at the trader caught, as in a round of combat; a miss lets it go on. `capture` makes it heave to, if the player has a colony to take it to.
+- **Escort:** one warship goes with each captured trader to the player's nearest colony, at the trader's speed, not tied to command range. It takes no orders, does not fight, and counts for no battle, siege or conquered planet. Where an enemy warship is, it flees like a trader, and the trader can be taken from it. At the colony the trader and its cargo belong to the player, and its money goes to the colony.
+
+## 10l. Optional rule M: overcrowding (`Plugin/starfall/blocks/produce.py`, "crowding")
+
+- People over a planet's limit do not die. They earn nothing, and the colony earns 1 EDP less for every 2 million of them. They go on growing in number.
+- They do not count for the victory with 500 million people.
+
 ## 10f. Capture the Flag (`engine/capital.py`)
 
 Creation option. Counts as a way to win for a game with no turn limit.
@@ -292,8 +320,8 @@ Off by default. Each race carries one advantage; Humans have none.
 
 - **Points:** 3 per controlled terran planet, 1 per sub-terran, 0 otherwise. A player controls a planet when: (a) their colony is on it, even with enemy ships there; (b) they hold it conquered and have a warship at the star; (c) it is empty and they have any ship at the star; (d) it is empty, they have a colony on another planet of the star, and no enemy ships are there.
 - **Standings:** points, then own population (colonies nobody holds conquered); equal on both share the place. An empire an AI plays or that is frozen is scored with a note; removed and eliminated empires score 0.
-- **Game length:** 10 to 44 turns, or no turn limit. Production never stops in a game with no turn limit.
-- **Ways to win** (rule H, creator's choice, any game; a game with no turn limit needs one): control 10 terran planets; 500 million of your own people. Checked at the end of every turn, after elimination. Two or more at once: the standings decide among them.
+- **Game length:** 44 to 999 turns, or no turn limit. Production never stops in a game with no turn limit.
+- **Ways to win** (rule H, creator's choice, any game; a game with no turn limit needs one): control 10 terran planets; 500 million of your own people (with rule M, only those who have room). Checked at the end of every turn, after elimination. Two or more at once: the standings decide among them.
 - **The game ends** at the last turn (standings), when a way to win is reached, when one human is left (that human wins; not in a solo game), when no human is left (standings), or when an admin ends it (standings).
 - During the game each player sees only their own score, without planets at stars they have not explored (a fleet with "do not explore" may be at one; the points would tell what is there). Those planets still count for winning and for the final standings; at the end everyone sees the full standings with every empire revealed.
 

@@ -58,6 +58,7 @@ class StandingOrder:
     visitors: Optional[str] = None         # bioweapons: "welcome", "forbid" or "fire" (scouts of others at your colonies)
     quarantine: Optional[bool] = None      # bioweapons: your fleets stay at your sick colonies
     fleet_id: Optional[str] = None
+    prizes: Optional[str] = None           # trade: "fire" at the enemy's traders, or "capture" them; also for one fleet
 
 
 @dataclass
@@ -112,10 +113,17 @@ class ReleaseOrder:
 
 
 @dataclass
+class TradeOrder:
+    """Trade: a fleet of traders goes to and fro between two stars and sells there what it brings, until it is given a move order."""
+    fleet_id: str
+    stops: list[str]
+
+
+@dataclass
 class ProductionOrder:
     """What a player spends in a production phase. `colonies` is a list of dicts, one per colony being spent:
     {"star": name, "planet": index, "emigrate": n, "ships": {type: n}, "installations": {type: n}, "research": {tech: ip},
-    "delays": {plague project: turns}}
+    "delays": {plague project: turns}, "terraform": ip}
     (every key but star and planet is optional)."""
     colonies: list = field(default_factory=list)
 
@@ -142,7 +150,7 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(DebarkOrder(d["fleet_id"], int(d["count"]), d.get("planet"), d.get("want")))
             elif kind == "standing":
                 out.append(StandingOrder(d.get("targeting"), d.get("withdraw"), d.get("colony_attack"),
-                                         d.get("destroy_factories"), d.get("visitors"), d.get("quarantine"), d.get("fleet_id")))
+                                         d.get("destroy_factories"), d.get("visitors"), d.get("quarantine"), d.get("fleet_id"), d.get("prizes")))
             elif kind == "ravage":
                 out.append(RavageOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
             elif kind == "load_capital":
@@ -153,6 +161,8 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(DestroyFactoriesOrder(str(d["star"]), int(d["planet"]), int(d["count"])))
             elif kind == "release":
                 out.append(ReleaseOrder(str(d["star"]), int(d["planet"]), str(d["plague"])))
+            elif kind == "trade":
+                out.append(TradeOrder(str(d["fleet_id"]), [str(s) for s in d["stops"]]))
             elif kind == "production":
                 out.append(ProductionOrder([dict(c) for c in d["colonies"]]))
             elif kind == "move":

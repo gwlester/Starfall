@@ -35,6 +35,13 @@
   "plague_badgers": {"kind": "tech", "text": "one try at a plague against Badgers"},
   "plague_human": {"kind": "tech", "text": "one try at a plague against Humans"},
 
+  "terran_farming": {"kind": "tech", "text": "terran planets hold 20 million more people", "add": {"site.capacity.terran": 20}, "allow": ["farms.terran"]},
+  "sub_terran_farming": {"kind": "tech", "text": "sub-terran planets hold 20 million more people", "add": {"site.capacity.sub_terran": 20}, "allow": ["farms.sub_terran"]},
+  "minimal_terran_farming": {"kind": "tech", "text": "minimal-terran planets hold 20 million more people", "add": {"site.capacity.minimal_terran": 20}, "allow": ["farms.minimal_terran"]},
+  "barren_farming": {"kind": "tech", "text": "barren planets hold 20 million more people", "add": {"site.capacity.barren": 20}, "allow": ["farms.barren"]},
+  "sub_terran_terraforming": {"kind": "tech", "text": "sub-terran planets can be made terran"},
+  "minimal_terran_terraforming": {"kind": "tech", "text": "minimal-terran planets can be made sub-terran"},
+  "barren_terraforming": {"kind": "tech", "text": "barren planets can be made sub-terran"},
   "beavers": {"kind": "trait", "starts_with": ["industrial_technology"], "set": {"install.factory.cost": 3},
     "text": "Starts with Industrial Technology; factories always cost 3 EDP."},
   "bwbach": {"kind": "trait", "add": {"site.capacity.red": 10, "site.capacity.orange": 10, "site.capacity.yellow": 5},

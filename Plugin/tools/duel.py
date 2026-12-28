@@ -15,7 +15,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from statistics import stdev
 
-from gamekit.blocks import tally
+from starfall.blocks import tally
 from gamekit.engine import Context
 
 from starfall.plugin import AI, PLUGIN

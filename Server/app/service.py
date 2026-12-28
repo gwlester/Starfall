@@ -594,8 +594,10 @@ class Service(Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Ac
                 rejoin_limit=int(st.get("rejoin_limit", 0) or 0))
         except (TypeError, ValueError) as e:
             return 200, {"ok": False, "errors": [f"settings: {e}"]}
-        if settings.turns is not None and not 10 <= settings.turns <= 44:
-            errors.append("game length: 10 to 44 turns, or no turn limit")
+        if settings.turns is not None and not 44 <= settings.turns <= 999:
+            errors.append("game length: 44 turns or more (up to 999), or no turn limit")
+        if settings.expanded_tech and "K_terraforming" in settings.optional_rules:
+            errors.append("terraforming does not go with expanded technology, which has climate control")
         if any(c not in WIN_CONDITIONS for c in settings.win_conditions):
             errors.append("unknown way to win")
         for c in settings.win_conditions:

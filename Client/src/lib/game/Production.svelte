@@ -6,7 +6,7 @@
 	import type { Game } from './game.svelte.ts';
 	import Pic from './Pic.svelte';
 	import { PLANET, isProject, nice, plural } from './text.ts';
-	import { INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, holds, mostAt, plansFrom, spend, techsAfter, toGo, toOrder, typed, type Plan } from './production.ts';
+	import { INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, holds, mostAt, plansFrom, spend, techsAfter, toGo, toOrder, typed, worksTurns, type Plan } from './production.ts';
 
 	let { g, onclose }: { g: Game; onclose: () => void } = $props();
 	const P = untrack(() => g.view.production);
@@ -28,6 +28,7 @@
 		const all = t === 'factory' ? (factoryLimit(hv, c.population_after_growth) ?? Infinity) - c.factories : t === 'planet_shield' ? (c.shield ? 0 : 1) : t === 'climate_control' ? 1 : Infinity;
 		return mostAt(P, plans, c, all, (o, n) => (o[kind][t] = n));
 	};
+	const mostWorks = (c: Json) => mostAt(P, plans, c, c.terraform.most, (o, n) => (o.terraform = n));
 	const delays: number[] = untrack(() => g.view.plagues?.delays || [0]);
 	const delayOf = (c: Json) => plans[ckey(c)].delays?.[rtech(c)] ?? g.view.plagues?.delay[rtech(c).slice(7)] ?? 0;
 	function setResearch(c: Json, tech: string, ip: number) {
@@ -52,7 +53,7 @@
 		<p class="muted">Each colony spends only its own Excess Domestic Product (EDP); unspent EDP is lost. {P.shared_research
 				? 'Your colonies share research: what any of them pays for a tech adds up, and once paid in full all have it.'
 				: 'Research progress belongs to the colony that pays it; the first colony to pay a tech in full gives it to all your colonies.'} Growth is added first. Emigrants leave in transports (1 EDP each{hold > 1 ? `, for ${hold} million people` : ''}); every 3 emigrants
-			bring 1 extra person (up to the limit shown), who needs {hold > 1 ? 'room' : 'a transport'} too. Population over a planet's capacity at the end dies.</p>
+			bring 1 extra person (up to the limit shown), who needs {hold > 1 ? 'room' : 'a transport'} too. {P.crowding ? `People over a planet's capacity stay alive but earn nothing, and the colony loses 1 EDP for every ${P.crowding} million of them.` : "Population over a planet's capacity at the end dies."}</p>
 		{#each P.colonies as c (ckey(c))}
 			{@render colony(c, plans[ckey(c)], spend(P, plans, c), have(c))}
 		{:else}<p class="muted">You have no colonies, so there is nothing to spend.</p>{/each}
@@ -69,6 +70,8 @@
 		{#if c.besieged}<span class="err">besieged: no ships</span>{/if}
 		{#if !c.pays_ip}<span class="err">no EDP this time (recently conquered)</span>{/if}
 		<div>EDP: <b>{c.ip}</b> <span class={c.ip - s.total < 0 ? 'err' : 'muted'} data-testid="spend">spending {s.total}, {c.ip - s.total >= 0 ? `${c.ip - s.total} left over (lost)` : `${s.total - c.ip} too much`}</span></div>
+		{#if c.food || c.traded}<div class="muted">Of these, {[c.food && `${c.food} from food grown on unused land`, c.traded && `${c.traded} from trade`].filter(Boolean).join(' and ')}.</div>{/if}
+		{#if c.crowded}<div class="err">Overcrowded: {c.population_after_growth - c.capacity} million people too many earn nothing and cost {c.crowded} EDP.</div>{/if}
 		{#if c.can_emigrate}
 			<div class="row">Emigrate <input type="number" min="0" max={mostPeople(c)} value={o.emigrate} oninput={(e) => (o.emigrate = typed(e, mostPeople(c)))} aria-label="Emigrants (millions)" /> million
 				<span class="muted">{o.emigrate ? `→ ${plural(s.transports, 'transport')} (${s.bonus} bonus)` : ''} (bonus limit {c.bonus_limit})</span></div>
@@ -81,6 +84,10 @@
 			{@render buyRow(INST_LABEL[t] || t, 'installations', t, P.costs.requires.installations[t], hv, c,
 				`${t === 'factory' ? factoryCost(hv) : P.costs.installations[t]} EDP each${t === 'factory' && hv.has(P.costs.requires.installations[t]) && factoryLimit(hv, c.population_after_growth) != null ? `, at most ${factoryLimit(hv, c.population_after_growth)} in total (${c.factories} now)` : ''}`)}
 		{/each}
+		{#if c.terraform && c.terraform.most > 0}
+			<div class="row" data-terraform>Terraform into {PLANET[c.terraform.to]} <input type="number" min="0" max={mostWorks(c)} value={o.terraform || 0} disabled={mostWorks(c) < c.terraform.least} oninput={(e) => (o.terraform = typed(e, mostWorks(c)))} aria-label="Terraforming EDP" /> EDP
+				<span class={(o.terraform || 0) > 0 && (o.terraform || 0) < c.terraform.least ? 'err' : 'muted'}>{c.terraform.least ? `at least ${c.terraform.least} to start, ` : `${c.terraform.put} put in, `}at most {c.terraform.most} more{worksTurns(c.terraform, o.terraform || 0) ? ` · done in ${plural(worksTurns(c.terraform, o.terraform || 0)!, 'turn')}` : ''}</span></div>
+		{/if}
 		<div class="row" data-research>Research
 			<select value={rtech(c)} onchange={(e) => setResearch(c, e.currentTarget.value, Math.min(rip(c), mostResearch(c, e.currentTarget.value)))} aria-label="Research for {c.star} {c.planet + 1}">
 				<option value="">(none)</option>

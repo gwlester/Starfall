@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ckey, factoryCost, factoryLimit, most, mostAt, openingCost, planSummary, plansFrom, shipCost, spend, techsAfter, toGo, toOrder } from './production.ts';
+import { ckey, factoryCost, factoryLimit, most, mostAt, openingCost, planSummary, plansFrom, shipCost, spend, techsAfter, toGo, toOrder, worksTurns } from './production.ts';
 
 const P = {
 	techs: ['industrial_technology'],
@@ -12,6 +12,16 @@ const P = {
 };
 
 describe('production', () => {
+	it('counts what goes into terraforming, and says how long it takes', () => {
+		const pl = plansFrom({ ...P, order: [{ star: 'Vega', planet: 1, terraform: 10 }] });
+		expect(spend(P, pl, P.colonies[1]).total).toBe(10);
+		expect(toOrder(P, pl)[1]).toEqual({ star: 'Vega', planet: 1, terraform: 10 });
+		expect(planSummary(P, pl, P.colonies[1])).toContain('10 EDP to terraforming (10 of 40 EDP)');
+		pl['Alcor#0'].research = { robotic_industry: 12 };
+		expect(mostAt(P, pl, P.colonies[0], 40, (o, n) => (o.terraform = n))).toBe(18);
+		expect(worksTurns({ put: 0, work: 60 }, 0)).toBe(null);
+		expect(worksTurns({ put: 5, work: 45 }, 5)).toBe(5);
+	});
 	it('prices ships in pairs where the rules say so', () => {
 		expect(shipCost(P, 'scout', 3)).toBe(8);
 		expect(shipCost(P, 'corvette', 3)).toBe(24);

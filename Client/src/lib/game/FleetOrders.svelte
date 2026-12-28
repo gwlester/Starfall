@@ -5,7 +5,7 @@
 	import { errorText } from '#lib/api.ts';
 	import { untrack, type Snippet } from 'svelte';
 	import type { Game } from './game.svelte.ts';
-	import { PLANET, aboard, placeDest, planetText, plural } from './text.ts';
+	import { PLANET, aboard, cargoText, holdOf, isTrader, marketText, placeDest, planetText, plural } from './text.ts';
 	import ManageFleets from './ManageFleets.svelte';
 
 	let { g, f, extra }: { g: Game; f: Json; extra?: Snippet<[Json]> } = $props();
@@ -58,6 +58,21 @@
 	const ownHere = $derived((v.colonies || []).filter((c: Json) => c.star === f.at && c.status === 'own'));
 	let landAt = $state(0);
 
+	// ---- trade ----
+	const trader = $derived(isTrader(f));
+	/** Stars with a market I may use. */
+	const markets = $derived([...g.systems.values()].filter((s: Json) => s.planets.some((p: Json) => p.market)).map((s: Json) => s.name as string).sort());
+	const route = $derived<string[] | null>(o.trades[f.id] ?? (f.id in o.moves ? null : f.trade?.stops) ?? null);
+	let stops = $state<string[]>(['', '']);
+	$effect(() => {
+		const now = route, here = f.at, all = markets;
+		void f.id;
+		untrack(() => {
+			const first = now?.[0] ?? (all.includes(here) ? here : (all[0] ?? ''));
+			stops = [first, now?.[1] ?? all.find((s) => s !== first) ?? ''];
+		});
+	});
+
 	async function rename() {
 		const name = prompt('New name for this fleet:', f.name);
 		if (name === null) return;
@@ -71,7 +86,10 @@
 
 <div class="fo">
 	<div class="box">
-		{#if going === null && planned !== undefined}
+		{#if f.prize}
+			<span class="ok">Takes captured traders to your nearest colony{f.destination ? `, ${placeDest(f.destination)}` : ''}.</span>
+			<div class="muted">Aboard: {cargoText(f.prize.cargo) || 'nothing'}{f.prize.money ? `, and ${f.prize.money} EDP` : ''}. Until it is there it takes no orders and no part in battles.</div>
+		{:else if going === null && planned !== undefined}
 			<span class="ok">Holds where it is.</span>
 		{:else if going}
 			<span class="ok">Going to {placeDest(going)}{turns ? ` (${turns} turn${turns > 1 ? 's' : ''})` : ''}.</span>
@@ -81,12 +99,31 @@
 		{/if}
 		{#if changed}<button class="small" onclick={() => o.cancelMove(f.id)}>Undo</button>{/if}
 		{#if going}<button class="small" onclick={() => o.moveTo(f.id, null)}>Stop here</button>{/if}
-		<div class="muted hint">To move it, tap a star on the map and press <b>Send here</b>{v.me.techs.includes('unlimited_ship_communication') ? ', or long-press (right-click) empty space' : ''}. On a computer, right-click a star.</div>
+		{#if !f.prize}<div class="muted hint">To move it, tap a star on the map and press <b>Send here</b>{v.me.techs.includes('unlimited_ship_communication') ? ', or long-press (right-click) empty space' : ''}. On a computer, right-click a star.</div>{/if}
 	</div>
 	<div class="row">
 		<button onclick={rename}>Rename</button>
 		<button data-manage onclick={() => (managing = true)}>Manage fleets here…</button>
 	</div>
+
+	{#if trader}
+		<div class="box" data-trade>
+			<b>Trade</b> <span class="muted">(room for {holdOf(f.ships)})</span>
+			{#if route}<div class="ok">Goes to and fro between '{route[0]}' and '{route[1]}'. {#if o.trades[f.id]}<button class="small" onclick={() => o.setTrade(f.id, null)}>Undo</button>{/if}</div>{/if}
+			{#if f.trade}<div class="muted">Aboard: {cargoText(f.trade.cargo) || 'nothing'}{f.trade.money ? `, and ${f.trade.money} EDP to bring home` : ''}.</div>{/if}
+			{#if markets.length < 2}<div class="muted">You need two stars with colonies: yours, or those of players you have met.</div>
+			{:else}
+				<div class="row">
+					{#each [0, 1] as i (i)}<label>{i ? 'and' : 'Between'} <select bind:value={stops[i]} aria-label={i ? 'Second star of the route' : 'First star of the route'}>{#each markets as s (s)}<option>{s}</option>{/each}</select></label>{/each}
+					<button onclick={() => o.setTrade(f.id, [...stops])} disabled={!stops[0] || !stops[1] || stops[0] === stops[1]}>{route ? 'Change route' : 'Start trading'}</button>
+				</div>
+				{#each [...new Set(stops)].filter(Boolean) as s (s)}
+					{#each g.systems.get(s)?.planets.filter((p: Json) => p.market) ?? [] as p (p.index)}<div class="muted">{s} planet {p.index + 1} {marketText(p.market)}</div>{/each}
+				{/each}
+			{/if}
+			<div class="muted">Traders go only to stars you have explored or been told about. They go on by themselves until you send them somewhere or stop them. They sell what they bring, and take what brings the most at the other star.</div>
+		</div>
+	{/if}
 
 	{#if tr && !capitalOrBlocked}
 		<div class="box" data-colonize>

@@ -3,6 +3,9 @@
 Data: people, every, growth {per {kind: divisor}, round}, income (terms), bonus {per, plus} or null, pay_cap (most points for upgrades,
 for each person), pooled (payments for upgrades add up over all of a seat's sites), lots (people leave in lots of so many, or all), units (types for sale),
 send_unit, install {item: {store or becomes {attribute: {from: to}}, cost, requires, max, per_person}}, upgrades {modifier: {level, track, cost, cost_with}}.
+farms {attr, factor, per_head}: with a modifier that allows "farms.<value of attr>", room for people that is not used yields
+factor for each (at most per_head for each who lives there; null: no such limit).
+crowding {one_in}: people over the capacity stay alive, but earn nothing, and the site loses 1 for so many of them.
 Values modifiers may change: growth.per.<kind>, produce.send_unit, carrier.holds (people in each such unit), install.<item>.cost, install.<item>.per_person.
 """
 from __future__ import annotations
@@ -82,6 +85,29 @@ def extra(r: dict, sent: int, grown: int) -> int:
     return min(sent // r["bonus"]["per"], grown + r["bonus"]["plus"]) if sent and r["bonus"] else 0
 
 
+def food(ctx, p: Site, people: int) -> int:
+    """What the room nobody lives in yields, where the owner's modifiers allow "farms.<kind>"."""
+    r = rules(ctx).get("farms")
+    if not r or not ctx.allowed(f"farms.{p.attrs[r['attr']]}", p.owner):
+        return 0
+    n = int(r["factor"] * max(0, capacity(ctx, p, "capacity", p.owner) - people) + 1e-9)
+    return n if r.get("per_head") is None else min(n, int(r["per_head"] * people))
+
+
+def crowded(ctx, p: Site, people: int) -> int:
+    """What a site loses because more people live there than it has room for ("crowding"; without it, they die)."""
+    c = rules(ctx).get("crowding")
+    return max(0, people - capacity(ctx, p, "capacity", p.owner)) // c["one_in"] if c else 0
+
+
+def income_of(ctx, p: Site, people: int) -> int:
+    r = rules(ctx)
+    if not pays(ctx, p):
+        return 0
+    earn = min(people, capacity(ctx, p, "capacity", p.owner)) if r.get("crowding") else people       # those without room earn nothing
+    return max(0, values.amount(r["income"], {**p.stores, r["people"]: earn}, p.attrs) + food(ctx, p, people) - crowded(ctx, p, people))
+
+
 def fits(it: dict, p: Site) -> bool:
     """Can this be put here at all? (What changes a part does nothing for the best kind.)"""
     return all(p.attrs[a] in to for a, to in it.get("becomes", {}).items())
@@ -147,13 +173,18 @@ def offers(ctx, sid: str) -> list[dict]:
             if "per_person" in it:
                 per = ctx.value(f"install.{t}.per_person", it["per_person"], sid)
                 most[t] = None if per is None else per * people if free(it, seat.mods) else 0
+        from . import terraform
         out.append({"site": p.parent, "part": p.index, "attrs": p.attrs, "stores": p.stores, "capacity": capacity(ctx, p, "capacity", sid), "growth": grown, "people": people,
-                    "held": held, "besieged": besieged, "pays": pays(ctx, p), "income": values.amount(r["income"], {**p.stores, r["people"]: people}, p.attrs) if pays(ctx, p) else 0,
+                    "held": held, "besieged": besieged, "pays": pays(ctx, p), "income": income_of(ctx, p, people),
                     "bonus_limit": 0 if held or not r["bonus"] else grown + r["bonus"]["plus"], "pay_cap": pay_cap(r, people), "lots": r.get("lots", 1), "usable": sorted(m for m in usable if m in r["upgrades"]),
                     "units": [] if besieged else [t for t in r["units"] if free(ctx.pack.units[t], usable)],
                     "install": [] if held else [t for t, it in r["install"].items() if free(it, seat.mods) and fits(it, p)], "most": most,
                     "costs": {t: ctx.value(f"install.{t}.cost", it["cost"], sid) for t, it in r["install"].items()},
                     "upgrades": {m: {"cost": price_for(ctx, sid, m), "paid": paid(ctx, sid, p, m)} for m in r["upgrades"] if m not in seat.mods and is_open(ctx, sid, m)}})
+        more = {"traded": sum(p.store(k) for k in r.get("once", [])), "terraform": terraform.offer(ctx, sid, p) if terraform.data(ctx) else None}
+        if pays(ctx, p):
+            more |= {"food": food(ctx, p, people), "crowded": crowded(ctx, p, people)}
+        out[-1] |= {k: v for k, v in more.items() if v}
     return out
 
 
@@ -167,7 +198,7 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
     people = r["people"]
     grown = growth(ctx, p)
     p.stores[people] = p.store(people) + grown
-    income = values.amount(r["income"], p.stores, p.attrs) if pays(ctx, p) else 0
+    income = income_of(ctx, p, p.store(people))
     spent, had = 0, set(seat.mods) if had is None else had
     pay, best, best_n = e.get("pay") or {}, None, 0
     for m in sorted(pay, key=lambda m: (items[m]["level"] if m in items else 0, m)):
@@ -266,6 +297,13 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
                     continue
             spent += ctx.value(f"install.{t}.cost", it["cost"], sid) * n
             installed[t] = n
+    works = e.get("terraform") or 0
+    if works:
+        from . import terraform
+        if why := terraform.wrong(ctx, sid, p, works):
+            bad.append(why)
+        else:
+            spent += works
     if spent > income:
         bad.append(f"spends {spent} but makes only {income}")
     if bad:
@@ -278,12 +316,17 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
         x = g.groups[gid] = Group(gid, sid, {t: n}, ctx.map.pos[p.parent], p.parent, name=default_name(ctx, sid, {t: n}))
         if t not in built:
             holds.put(x, t, aboard)
+    if works:
+        terraform.put(ctx, sid, p, works)
+    if pays(ctx, p):
+        for k in r.get("once", []):                        # income that was only waiting here
+            p.stores.pop(k, None)
     for t, n in installed.items():
         it = r["install"][t]
         if "store" in it:
             p.stores[it["store"]] = p.store(it["store"]) + n
         p.attrs.update({a: to[p.attrs[a]] for a, to in it.get("becomes", {}).items()})
-    died = max(0, p.store(people) - capacity(ctx, p, "capacity")) if p.holder is None else 0
+    died = max(0, p.store(people) - capacity(ctx, p, "capacity")) if p.holder is None and not r.get("crowding") else 0
     p.stores[people] -= died
     ctx.emit("production", seat=sid, site=p.parent, part=p.index, growth=grown, income=income, spent=spent, sent=send, bonus=bonus,
              built=arrivals, installed=installed, died=died, people=p.store(people), wasted=income - spent, next=next_due(ctx, p, g.round + 1))
@@ -299,7 +342,7 @@ def fallback(ctx, sid: str, p: Site) -> dict:
     if not m or m in ctx.game.seat(sid).mods or not is_open(ctx, sid, m) or not pays(ctx, p):
         return {}
     r = rules(ctx)
-    income = values.amount(r["income"], {**p.stores, r["people"]: p.store(r["people"]) + growth(ctx, p)}, p.attrs)
+    income = income_of(ctx, p, p.store(r["people"]) + growth(ctx, p))
     n = min(income, price_for(ctx, sid, m) - paid(ctx, sid, p, m), income if (cap := pay_cap(r, p.store(r["people"]) + growth(ctx, p))) is None else cap)
     return {"pay": {m: n}} if n > 0 else {}
 

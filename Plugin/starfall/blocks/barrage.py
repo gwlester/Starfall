@@ -90,10 +90,15 @@ def shoot(ctx, u: Unit, target: Unit, shots: int) -> bool:
     return any(fire(ctx, u.cls, target.cls) for _ in range(shots))
 
 
+def escorting(g) -> bool:
+    """Is it taking a prize home (see blocks/prizes.py)? Then it counts for nothing in any fight."""
+    return "prize" in g.flags
+
+
 def units_at(ctx, site: str, sid: str) -> list[Unit]:
     out = []
     for g in ctx.game.groups_at(site):
-        if g.owner == sid:
+        if g.owner == sid and not escorting(g):
             for t in sorted(g.units):
                 d = ctx.pack.units[t]
                 out += [Unit(f"{g.id}:{t}:{i}", sid, g.id, t, d["class"], "armed" in d.get("tags", [])) for i in range(g.units[t])]
@@ -102,7 +107,7 @@ def units_at(ctx, site: str, sid: str) -> list[Unit]:
 
 def armed_at(ctx, site: str, sid: str) -> int:
     armed = ctx.tagged("armed")
-    return sum(n for g in ctx.game.groups.values() if g.owner == sid and g.site == site for t, n in g.units.items() if t in armed)
+    return sum(n for g in ctx.game.groups.values() if g.owner == sid and g.site == site and not escorting(g) for t, n in g.units.items() if t in armed)
 
 
 def tally(units: list[Unit]) -> dict[str, int]:
@@ -167,16 +172,19 @@ class BattleBarrage(Block):
 
 
 def _hostile(ctx, site: str) -> bool:
-    who = sorted({g.owner for g in ctx.game.groups.values() if g.site == site})
+    from . import trade
+    who = sorted({g.owner for g in ctx.game.groups.values() if g.site == site and not escorting(g) and not trade.left_alone(ctx, g)})
     return any(ctx.game.enemies(a, b) for i, a in enumerate(who) for b in who[i + 1:])
 
 
 def battle(ctx, site: str) -> None:
     g, r = ctx.game, rules(ctx)
-    here = [x for x in g.groups.values() if x.site == site]
+    from . import trade
+    spared = {x.id for x in g.groups.values() if x.site == site and (escorting(x) or trade.left_alone(ctx, x))}
+    here = [x for x in g.groups.values() if x.site == site and x.id not in spared]
     b = Battle(site, sorted({x.owner for x in here}), {x.owner for x in here if x.arrived == g.round})
     for s in b.sides:
-        b.units += units_at(ctx, site, s)
+        b.units += [u for u in units_at(ctx, site, s) if u.group not in spared]
     start = {s: tally(b.of(s)) for s in b.sides}
     outcome = "decided"
     if not any(u.armed for u in b.units):
@@ -331,9 +339,10 @@ def _away(ctx, here, support):
 
 def _head_home(ctx, g, left: str) -> None:
     g.goal, g.route = None, []
-    m = ctx.map
+    from .travel import charted
+    m, only_known = ctx.map, charted(ctx, g)
     own = [p.parent for p in ctx.game.settled(g.owner) if p.holder is None and p.parent != left]
-    for pool in (own, [s for s in m.pos if s != left]):
+    for pool in (own, [s for s in m.pos if s != left and (not only_known or g.owner in ctx.game.sites[s].known_by)], [left] if only_known else []):
         if pool:
             goal = min(pool, key=lambda s: (dist(g.pos, m.pos[s]), s))
             route = m.obstacles.route(g.pos, m.pos[goal])[1:]
@@ -352,7 +361,7 @@ class Siege(Block):
     def run(self, ctx) -> bool:
         g = ctx.game
         for site in g.top_sites():
-            who = {x.owner for x in g.groups.values() if x.site == site.id}
+            who = {x.owner for x in g.groups.values() if x.site == site.id and not escorting(x)}
             if len(who) != 1 or not g.parts(site):
                 continue
             sid = next(iter(who))

@@ -147,7 +147,7 @@ class Raid(Block):
                     continue
                 left = a["count"]
                 if d.get("rate"):
-                    can = sum(ctx.pack.units[t].get(d["rate"], 0) * n for x in g.groups_at(a["site"]) if x.owner == sid for t, n in x.units.items())
+                    can = sum(ctx.pack.units[t].get(d["rate"], 0) * n for x in g.groups_at(a["site"]) if x.owner == sid and "prize" not in x.flags for t, n in x.units.items())
                     left = can - used.get(a["site"], 0)
                 n = max(0, min(a["count"], left, p.store(d["store"])))
                 if not n and d.get("rate"):
@@ -187,7 +187,7 @@ class Upkeep(Block):
                         p.holder = p.held_since = None
                         ctx.emit("freed", seats=[p.owner], site=site.id, part=p.index)
                 over = p.store(s["people"]) - capacity(ctx, p, s["capacity"])
-                if over > 0:
+                if over > 0 and not ctx.pack.blocks["produce"].get("crowding"):
                     p.stores[s["people"]] -= over
                     ctx.emit("overcrowded", seats=[p.owner], site=site.id, part=p.index, lost=over)
                 if p.store(s["people"]) <= 0:
@@ -201,7 +201,9 @@ def capacity(ctx, p, attr: str, who: str | None = None) -> int:
     site.capacity.<value> for one value of the attribute `by` of the whole site."""
     who, by = who or p.owner, ctx.pack.blocks["upkeep"].get("by")
     n = ctx.value("site.capacity", p.attrs[attr], who)
-    return ctx.value(f"site.capacity.{ctx.game.sites[p.parent].attrs[by]}", n, who) if by else n
+    n = ctx.value(f"site.capacity.{ctx.game.sites[p.parent].attrs[by]}", n, who) if by else n
+    own = ctx.pack.blocks["upkeep"].get("by_part")         # (and for one value of this attribute of the part itself)
+    return ctx.value(f"site.capacity.{p.attrs[own]}", n, who) if own else n
 
 
 def kind_for(ctx, sid: str, p) -> str | None:

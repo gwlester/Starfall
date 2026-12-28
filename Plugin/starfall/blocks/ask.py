@@ -7,9 +7,9 @@ from gamekit.blocks import Block, register
 
 def allowed(ctx) -> list[str] | None:
     """The orders there are in this game."""
-    from . import plagues
+    from . import plagues, trade
     allow = ctx.step.get("allow")
-    return [*allow, "release"] if allow and plagues.data(ctx) else allow
+    return [*allow, *["release"] * bool(plagues.data(ctx)), *["trade"] * bool(trade.data(ctx))] if allow else allow
 
 
 @register("ask")
@@ -25,13 +25,13 @@ class Ask(Block):
 
     def answer(self, ctx, req, actions) -> bool:
         from gamekit.engine import Context, Refused
-        from . import capital, plagues, produce, sites, travel
+        from . import capital, plagues, produce, sites, trade, travel
         allow = allowed(ctx)
         errors = [(i, f"unknown order {a.get('do')!r}") for i, a in enumerate(actions) if allow and a.get("do") not in allow]
         if not errors:
             trial = Context(ctx.pack, ctx.game.copy())
             errors = capital.load(trial, req.seat, actions) + travel.apply_orders(trial, req.seat, actions)
-            errors += plagues.check_orders(trial, req.seat, actions)
+            errors += plagues.check_orders(trial, req.seat, actions) + trade.check_orders(trial, req.seat, actions)
             errors += sites.check_orders(trial, req.seat, actions) + produce.check_orders(trial, req.seat, actions)
         if errors:
             raise Refused(sorted(errors, key=lambda e: e[0]))
