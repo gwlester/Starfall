@@ -32,7 +32,7 @@ from __future__ import annotations
 import copy
 from functools import lru_cache
 
-from .blocks import capital, cloak, fog, foresight, harvest, holds, illusions, interdict, passages, plagues, prizes, produce, sites, terraform, trade, travel
+from .blocks import boats, capital, cloak, fog, foresight, habitat, harvest, holds, illusions, interdict, passages, plagues, prizes, produce, sites, terraform, trade, travel
 from gamekit.engine import Context
 from gamekit.geometry import dist
 from gamekit.pack import changed
@@ -304,7 +304,7 @@ class Planner:
                 ships = max(1, group * sum(x.count(t) for t in self.plain + self.able) // self.carried(x))
                 t = next((t for t in self.able if x.count(t) >= ships), self.plain[0])
                 units = {t: min(ships, x.count(t))}
-                guard = next((w for w in self.roles["value"] if x.count(w) > 1), None)
+                guard = next((w for w in self.roles["value"] if x.count(w) > 1 and w not in self.ctx.tagged(boats.FIXED)), None)
                 if guard:
                     units[guard] = 1
                 if not self.reorganize({"do": "split", "group": x.id, "units": units, "new_id": self.new_id()}):
@@ -316,11 +316,28 @@ class Planner:
             return
         at: dict[str, list[str]] = {}
         for x in self.mine():
-            if x.site and self.armed(x) and self.free(x):
+            if x.site and self.armed(x) and self.free(x) and not boats.stuck(self.ctx, x.units):
                 at.setdefault(x.site, []).append(x.id)
-        for _, ids in sorted(at.items()):
+        for site, ids in sorted(at.items()):
+            self._embark(site, ids)
             if len(ids) > 1:
                 self.reorganize({"do": "merge", "groups": sorted(ids), "new_id": self.new_id()})
+
+    def _embark(self, site: str, ids: list[str]) -> None:
+        """Boats waiting there go aboard, as far as there is room: they join the groups to be merged."""
+        c, all_ = self.trial, self.trial.game.groups
+        takes = set(boats.data(c).get("takes", []))
+        room = sum(boats.room(c, all_[i].units) - sum(boats.fixed(c, all_[i].units).values()) for i in ids)
+        for x in self.mine() if room > 0 else ():
+            if x.site == site and x.id not in ids and self.free(x) and room > 0 and set(x.units) <= takes:
+                n = x.total()
+                if n > room:
+                    new = self.new_id()
+                    if not self.reorganize({"do": "split", "group": x.id, "units": {next(iter(x.units)): room}, "new_id": new}):
+                        continue
+                    n, x = room, all_[new]
+                ids.append(x.id)
+                room -= n
 
     def settle(self, x) -> None:
         special, n = any(x.count(t) for t in self.able), self.carried(x)
@@ -427,7 +444,9 @@ class Planner:
             any(self.go(x, s) for s in self.near(x, [s for s in self.theirs if s not in self.claimed]))
 
     def fight(self, x) -> None:
-        if x.site in self.held:                            # leaving would give it back
+        if x.site in self.own and boats.room(self.ctx, x.units) > 3 * sum(boats.fixed(self.ctx, x.units).values()):
+            return                                         # it waits until there are boats for it
+        if x.site in self.held and not self._garrison(x):  # leaving would give it back
             return
         mine, need = self.value(x), self.level["attack"]
         safe = lambda s: sum(self.value(y) for y in self.trial.game.groups_of(self.sid) if y.site == s and y.id != x.id) >= self.coming[s]                         # noqa: E731
@@ -461,6 +480,16 @@ class Planner:
             return
         if x.pos is None:                                  # still off the map: come in
             any(self.go(x, s) for s in self.near(x, self.pos))
+
+    def _garrison(self, x) -> bool:
+        """Carriers leave a few of their boats at a site it holds, and can go on."""
+        if x.site in self.enemies or not self.level.get("garrison") or boats.room(self.ctx, x.units) == 0:
+            return False
+        if any(y.id != x.id and y.site == x.site and self.armed(y) and self.value(y) for y in self.trial.game.groups_of(self.sid)):
+            return True
+        aboard = boats.fixed(self.ctx, x.units)
+        t = max(aboard, key=aboard.get, default=None)
+        return t is not None and aboard[t] > 2 * self.level["garrison"] and self.reorganize({"do": "split", "group": x.id, "units": {t: self.level["garrison"]}, "new_id": self.new_id()})
 
     def raze(self) -> None:
         """Enemies have come to take a held site back: leave them little."""
@@ -614,6 +643,13 @@ class Planner:
         if install:
             e["install"] = install
         usable = set(seat.mods) | (set(g.seat(p.owner).mods) if p.holder == sid else set())
+        want, d = self.level.get("habitats"), habitat.data(ctx)
+        if want and d and "harvesting" not in self.ignores and not besieged and p.holder is None and ctx.pack.units[d["unit"]]["requires"] in mods and ctx.rounds - g.round > want["rounds"] \
+                and people >= want["full"] * most and habitat.at(ctx, p.parent) is None and left >= ctx.pack.units[d["unit"]]["cost"] and not any(x.count(d["unit"]) for x in g.groups_of(sid)):
+            units[d["unit"]] = 1
+            left -= ctx.pack.units[d["unit"]]["cost"]
+        if not besieged:
+            left = self._boats(p, income, left, usable, units)
         for t in [] if besieged else level["units"]:
             u = ctx.pack.units[t]
             if u.get("requires") in (None, *usable) and left >= u["cost"]:
@@ -631,10 +667,47 @@ class Planner:
         return [e, {"pay": {up: min(income, need)}} if up else {}, {}]
 
     # -- terraforming and trade ---------------------------------------------------------------------------------------
+    def _boats(self, p, income: int, left: int, usable: set, units: dict) -> int:
+        """Guards for a site that others are near, and carriers with what they can hold. Returns what is left."""
+        ctx, U, value = self.ctx, self.ctx.pack.units, self.roles["value"]
+        can = [t for t in produce.rules(ctx)["units"] if U[t].get("requires") in (None, *usable)]
+        fixed = [t for t in can if t in ctx.tagged(boats.FIXED)]
+        here = [x for x in self.g.groups_at(p.parent) if x.owner == self.sid and not illusions.is_one(x)]
+        want = self.level.get("guards")
+        if want and fixed and p.holder is None and any(dist(self.pos[p.parent], self.pos[s]) <= want["near"] for s in {*self.enemies, *self.theirs}):
+            have = sum(value[t] * n for x in here for t, n in boats.fixed(ctx, x.units).items())
+            t = max(fixed, key=lambda t: value[t])
+            n = max(min(int(income * want["share"]), left) // U[t]["cost"], int(left >= U[t]["cost"] and income >= 3 * U[t]["cost"]))
+            n = min(n, -(-max(0, want["value"] - have) // value[t]))
+            if n > 0:
+                units[t] = units.get(t, 0) + n
+                left -= n * U[t]["cost"]
+        holds, want = boats.data(ctx).get("holds", {}), self.level.get("carriers")
+        load = next((t for t in boats.data(ctx).get("takes", []) if t in can), None)
+        if want and load and "carriers" not in self.ignores and ctx.rounds - self.g.round > want["stop"]:
+            waiting = sum(x.count(load) for x in here if not boats.room(ctx, x.units)) - sum(boats.room(ctx, x.units) - x.count(load) for x in here if boats.room(ctx, x.units))
+            budget = min(left, int(income * want["share"]))
+            hulls = [t for t in can if t in holds and U[t]["cost"] <= budget]
+            if waiting >= want["fill"] and hulls:          # the smallest that takes them all, or else the biggest
+                t = min(hulls, key=lambda t: (holds[t] < waiting, holds[t] if holds[t] >= waiting else -holds[t]))
+                units[t] = units.get(t, 0) + 1
+                left, budget, waiting = left - U[t]["cost"], budget - U[t]["cost"], waiting - holds[t]
+            most = max((holds[t] for t in can if t in holds), default=0) if income >= want["income"] or waiting > 0 else 0
+            n = min(max(0, most - waiting if waiting > 0 else max(-waiting, most)), budget // U[load]["cost"])
+            if n > 0:
+                units[load] = units.get(load, 0) + n
+                left -= n * U[load]["cost"]
+        return left
+
     def _useful(self, m: str) -> bool:
         """Farming and terraforming are for places it has: is there one this would do something for?"""
+        if m == "orbital_habitats":
+            want = self.level.get("habitats")
+            return bool(want) and self.ctx.rounds - self.g.round > want["rounds"] + 8
         if m == "solar_collectors":
             return bool(self.level.get("swarm")) and any(harvest.rate(self.ctx, s) >= self.level["swarm"]["hot"] for s in self.own) and self.ctx.rounds - self.g.round > 24
+        if produce.rules(self.ctx)["upgrades"][m]["track"] == "carriers":
+            return bool(self.level.get("carriers"))
         kind = m.removesuffix("_farming").removesuffix("_terraforming")
         if kind == m:
             return True
@@ -781,13 +854,21 @@ class Planner:
             if self.free(x) and self.carried(x):
                 self.settle(x)
         for x in all_mine:
+            if habitat.data(self.ctx) and x.count(habitat.data(self.ctx)["unit"]) and self.free(x):
+                free = [s for s in self.near(x, self.own - set(self.enemies)) if habitat.at(self.ctx, s) is None and s not in self.claimed]
+                if free and free[0] == x.site:
+                    self.orders.append({"do": "unfold", "group": x.id})
+                    self.claimed.add(x.site)
+                else:
+                    any(self.go(x, s) for s in free)
+        for x in all_mine:
             if self.free(x) and x.total() == x.count(self.roles["explorer"]):
                 self.explore(x)
             elif self.free(x) and self.surveys(x) and not self.peek(x) and not (x.site and self.g.round % 2):       # (otherwise it looks for more)
                 stars = sorted(self.pos, key=lambda s: ((sum(map(ord, s + x.id)) + self.g.round) % 7, s))
                 any(self.go(x, s) for s in stars if s != x.site and s not in self.enemies and dist(self.pos[s], travel.start_of(self.trial, x)) <= 8)
         for x in all_mine:
-            if self.free(x) and self.armed(x):
+            if self.free(x) and self.armed(x) and self.value(x) and not boats.stuck(self.ctx, x.units):
                 self.fight(x)
         if cloak.data(self.ctx):
             self.hide()
@@ -801,7 +882,7 @@ class Planner:
         """Without what would be refused. That should not happen, but an order must never hold up a game."""
         for _ in range(5):
             t = Context(self.ctx.pack, self.g.copy(), self.ctx.step)
-            bad = {i for i, _ in travel.apply_orders(t, self.sid, orders) + sites.check_orders(t, self.sid, orders) + foresight.check_orders(t, self.sid, orders) + plagues.check_orders(t, self.sid, orders) + trade.check_orders(t, self.sid, orders)}
+            bad = {i for i, _ in travel.apply_orders(t, self.sid, orders) + habitat.check_orders(t, self.sid, orders) + sites.check_orders(t, self.sid, orders) + foresight.check_orders(t, self.sid, orders) + plagues.check_orders(t, self.sid, orders) + trade.check_orders(t, self.sid, orders)}
             if not bad:
                 return orders
             orders = [a for i, a in enumerate(orders) if i not in bad]

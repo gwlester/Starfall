@@ -104,7 +104,7 @@ def crowded(ctx, p: Site, people: int) -> int:
 def collapse(ctx, p: Site) -> dict | None:
     """{at: with how many people a site collapses, to: how many are left then}, where the rules have it. Held sites collapse too, by the room their owner has made."""
     c = (rules(ctx).get("crowding") or {}).get("collapse")
-    return {"at": c["times"] * capacity(ctx, p, "capacity", p.owner), "to": c["left"][p.attrs[c["attr"]]]} if c else None
+    return {"at": c["times"] * capacity(ctx, p, "capacity", p.owner), "to": c["left"].get(p.attrs[c["attr"]], 0)} if c else None
 
 
 def income_of(ctx, p: Site, people: int) -> int:

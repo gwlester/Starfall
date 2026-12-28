@@ -10,7 +10,7 @@ The view is made from the cut-down copy of the game, never from the game: what i
 from __future__ import annotations
 
 from gamekit.state import Group
-from . import capital, cloak, foresight, harvest, illusions, passages, plagues, produce, sites, supply, tally, terraform, trade, travel
+from . import capital, cloak, foresight, habitat, harvest, illusions, passages, plagues, produce, sites, supply, tally, terraform, trade, travel
 
 FAR = 1_000_000
 
@@ -79,6 +79,9 @@ def known_game(ctx, sid: str):
                 seen[harvest.data(ctx)["store"]] = swarms[i]
             s.clear()
             s.owner, s.stores = owner, seen
+    for i in habitat.unseen(ctx, sid, here):
+        if sid not in (g.sites[i].owner, g.sites[i].holder):
+            new.sites.pop(i, None)
     me, n = new.seat(sid), 0
     me.info = {k: v for k, v in me.info.items() if k in d["own"] or k in d["looks"]}
     for s in new.seats:

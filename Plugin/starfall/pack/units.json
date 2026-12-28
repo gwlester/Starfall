@@ -9,7 +9,12 @@
   "corvette":      {"class": 1, "cost": 8, "tags": ["armed"], "ravage": 1},
   "cruiser":       {"class": 2, "cost": 20, "requires": "cruiser_tech", "tags": ["armed"], "ravage": 3},
   "dreadnought":   {"class": 3, "cost": 40, "requires": "dreadnought_tech", "tags": ["armed"], "ravage": 5},
-  "patrol_boat":   {"class": 1, "cost": 6, "requires": "patrol_boat_tech", "tags": ["armed", "immobile"], "ravage": 1},
-  "gunboat":       {"class": 2, "cost": 15, "requires": "gunboat_tech", "tags": ["armed", "immobile"], "ravage": 3},
-  "monitor":       {"class": 3, "cost": 30, "requires": "monitor_tech", "tags": ["armed", "immobile"], "ravage": 5}
+  "patrol_boat":   {"class": 1, "cost": 4, "tags": ["armed", "immobile"], "ravage": 1},
+  "gunboat":       {"class": 2, "cost": 10, "requires": "cruiser_tech", "tags": ["armed", "immobile"], "ravage": 3},
+  "monitor":       {"class": 3, "cost": 20, "requires": "dreadnought_tech", "tags": ["armed", "immobile"], "ravage": 5},
+  "habitat_ship":  {"class": 0, "cost": 40, "requires": "orbital_habitats", "tags": ["at_risk"]},
+  "carrier_1":     {"class": 2, "cost": 12, "requires": "carrier_1_tech", "tags": ["target"]},
+  "carrier_2":     {"class": 3, "cost": 24, "requires": "carrier_2_tech", "tags": ["target"]},
+  "carrier_3":     {"class": 4, "cost": 36, "requires": "carrier_3_tech", "tags": ["target"]},
+  "carrier_4":     {"class": 5, "cost": 48, "requires": "carrier_4_tech", "tags": ["target"]}
 }

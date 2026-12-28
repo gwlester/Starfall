@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from gamekit.geometry import dist
 from gamekit.state import NOBODY
-from . import foresight, illusions
+from . import boats, foresight, illusions
 
 
 def data(ctx) -> dict | None:
@@ -62,6 +62,6 @@ def look(ctx, sid: str, x) -> dict | None:
         return {"units": dict(x.units)}
     how = foresight.disguise(ctx, sid, x)
     if dimmed(ctx, sid, x):                                # (no numbers to be wrong about: then it is whether they are armed)
-        armed = any(t in ctx.tagged("armed") for t in x.units)
+        armed = any(t in ctx.tagged("armed") for t in boats.face(ctx, x))
         return {"units": {}, "dim": "armed" if how == "stronger" or armed and how != "weaker" else "other"}
-    return {"units": foresight.looks_like(x.units, how)}
+    return {"units": foresight.looks_like(boats.face(ctx, x), how)}

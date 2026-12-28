@@ -6,7 +6,7 @@
 	import type { Game } from './game.svelte.ts';
 	import Pic from './Pic.svelte';
 	import { PLANET, isProject, nice, plural } from './text.ts';
-	import { FULL, INST_LABEL, SHIP_LABEL, ckey, collapses, factoryCost, factoryLimit, holds, illusionText, illusionsLeft, maskOf, mostAt, plansFrom, spend, swarmDone, techsAfter, toGo, toOrder, typed, worksTurns, type Plan } from './production.ts';
+	import { DECK, FULL, INST_LABEL, SHIP_LABEL, ckey, collapses, factoryCost, factoryLimit, holds, illusionText, illusionsLeft, maskOf, mostAt, plansFrom, spend, swarmDone, techsAfter, toGo, toOrder, typed, worksTurns, type Plan } from './production.ts';
 
 	let { g, onclose }: { g: Game; onclose: () => void } = $props();
 	const P = untrack(() => g.view.production);
@@ -92,7 +92,7 @@
 		{/if}
 		{#each c.ship_options as t (t)}
 			{@render buyRow(SHIP_LABEL[t] || t, 'ships', t, P.costs.requires.ships[t], hv, c,
-				`${P.costs.ships[t].cost} EDP each${P.costs.ships[t].pair ? `, ${P.costs.ships[t].pair} per pair` : ''}`)}
+				`${P.costs.ships[t].cost} EDP each${P.costs.ships[t].pair ? `, ${P.costs.ships[t].pair} per pair` : ''}${DECK[t] ? `, room for ${DECK[t]} patrol boats` : ''}`)}
 		{/each}
 		{#each c.installation_options as t (t)}
 			{@render buyRow(INST_LABEL[t] || t, 'installations', t, P.costs.requires.installations[t], hv, c,

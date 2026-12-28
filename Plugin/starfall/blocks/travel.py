@@ -15,7 +15,7 @@ from gamekit import geometry
 from gamekit.geometry import EPS, Point, dist
 from gamekit.state import Group
 from gamekit.blocks import Block, register
-from . import capital, cloak, foresight, holds, illusions, interdict, passages, plagues, supply
+from . import boats, capital, cloak, foresight, holds, illusions, interdict, passages, plagues, supply
 
 
 def rules(ctx) -> dict:
@@ -113,6 +113,9 @@ def reorganize(ctx, sid: str, a: dict) -> str | None:
             return str(e)
         if name and taken(ctx, sid, name):
             return f"you already have a group called '{name}'"
+        rest = {t: n - units.get(t, 0) for t, n in g.units.items()}
+        if g.site is None and g.pos is not None and (boats.stuck(ctx, units) or boats.stuck(ctx, rest)):
+            return "boats cannot be left behind between the sites"
         for t, n in units.items():
             g.lose(t, n)
         new = G[a["new_id"]] = Group(a["new_id"], sid, dict(units), g.pos, g.site, g.box, g.goal, list(g.route), g.left, False, g.arrived,
@@ -121,6 +124,8 @@ def reorganize(ctx, sid: str, a: dict) -> str | None:
         return None
     if not g.merged:
         return "only a merged group can be dissolved"
+    if g.site is None and g.pos is not None and boats.fixed(ctx, g.units):
+        return "boats cannot be left behind between the sites"
     ids = {t: a.get("new_ids", {}).get(t, f"{g.id}.{t}") for t in g.units}
     if any(i in G and i != g.id for i in ids.values()) or len(set(ids.values())) != len(ids):
         return "new group ids clash with existing groups"
@@ -300,8 +305,8 @@ def plan(ctx, sid: str, a: dict, spot: bool = False):
     anywhere = ctx.allowed("orders.anywhere", sid)
     off = g.pos is None
     start, to = start_of(ctx, g), a.get("to")
-    if to is not None and ctx.has_unit(g, "immobile"):
-        return "some units of this group can never leave their site (split them off first)", None, None
+    if to is not None and boats.stuck(ctx, g.units):
+        return boats.why(ctx, g.units), None, None
     if not off and not anywhere and g.goal is not None and g.site is None:
         return "the group is under way and cannot be redirected until it reaches a site", None, None
     if to is None:
@@ -410,6 +415,9 @@ class MoveTogether(Block):
         wells = {s.id: interdict.wells(ctx, s.id) for s in game.seats} if interdict.data(ctx) else {}
         for gid, g in sorted(game.groups.items()):
             if game.seat(g.owner).status == "removed" or not g.route:
+                continue
+            if boats.stuck(ctx, g.units):                  # (it was stopped on its way and has lost a carrier)
+                g.goal, g.route = None, []
                 continue
             s = speed(ctx, g)
             start, route, budget = start_of(ctx, g), list(g.route), s

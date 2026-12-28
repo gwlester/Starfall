@@ -133,7 +133,7 @@
 			<span><select id="cScen" bind:value={scenario}><option value="standard">standard (enter from the edge)</option><option value="space_gamer_2">quick start (home colonies)</option></select>
 				<label class="inl"><input type="checkbox" bind:checked={opening} disabled={scenario !== 'standard'} /> opening purchase (25 EDP)</label></span>
 			<span class="lab">Technology</span>
-			<span><label class="inl"><input type="checkbox" bind:checked={expanded} /> expanded technology variant (patrol boats, gunboats, monitors, mega missile bases, climate control, Improved Defense; corvettes need research).</label> <span class="muted"><b>Better in long games:</b> it has more to pay for, and most of level 3 and 4 comes after turn 44.</span></span>
+			<span><label class="inl"><input type="checkbox" bind:checked={expanded} /> expanded technology variant (carriers for patrol boats, mega missile bases, climate control, Improved Defense; corvettes need research).</label> <span class="muted"><b>Better in long games:</b> it has more to pay for, and most of level 3 and 4 comes after turn 44.</span></span>
 			<span class="lab">Capture the Flag</span>
 			<span><label class="inl"><input type="checkbox" bind:checked={ctf} /> each player gets a capital (a new star by their entry point, 20 million colony); lose it and your empire falls; the last capital standing wins.</label> <span class="muted"><b>Better with no turn limit:</b> hardly any such game is decided by turn 44.</span></span>
 			<label for="cDis">Random disasters</label>

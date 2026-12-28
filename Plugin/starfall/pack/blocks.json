@@ -61,7 +61,10 @@
    "transport_cet": "Transports",
    "corvette": "Corvettes",
    "cruiser": "Cruisers",
-   "dreadnought": "Dreadnoughts"
+   "dreadnought": "Dreadnoughts",
+   "patrol_boat": "Patrol Boats",
+   "gunboat": "Gunboats",
+   "monitor": "Monitors"
   },
   "merged_name": "Task Force",
   "mixed_name": "Fleet"
@@ -133,7 +136,9 @@
      "dice": 2,
      "exact": 10
     },
-    "3": "never"
+    "3": "never",
+    "4": "never",
+    "5": "never"
    },
    "2": {
     "0": {
@@ -155,7 +160,9 @@
      "sides": 6,
      "dice": 2,
      "exact": 10
-    }
+    },
+    "4": "never",
+    "5": "never"
    },
    "3": {
     "0": "always",
@@ -173,6 +180,16 @@
      "sides": 6,
      "dice": 1,
      "upto": 2
+    },
+    "4": {
+     "sides": 6,
+     "dice": 1,
+     "upto": 1
+    },
+    "5": {
+     "sides": 6,
+     "dice": 2,
+     "exact": 10
     }
    }
   },
@@ -293,7 +310,10 @@
    "scout",
    "corvette",
    "cruiser",
-   "dreadnought"
+   "dreadnought",
+   "patrol_boat",
+   "gunboat",
+   "monitor"
   ],
   "send_unit": "transport",
   "install": {

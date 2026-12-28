@@ -1,9 +1,9 @@
 {
  "roles": {
-  "value": {"corvette": 1, "cruiser": 3, "dreadnought": 6},
+  "value": {"corvette": 1, "cruiser": 3, "dreadnought": 6, "patrol_boat": 1, "gunboat": 3, "monitor": 6, "carrier_1": 0, "carrier_2": 0, "carrier_3": 0, "carrier_4": 0},
   "explorer": "scout",
   "group": 12,
-  "rank": {"terran": 3.0, "sub_terran": 2.0, "minimal_terran": 0.7, "barren": 0.4},
+  "rank": {"terran": 3.0, "sub_terran": 2.0, "minimal_terran": 0.7, "barren": 0.4, "habitat": 0.5},
   "rich": ["rich", 1.3],
   "roomy": [10, 1.15],
   "good": 6, "guess": 4, "walls": {"missile_bases": 1, "adv_missile_bases": 2, "mega_missile_bases": 4},
@@ -23,6 +23,7 @@
  },
  "levels": {
   "cowardly": {
+   "guards": {"near": 5, "share": 0.25, "value": 12},
    "opening": {"units": {"scout": 2}, "pay": {"missile_base_tech": 20}},
    "attack": null,
    "withdraw": {"mode": "rounds", "n": 1},
@@ -34,6 +35,7 @@
    "timid": true
   },
   "cautious": {
+   "guards": {"near": 5, "share": 0.2, "value": 10},
    "opening": {"units": {"scout": 4}, "pay": {"speed_3": 15}},
    "attack": null,
    "withdraw": {"mode": "ratio", "ratio": 1.5},
@@ -45,6 +47,7 @@
    "timid": false
   },
   "balanced": {
+   "guards": {"near": 5, "share": 0.12, "value": 6},
    "opening": {"units": {"scout": 2, "corvette": 1}, "pay": {"industrial_technology": 12}},
    "attack": 8,
    "withdraw": {"mode": "ratio", "ratio": 3.0},
@@ -56,6 +59,7 @@
    "timid": false
   },
   "aggressive": {
+   "guards": {"near": 5, "share": 0.06, "value": 4},
    "opening": {"units": {"scout": 2, "corvette": 2}, "pay": {"cruiser_tech": 4}},
    "attack": 5,
    "withdraw": {"mode": "ratio", "ratio": 5.0},
@@ -72,7 +76,8 @@
     "gates": {"levels": {"cowardly": {"upgrades": {"$is": ["missile_base_tech", "industrial_technology", "speed_3", "wormhole_theory", "advanced_missile_base_tech", "controlled_environment", "improved_industrial_technology", "speed_4", "jump_gates", "gravity_wells", "planet_shield_tech", "robotic_industry", "speed_5", "mass_transit"]}, "gates": {"most": 4, "apart": 5, "income": 20, "rounds": 12}}, "cautious": {"upgrades": {"$is": ["industrial_technology", "missile_base_tech", "speed_3", "wormhole_theory", "controlled_environment", "improved_industrial_technology", "advanced_missile_base_tech", "speed_4", "jump_gates", "gravity_wells", "corvette_tech", "cruiser_tech", "robotic_industry", "planet_shield_tech", "speed_5", "mass_transit"]}, "gates": {"most": 4, "apart": 5, "income": 20, "rounds": 12}}, "balanced": {"upgrades": {"$is": ["industrial_technology", "speed_3", "wormhole_theory", "cruiser_tech", "controlled_environment", "improved_industrial_technology", "speed_4", "jump_gates", "gravity_wells", "missile_base_tech", "speed_5", "dreadnought_tech", "robotic_industry", "extended_ship_range", "unlimited_ship_range", "mass_transit"]}, "gates": {"most": 4, "apart": 5, "income": 20, "rounds": 12}}, "aggressive": {"upgrades": {"$is": ["cruiser_tech", "speed_3", "wormhole_theory", "industrial_technology", "speed_4", "dreadnought_tech", "speed_5", "jump_gates", "gravity_wells", "improved_ship_weaponry", "extended_ship_range", "unlimited_ship_range", "improved_industrial_technology", "mass_transit"]}, "gates": {"most": 4, "apart": 5, "income": 20, "rounds": 12}}}},
     "foresight": {"levels": {"cowardly": {"upgrades": {"$add": ["statistics", "forecasting", "false_signals", "census", "masks"]}, "win_over": {"rounds": 24, "people": 10}, "mask": {"income": 12, "near": 9}}, "cautious": {"upgrades": {"$add": ["statistics", "forecasting", "false_signals", "census", "masks", "assimilation", "illusions"]}, "win_over": {"rounds": 24, "people": 10}, "mask": {"income": 12, "near": 9}, "illusions": {"income": 30, "rounds": 8}}, "balanced": {"upgrades": {"$add": ["statistics", "forecasting", "false_signals", "census", "false_course", "masks", "assimilation", "illusions"]}, "win_over": {"rounds": 24, "people": 10}, "mask": {"income": 12, "near": 9}, "illusions": {"income": 30, "rounds": 8}}, "aggressive": {"upgrades": {"$add": ["false_signals", "false_course", "statistics", "forecasting", "census", "assimilation", "illusions"]}, "win_over": {"rounds": 24, "people": 10}, "illusions": {"income": 30, "rounds": 8}}}},
     "cloaking": {"levels": {"cowardly": {"upgrades": {"$add": ["deep_scan", "tachyon_net"]}}, "cautious": {"upgrades": {"$add": ["deep_scan", "tachyon_net"]}}, "balanced": {"upgrades": {"$add": ["deep_scan", "low_emissions", "cloaking_device"]}}, "aggressive": {"upgrades": {"$add": ["low_emissions", "cloaking_device"]}}}},
-    "harvesting": {"levels": {"cowardly": {"upgrades": {"$add": ["solar_collectors"]}, "swarm": {"share": 0.6, "pays": 1.3, "draw": 2, "hot": 10}}, "cautious": {"upgrades": {"$add": ["solar_collectors"]}, "swarm": {"share": 0.6, "pays": 1.3, "draw": 2, "hot": 10}}, "balanced": {"upgrades": {"$add": ["solar_collectors"]}, "swarm": {"share": 0.6, "pays": 1.3, "draw": 2, "hot": 10}}, "aggressive": {"upgrades": {"$add": ["solar_collectors"]}, "swarm": {"share": 0.6, "pays": 1.3, "draw": 2, "hot": 10}}}},
+    "carriers": {"levels": {"balanced": {"upgrades": {"$add": ["carrier_1_tech", "carrier_2_tech", "carrier_3_tech", "carrier_4_tech"]}, "carriers": {"share": 0.6, "income": 20, "fill": 6, "stop": 8}, "garrison": 3}, "aggressive": {"upgrades": {"$add": ["carrier_1_tech", "carrier_2_tech", "carrier_3_tech", "carrier_4_tech"]}, "carriers": {"share": 0.7, "income": 20, "fill": 6, "stop": 8}, "garrison": 3}}},
+  "harvesting": {"levels": {"cowardly": {"upgrades": {"$add": ["solar_collectors", "orbital_habitats"]}, "habitats": {"rounds": 20, "full": 0.7}, "swarm": {"share": 0.6, "pays": 1.3, "draw": 2, "hot": 10}}, "cautious": {"upgrades": {"$add": ["solar_collectors", "orbital_habitats"]}, "habitats": {"rounds": 20, "full": 0.7}, "swarm": {"share": 0.6, "pays": 1.3, "draw": 2, "hot": 10}}, "balanced": {"upgrades": {"$add": ["solar_collectors", "orbital_habitats"]}, "habitats": {"rounds": 20, "full": 0.7}, "swarm": {"share": 0.6, "pays": 1.3, "draw": 2, "hot": 10}}, "aggressive": {"upgrades": {"$add": ["solar_collectors", "orbital_habitats"]}, "habitats": {"rounds": 20, "full": 0.7}, "swarm": {"share": 0.6, "pays": 1.3, "draw": 2, "hot": 10}}}},
     "interdiction": {"levels": {"cowardly": {"upgrades": {"$add": ["gravity_wells"]}, "wells": {"near": 8, "rounds": 8}}, "cautious": {"upgrades": {"$add": ["gravity_wells"]}, "wells": {"near": 8, "rounds": 8}}, "balanced": {"upgrades": {"$add": ["gravity_wells", "interdictors"]}, "wells": {"near": 8, "rounds": 8}}, "aggressive": {"upgrades": {"$add": ["gravity_wells", "interdictors"]}, "wells": {"near": 8, "rounds": 8}}}},
   "agriculture": {"levels": {
     "cowardly": {"upgrades": {"$add": ["terran_farming", "sub_terran_farming", "minimal_terran_farming", "barren_farming"]}},

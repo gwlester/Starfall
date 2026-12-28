@@ -7,7 +7,7 @@ Data ("siege"): defences [{store, unit, tag}], shield (a store that stops attack
 the class of the attackers by so much, and falls with the last defence), scorch (store its owner may destroy).
 Values modifiers may change: battle.shots; battle.screen (of the target's owner: takes away a second shot; a single one is lost on a
 roll of so much or less).
-Units have a class, and the tag "armed" if they fight.
+Units have a class, and the tag "armed" if they fight; those with the tag "target" do not fire, but are fired at like those that do.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from gamekit.geometry import dist
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, register
-from . import cloak, foresight, harvest, holds, illusions
+from . import boats, cloak, foresight, harvest, holds, illusions
 from .ask import met_in, standing_of
 
 
@@ -33,6 +33,7 @@ class Unit:
     type: str
     cls: int
     armed: bool
+    target: bool = False                   # fired at like the armed ones
 
 
 @dataclass
@@ -106,7 +107,7 @@ def units_at(ctx, site: str, sid: str) -> list[Unit]:
         if g.owner == sid and not apart(ctx, g):
             for t in sorted(g.units):
                 d = ctx.pack.units[t]
-                out += [Unit(f"{g.id}:{t}:{i}", sid, g.id, t, d["class"], "armed" in d.get("tags", [])) for i in range(g.units[t])]
+                out += [Unit(f"{g.id}:{t}:{i}", sid, g.id, t, d["class"], "armed" in d.get("tags", []), "target" in d.get("tags", [])) for i in range(g.units[t])]
     return out
 
 
@@ -129,7 +130,7 @@ def aim(ctx, units: list[Unit], enemies: list[Unit], mode_of, spread_key) -> dic
     out, turn = {}, {}
     for u in sorted(units, key=lambda u: u.id):
         able = [e for e in enemies if chance(ctx, u.cls, e.cls) > 0]
-        pool = [e for e in able if e.armed] or able
+        pool = [e for e in able if e.armed or e.target] or able
         if not pool:
             continue
         mode = mode_of(u)
@@ -192,6 +193,7 @@ def battle(ctx, site: str) -> None:
     for s in b.sides:
         b.units += [u for u in units_at(ctx, site, s) if u.group not in spared]
     start = {s: tally(b.of(s)) for s in b.sides}
+    boats.launch(ctx, here)
     outcome = "decided"
     if not any(u.armed for u in b.units):
         for s in _unarmed_leavers(b):
@@ -222,7 +224,7 @@ def battle(ctx, site: str) -> None:
             if len(live) <= 1:
                 break
             if b.quiet >= r["quiet_rounds"]:
-                cands = [s for s in live if s in b.arrived]
+                cands = [s for s in live if s in b.arrived and boats.travels(ctx, tally(b.of(s)))]
                 if not cands:
                     outcome = "stalemate"
                     break
@@ -276,7 +278,7 @@ def _wants_out(ctx, b: Battle, sid: str, home: bool, gid: str | None = None) -> 
         return True
     if home and sid not in b.arrived:
         return False
-    if any("immobile" in ctx.pack.units[u.type].get("tags", []) for u in b.of(sid) if gid in (None, u.group)):
+    if not boats.travels(ctx, tally([u for u in b.of(sid) if gid in (None, u.group)])):
         return False
     w = standing_of(ctx.game, sid, gid)["withdraw"]
     if w["mode"] == "never":
@@ -323,10 +325,17 @@ def retreat(ctx, b: Battle, sid: str, only: set | None = None) -> dict:
     moved = []
     for g in ctx.game.groups_at(b.site):
         if g.owner == sid and (g.id in only if only is not None else not cloak.veiled(ctx, g)):
+            goes, rest = boats.leave_behind(ctx, g)
+            if rest:
+                for u in b.units:
+                    if u.group == g.id and u.type in rest.units:
+                        u.group = rest.id
+            if not goes:
+                continue
             g.pos, g.site, g.arrived, g.left = to, None, ctx.game.round, b.site
             _head_home(ctx, g, b.site)
             moved.append(g.id)
-    b.units = [u for u in b.units if u.owner != sid or (only is not None and u.group not in only)]
+    b.units = [u for u in b.units if u.group not in moved]
     return {"seat": sid, "to": [round(to[0], 3), round(to[1], 3)], "groups": moved, "names": [ctx.game.groups[i].name for i in moved]}
 
 
@@ -400,6 +409,7 @@ class Siege(Block):
         met_in(ctx, site, *sorted((sid, p.owner)))
         foresight.unmask(ctx, p, sid)
         foresight.bare(ctx, [x for x in g.groups_at(site) if x.owner == sid and not apart(ctx, x)], [p.owner])
+        boats.launch(ctx, [x for x in g.groups_at(site) if x.owner == sid and not apart(ctx, x)])
         lower = s.get("shield_lowers", 0) if p.store(s["shield"]) else 0
         if p.store(s["shield"]) and not lower:
             ev["outcome"] = "shielded"

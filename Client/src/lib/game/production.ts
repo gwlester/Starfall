@@ -22,7 +22,18 @@ export const illusionsLeft = (P: Json, plans: Record<string, Plan>): number =>
 export const ckey = (c: Json) => c.star + '#' + c.planet;
 export const SHIP_LABEL: Record<string, string> = { scout: 'Scouts', corvette: 'Corvettes', cruiser: 'Cruisers', dreadnought: 'Dreadnoughts',
 	survey_ship: 'Survey ships', trader_small: 'Small traders', trader_medium: 'Medium traders', trader_large: 'Large traders',
+	carrier_1: 'Carriers I', carrier_2: 'Carriers II', carrier_3: 'Carriers III', carrier_4: 'Carriers IV', habitat_ship: 'Habitat ships',
 	patrol_boat: 'Patrol boats (cannot leave)', gunboat: 'Gunboats (cannot leave)', monitor: 'Monitors (cannot leave)' };
+/** Patrol boats a carrier takes along (rule Boats and carriers). */
+export const DECK: Record<string, number> = { carrier_1: 10, carrier_2: 20, carrier_3: 30, carrier_4: 40 };
+export const deckOf = (ships: Record<string, number>) => Object.entries(ships).reduce((n, [t, k]) => n + (DECK[t] || 0) * k, 0);
+/** What a fleet with carriers or boats has room for, in words (empty when there are none). */
+export function boatsText(ships: Record<string, number>): string {
+	const room = deckOf(ships), n = ships.patrol_boat || 0, fixed = (ships.gunboat || 0) + (ships.monitor || 0);
+	if (!room && !n && !fixed) return '';
+	const over = n - room;
+	return [room ? `${n} of ${room} places for patrol boats taken` : '', over > 0 || fixed ? 'Boats without a place on a carrier cannot leave: split them off to move the rest' : ''].filter(Boolean).join('. ') + '.';
+}
 export const INST_LABEL: Record<string, string> = { factory: 'Factories', missile_base: 'Missile bases', advanced_missile_base: 'Advanced missile bases',
 	planet_shield: 'Planet shield', mega_missile_base: 'Mega missile bases', climate_control: 'Climate control (planet becomes terran)', jump_gate: 'Jump gate (2 parts)', gravity_well: 'Gravity well' };
 /** Installations a planet can have only so many of. */

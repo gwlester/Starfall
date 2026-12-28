@@ -21,7 +21,7 @@ Shared mark "passages": {ways: [{id, name, ends [{pos, site}, ...], loose, moves
 from __future__ import annotations
 
 from gamekit.blocks import Block, register
-from . import illusions
+from . import boats, illusions
 from gamekit.geometry import dist
 
 NEAR = 1e-6
@@ -135,8 +135,8 @@ def plan(ctx, sid: str, a: dict):
         return "traders and groups with a prize cannot go through", None, None
     if illusions.is_one(g):
         return "an illusion cannot go through", None, None
-    if ctx.has_unit(g, "immobile"):
-        return "some units of this group can never leave their site (split them off first)", None, None
+    if boats.stuck(ctx, g.units):
+        return boats.why(ctx, g.units), None, None
     why, near, far = ends_of(ctx, sid, a)
     if why:
         return why, None, None

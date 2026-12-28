@@ -5,6 +5,7 @@
 	import type { Json } from '#lib/api.ts';
 	import type { Game } from './game.svelte.ts';
 	import { coord, nice, placeStar } from './text.ts';
+	import { boatsText } from './production.ts';
 	import Pic from './Pic.svelte';
 	import { moveShips, reorgOrders, type Column } from './manage.ts';
 
@@ -76,6 +77,7 @@
 						<button class={['chip', { pk: picked?.i === i && picked?.t === t }]} draggable="true"
 							ondragstart={(e) => e.dataTransfer?.setData('text/plain', i + '|' + t)} onclick={() => (picked = { i, t })}><Pic ship={t} color={g.colorOf(v.me.id)} /> {k} {nice(t.replace('_cet', ''))}</button>
 					{/each}
+					{#if boatsText(c.ships)}<span class="muted boats" data-boats>{boatsText(c.ships)}</span>{/if}
 				</div>
 			{/each}
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -92,6 +94,7 @@
 	h2 { margin: 0 0 6px; font-size: 1.1em; }
 	.cols { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
 	.col { min-width: 130px; min-height: 90px; border: 1px dashed var(--border); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+	.boats { max-width: 170px; font-size: 0.85em; }
 	.col.empty { opacity: 0.6; }
 	.col.new { align-items: center; justify-content: center; text-align: center; color: var(--accent); cursor: pointer; }
 	.chip { cursor: grab; padding: 4px 8px; background: var(--panel); color: var(--text); }      /* the looks draw ships to be seen on the panel, not on a button */

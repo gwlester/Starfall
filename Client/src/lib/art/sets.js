@@ -9,9 +9,9 @@
 //          emblem(race, color, size), planet(type, size), colony(color), fleet(color, label), route(points), range(cx, cy, r),
 //          entry(x, y) }
 
-export const SHIP_TYPES = ["scout", "corvette", "cruiser", "dreadnought", "transport", "patrol_boat", "gunboat", "monitor"];
+export const SHIP_TYPES = ["scout", "corvette", "cruiser", "dreadnought", "transport", "patrol_boat", "gunboat", "monitor", "carrier", "habitat_ship"];
 export const RACES = ["beavers", "bwbach", "alp", "badgers", "human"];
-export const PLANETS = ["terran", "sub_terran", "minimal_terran", "barren"];
+export const PLANETS = ["terran", "sub_terran", "minimal_terran", "barren", "habitat"];
 const CLASS = { scout: 0, corvette: 1, cruiser: 2, dreadnought: 3, transport: 0, patrol_boat: 1, gunboat: 2, monitor: 3 };
 
 const svg = (w, h, body, vb) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${vb || `0 0 ${w} ${h}`}">${body}</svg>`;
@@ -243,4 +243,19 @@ const parchment = {
   label: (x, y, t) => `<text x="${x}" y="${y}" font-size="11" font-style="italic" font-family="Georgia, serif" fill="#3b2a14">${t}</text>`,
 };
 
+// Carriers are a big hull with boats on deck, habitat ships a freighter with a ring; a habitat is a ringed station. Built from what each set has.
+const over = (pic, more) => pic.replace(/<\/svg>$/, more + "</svg>");
+for (const a of [minimal, hitech, retro, parchment]) {
+  const ship = a.ship, planet = a.planet, line = { minimal: "#0d1117", hitech: "#07111d", retro: "#1a1033", parchment: "#3b2a14" }[a.id];
+  a.ship = function (type, color, s = 28) {
+    if (type === "carrier") return over(ship.call(this, "dreadnought", color, s), [5, 11, 17].map(x => `<rect x="${x}" y="21" width="5" height="5" rx="1" fill="${color}" stroke="${line}"/>`).join(""));
+    if (type === "habitat_ship") return over(ship.call(this, "transport", color, s), `<circle cx="14" cy="14" r="10.5" fill="none" stroke="${color}" stroke-width="1.6" stroke-dasharray="6 3"/>`);
+    return ship.call(this, type, color, s);
+  };
+  a.planet = function (type, s = 28) {
+    if (type !== "habitat") return planet.call(this, type, s);
+    const c = this.ui.accent;
+    return svg(s, s, `<circle cx="14" cy="14" r="9.5" fill="none" stroke="${c}" stroke-width="2.4"/><path d="M14 4.5 V23.5 M4.5 14 H23.5" stroke="${c}" stroke-width="1.2"/><circle cx="14" cy="14" r="3" fill="${c}"/>`, "0 0 28 28");
+  };
+}
 export const ART_SETS = [minimal, hitech, retro, parchment];

@@ -121,6 +121,12 @@ class DispelOrder:
 
 
 @dataclass
+class UnfoldOrder:
+    """Star harvesting: a habitat ship of this fleet becomes a place to live at the star where the fleet is at the end of its move."""
+    fleet_id: str
+
+
+@dataclass
 class LoadCapitalOrder:
     """Capture the Flag: put the capital on this fleet (it needs a transport and must be at the capital star)."""
     fleet_id: str
@@ -205,6 +211,8 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(AssimilateOrder(str(d["star"]), int(d["planet"]), bool(d.get("stop"))))
             elif kind == "dispel":
                 out.append(DispelOrder(str(d["fleet_id"])) if d.get("fleet_id") else DispelOrder(None, str(d["star"]), int(d["planet"])))
+            elif kind == "unfold":
+                out.append(UnfoldOrder(str(d["fleet_id"])))
             elif kind == "release":
                 out.append(ReleaseOrder(str(d["star"]), int(d["planet"]), str(d["plague"])))
             elif kind == "trade":

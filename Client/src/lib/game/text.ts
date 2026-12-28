@@ -3,7 +3,8 @@ import type { Json } from '../api.ts';
 import type { Orders } from './orders.svelte.ts';
 import type { End, Jump } from './passages.ts';
 
-export const PLANET: Record<string, string> = { terran: 'terran', sub_terran: 'sub-terran', minimal_terran: 'minimal-terran', barren: 'barren' };
+export const PLANET: Record<string, string> = { terran: 'terran', sub_terran: 'sub-terran', minimal_terran: 'minimal-terran', barren: 'barren', habitat: 'orbital habitat' };
+const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 export const ADV: Record<string, string> = { beavers: 'cheap factories', bwbach: 'bigger colonies at red, orange and yellow stars',
 	alp: 'fast terran growth, poor on other planets', badgers: 'fire first in combat' };
 export const WHY: Record<string, string> = { turns: 'the last turn has been played', victory: 'a way to win was reached',
@@ -13,7 +14,7 @@ export const WHY: Record<string, string> = { turns: 'the last turn has been play
 /** A species as a word: of a race, or people without one. */
 export const SPECIES: Record<string, string> = { beavers: 'Beavers', bwbach: 'Bwbach', alp: 'Alp', badgers: 'Badgers', human: 'Humans' };
 export const isProject = (id: string) => id.startsWith('plague_');
-export const nice = (id: string) => (isProject(id) ? `plague against ${SPECIES[id.slice(7)] || id.slice(7)}` : id.replace(/^trader_(.*)/, '$1_trader').replace(/_/g, ' '));
+export const nice = (id: string) => (isProject(id) ? `plague against ${SPECIES[id.slice(7)] || id.slice(7)}` : id.replace(/^trader_(.*)/, '$1_trader').replace(/^carrier_(\d)/, (_, n) => 'carrier_' + ROMAN[+n]).replace(/_/g, ' '));
 /** A plague somebody holds, in a few words. */
 export const plagueText = (p: Json) => `level ${p.level} against ${SPECIES[p.against] || p.against}${p.hard ? ', hard to cure' : ''}${p.delay ? `, breaks out after about ${p.delay} turns` : ''}`;
 /** Traders: ships that go to and fro between two stars by themselves. */
@@ -98,7 +99,7 @@ export class Words {
 		return to ? `${nm} at ${coord(f.pos)} in transit to ${to}` : `${nm} at ${coord(f.pos)}`;
 	}
 	/** This turn's orders for a fleet, in a few words each (for its closed card). */
-	fleetPlan(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'fstand' | 'previews' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump>; dispel?: Record<string, boolean> }): string[] {
+	fleetPlan(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'fstand' | 'previews' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump>; dispel?: Record<string, boolean>; unfold?: Record<string, boolean> }): string[] {
 		const out: string[] = [], to = o.moves[f.id], n = o.previews[f.id]?.stops.length;
 		const route = o.trades?.[f.id] ?? (f.id in o.moves ? null : f.trade?.stops);
 		if (f.prize) out.push(`takes captured traders home${f.destination ? ` to ${placeDest(f.destination)}` : ''}`);
@@ -108,20 +109,21 @@ export class Words {
 		if (to) out.push(`→ ${placeDest(to)}${n ? ` (${n} turn${n > 1 ? 's' : ''})` : ''}`);
 		else if (to === null) out.push('holds');
 		else if (!f.destination && !f.route?.length && o.stays(f)) out.push('stays here');
-		for (const d of o.debarks[f.id] ?? []) out.push(`lands ${d.count} on ${d.planet != null ? `planet ${d.planet + 1}` : `the best ${d.want === 'any' ? '' : (d.want ?? '').replace('_', '-') + ' '}planet`}`);
+		for (const d of o.debarks[f.id] ?? []) out.push(`lands ${d.count} on ${d.planet != null ? `planet ${d.planet + 1}` : d.want === 'habitat' ? 'the new habitat' : `the best ${d.want === 'any' ? '' : (d.want ?? '').replace('_', '-') + ' '}planet`}`);
 		for (const c of o.capital) if (c.fleet_id === f.id) out.push(c.type === 'load_capital' ? 'loads the capital' : `lands the capital on planet ${c.planet + 1}`);
+		if (o.unfold?.[f.id]) out.push('unfolds a habitat');
 		if (o.dispel?.[f.id]) out.push('ends');
 		if (o.fstand[f.id]) out.push('own standing orders');
 		return out;
 	}
 	/** Is this fleet told what to do: an order this turn, to stay, or still on its way? (Standing orders only say how it fights.)
 	 *  One that lands only some of its transports still waits to hear about the others. */
-	hasOrders(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump>; dispel?: Record<string, boolean> }): boolean {
+	hasOrders(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump>; dispel?: Record<string, boolean>; unfold?: Record<string, boolean> }): boolean {
 		const landing = (o.debarks[f.id] ?? []).reduce((n, d) => n + d.count, 0), carried = aboard(f);
-		return !!f.prize || !!o.dispel?.[f.id] || f.id in o.moves || !!o.jumps?.[f.id] || !!f.jump || !!o.trades?.[f.id] || (landing > 0 && landing >= carried) || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length || o.stays(f);
+		return !!f.prize || !!o.dispel?.[f.id] || !!o.unfold?.[f.id] || f.id in o.moves || !!o.jumps?.[f.id] || !!f.jump || !!o.trades?.[f.id] || (landing > 0 && landing >= carried) || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length || o.stays(f);
 	}
 	/** Fleets that could be given an order now and have none: one in open space takes none without Unlimited Ship Communication. */
-	idle(fleets: Json[], o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump>; dispel?: Record<string, boolean> }): Json[] {
+	idle(fleets: Json[], o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump>; dispel?: Record<string, boolean>; unfold?: Record<string, boolean> }): Json[] {
 		return fleets.filter((f) => (f.at || !f.pos || (this.v.passages && !f.route?.length) || this.v.me.techs?.includes('unlimited_ship_communication')) && !this.hasOrders(f, o));
 	}
 	/** "through wormhole Ember to 'Sirius'" */
@@ -197,6 +199,8 @@ export class Words {
 					+ (e.lost_ip ? `, ${e.lost_ip} EDP lost` : '') + (e.died && !e.collapsed ? `, ${e.died} million died of overcrowding` : '') + '.'
 					+ (e.collapsed ? ` The colony was so overcrowded that it collapsed: ${e.died} million died, ${e.population ? `${e.population} million are left` : 'nobody is left'}.` : '')); break;
 				case 'swarm': lines.push(`${e.paid} EDP put into the swarm of ${at(e)}${e.new ? `: ${swarmText(e.pieces)} now` : ` (${e.put} toward the next part)`}.`); break;
+				case 'habitat_unfolded': lines.push(`A habitat ship became an orbital habitat at ${at(e)}: room for 20 million people.`); break;
+				case 'habitat_failed': lines.push(`Fleet '${e.name}' could not unfold its habitat ship${e.star ? ` at ${placeStar(e.star)}` : ''}: ${e.reason}.`); break;
 				case 'swarm_broken': lines.push(`${e.why === 'siege' ? 'The attack' : 'The flare'} broke a part of the swarm at ${at(e)}${e.owner === me ? '' : ` (${side(e.owner)})`}; ${e.left} left.`); break;
 				case 'assimilation': {
 					const mine = e.by === me, left = plural(e.left ?? 0, 'more turn');

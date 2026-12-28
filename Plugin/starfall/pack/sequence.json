@@ -24,6 +24,7 @@
     {"block": "plagues", "act": "release", "rule": "bioweapons"},
     {"block": "plagues", "act": "trade", "rule": "bioweapons"},
     {"block": "raid", "only": "ravage"},
+    {"block": "habitat", "act": "unfold", "rule": "harvesting"},
     {"block": "land"},
     {"block": "capital", "act": "set_down", "rule": "capitals"},
     {"block": "raid", "only": "destroy_factories"},
@@ -42,6 +43,7 @@
     {"block": "passages", "act": "look", "rule": "wormholes"},
     {"block": "meet"},
     {"block": "eliminate"},
+    {"block": "habitat", "act": "look", "rule": "harvesting"},
     {"block": "illusions", "act": "show", "rule": "foresight"},
     {"block": "foresight", "rule": "foresight"}
   ]

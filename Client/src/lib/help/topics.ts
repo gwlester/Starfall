@@ -4,7 +4,7 @@
 /** Who may see a topic: anyone (even signed out), a role, or only on a dev server. */
 export type Need = 'anyone' | 'join' | 'view' | 'creator' | 'admin' | 'dev';
 /** A game option a topic is about; the in-game help leaves it out when the game does not use it. */
-export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages' | 'I_life_support' | 'J_agriculture' | 'K_terraforming' | 'L_trade' | 'M_overcrowding' | 'N_ship_speeds' | 'O_wormholes' | 'P_jump_gates' | 'Q_interdiction' | 'R_cloaking' | 'S_harvesting' | 'T_foresight';
+export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages' | 'I_life_support' | 'J_agriculture' | 'K_terraforming' | 'L_trade' | 'M_overcrowding' | 'N_ship_speeds' | 'O_wormholes' | 'P_jump_gates' | 'Q_interdiction' | 'R_cloaking' | 'S_harvesting' | 'T_foresight' | 'U_carriers';
 
 /** Where a topic applies: the local server (our own sign-in) or AWS (Cognito, subscriptions). Unset: both. */
 export type Mode = 'local' | 'aws';
@@ -173,14 +173,29 @@ The game's creator can switch this rule off (press ⚙ to see); then progress be
 <li><b>Life support:</b> Controlled Environment, to settle barren planets.</li></ul>
 <p>Some rules of a game add more to them, or more paths.</p>` },
 	{ id: 'expanded', section: 'Production and research', title: 'Expanded technology', need: 'join', game: true, option: 'expanded_tech', body: `
-<p>This game uses the expanded research tree. Corvettes need research first. Patrol boats, gunboats and monitors are cheap guards that never leave their star (split them off to move the rest).
+<p>This game uses the expanded research tree. Corvettes need research first, and carriers for patrol boats can be researched.
 Mega missile bases defend colonies; climate control turns a planet terran.</p>` },
 
 	// ---- Fighting ----
 	{ id: 'combat', section: 'Fighting', title: 'Battles', need: 'join', game: true, body: `
-<p>Ships fight only at stars. When your warships (corvettes, cruisers, dreadnoughts) meet another player's ships at a star, there is a battle.
+<p>Ships fight only at stars. When your warships meet another player's ships at a star, there is a battle.
 It goes in rounds; after each one a side may withdraw by its standing orders. The History panel shows every round.</p>
 <p>Scouts and transports cannot fight; they withdraw with their side.</p>` },
+	{ id: 'boats', section: 'Fighting', title: 'Patrol boats, gunboats and monitors', need: 'join', game: true, body: `
+<p>These are warships without engines for the way between the stars. They fight like the ship of their class, cost less, and never leave the star where they are built.</p>
+<table><thead><tr><th>Boat</th><th>Fights like a</th><th>EDP</th></tr></thead><tbody>
+<tr><td>Patrol boat</td><td>corvette</td><td>4</td></tr><tr><td>Gunboat</td><td>cruiser</td><td>10</td></tr><tr><td>Monitor</td><td>dreadnought</td><td>20</td></tr></tbody></table>
+<p>You can build each as soon as you can build the ship it fights like. If they are in a fleet with other ships, split them off to move the rest (<b>Manage fleets here</b>). When the other ships retreat from a battle, the boats stay and fight on.</p>` },
+	{ id: 'carriers', section: 'Fighting', title: 'Carriers', need: 'join', game: true, option: 'U_carriers', body: `
+<p>Carriers take patrol boats to other stars.</p>
+<table><thead><tr><th>Carrier</th><th>Research</th><th>Cost</th><th>Patrol boats</th><th>Class when shot at</th></tr></thead><tbody>
+<tr><td>I</td><td>30 EDP</td><td>12 EDP</td><td>10</td><td>2 (cruiser)</td></tr><tr><td>II</td><td>50 EDP</td><td>24 EDP</td><td>20</td><td>3 (dreadnought)</td></tr>
+<tr><td>III</td><td>75 EDP</td><td>36 EDP</td><td>30</td><td>4</td></tr><tr><td>IV</td><td>100 EDP</td><td>48 EDP</td><td>40</td><td>5</td></tr></tbody></table>
+<ul><li><b>To load:</b> put patrol boats into the carrier's fleet with <b>Manage fleets here</b>. The fleet can leave if all its patrol boats have a place. Gunboats and monitors do not fit.</li>
+<li><b>To leave guards behind,</b> split patrol boats off at a star. To pick them up, merge them again.</li>
+<li><b>In a battle or a siege</b> the boats launch by themselves and fight. The carrier fires at nobody, but it is fired at. Only dreadnoughts and what fights like them can hit classes 4 and 5: 1 shot in 6, and 1 in 12.</li>
+<li><b>If the carrier is lost,</b> its boats are stranded where they are. If it retreats, the boats it has launched stay behind.</li>
+<li><b>To others a carrier looks like a dreadnought,</b> and nobody sees the boats aboard, until they have launched.</li></ul>` },
 	{ id: 'standing', section: 'Fighting', title: 'Standing orders', need: 'join', game: true, body: `
 <p><b>More → Standing orders</b> sets how your whole empire fights: what to aim at, when to withdraw, whether to attack enemy colonies and for how long,
 and whether to wreck your own factories before a colony falls. Press <b>Use these orders</b>.</p>
@@ -248,7 +263,7 @@ You then know the planets there as if you had explored them. Ships that travel t
 <li><b>To go through:</b> select the fleet, choose in <b>Wormholes and gates</b> and press <b>Go through</b>; or tap the star or the end on the map. The fleet flies there and is through in the same turn. If enemy warships are at that star when it arrives, it has to fight first.</li>
 <li><b>Out in empty space</b> a fleet can get its next order at once.</li>
 <li><b>Command range</b> goes through a wormhole whose two ends you know.</li>
-<li><b>Mass closes it.</b> The more goes through in one turn, the longer it stays closed. Scouts and transports count 1, survey ships and corvettes 2, cruisers 4, dreadnoughts 8. Below 10 in all it stays open; 12 close it for 1 turn, 20 for 4 and 40 for 16. A fleet that comes meanwhile waits.</li>
+<li><b>Mass closes it.</b> The more goes through in one turn, the longer it stays closed. Scouts and transports count 1, survey ships and corvettes 2, cruisers and habitat ships 4, dreadnoughts and carriers 8 (patrol boats aboard 1 each). Below 10 in all it stays open; 12 close it for 1 turn, 20 for 4 and 40 for 16. A fleet that comes meanwhile waits.</li>
 <li><b>Not all are stable.</b> Of some, one end wanders off after some turns, and has to be surveyed again. Only <b>Wormhole dynamics</b> (40 EDP, after Wormhole theory) tells you which ones.</li>
 <li>The more stars a map has, the more wormholes there are.</li></ul>
 <p><b>Ruins:</b> some stars have ruins of vanished builders; you see them when you explore. Some hold a gate that still works for those who have Wormhole theory. Some hold an archive that helps the research of whoever settles there first. Others are only rubble.</p>` },
@@ -301,7 +316,11 @@ You then know the planets there as if you had explored them. Ships that travel t
 <ul><li><b>To build:</b> put EDP into <b>Swarm</b> in the production window, as much as you like each time. Each full 30 is a part. If somebody else takes the last place first, you get back what you put in.</li>
 <li><b>A complete swarm dims its star,</b> and everybody sees that on the map. Fewer parts are seen only by those who have a ship or a colony there.</li>
 <li><b>An attack</b> on the colony breaks one part each turn, and so does a solar flare. A planet shield prevents both.</li>
-<li><b>Whoever conquers the colony</b> gets what the swarm earns, or can cut it down.</li></ul>` },
+<li><b>Whoever conquers the colony</b> gets what the swarm earns, or can cut it down.</li></ul>
+<p>With <b>Orbital habitats</b> (100 EDP) your colonies can build <b>habitat ships</b> (40 EDP). They fly like transports.</p>
+<ul><li><b>To unfold one,</b> select its fleet and tick <b>Unfold</b>. At the end of the turn it becomes a place for 20 million people, at any star you have explored, also one without planets. Each star has room for one, and no enemy warship may be there.</li>
+<li><b>People can land on it</b> in the same turn or later. They earn EDP and build as on a planet, but they do not grow in number, and a habitat gives no points.</li>
+<li><b>Others learn of it</b> when they have a ship or a colony there. It can be attacked and conquered like a planet.</li></ul>` },
 	{ id: 'trade', section: 'Production and research', title: 'Trade', need: 'join', game: true, option: 'L_trade', body: `
 <p>Colonies can build <b>traders</b>: small (6 EDP, room for 3), medium (10 EDP, room for 6) and large (18 EDP, room for 12). Select the new fleet, choose two stars and press <b>Start trading</b>. It then goes to and fro by itself.</p>
 <table><thead><tr><th>Cargo</th><th>Comes from</th><th>Sells for</th></tr></thead><tbody>
@@ -365,7 +384,7 @@ AIs of random levels, races assigned at random, a map made for the game, standar
 <tr><td>M. Overcrowding</td><td>any</td><td>From about turn 30 on, full planets need your care.</td></tr>
 <tr><td>N. Ship speeds</td><td>44 turns or no limit</td><td>Colony ships need longer, above all before you have Speed 3.</td></tr>
 <tr><td>O. Wormholes and ruins</td><td>any</td><td>They are there from the first turn.</td></tr>
-<tr><td>P. Jump gates, Q. Interdiction, R. Cloaking and sensors, S. Star harvesting, T. Foresight and deception</td><td>60 turns or more</td><td>The research comes late: around turn 45 and after. In rule T, Masks, Assimilation and Illusions come around turn 65.</td></tr>
+<tr><td>P. Jump gates, Q. Interdiction, R. Cloaking and sensors, S. Star harvesting, T. Foresight and deception, U. Boats and carriers</td><td>60 turns or more</td><td>The research comes late: around turn 45 and after. In rule T, Masks, Assimilation and Illusions come around turn 65.</td></tr>
 <tr><td>C. Robotic Industry limit, D. weaker planet shields</td><td>44 turns or no limit</td><td>These technologies come late: around turn 44 and after.</td></tr>
 <tr><td>Colonies share research, simple growth, stronger cruisers, research limit, racial advantages</td><td>any</td><td>They matter from the first turns on.</td></tr></tbody></table>
 <p>The turns were measured in games of computer players; people may be quicker.</p>` },
@@ -509,6 +528,7 @@ export function inGame(t: Topic, options: { expanded_tech?: boolean; disasters?:
 	if (!t.option || !options) return true;
 	if (t.option === 'bioweapons') return !!options.bioweapons;
 	if (t.option === 'O_wormholes') return ['O_wormholes', 'P_jump_gates'].some((r) => options.optional_rules?.includes(r));     // (gates bring the wormholes)
+	if (t.option === 'U_carriers') return !!options.expanded_tech || !!options.optional_rules?.includes('U_carriers');     // (the expanded research has the carriers)
 	if (t.option === 'disasters') return !!options.disasters && options.disasters !== 'off';
 	if (t.option === 'G_racial_advantages' || t.option === 'I_life_support' || t.option === 'J_agriculture' || t.option === 'K_terraforming' || t.option === 'L_trade' || t.option === 'M_overcrowding' || t.option === 'N_ship_speeds' || t.option === 'P_jump_gates' || t.option === 'Q_interdiction' || t.option === 'R_cloaking' || t.option === 'S_harvesting' || t.option === 'T_foresight') return (options.optional_rules || []).includes(t.option);
 	return !!options[t.option];

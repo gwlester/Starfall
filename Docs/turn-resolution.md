@@ -227,7 +227,7 @@ Nothing else leaves the server. AI players get the same view.
 - **F:** a colony may put at most 1 EDP per million people into research each production.
 - **H2, Draconis guards** (`engine/neutral.py`): 5 neutral dreadnoughts at Draconis that never move, never withdraw and fight anyone who arrives. At the end of each turn they come back to 5, unless all were destroyed and some player has a warship there: then they are gone for good. Neutrals use the owner id `neutral` (not a player: no production, no contact, no score).
 - **Ways to win added:** "guarded system" (turns the guards on): the player holding Draconis with a warship when the guards fall wins; "secret target" (needs rule D): each player is secretly given another player at the start and wins when that player is eliminated.
-- **Expanded tech variant** (creation option): its own research tree. Corvettes need Corvette research (also for the opening purchase). Patrol boats, gunboats and monitors (warship classes 1, 2, 3) can be built but never leave their star (split them off to move the rest) and never withdraw. Mega missile bases (30 EDP, class 3) defend colonies. Climate control (25 EDP, once) turns a non-terran planet terran. Scout Speed +1 adds 1 to fleets of only scouts. Advanced Ship Range gives range 16. Improved Defense: a ship firing at that player gets no second shot from Improved Ship Weaponry, and a ship without it loses its shot on 1-3.
+- **Expanded tech variant** (creation option): its own research tree. Corvettes need Corvette research (also for the opening purchase). Carriers can be researched (10o, rule U). Mega missile bases (30 EDP, class 3) defend colonies. Climate control (25 EDP, once) turns a non-terran planet terran. Scout Speed +1 adds 1 to fleets of only scouts. Advanced Ship Range gives range 16. Improved Defense: a ship firing at that player gets no second shot from Improved Ship Weaponry, and a ship without it loses its shot on 1-3.
 
 ## 10e. Random disasters (`engine/disasters.py`)
 
@@ -305,14 +305,19 @@ Creation option, off by default. Only in the plugin: the old server never had it
 - **Standing order `flee`** (empire or fleet; with rule L or N): `together` (default) or `scatter`. It applies to traders and transports where others have more warships than the player. Both then flee before combat, as traders do; without the order, transports stay as they always did.
 - **Scattering:** a fleet breaks up into at most 6 parts, which leave in different directions, to different colonies of the player as long as there are enough. Cargo, money and people stay with their ships. A warship that misses one gets no other try at it. Transports caught are shot at, not captured. The fleet that carries a capital does not scatter.
 
-## 10n. Optional rules O to T
+## 10n. Patrol boats, gunboats and monitors
+
+In every game. Warships of class 1, 2 and 3 for 4, 10 and 20 EDP, each available with the corvette, cruiser or dreadnought. They never leave their star (split them off to move the rest) and never withdraw. When other ships of their fleet do, they stay behind as a fleet of their own. Games begun before this rule go on without them.
+
+## 10o. Optional rules O to U
 
 Each has its rules, and what measured games say, in a document of its own:
 
 - **O wormholes and ruins, P jump gates** (brings O), **Q interdiction** (`passages.py`, `interdict.py`): `gates-experiment.md`
 - **R cloaking and sensors** (`cloak.py`): `cloaking-experiment.md`
-- **S star harvesting** (`harvest.py`): `harvest-experiment.md`
+- **S star harvesting and habitats** (`harvest.py`, `habitat.py`): `harvest-experiment.md`
 - **T foresight and deception** (`foresight.py`, `illusions.py`): `foresight-experiment.md`
+- **U boats and carriers** (`boats.py`): `carriers-experiment.md`
 
 ## 10f. Capture the Flag (`engine/capital.py`)
 

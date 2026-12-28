@@ -7,6 +7,7 @@
 	import type { Game } from './game.svelte.ts';
 	import { PLANET, aboard, cargoText, holdOf, isTrader, marketText, placeDest, planetText, plural } from './text.ts';
 	import { endText, ways, wayOf, wayText } from './passages.ts';
+	import { boatsText } from './production.ts';
 	import ManageFleets from './ManageFleets.svelte';
 
 	let { g, f, extra }: { g: Game; f: Json; extra?: Snippet<[Json]> } = $props();
@@ -39,6 +40,8 @@
 	const tr = $derived(aboard(f)), carriers = $derived((f.ships.transport || 0) + (f.ships.transport_cet || 0));
 	const each = $derived(Object.values((f.loads || {}) as Record<string, number[]>).flat().join(', '));
 	const sys = $derived(f.at ? g.systems.get(f.at) : null);
+	/** A habitat ship will be unfolded where this fleet lands its people. */
+	const newHome = $derived(Object.keys(o.unfold).some((id) => { const x = g.words!.fleetOf(id), to = id in o.moves ? o.moves[id] : x?.destination, my = going ?? f.at; return !!x && !!my && (to ?? x.at) === my; }));
 	const landings = $derived(o.debarks[f.id] ?? []);
 	const key = (d: { planet: number | null; want: string | null }) => (d.planet != null ? 'p:' + d.planet : 'w:' + (d.want ?? 'any'));
 	const place = (t: string) => ({ planet: t.startsWith('p:') ? +t.slice(2) : null, want: t.startsWith('w:') ? t.slice(2) : null });
@@ -141,6 +144,11 @@
 		</div>
 	{/if}
 
+	{#if boatsText(f.ships)}<div class="muted" data-boats>{boatsText(f.ships)}</div>{/if}
+	{#if f.ships.habitat_ship && !f.phantom}
+		<div class="box" data-unfold><label><input type="checkbox" checked={!!o.unfold[f.id]} onchange={(e) => o.setUnfold(f.id, e.currentTarget.checked)} /> <b>Unfold</b> a habitat ship at the star where this fleet is at the end of the turn</label>
+			<div class="muted">It becomes a place for 20 million people, one at each star. People can land on it the same turn. Not while enemy warships are there.</div></div>
+	{/if}
 	{#if trader}
 		<div class="box" data-trade>
 			<b>Trade</b> <span class="muted">(room for {holdOf(f.ships)})</span>
@@ -174,6 +182,7 @@
 								Planet {p.index + 1}: {PLANET[p.type]}, {p.capacity}M{p.colony ? (p.colony.owner === v.me.id ? ' (yours)' : ' (taken)') : ''}
 							</option>
 						{/each}
+						{#if newHome}<option value="w:habitat">The new habitat, once it is unfolded</option>{/if}
 						<option value="w:terran">Best terran found</option>
 						<option value="w:sub_terran">Best terran or sub-terran</option>
 						<option value="w:any">Best of any kind</option>
@@ -184,7 +193,7 @@
 				<div class="muted">Landing happens at the end of the turn, after exploration and combat, and only if the fleet is at the star then.{going ? ' This fleet has a move order, so it must arrive this turn.' : ''}</div>
 			{/if}
 			{#each landings as d (key(d))}
-				<div class="ok">Planned: land {d.count} on {d.planet != null ? 'planet ' + (d.planet + 1) : 'the best ' + (d.want || '').replace('_', '-') + ' planet found'}
+				<div class="ok">Planned: land {d.count} on {d.planet != null ? 'planet ' + (d.planet + 1) : d.want === 'habitat' ? 'the new habitat' : 'the best ' + (d.want || '').replace('_', '-') + ' planet found'}
 					<button class="small" onclick={() => o.setDebark(f.id, { ...d, count: 0 })}>Cancel</button></div>
 			{/each}
 			{#if f.at && landings.length}

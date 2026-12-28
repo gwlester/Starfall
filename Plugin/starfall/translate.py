@@ -20,7 +20,7 @@ STORES = ("population", "factories", "missile_bases", "adv_missile_bases", "mega
 RULES = {"A_simple_growth": "simple_growth", "A_groups_of_5": "groups_of_5", "B_stronger_class2": "stronger_class_2", "C_robotic_cap": "robotic_cap",
          "D_weaker_shields": "weaker_shields", "E_range_12": "range_12", "F_research_cap": "research_cap", "H2_draconis_guards": "guards", "I_life_support": "life_support",
          "J_agriculture": "agriculture", "K_terraforming": "terraforming", "L_trade": "trade", "M_overcrowding": "overcrowding", "N_ship_speeds": "ship_speeds",
-         "O_wormholes": "wormholes", "P_jump_gates": "gates", "Q_interdiction": "interdiction", "R_cloaking": "cloaking", "S_harvesting": "harvesting", "T_foresight": "foresight"}   # (G, the race advantages, is a trait of each seat)
+         "O_wormholes": "wormholes", "P_jump_gates": "gates", "Q_interdiction": "interdiction", "R_cloaking": "cloaking", "S_harvesting": "harvesting", "T_foresight": "foresight", "U_carriers": "carriers"}   # (G, the race advantages, is a trait of each seat)
 WINS = {"terran10": "ten_terran", "pop500": "people_500", "guarded_system": "guarded_star", "secret_target": "secret_target"}
 OLD_WINS = {v: k for k, v in WINS.items()}
 DISASTERS = {"rare": "disasters_rare", "normal": "disasters", "often": "disasters_often"}
@@ -186,6 +186,7 @@ ORDER = {   # the first engine's order type -> (action, {old field: new field})
     "destroy_factories": ("destroy_factories", {"star": "site", "planet": "part", "count": "count"}),
     "cut_swarm": ("cut_swarm", {"star": "site", "planet": "part", "count": "count"}),
     "assimilate": ("win_over", {"star": "site", "planet": "part", "stop": "stop"}),
+    "unfold": ("unfold", {"fleet_id": "group"}),
     "dispel": ("dispel", {"fleet_id": "group", "star": "site", "planet": "part"}),
     "load_capital": ("load_capital", {"fleet_id": "group"}),
     "land_capital": ("land_capital", {"fleet_id": "group", "planet": "part"}),
@@ -260,6 +261,8 @@ EVENT = {   # new type -> (the first engine's type, {new field: old field})
     "jumped": ("jumped", {"seat": "player", "group": "fleet", "start": "from", "site": "at"}),
     "jump_waits": ("jump_waits", {"seat": "player", "group": "fleet"}),
     "jump_failed": ("jump_failed", {"seat": "player", "group": "fleet"}),
+    "unfolded": ("habitat_unfolded", {"seat": "player", "site": "star", "part": "planet"}),
+    "unfold_failed": ("habitat_failed", {"seat": "player", "group": "fleet", "site": "star"}),
     "archive": ("archive_found", {"seat": "player", "site": "star", "item": "tech"}),
     "round_end": ("turn_end", {"round": "turn"}),
 }
@@ -278,6 +281,10 @@ REASON = {"a group with a prize takes it home first": "an escort takes its captu
           "people land in groups of 5 (or all that the group carries)": "colonists land in groups of 5 (or all of the fleet's transports)",
           "some units of this group go only to sites you know": "traders go only to stars you have explored or been told about",
           "some units of this group can never leave their site (split them off first)": "patrol boats, gunboats and monitors cannot leave their star (split them off first)",
+          "the carriers have no room for all the boats (split some off first)": "the carriers have no room for all the patrol boats (split some off first)",
+          "boats cannot be left behind between the sites": "boats can be left behind only at a star",
+          "nothing in the group can unfold": "that fleet has no habitat ship", "armed enemies are there": "enemy warships are there", "there is one already": "that star has a habitat already",
+          "it was lost before": "the habitat ship was lost",
           "no armed units left there to do it": "no warships left there to do it"}
 SAYS = [(re.compile(a), b) for a, b in (                   # the general engine's words -> the first engine's
     (r"the group is under way and cannot be redirected until it reaches a site", "fleet is in transit and cannot be redirected until it reaches a star"),

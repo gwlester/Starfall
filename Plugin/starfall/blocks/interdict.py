@@ -22,10 +22,11 @@ def wells(ctx, sid: str) -> list[tuple[str, str]]:
     for p in g.sites.values():
         if p.owner and p.holder is None and p.store(d["store"]) and g.enemies(sid, p.owner):
             out.add((p.parent, p.owner))
+    big = ctx.tagged("armed") - ctx.tagged("immobile")
     able = {s.id for s in g.seats if d["ships"]["requires"] in s.mods}
     for x in g.groups.values():
         if x.owner in able and x.owner != NOBODY and x.site and not x.route and not illusions.is_one(x) and g.enemies(sid, x.owner) and (x.arrived or 0) < g.round \
-                and any(ctx.pack.units[t]["class"] >= d["ships"]["class"] for t in x.units):
+                and any(ctx.pack.units[t]["class"] >= d["ships"]["class"] and t in big for t in x.units):
             out.add((x.site, x.owner))
     return sorted(out)
 
