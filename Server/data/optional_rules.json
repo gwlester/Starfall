@@ -97,7 +97,7 @@
   },
   {
    "id": "M_overcrowding",
-   "summary": "People over a planet's limit no longer die. They stay but earn nothing, and their colony loses 1 EDP for every 2 million of them. With Trade, such planets pay more for food.",
+   "summary": "People over a planet's limit no longer die. They stay but earn nothing, and their colony loses 1 EDP for every 2 million of them. With twice as many people as it has room for, a colony collapses. With Trade, such planets pay more for food.",
    "name": "M. Overcrowding: people over a planet's limit stay alive"
   },
   {

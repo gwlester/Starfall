@@ -6,7 +6,7 @@
 	import type { Game } from './game.svelte.ts';
 	import Pic from './Pic.svelte';
 	import { PLANET, isProject, nice, plural } from './text.ts';
-	import { INST_LABEL, SHIP_LABEL, ckey, factoryCost, factoryLimit, holds, mostAt, plansFrom, spend, techsAfter, toGo, toOrder, typed, worksTurns, type Plan } from './production.ts';
+	import { INST_LABEL, SHIP_LABEL, ckey, collapses, factoryCost, factoryLimit, holds, mostAt, plansFrom, spend, techsAfter, toGo, toOrder, typed, worksTurns, type Plan } from './production.ts';
 
 	let { g, onclose }: { g: Game; onclose: () => void } = $props();
 	const P = untrack(() => g.view.production);
@@ -53,7 +53,7 @@
 		<p class="muted">Each colony spends only its own Excess Domestic Product (EDP); unspent EDP is lost. {P.shared_research
 				? 'Your colonies share research: what any of them pays for a tech adds up, and once paid in full all have it.'
 				: 'Research progress belongs to the colony that pays it; the first colony to pay a tech in full gives it to all your colonies.'} Growth is added first. Emigrants leave in transports (1 EDP each{hold > 1 ? `, for ${hold} million people` : ''}); every 3 emigrants
-			bring 1 extra person (up to the limit shown), who needs {hold > 1 ? 'room' : 'a transport'} too. {P.crowding ? `People over a planet's capacity stay alive but earn nothing, and the colony loses 1 EDP for every ${P.crowding} million of them.` : "Population over a planet's capacity at the end dies."}</p>
+			bring 1 extra person (up to the limit shown), who needs {hold > 1 ? 'room' : 'a transport'} too. {P.crowding ? `People over a planet's capacity stay alive but earn nothing, and the colony loses 1 EDP for every ${P.crowding} million of them.${P.colonies.some((c: Json) => c.collapse) ? ' With twice as many people as it has room for, it collapses.' : ''}` : "Population over a planet's capacity at the end dies."}</p>
 		{#each P.colonies as c (ckey(c))}
 			{@render colony(c, plans[ckey(c)], spend(P, plans, c), have(c))}
 		{:else}<p class="muted">You have no colonies, so there is nothing to spend.</p>{/each}
@@ -72,6 +72,8 @@
 		<div>EDP: <b>{c.ip}</b> <span class={c.ip - s.total < 0 ? 'err' : 'muted'} data-testid="spend">spending {s.total}, {c.ip - s.total >= 0 ? `${c.ip - s.total} left over (lost)` : `${s.total - c.ip} too much`}</span></div>
 		{#if c.food || c.traded}<div class="muted">Of these, {[c.food && `${c.food} from food grown on unused land`, c.traded && `${c.traded} from trade`].filter(Boolean).join(' and ')}.</div>{/if}
 		{#if c.crowded}<div class="err">Overcrowded: {c.population_after_growth - c.capacity} million people too many earn nothing and cost {c.crowded} EDP.</div>{/if}
+		{#if collapses(c, o)}<div class="err" role="alert" data-collapse><b>This colony will collapse:</b> {c.collapse.to ? `only ${c.collapse.to} million people will be left` : 'nobody will be left'}. To prevent it, fewer than {c.collapse.at} million may stay.</div>
+		{:else if c.crowded && c.collapse}<div class="muted">It collapses if {c.collapse.at} million people or more stay.</div>{/if}
 		{#if c.can_emigrate}
 			<div class="row">Emigrate <input type="number" min="0" max={mostPeople(c)} value={o.emigrate} oninput={(e) => (o.emigrate = typed(e, mostPeople(c)))} aria-label="Emigrants (millions)" /> million
 				<span class="muted">{o.emigrate ? `→ ${plural(s.transports, 'transport')} (${s.bonus} bonus)` : ''} (bonus limit {c.bonus_limit})</span></div>

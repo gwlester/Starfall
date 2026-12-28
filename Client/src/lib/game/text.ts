@@ -156,7 +156,8 @@ export class Words {
 					+ (e.emigrated ? `, ${e.emigrated} million emigrated (+${e.bonus} bonus)` : '')
 					+ (Object.keys(e.built || {}).length ? `, built ${Object.entries(e.built).map(([k, n]) => n + ' ' + nice(k.replace('_cet', ''))).join(', ')}` : '')
 					+ (Object.keys(e.installed || {}).length ? `, installed ${Object.entries(e.installed).map(([k, n]) => n + ' ' + nice(k)).join(', ')}` : '')
-					+ (e.lost_ip ? `, ${e.lost_ip} EDP lost` : '') + (e.died ? `, ${e.died} million died of overcrowding` : '') + '.'); break;
+					+ (e.lost_ip ? `, ${e.lost_ip} EDP lost` : '') + (e.died && !e.collapsed ? `, ${e.died} million died of overcrowding` : '') + '.'
+					+ (e.collapsed ? ` The colony was so overcrowded that it collapsed: ${e.died} million died, ${e.population ? `${e.population} million are left` : 'nobody is left'}.` : '')); break;
 				case 'terraforming': lines.push(`${e.paid} EDP put into terraforming ${at(e)} (${e.put} in all).`); break;
 				case 'terraformed': lines.push(`Terraforming is done: ${at(e)} was ${PLANET[e.was]} and is ${PLANET[e.now]} now.`); break;
 				case 'trade_sold': lines.push(`Your traders sold ${e.count} ${e.cargo} at ${at(e)}${e.owner !== me ? ` (${side(e.owner)})` : ''} for ${e.paid} EDP.`); break;

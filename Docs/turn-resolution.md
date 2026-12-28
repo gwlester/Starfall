@@ -296,6 +296,8 @@ Creation option, off by default. Only in the plugin: the old server never had it
 
 - People over a planet's limit do not die. They earn nothing, and the colony earns 1 EDP less for every 2 million of them. They go on growing in number.
 - They do not count for the victory with 500 million people.
+- **Collapse** ("collapse"): a colony that still has twice as many people as its limit, or more, at the end of its production keeps only 3 million (terran), 2 (sub-terran), 1 (minimal-terran) or nobody (barren: the colony is gone). Emigrants have left before, and farming researched in the same production counts. Factories and defences stay where people are left. A colony held by an enemy does not collapse. Between two productions nothing happens.
+- Games begun before this rule go on without it.
 
 ## 10m. Optional rule N: ship speeds; scattering (`Plugin/starfall/blocks/travel.py` "pace", `prizes.py`)
 

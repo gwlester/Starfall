@@ -408,7 +408,7 @@ def production_to_old(v: dict, pack) -> dict:
                      "emigrate_step": o["lots"], "can_emigrate": not o["held"], "ships": o["units"], "installations": o["install"],
                      "ship_options": [] if o["besieged"] else list(ships), "installation_options": [] if o["held"] else list(inst), "techs": o["usable"],
                      "research": research, "factory_limit": o["most"]["factory"], "factory_cost": o["costs"]["factory"]}
-                    | {k: o[k] for k in ("food", "traded", "terraform", "crowded") if o.get(k)})
+                    | {k: o[k] for k in ("food", "traded", "terraform", "crowded", "collapse") if o.get(k)})
     costs = {t: x["costs"] for x in v["producing"][:1] for t in ("x",)}.get("x") or {t: it["cost"] for t, it in inst.items()}
     return {"production_turn": v["round"], "colonies": rows, "techs": techs, "shared_research": bool(pack.blocks["produce"].get("pooled")),
             **({"crowding": c["one_in"]} if (c := pack.blocks["produce"].get("crowding")) else {}),

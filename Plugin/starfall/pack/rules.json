@@ -64,7 +64,8 @@
       "sub_terran": {"to": "terran", "requires": "sub_terran_terraforming", "work": 60, "least": 5, "most": 15},
       "minimal_terran": {"to": "sub_terran", "requires": "minimal_terran_terraforming", "work": 60, "least": 5, "most": 15},
       "barren": {"to": "sub_terran", "requires": "barren_terraforming", "work": 90, "least": 5, "most": 22}}}}}},
-  "overcrowding": {"name": "Overcrowding", "text": "People over a planet's limit stay alive, but the colony earns less.", "changes": {"blocks": {"produce": {"crowding": {"one_in": 2}}}}},
+  "overcrowding": {"name": "Overcrowding", "text": "People over a planet's limit stay alive, but the colony earns less. At twice the limit it collapses.", "changes": {"blocks": {"produce": {"crowding": {"one_in": 2,
+    "collapse": {"times": 2, "attr": "type", "left": {"barren": 0, "minimal_terran": 1, "sub_terran": 2, "terran": 3}}}}}}},
   "flight": {"name": "Flight", "changes": {"blocks": {
     "standing": {"seat_keys": {"$add": ["flee"]}, "group_keys": {"$add": ["flee"]}, "choices": {"flee": ["together", "scatter"]}},
     "prizes": {"prey": "trader", "catch": {"sides": 6, "upto": 3}, "ways": 6, "name": "Escort"}}}},

@@ -6,6 +6,7 @@ send_unit, install {item: {store or becomes {attribute: {from: to}}, cost, requi
 farms {attr, factor, per_head}: with a modifier that allows "farms.<value of attr>", room for people that is not used yields
 factor for each (at most per_head for each who lives there; null: no such limit).
 crowding {one_in}: people over the capacity stay alive, but earn nothing, and the site loses 1 for so many of them.
+  With collapse {times, attr, left {value of attr: people}}: a site that still has so many times its capacity after it has produced keeps only those left.
 Values modifiers may change: growth.per.<kind>, produce.send_unit, carrier.holds (people in each such unit), install.<item>.cost, install.<item>.per_person.
 """
 from __future__ import annotations
@@ -100,6 +101,12 @@ def crowded(ctx, p: Site, people: int) -> int:
     return max(0, people - capacity(ctx, p, "capacity", p.owner)) // c["one_in"] if c else 0
 
 
+def collapse(ctx, p: Site, who: str | None = None) -> dict | None:
+    """{at: with how many people a site collapses, to: how many are left then}, where the rules have it."""
+    c = (rules(ctx).get("crowding") or {}).get("collapse")
+    return {"at": c["times"] * capacity(ctx, p, "capacity", who or p.owner), "to": c["left"][p.attrs[c["attr"]]]} if c and p.holder is None else None
+
+
 def income_of(ctx, p: Site, people: int) -> int:
     r = rules(ctx)
     if not pays(ctx, p):
@@ -184,6 +191,7 @@ def offers(ctx, sid: str) -> list[dict]:
         more = {"traded": sum(p.store(k) for k in r.get("once", [])), "terraform": terraform.offer(ctx, sid, p) if terraform.data(ctx) else None}
         if pays(ctx, p):
             more |= {"food": food(ctx, p, people), "crowded": crowded(ctx, p, people)}
+        more["collapse"] = collapse(ctx, p)
         out[-1] |= {k: v for k, v in more.items() if v}
     return out
 
@@ -327,9 +335,12 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
             p.stores[it["store"]] = p.store(it["store"]) + n
         p.attrs.update({a: to[p.attrs[a]] for a, to in it.get("becomes", {}).items()})
     died = max(0, p.store(people) - capacity(ctx, p, "capacity")) if p.holder is None and not r.get("crowding") else 0
+    fall = collapse(ctx, p)
+    if fell := bool(fall) and p.store(people) >= max(1, fall["at"]):
+        died = max(0, p.store(people) - fall["to"])
     p.stores[people] -= died
     ctx.emit("production", seat=sid, site=p.parent, part=p.index, growth=grown, income=income, spent=spent, sent=send, bonus=bonus,
-             built=arrivals, installed=installed, died=died, people=p.store(people), wasted=income - spent, next=next_due(ctx, p, g.round + 1))
+             built=arrivals, installed=installed, died=died, people=p.store(people), wasted=income - spent, next=next_due(ctx, p, g.round + 1), **({"collapsed": True} if fell else {}))
     if p.store(people) <= 0:
         ctx.emit("abandoned", seats=[sid], site=p.parent, part=p.index, lost=0)
         p.clear()
