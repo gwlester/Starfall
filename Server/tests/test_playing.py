@@ -176,7 +176,9 @@ def techs(research):
 @pytest.mark.parametrize("name", ["running", "opening", "finished", "flag"])
 def test_a_game_from_before_goes_on(api, name):
     """Records as the live server kept them (made with its last version)."""
-    svc, was = api.svc, json.loads((OLD / f"{name}.json").read_text())
+    text = (OLD / f"{name}.json").read_text()
+    limit = json.loads(text)["view"]["game"]["deadline"]
+    svc, was = api.svc, json.loads(text.replace(json.dumps(limit), json.dumps(time.time() + 86400)) if limit else text)              # (the turn's time must not be over)
     rec = was["record"]
     svc.store.put_game({k: v for k, v in rec.items() if k != "version"})
     gid, who = rec["id"], was["user"]
