@@ -101,10 +101,10 @@ def crowded(ctx, p: Site, people: int) -> int:
     return max(0, people - capacity(ctx, p, "capacity", p.owner)) // c["one_in"] if c else 0
 
 
-def collapse(ctx, p: Site, who: str | None = None) -> dict | None:
-    """{at: with how many people a site collapses, to: how many are left then}, where the rules have it."""
+def collapse(ctx, p: Site) -> dict | None:
+    """{at: with how many people a site collapses, to: how many are left then}, where the rules have it. Held sites collapse too, by the room their owner has made."""
     c = (rules(ctx).get("crowding") or {}).get("collapse")
-    return {"at": c["times"] * capacity(ctx, p, "capacity", who or p.owner), "to": c["left"][p.attrs[c["attr"]]]} if c and p.holder is None else None
+    return {"at": c["times"] * capacity(ctx, p, "capacity", p.owner), "to": c["left"][p.attrs[c["attr"]]]} if c else None
 
 
 def income_of(ctx, p: Site, people: int) -> int:
@@ -341,6 +341,8 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
     p.stores[people] -= died
     ctx.emit("production", seat=sid, site=p.parent, part=p.index, growth=grown, income=income, spent=spent, sent=send, bonus=bonus,
              built=arrivals, installed=installed, died=died, people=p.store(people), wasted=income - spent, next=next_due(ctx, p, g.round + 1), **({"collapsed": True} if fell else {}))
+    if fell and p.owner != sid:                            # (its owner hears of it too)
+        ctx.emit("overcrowded", seats=[p.owner], site=p.parent, part=p.index, lost=died)
     if p.store(people) <= 0:
         ctx.emit("abandoned", seats=[sid], site=p.parent, part=p.index, lost=0)
         p.clear()

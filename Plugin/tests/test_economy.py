@@ -195,18 +195,29 @@ def test_more_room_researched_in_time_prevents_the_collapse():
     assert not produce.produce(c, "p1", p, {"pay": {"terran_farming": produce.price_for(c, "p1", "terran_farming")}}) and p.store("population") == 80
 
 
-def test_no_collapse_without_the_rule_while_held_or_in_older_games(monkeypatch):
+def test_no_collapse_without_the_rule_or_in_older_games(monkeypatch):
     g, _, p = game()
     assert produce.collapse(Context(E.pack, g), p) is None
     c, p = crowd("barren", 90)
     c.game.seat("p1").info |= {"title": "Us", "color": "#fff"}
     row = next(x for x in tr.production_to_old(fog.view(c, "p1") | {"round": 4}, c.pack)["colonies"] if x["star"] == p.parent)
     assert row["collapse"] == {"at": 80, "to": 0}
-    p.holder, p.held_since = "p2", 1
-    assert not produce.produce(c, "p2", p, {}) and p.store("population") == 90
-    p.holder = None
     monkeypatch.setitem(c.pack.blocks["produce"], "crowding", {"one_in": 2})                               # (as games begun earlier have it)
     assert not produce.produce(c, "p1", p, {}) and p.store("population") == 90
+
+
+@pytest.mark.parametrize("kind,left", [("terran", 3), ("barren", 0)])
+def test_a_colony_held_by_an_enemy_collapses_too(kind, left):
+    c, p = crowd(kind, 80)
+    p.stores = {"population": 79, "factories": 6}
+    p.holder, p.held_since = "p2", 1
+    assert not produce.produce(c, "p2", p, {}) and (p.store("population"), p.holder) == (79, "p2")
+    p.stores["population"] = 80                            # (it does not grow while held)
+    e = next(e for e in Planner(c, "p2", AI["roles"], AI["levels"]["balanced"]).production()["sites"] if e["site"] == p.parent)
+    assert not e.get("send")
+    assert not produce.produce(c, "p2", p, {})
+    assert (p.owner, p.holder, p.store("population")) == (("p1", "p2", left) if left else (None, None, 0))
+    assert [(x["seats"], x["lost"]) for x in c.events if x["type"] == "overcrowded"] == [(["p1"], 80 - left)]
 
 
 def test_computer_players_send_people_away_before_a_collapse():

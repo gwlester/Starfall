@@ -72,7 +72,7 @@
 		<div>EDP: <b>{c.ip}</b> <span class={c.ip - s.total < 0 ? 'err' : 'muted'} data-testid="spend">spending {s.total}, {c.ip - s.total >= 0 ? `${c.ip - s.total} left over (lost)` : `${s.total - c.ip} too much`}</span></div>
 		{#if c.food || c.traded}<div class="muted">Of these, {[c.food && `${c.food} from food grown on unused land`, c.traded && `${c.traded} from trade`].filter(Boolean).join(' and ')}.</div>{/if}
 		{#if c.crowded}<div class="err">Overcrowded: {c.population_after_growth - c.capacity} million people too many earn nothing and cost {c.crowded} EDP.</div>{/if}
-		{#if collapses(c, o)}<div class="err" role="alert" data-collapse><b>This colony will collapse:</b> {c.collapse.to ? `only ${c.collapse.to} million people will be left` : 'nobody will be left'}. To prevent it, fewer than {c.collapse.at} million may stay.</div>
+		{#if collapses(c, o)}<div class="err" role="alert" data-collapse><b>This colony will collapse:</b> {c.collapse.to ? `only ${c.collapse.to} million people will be left` : 'nobody will be left'}.{c.can_emigrate ? ` To prevent it, fewer than ${c.collapse.at} million may stay.` : ''}</div>
 		{:else if c.crowded && c.collapse}<div class="muted">It collapses if {c.collapse.at} million people or more stay.</div>{/if}
 		{#if c.can_emigrate}
 			<div class="row">Emigrate <input type="number" min="0" max={mostPeople(c)} value={o.emigrate} oninput={(e) => (o.emigrate = typed(e, mostPeople(c)))} aria-label="Emigrants (millions)" /> million

@@ -231,7 +231,7 @@ You then know the planets there as if you had explored them. Ships that travel t
 	{ id: 'overcrowding', section: 'Production and research', title: 'Overcrowding', need: 'join', game: true, option: 'M_overcrowding', body: `
 <p>In this game people over a planet's limit do not die. But they earn nothing, and the colony loses 1 EDP for every 2 million of them.</p>
 <p>So a colony with room for 60 million and 80 million people earns 50 EDP from them: 60, less 10. People go on growing in number, so a colony that is left alone earns less and less. The Production dialog shows the loss. Overcrowded planets pay 2 EDP more for food, if the game has Trade. Emigrants, more room (Agriculture, if the game has it) or new colonies help.</p>
-<p><b>Collapse:</b> a colony where twice as many people live as it has room for, or more, collapses when it produces. Those who emigrate in that turn are safe. The people left are:</p>
+<p><b>Collapse:</b> a colony where twice as many people live as it has room for, or more, collapses when it produces. Those who emigrate in that turn are safe. A colony held by an enemy collapses too, and nobody can emigrate from there. The people left are:</p>
 <table><tr><th>Planet</th><th>Left</th></tr><tr><td>Terran</td><td>3 million</td></tr><tr><td>Sub-terran</td><td>2 million</td></tr><tr><td>Minimal-terran</td><td>1 million</td></tr><tr><td>Barren</td><td>nobody: the colony is gone</td></tr></table>
 <p>The Production dialog warns you.</p>
 <p>For the "500 million" victory, only people who have room count.</p>` },
