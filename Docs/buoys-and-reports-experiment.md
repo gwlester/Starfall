@@ -1,6 +1,6 @@
 # Sensor buoys, and reports from occupied colonies
 
-Two optional rules, each on its own: `V_sensor_buoys` and `W_resistance`. Both are tried on the branch `spies-and-buoys`.
+Two optional rules, each on its own: `V_sensor_buoys` and `W_resistance`.
 How they work for players is in the help (Sensor buoys; Reports from occupied colonies). This page is for those who change the code.
 
 | | Buoys | Reports |
