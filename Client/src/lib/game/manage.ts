@@ -1,6 +1,7 @@
 // Reorganizing the fleets at one place: the player moves ships between columns (one per fleet, plus new ones);
 // this works out the split and merge orders that turn the fleets as they are into the columns as they look now.
 import type { Json } from '../api.ts';
+import { deckOf } from './production.ts';
 
 export type Ships = Record<string, number>;
 export interface Column { id: string | null; name: string; orig: Ships; ships: Ships }
@@ -65,4 +66,38 @@ export function moveShips(cols: Column[], from: number, t: string, to: number | 
 	next[from].ships[t] -= k;
 	next[to].ships[t] = (next[to].ships[t] || 0) + k;
 	return next.filter((c) => c.id || total(c.ships) > 0);
+}
+
+/** Names for new fleets that no other fleet has. */
+export function idMaker(me: string): () => string {
+	let seq = 0;
+	return () => `${me}-r${(Date.now() % 1e6).toString(36)}${seq++}${Math.floor(Math.random() * 1e3)}`;
+}
+
+const boats = (s: Ships) => s.patrol_boat || 0;
+/** How many patrol boats a move of n from one fleet into another could be raised to, to fill the carriers there; 0: nothing to ask. */
+export function fillUp(cols: Column[], from: number, t: string, to: number | 'new', n: number): number {
+	if (t !== 'patrol_boat' || to === 'new' || to === from) return 0;
+	const have = boats(cols[from].ships), best = Math.min(deckOf(cols[to].ships) - boats(cols[to].ships), have);
+	return best > Math.min(n, have) ? best : 0;
+}
+/** Boats of a fleet that no carrier of its own takes along. */
+const loose = (f: Json) => Math.max(0, boats(f.ships) - deckOf(f.ships));
+const free = (f: Json) => !f.phantom && !f.prize && !f.trade;
+/** A fleet with room on its carriers, at a star where patrol boats of mine are that have no carrier: how much room, and how many boats. */
+export function roomFor(f: Json | undefined, mine: Json[]): { room: number; spare: number; aboard: number } | null {
+	if (!f?.at || !free(f)) return null;
+	const room = deckOf(f.ships) - boats(f.ships), spare = mine.reduce((n, x) => n + (x.id !== f.id && x.at === f.at && free(x) ? loose(x) : 0), 0);
+	return room > 0 && spare > 0 ? { room, spare, aboard: boats(f.ships) } : null;
+}
+/** The orders that put as many of those boats aboard as there is room for. */
+export function loadOrders(f: Json, mine: Json[], newId: () => string): Json[] {
+	const from = mine.filter((x) => x.id !== f.id && x.at === f.at && free(x) && loose(x) > 0);
+	let cols: Column[] = [f, ...from].map((x) => ({ id: x.id, name: x.name, orig: { ...x.ships }, ships: { ...x.ships } })), room = roomFor(f, mine)?.room ?? 0;
+	from.forEach((x, i) => {
+		const n = Math.min(room, loose(x));
+		if (n) cols = moveShips(cols, i + 1, 'patrol_boat', 0, n);
+		room -= n;
+	});
+	return reorgOrders(cols, newId);
 }

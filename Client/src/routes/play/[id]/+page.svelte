@@ -12,6 +12,8 @@
 	import Colonies from '#lib/game/panels/Colonies.svelte';
 	import Research from '#lib/game/panels/Research.svelte';
 	import History from '#lib/game/panels/History.svelte';
+	import LoadBoats from '#lib/game/LoadBoats.svelte';
+	import TurnReport from '#lib/game/TurnReport.svelte';
 	import Score from '#lib/game/panels/Score.svelte';
 	import Players from '#lib/game/panels/Players.svelte';
 	import Stars from '#lib/game/panels/Stars.svelte';
@@ -98,17 +100,20 @@
 	/** Right-click or long-press on the map: send the selected fleet there. */
 	async function sendTo(dest: string | Pt) {
 		if (!g.selected) return g.say('Select one of your fleets first (tap it on the map or in Fleets).', true);
-		const f = g.words!.fleetOf(g.selected);
-		const err = await g.orders.moveTo(g.selected, dest);
-		if (err) g.say(err, true);
-		else g.say(`Fleet '${f.name}' is going to ${typeof dest === 'string' ? `'${dest}'` : 'that point'}.`);
+		const f = g.words!.fleetOf(g.selected), go = async (fid: string) => {
+			const err = await g.orders.moveTo(fid, dest);
+			if (err) g.say(err, true);
+			else g.say(`Fleet '${f.name}' is going to ${typeof dest === 'string' ? `'${dest}'` : 'that point'}.`);
+		};
+		if (dest === f.at) await go(f.id);
+		else g.setOut(f.id, go);
 	}
 	// production: a banner while a production phase is due, and the dialog opens by itself once per production turn
 	let producing = $state(false);
 	const P = $derived(v?.production?.colonies?.length && !v.me.left && v.phase !== 'finished' ? v.production : null);
 	const plans = $derived(P?.submitted ? plansFrom(P) : null);
 	$effect(() => {
-		if (P && !P.submitted && !G.tutorial && pref('prodOpened:' + g.id) !== String(P.production_turn)) {   // in a lesson the coach says when
+		if (P && !P.submitted && !G.tutorial && g.reported === v!.turn && !g.news.length && pref('prodOpened:' + g.id) !== String(P.production_turn)) {   // in a lesson the coach says when
 			pref('prodOpened:' + g.id, String(P.production_turn));
 			producing = true;
 		}
@@ -174,6 +179,8 @@
 {#if feedback}<Feedback {g} onclose={() => (feedback = false)} />{/if}
 {#if help}<HelpDialog {g} onclose={() => (help = false)} />{/if}
 {#if g.managing && v}<ManageFleets {g} fleetId={g.managing} onclose={() => (g.managing = null)} />{/if}
+{#if g.leaving}<LoadBoats {g} />{/if}
+{#if g.news.length}<TurnReport {g} />{/if}
 {#if showSettings}<SettingsDialog {g} onclose={() => (showSettings = false)} />{/if}
 <svelte:head><title>Starfall · {G.name || 'game'}</title></svelte:head>
 

@@ -13,15 +13,24 @@ const openSections = (c: BrowserContext) => c.addInitScript(() => {
 	} catch { /* no storage on this page */ }
 });
 
-export const test = base.extend<{ record: void; folded: boolean; opened: void }>({
+/** The report that opens when a turn was played is in the way of most tests: close it when it shows. `test.use({ reports: true })` to keep it. */
+const closeReports = (c: BrowserContext) => c.on('page', (p) => {
+	void p.addLocatorHandler(p.locator('[data-turn-report]'), (d) => d.getByRole('button', { name: 'Dismiss' }).click()).catch(() => {});
+});
+
+export const test = base.extend<{ record: void; folded: boolean; reports: boolean; opened: void }>({
 	folded: [false, { option: true }],
-	opened: [async ({ browser, context, folded }, use) => {
-		if (folded) return void (await use());
-		await openSections(context);
+	reports: [false, { option: true }],
+	opened: [async ({ browser, context, folded, reports }, use) => {
+		const prepare = async (c: BrowserContext) => {
+			if (!reports) closeReports(c);
+			if (!folded) await openSections(c);
+		};
+		await prepare(context);
 		const newContext = browser.newContext;
 		browser.newContext = async (o) => {
 			const c = await newContext.call(browser, o);
-			await openSections(c);
+			await prepare(c);
 			return c;
 		};
 		await use();

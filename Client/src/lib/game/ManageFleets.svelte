@@ -5,9 +5,10 @@
 	import type { Json } from '#lib/api.ts';
 	import type { Game } from './game.svelte.ts';
 	import { coord, nice, placeStar } from './text.ts';
-	import { boatsText } from './production.ts';
+	import { boatsText, deckOf } from './production.ts';
 	import Pic from './Pic.svelte';
-	import { moveShips, reorgOrders, type Column } from './manage.ts';
+	import { fillUp, idMaker, moveShips, reorgOrders, type Column } from './manage.ts';
+	import Ask from '#lib/components/Ask.svelte';
 
 	let { g, fleetId, onclose }: { g: Game; fleetId: string; onclose: () => void } = $props();
 	// a snapshot of the fleets when the dialog opens
@@ -24,9 +25,18 @@
 	let n = $state(1), all = $state(false), picked = $state<{ i: number; t: string } | null>(null), err = $state(''), busy = $state(false);
 	const total = (c: Column) => Object.values(c.ships).reduce((a, b) => a + b, 0);
 
+	/** A move of a few patrol boats onto a carrier with room for more: fill it? */
+	let filling = $state<{ from: number; to: number; n: number; best: number } | null>(null);
 	function move(from: number, t: string, to: number | 'new') {
-		cols = moveShips(cols, from, t, to, all ? cols[from].ships[t] : Math.max(1, n));
+		const k = all ? cols[from].ships[t] : Math.max(1, n), best = fillUp(cols, from, t, to, k);
 		picked = null;
+		if (best) filling = { from, to: to as number, n: k, best };
+		else cols = moveShips(cols, from, t, to, k);
+	}
+	const fillRoom = $derived(filling ? deckOf(cols[filling.to].ships) - (cols[filling.to].ships.patrol_boat || 0) : 0);
+	function fill(k: number) {
+		cols = moveShips(cols, filling!.from, 'patrol_boat', filling!.to, k);
+		filling = null;
 	}
 	function dropOn(to: number | 'new', e: DragEvent) {
 		e.preventDefault();
@@ -37,26 +47,18 @@
 		const el = e.target as HTMLElement;
 		if (picked && !el.closest('.chip') && !el.closest('input')) move(picked.i, picked.t, to);
 	}
-	let seq = 0;
-	const newId = () => `${v.me.id}-r${(Date.now() % 1e6).toString(36)}${seq++}${Math.floor(Math.random() * 1e3)}`;
+	const newId = idMaker(v.me.id);
 	async function apply() {
 		const ords = reorgOrders(cols, newId);
 		if (!ords.length) return onclose();
 		busy = true;
-		const was = g.selected;
-		const r = await g.call('reorganize', { orders: ords });
+		const r = await g.regroup(ords);
 		busy = false;
-		if (!r.ok) {
-			err = (r.errors || [[0, r.error]]).map((e: Json) => (Array.isArray(e) ? e[1] : e)).join('; ');
+		if (r.error) {
+			err = r.error;
 			return;
 		}
-		await g.load(true);
-		// the selected fleet was merged into another: select that one, so it can be sent on at once
-		const into = ords.find((o) => o.type === 'merge' && was && o.fleet_ids.includes(was));
-		if (into && g.fleets.some((f: Json) => f.id === into.new_id)) g.selected = into.new_id;
-		const dropped = g.orders.prune(new Set(g.mine.map((f: Json) => f.id)));
-		void g.orders.findRoutes(true);
-		g.say('Fleets reorganized.' + (dropped ? ` ${dropped} planned order${dropped > 1 ? 's' : ''} for fleets that no longer exist ${dropped > 1 ? 'were' : 'was'} dropped.` : ''));
+		g.say('Fleets reorganized.' + (r.dropped ? ` ${r.dropped} planned order${r.dropped > 1 ? 's' : ''} for fleets that no longer exist ${r.dropped > 1 ? 'were' : 'was'} dropped.` : ''));
 		onclose();
 	}
 </script>
@@ -87,6 +89,12 @@
 		<button class="primary" data-apply disabled={busy} onclick={apply}>Apply now</button> <button onclick={onclose}>Cancel</button>
 	</div>
 </div>
+{#if filling}
+	<Ask title="Fill the carrier?" onclose={() => (filling = null)}
+		answers={[{ say: filling.best === fillRoom ? `Fill it: move ${filling.best}` : `Move all ${filling.best}`, run: () => fill(filling!.best) }, { say: `Move just ${filling.n}`, run: () => fill(filling!.n) }]}>
+		There is room for {fillRoom} more patrol boats, and you are moving {filling.n} of {cols[filling.from].ships.patrol_boat}.
+	</Ask>
+{/if}
 
 <style>
 	.overlay { position: fixed; inset: 0; background: #0009; z-index: 50; display: flex; align-items: center; justify-content: center; }

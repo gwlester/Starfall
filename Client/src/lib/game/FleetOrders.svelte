@@ -159,7 +159,7 @@
 			<b>Wormholes and gates</b>
 			<div class="row">
 				<select class="where" bind:value={which} aria-label="Wormhole or gate">{#each choices as w (w.key)}<option value={w.key}>{endText(w.near)}: {wayText(w)}</option>{/each}</select>
-				<button disabled={!chosen} onclick={async () => (jumpErr = (await o.jump(f.id, chosen!.jump)) || '')}>Go through</button>
+				<button disabled={!chosen} onclick={() => { const j = chosen!.jump; g.setOut(f.id, async (fid) => { const why = await o.jump(fid, j); if (fid === f.id) jumpErr = why || ''; else if (why) g.say(why, true); }); }}>Go through</button>
 			</div>
 			{#if jumpErr}<div class="err" role="alert">{jumpErr}</div>{/if}
 		</div>

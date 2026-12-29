@@ -109,7 +109,7 @@ The link opens the game; a friend without an account signs in or registers there
 	// ---- Playing ----
 	{ id: 'screen', section: 'Playing', title: 'The game screen', need: 'join', game: true, body: `
 <ul><li><b>Top bar:</b> your race, the turn, your ships' speed and range, a 📣 count of announcements, whether your orders are saved, and <b>End turn</b>.</li>
-<li><b>Map:</b> drag to move. To zoom, use the <b>+</b> and <b>−</b> buttons on the map, the scroll wheel of your mouse, or pinch with two fingers on a touch screen. The <b>⤢</b> button shows the whole map; <b>⇄</b> flips it (see <i>Flip the map</i>). <b>⌖</b> finds a point: type its coordinates, as in <i>(−4.3, 7.5)</i>, and circles shrink onto it. <b>Clear</b> takes them away. Tap a star to see what you know about it.</li>
+<li><b>Map:</b> drag to move. To zoom, use the <b>+</b> and <b>−</b> buttons on the map, the scroll wheel of your mouse, or pinch with two fingers on a touch screen. The <b>⤢</b> button shows the whole map; <b>⇄</b> flips it (see <i>Flip the map</i>). <b>⌖</b> finds a point by its coordinates (see <i>Find a coordinate on the map</i>). Tap a star to see what you know about it.</li>
 <li><b>Panels</b> (on a phone, drag the bar at the bottom up): Fleets, Colonies, Stars, Research, Chat, History, and More (score, standing orders, players, feedback, resign).</li></ul>` },
 	{ id: 'turn', section: 'Playing', title: 'Orders and ending your turn', need: 'join', game: true, body: `
 <p>Every order you give is <b>saved by itself</b> (the top bar says <i>Orders saved</i>); there is no send button. Change your mind as often as you like until the turn is played.</p>
@@ -149,7 +149,9 @@ Drop them on <b>+ New fleet</b> to split some off. Press <b>Apply now</b>: the c
 <p>The <b>Colonies</b> panel lists each colony: population, factories, defenses, and when it next produces.
 A colony shown <span class="err">held by</span> someone has been conquered; take it back by bringing warships to its star.</p>` },
 	{ id: 'history', section: 'Playing', title: 'What happened last turn', need: 'join', game: true, body: `
-<p>The <b>History</b> panel shows each turn's report (press a turn to open it): moves, exploring, battles, landings, production and news of other players.</p>` },
+<p>When a turn has been played, a window tells what happened in it. If you were away for several turns, it has all of them, the latest first. <b>Dismiss</b> closes it. It does not open for a turn in which nothing happened, or in the lessons.</p>
+<p>Ships and colonies you lost are at the top, in a red frame. Below them are smaller losses: people, factories, missile bases, parts of a swarm and sensor buoys.</p>
+<p>The <b>History</b> panel keeps each turn's report (press a turn to open it): moves, exploring, battles, landings, production and news of other players. Your losses are marked there too.</p>` },
 	{ id: 'score', section: 'Playing', title: 'Score and winning', need: 'join', game: true, body: `
 <p><b>More → Score</b> shows your own points. You control a planet when your colony is on it, when you hold it conquered with a warship at its star,
 or when it is empty and you have ships there (and no enemy is there, if you only have a colony on another planet of that star).</p>
@@ -167,6 +169,11 @@ Each colony gets <b>Excess Domestic Product (EDP)</b>: 1 per million people and 
 <li><b>People and projects:</b> <b>emigrants</b> leave in new transports (1 EDP each) at that star, ready to settle elsewhere. Every 3 emigrants bring 1 extra person, up to the limit shown. What some rules of a game add, such as terraforming, is here too.</li></ul>
 <p><b>⌖ Map</b> beside a colony puts the dialog aside and marks the colony's star, so that you can look around it. <b>Back to production</b> brings the dialog back as you left it.</p>
 <p>Press <b>Submit production</b> when you are done. You are asked first if EDP would be lost; you can change it until the turn is played. A colony with no plan puts its EDP into the research it paid for last.</p>` },
+	{ id: 'coordinates', section: 'Playing', title: 'Find a coordinate on the map', need: 'join', game: true, body: `
+<p>Reports give places between the stars as coordinates, as in <i>(−4.3, 7.5)</i>. To see where that is:</p>
+<ol><li>Press <b>⌖</b> on the map.</li>
+<li>Type the two numbers and press <b>Show</b>. Circles shrink onto the point.</li>
+<li>To take the circles away, press <b>⌖</b> again, then <b>Clear</b>.</li></ol>` },
 	{ id: 'flip', section: 'Playing', title: 'Flip the map', need: 'join', game: true, body: `
 <p>The <b>⇄</b> button on the map opens a small menu: <b>Left–right</b>, <b>Top–bottom</b> and <b>Diagonal</b> each flip the map once more, and you can combine them, which also turns it. <b>As it was</b> goes back. A diagonal flip makes a wide map tall, for a phone held upright.</p>
 <ul><li>Names stay upright and read from left to right.</li>
@@ -217,7 +224,8 @@ It goes in rounds; after each one a side may withdraw by its standing orders. Th
 <table><thead><tr><th>Carrier</th><th>Research</th><th>Cost</th><th>Patrol boats</th><th>Defense</th><th>Points in all</th></tr></thead><tbody>
 <tr><td>I</td><td>30 EDP</td><td>12 EDP</td><td>10</td><td>3</td><td>13</td></tr><tr><td>II</td><td>50 EDP</td><td>24 EDP</td><td>20</td><td>10</td><td>32</td></tr>
 <tr><td>III</td><td>75 EDP</td><td>36 EDP</td><td>30</td><td>15</td><td>48</td></tr><tr><td>IV</td><td>100 EDP</td><td>48 EDP</td><td>40</td><td>20</td><td>64</td></tr></tbody></table>
-<ul><li><b>To load:</b> put patrol boats into the carrier's fleet with <b>Manage fleets here</b>. The fleet can leave if all its patrol boats have a place. Gunboats and monitors do not fit.</li>
+<ul><li><b>To load:</b> put patrol boats into the carrier's fleet with <b>Manage fleets here</b>. The fleet can leave if all its patrol boats have a place. Gunboats and monitors do not fit. If you move fewer boats than there is room for, you are asked whether to fill the carrier.</li>
+<li><b>Leaving with room to spare:</b> if you send off a carrier that is not full, and patrol boats of yours without a carrier are at that star, you are asked whether to take them along.</li>
 <li><b>To leave guards behind,</b> split patrol boats off at a star. To pick them up, merge them again.</li>
 <li><b>In a battle or a siege</b> the boats launch by themselves and fight. The carrier fires at nobody, but it is fired at.</li>
 <li><b>If the carrier is lost,</b> its boats are stranded where they are. If it retreats, the boats it has launched stay behind.</li>

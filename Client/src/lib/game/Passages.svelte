@@ -13,10 +13,11 @@
 	const fleet = $derived(g.selected && !v?.me.left && v?.phase !== 'finished' ? g.words?.fleetOf(g.selected) : null);
 	let bad = $state(''), to = $state('');
 	const gate = $derived(gates.find((w) => w.key === to) ?? gates[0]);
-	async function send(w: Way) {
-		bad = (await o.jump(fleet.id, w.jump)) || '';
-		if (!bad) g.say(`Fleet '${fleet.name}' goes through ${w.name === 'gate' ? 'the gate' : w.name}.`);
-	}
+	const send = (w: Way) => g.setOut(fleet.id, async (fid) => {
+		const called = fleet.name;
+		bad = (await o.jump(fid, w.jump)) || '';
+		if (!bad) g.say(`Fleet '${called}' goes through ${w.name === 'gate' ? 'the gate' : w.name}.`);
+	});
 </script>
 
 {#snippet through(w: Way)}

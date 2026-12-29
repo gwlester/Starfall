@@ -4,7 +4,9 @@ import { api, engine, type Json } from '../api.ts';
 import { app } from '../app.svelte.ts';
 import { SvelteMap } from 'svelte/reactivity';
 import { AS_IT_IS, Geo, type Flip, type Pt } from './geo.ts';
-import { Words, stationed } from './text.ts';
+import { Words, stationed, type Losses, type ReportItem } from './text.ts';
+import { idMaker, loadOrders, roomFor } from './manage.ts';
+import { pref } from '../session.ts';
 import { Orders } from './orders.svelte.ts';
 
 /** What is asked of the game engine (the plugin's `play_...`); everything else, like chat and resigning, is housekeeping's. */
@@ -52,6 +54,63 @@ export class Game {
 	fold(id: string, open: boolean, start = false): void {
 		if (open !== this.isOpen(id, start)) this.folds.set(id, open);
 	}
+	/** The last turn whose report this player dismissed (on this device; -1: none yet). */
+	private seen = $state(-1);
+	/** The turn the view was at when the reports were last asked for. */
+	reported = $state(-1);
+	/** Turns that were played: not the one going on. */
+	private played = $derived((this.report?.turns ?? []).filter((t: Json) => t.turn < this.view?.turn || this.view?.phase === 'finished') as Json[]);
+	/** What happened in turns this player has not seen, the latest first, without the quiet ones. On a new device: the latest turn only. */
+	news = $derived.by((): { turn: number; items: ReportItem[]; losses: Losses }[] => {
+		if (!this.words || this.view?.game?.tutorial || this.view?.me.left) return [];
+		return (this.seen < 0 ? this.played.slice(0, 1) : this.played.filter((t) => t.turn > this.seen))
+			.map((t) => ({ turn: t.turn, items: this.words!.reportItems(t.events), losses: this.words!.losses(t.events) })).filter((t) => t.items.length);
+	});
+	dismissNews(): void {
+		this.seen = this.played[0]?.turn ?? this.seen;
+		pref(`turnSeen:${this.id}`, String(this.seen));
+	}
+
+	/** A carrier with room that was told to leave patrol boats behind: the player is asked about them first. */
+	leaving = $state.raw<{ fid: string; name: string; star: string; room: number; spare: number; aboard: number; go: (fid: string) => unknown } | null>(null);
+	/** Fleets the player sent off as they were this turn: not asked about again. */
+	private asIs = new Set<string>();
+	/** Send a fleet off (`go`), after asking about patrol boats that could come along. */
+	setOut(fid: string, go: (fid: string) => unknown): void {
+		const f = this.mine.find((x: Json) => x.id === fid), b = roomFor(f, this.mine);
+		if (b && !this.asIs.has(`${this.view!.turn}:${fid}`)) this.leaving = { ...b, fid, name: f.name, star: f.at, go };
+		else void go(fid);
+	}
+	sendAsIs(): void {
+		const a = this.leaving!;
+		this.asIs.add(`${this.view!.turn}:${a.fid}`);
+		this.leaving = null;
+		void a.go(a.fid);
+	}
+	/** Take the boats aboard, then go. Returns what is wrong, or null. */
+	async loadAndSend(): Promise<string | null> {
+		const a = this.leaving!, f = this.mine.find((x: Json) => x.id === a.fid), own = { ...f?.standing, ...this.orders.fstand[a.fid] };
+		const ords = f ? loadOrders(f, this.mine, idMaker(this.view!.me.id)) : [];
+		if (!ords.length) return 'the boats are not there any more';
+		const r = await this.regroup(ords);
+		if (r.error) return r.error;
+		const id = ords.find((o) => o.type === 'merge' && o.fleet_ids.includes(a.fid))!.new_id;
+		if (Object.keys(own).length) this.orders.setStanding(own, id);             // (fleets with different ones lose them when they merge)
+		this.leaving = null;
+		await a.go(id);
+		return null;
+	}
+	/** Split and merge fleets now. The selection follows a fleet into the one it was merged into; planned orders of fleets that are gone are dropped. */
+	async regroup(ords: Json[]): Promise<{ error?: string; dropped: number }> {
+		const was = this.selected, r = await this.call('reorganize', { orders: ords });
+		if (!r.ok) return { error: (r.errors || [[0, r.error]]).map((e: Json) => (Array.isArray(e) ? e[1] : e)).join('; '), dropped: 0 };
+		await this.load(true);
+		const into = ords.find((o) => o.type === 'merge' && was && o.fleet_ids.includes(was));
+		if (into && this.fleets.some((f: Json) => f.id === into.new_id)) this.selected = into.new_id;
+		const dropped = this.orders.prune(new Set(this.mine.map((f: Json) => f.id)));
+		void this.orders.findRoutes(true);
+		return { dropped };
+	}
 	msg = $state('');
 	/** The game's chat (R28): messages, unread count, who I may write to privately. */
 	chat = $state.raw<Json | null>(null);
@@ -77,6 +136,7 @@ export class Game {
 
 	constructor(public id: string) {
 		this.orders = new Orders(this);
+		this.seen = Number(pref(`turnSeen:${id}`) || -1);
 	}
 
 	/** A call about this game: "orders" -> the engine, "resign" -> housekeeping. End turn in a lesson is housekeeping's: it checks the step. */
@@ -115,8 +175,13 @@ export class Game {
 		return { ...v, game: { ...h.game, ready: v.ready, waiting: v.waiting } };
 	}
 	private async loadReport(): Promise<void> {
-		const r = await this.ask('report');
-		if (!r.error) this.report = { turns: byTurn(r.events) };
+		const turn = this.view!.turn;
+		try {
+			const r = await this.ask('report');
+			if (!r.error) this.report = { turns: byTurn(r.events) };
+		} finally {
+			this.reported = turn;
+		}
 	}
 
 	async start(): Promise<void> {
@@ -153,8 +218,10 @@ export class Game {
 	/** The view only (after orders are saved: routes and planned moves come back from the server). The engine knows no sessions: this
 	 *  is how housekeeping sees that somebody is playing. */
 	async refreshView(): Promise<void> {
-		const v = await this.look(false);
-		if (!v.error) this.setView(v);
+		const v = await this.look(false), turn = this.view?.turn;
+		if (v.error) return;
+		this.setView(v);
+		if (v.turn !== turn) await this.loadReport();                            // (the turn was played meanwhile)
 	}
 	private setView(v: Json): void {
 		this.error = '';

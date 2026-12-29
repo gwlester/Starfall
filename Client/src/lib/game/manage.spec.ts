@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveShips, reorgOrders, type Column } from './manage.ts';
+import { moveShips, reorgOrders, type Column, fillUp, loadOrders, roomFor } from './manage.ts';
 
 const ids = () => { let n = 0; return () => 'n' + ++n; };
 
@@ -35,5 +35,39 @@ describe('reorganizing fleets', () => {
 		expect(c[2].ships.corvette).toBe(2);
 		expect(moveShips(c, 2, 'corvette', 0, 2)).toHaveLength(2);
 		expect(moveShips(two, 0, 'scout', 0, 1)).toBe(two);
+	});
+});
+
+describe('filling carriers', () => {
+	const col = (id: string, ships: Record<string, number>) => ({ id, name: id, orig: { ...ships }, ships: { ...ships } });
+	const cols = [col('deck', { carrier_1: 1, patrol_boat: 4 }), col('many', { patrol_boat: 9 }), col('few', { patrol_boat: 3, corvette: 1 }), col('none', { cruiser: 1 })];
+	it('asks only when more boats of that fleet would fit', () => {
+		expect(fillUp(cols, 1, 'patrol_boat', 0, 1)).toBe(6);
+		expect(fillUp(cols, 2, 'patrol_boat', 0, 1)).toBe(3);                     // all there are
+		expect(fillUp(cols, 1, 'patrol_boat', 0, 6)).toBe(0);
+		expect(fillUp(cols, 1, 'patrol_boat', 0, 99)).toBe(0);
+		expect(fillUp(cols, 2, 'patrol_boat', 0, 3)).toBe(0);
+		expect(fillUp(cols, 1, 'patrol_boat', 3, 1)).toBe(0);
+		expect(fillUp(cols, 1, 'patrol_boat', 'new', 1)).toBe(0);
+		expect(fillUp(cols, 1, 'patrol_boat', 1, 1)).toBe(0);
+		expect(fillUp(cols, 2, 'corvette', 0, 1)).toBe(0);
+		expect(fillUp([col('deck', { carrier_1: 1, patrol_boat: 10 }), cols[1]], 1, 'patrol_boat', 0, 1)).toBe(0);
+	});
+	const f = (id: string, ships: Record<string, number>, more = {}) => ({ id, name: id, at: 'Vega', ships, ...more });
+	it('counts boats at the same star that no other carrier has', () => {
+		const deck = f('deck', { carrier_1: 1, patrol_boat: 4 }), rest = [f('a', { patrol_boat: 3 }), f('b', { carrier_1: 1, patrol_boat: 10 }), f('c', { carrier_1: 1, patrol_boat: 12 }), f('d', { patrol_boat: 5 }, { at: 'Mira' }), f('e', { patrol_boat: 5 }, { phantom: true })];
+		expect(roomFor(deck, [deck, ...rest])).toEqual({ room: 6, spare: 5, aboard: 4 });
+		expect(roomFor(deck, [deck, rest[1]])).toBeNull();
+		expect(roomFor(f('x', { cruiser: 1 }), rest)).toBeNull();
+		expect(roomFor(f('x', { carrier_1: 1, patrol_boat: 10 }), rest)).toBeNull();
+		expect(roomFor(f('x', { carrier_1: 1 }, { at: null }), rest)).toBeNull();
+		expect(roomFor(undefined, rest)).toBeNull();
+	});
+	it('puts them aboard, as many as fit', () => {
+		const deck = f('deck', { carrier_1: 1, patrol_boat: 4 }), a = f('a', { patrol_boat: 3 }), b = f('b', { patrol_boat: 8 });
+		let n = 0;
+		expect(loadOrders(deck, [a, deck, b], () => 'n' + ++n)).toEqual([
+			{ type: 'split', fleet_id: 'b', ships: { patrol_boat: 3 }, new_id: 'n1', name: null },
+			{ type: 'merge', fleet_ids: ['deck', 'a', 'n1'], new_id: 'n2', name: 'deck' }]);
 	});
 });

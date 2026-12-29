@@ -1,4 +1,5 @@
 // Words for what the server sends: places, ships, planets, fleets and the turn reports. Plain text (Svelte escapes it).
+import { addShips, great, lossOf } from './losses.ts';
 import type { Json } from '../api.ts';
 import type { Orders } from './orders.svelte.ts';
 import type { End, Jump } from './passages.ts';
@@ -81,6 +82,10 @@ export function planetText(p: Json): string {
 	return `${PLANET[p.type]}, up to ${p.capacity} million${p.bonus ? ` (+${p.bonus} for you)` : ''}${p.mineral_rich ? ', mineral-rich' : ''}`
 		+ (p.settle_as === null ? ' · you cannot settle it' : p.settle_as && p.settle_as !== p.type ? ` · counts as ${PLANET[p.settle_as]} for you` : '');
 }
+
+/** A sentence of a turn's report, and whether it tells of a loss of mine: ships or a colony, or something smaller. */
+export interface ReportItem { text: string; loss: 'great' | 'small' | null }
+export interface Losses { ships: string[]; colonies: string[]; small: string[] }
 
 /** Names and places for one player's view of a game. */
 export class Words {
@@ -168,6 +173,32 @@ export class Words {
 
 	/** One turn's events as sentences: one line per fleet for movement, names and places instead of grid labels. */
 	reportLines(events: Json[]): string[] {
+		return this.reportItems(events).map((x) => x.text);
+	}
+	/** What I lost in these events, in words: ships by star, colonies, and smaller things. */
+	losses(events: Json[]): Losses {
+		const ships = new Map<string, Record<string, number>>(), colonies = new Map<string, string>(), small: string[] = [];
+		for (const e of events) {
+			const l = lossOf(e, this.v.me.id), spot = `'${e.star}'` + (e.planet != null ? ` planet ${e.planet + 1}` : '');
+			if (!l) continue;
+			for (const [s, how] of [[l.ships, ''], [l.taken, ', captured']] as const) if (s) ships.set(`${placeStar(e.star)}${how}`, addShips(ships.get(`${placeStar(e.star)}${how}`) ?? {}, s));
+			if (l.colony) {
+				const by = l.colony.by ? ` by ${this.sideName(l.colony.by)}` : '', killer = events.find((x) => x.type === 'ravaged' && x.star === e.star && x.planet === e.planet && !x.population)?.by;
+				const what = { conquered: `conquered${by}`, won: `its people were won over${by}`, collapsed: `collapsed, ${l.colony.left ? `${l.colony.left} million are left` : 'nobody is left'}`,
+					plague: 'the plague killed everyone', gone: killer ? `everyone was killed by ${this.sideName(killer)}` : 'nobody is left' }[l.colony.how];
+				if (l.colony.how !== 'gone' || !colonies.get(spot)?.startsWith('collapsed')) colonies.set(spot, what);
+			}
+			if (l.empire) colonies.set('Your empire', 'it has fallen');
+			if (l.heldBy) small.push(`your occupied colony at ${spot} is held by ${this.sideName(l.heldBy)} now`);
+			const bits = [l.people && `${l.people} million people`, l.factories && plural(l.factories, 'factory', 'factories'), l.bases && plural(l.bases, 'missile base'), l.swarm && `${plural(l.swarm, 'part')} of the swarm`].filter(Boolean);
+			if (bits.length) small.push(`${bits.join(', ')} at ${spot}`);
+			if (l.buoys) small.push(`${plural(l.buoys, 'sensor buoy')} at ${spots(e.at)}`);
+		}
+		return { ships: [...ships].map(([where, s]) => `${shipsText(s)} at ${where}`), colonies: [...colonies].map(([spot, what]) => (spot[0] === "'" ? `Colony at ${spot}: ${what}` : `${spot}: ${what}`)), small };
+	}
+	/** The same sentences as `reportLines`, each with whether it tells of a loss of mine. */
+	reportItems(events: Json[]): ReportItem[] {
+		const told: ReportItem[] = [];
 		const lines: string[] = [], moved = new Map<string, Json>(), done = new Set<string>(), me = this.v.me.id, side = (p: string) => this.sideName(p);
 		const at = (e: Json) => `'${e.star}' planet ${e.planet + 1}`;
 		for (const e of events) if (e.type === 'move') moved.set(e.fleet, e);
@@ -320,9 +351,11 @@ export class Words {
 				case 'disaster': lines.push(this.disasterLine(e)); break;
 				case 'plague': lines.push(`Plague (level ${e.level}) at ${at(e)}${e.owner !== me ? ' (' + side(e.owner) + ')' : ''}: ${e.killed} million died, ${e.population} left${e.cured ? '; it is over' : e.population > 0 ? `; ${e.left} more turn(s)` : ''}.`); break;
 			}
+			const l = lossOf(e, me);
+			lines.splice(0).forEach((text, i) => told.push({ text, loss: !l || i ? null : great(l) ? 'great' : 'small' }));      // (a battle's rounds follow its first line)
 		}
-		for (const [fid, e] of moved) if (!done.has(fid)) lines.unshift(`Fleet '${e.name}' moved to ${e.at ? placeStar(e.at) : coord(e.to)}.`);
-		return lines;
+		for (const [fid, e] of moved) if (!done.has(fid)) told.unshift({ text: `Fleet '${e.name}' moved to ${e.at ? placeStar(e.at) : coord(e.to)}.`, loss: null });
+		return told;
 	}
 }
 

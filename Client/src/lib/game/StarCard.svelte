@@ -17,10 +17,11 @@
 	const sendable = $derived(!!fleet && !g.view?.me.left && g.view?.phase !== 'finished' && !(fleet.at === name && !fleet.destination && !(fleet.id in o.moves) && !o.jumps[fleet.id] && !o.lines[fleet.id]));
 	const already = $derived(!!fleet && !o.jumps[fleet.id] && !o.lines[fleet.id] && (fleet.id in o.moves ? o.moves[fleet.id] === name : fleet.destination === name && !fleet.jump));
 	let sendErr = $state('');
-	async function send() {
-		sendErr = (await o.moveTo(fleet.id, name)) || '';
-		if (!sendErr) g.say(`Fleet '${fleet.name}' is going to '${name}'.`);
-	}
+	const send = () => g.setOut(fleet.id, async (fid) => {
+		const to = name, called = fleet.name;
+		sendErr = (await o.moveTo(fid, to)) || '';
+		if (!sendErr) g.say(`Fleet '${called}' is going to '${to}'.`);
+	});
 	// what my warships here can kill this turn (rule 4.4.10: corvette 1, cruiser 3, dreadnought 5 million)
 	const RATE: Record<string, number> = { corvette: 1, cruiser: 3, dreadnought: 5, patrol_boat: 1, gunboat: 3, monitor: 5 };
 	const ravageLimit = $derived(g.mine.filter((f: Json) => f.at === name).reduce((a: number, f: Json) => a + Object.entries(f.ships).reduce((b, [t, n]) => b + (RATE[t] || 0) * (n as number), 0), 0));
