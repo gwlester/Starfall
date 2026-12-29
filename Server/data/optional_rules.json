@@ -143,7 +143,7 @@
   {
    "id": "V_sensor_buoys",
    "name": "V. Sensor buoys",
-   "summary": "Research (15 EDP) for buoys that scouts, survey ships and warships leave between the stars. They tell you which ships pass, until they wear out or enemy warships find them. More research (20 to 40 EDP) makes them last longer and see farther."
+   "summary": "Research (15 EDP) for buoys that scouts, survey ships and warships leave between the stars. They tell you which ships pass, until they wear out or enemy warships find them. More research (20 to 40 EDP) brings bigger ones that last longer and see farther."
   },
   {
    "id": "W_resistance",

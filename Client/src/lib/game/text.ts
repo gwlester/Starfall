@@ -2,6 +2,7 @@
 import type { Json } from '../api.ts';
 import type { Orders } from './orders.svelte.ts';
 import type { End, Jump } from './passages.ts';
+import type { Lay, Line } from './buoys.ts';
 
 export const PLANET: Record<string, string> = { terran: 'terran', sub_terran: 'sub-terran', minimal_terran: 'minimal-terran', barren: 'barren', habitat: 'orbital habitat' };
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
@@ -40,6 +41,8 @@ const fmtN = (v: number) => v.toFixed(1).replace('-', '\u2212');
 export const coord = (pt: number[]) => `(${fmtN(pt[0])}, ${fmtN(pt[1])})`;
 export const placeStar = (n: string) => `'${n}'`;
 /** A destination is a star name or a point. */
+/** A few places, and how many more there are. */
+export const spots = (at: number[][]) => { const one = [...new Set(at.map(coord))]; return one.slice(0, 3).join(', ') + (one.length > 3 ? ` and ${one.length - 3} more` : ''); };
 export const placeDest = (d: string | number[] | null | undefined) => (!d ? '?' : typeof d === 'string' ? placeStar(d) : coord(d));
 export const shipCount = (ships: Record<string, number>) => Object.values(ships).reduce((a, b) => a + b, 0);
 /** Ships that never leave their star by themselves (carriers take patrol boats along). */
@@ -104,7 +107,7 @@ export class Words {
 		return to ? `${nm} at ${coord(f.pos)} in transit to ${to}` : `${nm} at ${coord(f.pos)}`;
 	}
 	/** This turn's orders for a fleet, in a few words each (for its closed card). */
-	fleetPlan(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'fstand' | 'previews' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump>; dispel?: Record<string, boolean>; unfold?: Record<string, boolean> }): string[] {
+	fleetPlan(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'fstand' | 'previews' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump>; dispel?: Record<string, boolean>; unfold?: Record<string, boolean>; lines?: Record<string, Line>; lays?: Record<string, Lay[]> }): string[] {
 		const out: string[] = [], to = o.moves[f.id], n = o.previews[f.id]?.stops.length;
 		const route = o.trades?.[f.id] ?? (f.id in o.moves ? null : f.trade?.stops);
 		if (f.prize) out.push(`takes captured traders home${f.destination ? ` to ${placeDest(f.destination)}` : ''}`);
@@ -116,6 +119,9 @@ export class Words {
 		else if (!f.destination && !f.route?.length && o.stays(f)) out.push('stays here');
 		for (const d of o.debarks[f.id] ?? []) out.push(`lands ${d.count} on ${d.planet != null ? `planet ${d.planet + 1}` : d.want === 'habitat' ? 'the new habitat' : `the best ${d.want === 'any' ? '' : (d.want ?? '').replace('_', '-') + ' '}planet`}`);
 		for (const c of o.capital) if (c.fleet_id === f.id) out.push(c.type === 'load_capital' ? 'loads the capital' : `lands the capital on planet ${c.planet + 1}`);
+		if (o.lines?.[f.id] || (f.line && !(f.id in o.moves) && !o.jumps?.[f.id])) out.push('lays a line of buoys');
+		const left = (o.lays?.[f.id] ?? []).reduce((n, l) => n + l.count, 0);
+		if (left) out.push(`leaves ${plural(left, 'buoy')}`);
 		if (o.unfold?.[f.id]) out.push('unfolds a habitat');
 		if (o.dispel?.[f.id]) out.push('ends');
 		if (o.fstand[f.id]) out.push('own standing orders');
@@ -123,9 +129,9 @@ export class Words {
 	}
 	/** Is this fleet told what to do: an order this turn, to stay, or still on its way? (Standing orders only say how it fights.)
 	 *  One that lands only some of its transports still waits to hear about the others. */
-	hasOrders(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump>; dispel?: Record<string, boolean>; unfold?: Record<string, boolean> }): boolean {
+	hasOrders(f: Json, o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump>; dispel?: Record<string, boolean>; unfold?: Record<string, boolean>; lines?: Record<string, Line> }): boolean {
 		const landing = (o.debarks[f.id] ?? []).reduce((n, d) => n + d.count, 0), carried = aboard(f);
-		return !!f.prize || !!o.dispel?.[f.id] || !!o.unfold?.[f.id] || f.id in o.moves || !!o.jumps?.[f.id] || !!f.jump || !!o.trades?.[f.id] || (landing > 0 && landing >= carried) || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length || o.stays(f);
+		return !!f.prize || !!o.dispel?.[f.id] || !!o.unfold?.[f.id] || f.id in o.moves || !!o.jumps?.[f.id] || !!o.lines?.[f.id] || !!f.line || !!f.jump || !!o.trades?.[f.id] || (landing > 0 && landing >= carried) || o.capital.some((c) => c.fleet_id === f.id) || !!f.destination || !!f.route?.length || o.stays(f);
 	}
 	/** Fleets that could be given an order now and have none: one in open space takes none without Unlimited Ship Communication. */
 	idle(fleets: Json[], o: Pick<Orders, 'moves' | 'debarks' | 'capital' | 'stays'> & { trades?: Record<string, string[]>; jumps?: Record<string, Jump>; dispel?: Record<string, boolean>; unfold?: Record<string, boolean> }): Json[] {
@@ -197,11 +203,15 @@ export class Words {
 				case 'guards_defeated': lines.push(`The ${e.star} guards have fallen to ${e.by.map((x: string) => (x === me ? 'you' : side(x))).join(' and ')}.`); break;
 				case 'contact': lines.push(`First contact with ${side(e.other)}${e.star ? ` at '${e.star}'` : ''}. Their name and color now show; you can rename them for yourself in Players.`); break;
 				case 'sighting': lines.push(`Ships of ${side(e.fleet_owner)} (${seenText(e)}) were seen at '${e.star}'.`); break;
-				case 'buoy_report': lines.push(`Your sensor buoys saw ships of ${side(e.fleet_owner)} (${seenText(e)}) fly from ${coord(e.from)} to ${coord(e.to)}.`); break;
-				case 'buoy_laid': lines.push(`Fleet '${e.name}' left a sensor buoy at ${coord(e.pos)}.`); break;
-				case 'buoy_ended': lines.push(`Your sensor buoy at ${coord(e.pos)} has worn out.`); break;
-				case 'buoy_silent': lines.push(`Your sensor buoy at ${coord(e.pos)} has gone silent.`); break;
-				case 'buoy_shot': lines.push(`Fleet '${e.name}' found a sensor buoy at ${coord(e.pos)} and destroyed it.`); break;
+				case 'buoy_report': {
+					const whose = e.fleet_owner ? side(e.fleet_owner) : 'somebody you cannot tell', way = `fly from ${coord(e.from)} to ${coord(e.to)}`;
+					lines.push(e.cloaked ? `Your sensor buoys noticed ${plural(e.cloaked, 'cloaked ship')} of ${whose} ${way}.` : `Your sensor buoys saw ships of ${whose} (${seenText(e)}) ${way}.`);
+					break;
+				}
+				case 'buoy_laid': lines.push(`Fleet '${e.name}' left ${plural(e.at.length, 'sensor buoy')} at ${spots(e.at)}.`); break;
+				case 'buoy_ended': lines.push(`${plural(e.at.length, 'sensor buoy')} of yours ${e.at.length > 1 ? 'have' : 'has'} worn out, at ${spots(e.at)}.`); break;
+				case 'buoy_silent': lines.push(`${plural(e.at.length, 'sensor buoy')} of yours ${e.at.length > 1 ? 'have' : 'has'} gone silent, at ${spots(e.at)}.`); break;
+				case 'buoy_shot': lines.push(`Fleet '${e.name}' found ${plural(e.at.length, 'sensor buoy')} at ${spots(e.at)} and destroyed ${e.at.length > 1 ? 'them' : 'it'}.`); break;
 				case 'overheard': {
 					const did = [...(shipCount(e.ships) ? [`built ${Object.entries(e.ships).map(([k, n]) => n + ' ' + nice(k)).join(', ')}`] : []), ...(shipCount(e.research) ? [`paid ${Object.entries(e.research).map(([k, n]) => n + ' EDP for ' + nice(k)).join(', ')}`] : [])];
 					const got = Object.entries(e.shared as Record<string, number>).map(([k, n]) => `${n} EDP toward ${nice(k)}`).join(', ');

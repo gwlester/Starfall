@@ -3,6 +3,7 @@
 	import type { Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
 	import type { Game } from '../game.svelte.ts';
+	import { loadText } from '../buoys.ts';
 	import { PLANET, coord, plural, worksText } from '../text.ts';
 
 	let { g }: { g: Game } = $props();
@@ -22,13 +23,14 @@
 		{#if c.works}<br /><span class="ok">Terraforming: {worksText(c.works)}</span>{/if}
 		{#if c.mask}<br /><span class="muted">to others it looks {c.mask}</span>{/if}
 		{#if c.assimilated_in != null}<br /><span class={c.status === 'held' ? 'ok' : 'err'}>its people are being won over: {plural(c.assimilated_in, 'more turn')}</span>{/if}
+		{#if c.buoys && c.status !== 'conquered'}<br /><span class="muted" data-warehouse>Sensor buoys in the warehouse: {loadText(c.buoys, g.view!.buoys.sizes)}</span>{/if}
 		{#if c.swarm_put}<br /><span class="muted">{c.swarm_put} EDP put into the next part of the swarm</span>{/if}
 		<br /><span class={g.words!.prodTag(c).due ? 'due' : 'muted'}>{g.words!.prodTag(c).text}</span>
 	</div>
 {:else}<p class="muted">You have no colonies yet.</p>{/each}
-{#if g.view?.buoys && (g.view.buoys.store || g.view.buoys.out.length)}
-	<div class="col" data-buoy-list><b>Sensor buoys</b>: {g.view.buoys.store} in store, {g.view.buoys.out.length} in space
-		{#each g.view.buoys.out as b (b.pos + ':' + b.left)}<br /><button class="link" onclick={() => (g.ping = b.pos)}>{coord(b.pos)}</button>, {plural(b.left, 'more turn')}{/each}</div>
+{#if g.view?.buoys?.out.length}
+	<div class="col" data-buoy-list><b>Sensor buoys in space</b>: {g.view.buoys.out.length}
+		{#each g.view.buoys.out as b, i (i)}<br /><button class="link" onclick={() => (g.ping = b.pos)}>{coord(b.pos)}</button>, sees {plural(b.range, 'hex', 'hexes')} for {plural(b.left, 'more turn')}{/each}</div>
 {/if}
 {#if ghosts}
 	<div class="col" data-illusions><b>Illusions</b>: {ghosts.used} of {ghosts.most}, fleets and colonies together

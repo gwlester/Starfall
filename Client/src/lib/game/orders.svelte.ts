@@ -5,6 +5,7 @@ import { pref } from '../session.ts';
 import type { Game } from './game.svelte.ts';
 import type { Pt } from './geo.ts';
 import type { Jump } from './passages.ts';
+import { countOf, type Lay, type Line, type Load, type LoadOrder } from './buoys.ts';
 
 export type Dest = string | Pt | null;
 export interface Debark { count: number; planet: number | null; want: string | null }
@@ -12,6 +13,7 @@ export interface Debark { count: number; planet: number | null; want: string | n
 export const samePlace = (a: Omit<Debark, 'count'>, b: Omit<Debark, 'count'>) => a.planet === b.planet && a.want === b.want;
 const routeCall = (fid: string, dest: string | Pt) => `route?fleet=${encodeURIComponent(fid)}&to=${encodeURIComponent(String(dest))}`;
 const jumpCall = (fid: string, j: Jump) => `route?fleet=${encodeURIComponent(fid)}&way=${encodeURIComponent(j.way)}&to=${encodeURIComponent(String(j.to))}${j.start ? '&start=' + encodeURIComponent(j.start) : ''}`;
+const lineCall = (fid: string, l: Line, count: number) => `route?fleet=${encodeURIComponent(fid)}&start=${encodeURIComponent(String(l.start))}&to=${encodeURIComponent(String(l.to))}&every=${l.every}&count=${count}`;
 export type Status = 'saved' | 'saving' | 'waiting' | 'offline' | 'error';
 
 const PASS = ['split', 'merge', 'dissolve', 'skip_explore']; // orders this screen does not edit but keeps
@@ -27,8 +29,11 @@ export class Orders {
 	dispel = $state<Record<string, boolean>>({});
 	/** Fleets with a habitat ship that is to become a habitat where they are after this turn's move. */
 	unfold = $state<Record<string, boolean>>({});
-	/** Sensor buoys a fleet leaves behind: each after so many percent of the way it flies this turn. */
-	lays = $state<Record<string, number[]>>({});
+	/** Sensor buoys a fleet leaves behind: so many after so many percent of the way it flies this turn. */
+	lays = $state<Record<string, Lay[]>>({});
+	/** Lines of sensor buoys, begun this turn. */
+	lines = $state<Record<string, Line>>({});
+	loads = $state<Record<string, LoadOrder>>({});
 	/** Winning over the people of a colony I hold: begin (true) or stop (false). */
 	assim = $state<Record<string, boolean>>({});
 	/** Plagues to release: "star#planet" -> which one. */
@@ -44,7 +49,7 @@ export class Orders {
 	fstand = $state<Record<string, Json>>({});
 	other: Json[] = [];
 	/** The routes of this turn's moves: the server's view has a fleet's route only once the turn is played. */
-	previews = $state<Record<string, { route: Pt[]; stops: Pt[] }>>({});
+	previews = $state<Record<string, { route: Pt[]; stops: Pt[]; spots?: Pt[]; goal?: string | null }>>({});
 	/** Fleets the player wants to stay where they are until sent somewhere, and that place. Kept on this device: a fleet without a
 	 *  move stays anyway, so this only tells which fleets still wait for the player. */
 	stay = $state<Record<string, string>>({});
@@ -95,6 +100,11 @@ export class Orders {
 			const r = await this.g.call(jumpCall(fid, j)).catch(() => ({}) as Json);
 			if (r.route && this.turn === turn && this.jumps[fid] === j && !this.previews[fid]) this.previews[fid] = { route: r.route, stops: r.stops };
 		}));
+		await Promise.all(Object.entries(this.lines).map(async ([fid, l]) => {
+			if (this.previews[fid]) return;
+			const r = await this.g.call(lineCall(fid, l, this.countFor(fid, l))).catch(() => ({}) as Json);
+			if (r.route && this.turn === turn && this.lines[fid] === l && !this.previews[fid]) this.previews[fid] = { route: r.route, stops: r.stops, spots: r.spots, goal: r.goal };
+		}));
 		await Promise.all(Object.entries(this.moves).map(async ([fid, dest]) => {
 			if (dest === null || this.previews[fid]) return;
 			const r = await this.g.call(routeCall(fid, dest)).catch(() => ({}) as Json);     // only a picture: the order stands without it
@@ -112,6 +122,8 @@ export class Orders {
 		this.dispel = {};
 		this.unfold = {};
 		this.lays = {};
+		this.lines = {};
+		this.loads = {};
 		this.release = {};
 		this.trades = {};
 		this.markets = {};
@@ -128,7 +140,9 @@ export class Orders {
 			else if (o.type === 'cut_swarm') this.cut[o.star + '#' + o.planet] = o.count;
 			else if (o.type === 'assimilate') this.assim[o.star + '#' + o.planet] = !o.stop;
 			else if (o.type === 'unfold') this.unfold[o.fleet_id] = true;
-			else if (o.type === 'lay_buoy') this.lays[o.fleet_id] = [...(this.lays[o.fleet_id] ?? []), o.share ?? 100];
+			else if (o.type === 'lay_buoy') this.lays[o.fleet_id] = [...(this.lays[o.fleet_id] ?? []), { share: o.share ?? 100, count: o.count ?? 1, kind: o.kind ?? null }];
+			else if (o.type === 'buoy_line') this.lines[o.fleet_id] = { start: o.start, to: o.to, every: o.every, kind: o.kind ?? null };
+			else if (o.type === 'load_buoys') this.loads[o.fleet_id] = o.auto ? { auto: true } : { aboard: { ...o.aboard } };
 			else if (o.type === 'dispel') this.dispel[o.fleet_id ?? o.star + '#' + o.planet] = true;
 			else if (o.type === 'release') this.release[o.star + '#' + o.planet] = o.plague;
 			else if (o.type === 'trade') this.trades[o.fleet_id] = o.stops;
@@ -165,7 +179,9 @@ export class Orders {
 			out.push({ type: 'assimilate', star, planet: +planet, stop: !on });
 		}
 		for (const fleet_id of Object.keys(this.unfold)) out.push({ type: 'unfold', fleet_id });
-		for (const [fleet_id, all] of Object.entries(this.lays)) for (const share of all) out.push({ type: 'lay_buoy', fleet_id, share });
+		for (const [fleet_id, all] of Object.entries(this.lays)) for (const l of all) out.push({ type: 'lay_buoy', fleet_id, ...l });
+		for (const [fleet_id, l] of Object.entries(this.lines)) out.push({ type: 'buoy_line', fleet_id, ...l });
+		for (const [fleet_id, l] of Object.entries(this.loads)) out.push({ type: 'load_buoys', fleet_id, ...l });
 		for (const k of Object.keys(this.dispel)) {
 			const [star, planet] = k.split('#');
 			out.push(planet === undefined ? { type: 'dispel', fleet_id: k } : { type: 'dispel', star, planet: +planet });
@@ -248,6 +264,7 @@ export class Orders {
 		if (dest === null) {
 			delete this.trades[fid];
 			delete this.jumps[fid];
+			delete this.lines[fid];
 			this.moves[fid] = null;
 			delete this.previews[fid];
 			this.changed();
@@ -260,6 +277,7 @@ export class Orders {
 		delete this.debarks[fid];
 		delete this.trades[fid];
 		delete this.jumps[fid];
+		delete this.lines[fid];
 		this.previews[fid] = { route: r.route, stops: r.stops };
 		this.changed();
 		return null;
@@ -269,7 +287,7 @@ export class Orders {
 		const r = await this.g.call(jumpCall(fid, j));
 		if (r.error) return r.error;
 		this.setStay({ id: fid }, false);
-		for (const m of [this.moves, this.debarks, this.trades] as Record<string, unknown>[]) delete m[fid];
+		for (const m of [this.moves, this.debarks, this.trades, this.lines] as Record<string, unknown>[]) delete m[fid];
 		this.jumps[fid] = j;
 		this.previews[fid] = { route: r.route, stops: r.stops };
 		this.changed();
@@ -277,6 +295,7 @@ export class Orders {
 	}
 	cancelMove(fid: string): void {
 		delete this.jumps[fid];
+		delete this.lines[fid];
 		delete this.moves[fid];
 		delete this.previews[fid];
 		this.changed();
@@ -319,8 +338,29 @@ export class Orders {
 		else delete this.unfold[fid];
 		this.changed();
 	}
-	setLays(fid: string, shares: number[]): void {
-		if (shares.length) this.lays[fid] = shares;
+	/** Fly to one place and lay a line of buoys from there to another. Returns what is wrong, or null. */
+	async setLine(fid: string, l: Line): Promise<string | null> {
+		const r = await this.g.call(lineCall(fid, l, this.countFor(fid, l)));
+		if (r.error) return r.error;
+		this.setStay({ id: fid }, false);
+		for (const m of [this.moves, this.debarks, this.trades, this.jumps, this.lays] as Record<string, unknown>[]) delete m[fid];
+		this.lines[fid] = l;
+		this.previews[fid] = { route: r.route, stops: r.stops, spots: r.spots, goal: r.goal };
+		this.changed();
+		return null;
+	}
+	private countFor(fid: string, l: Line): number {
+		const given = this.loads[fid], f = this.g.mine.find((x: Json) => x.id === fid), have: Load = (given && 'aboard' in given ? given.aboard : f?.aboard) ?? {};
+		return l.kind ? (have[l.kind] ?? 0) : countOf(have);
+	}
+	setLoad(fid: string, l: LoadOrder | null): void {
+		if (l) this.loads[fid] = l;
+		else delete this.loads[fid];
+		this.changed();
+		if (this.lines[fid]) void this.setLine(fid, this.lines[fid]);           // (it may be longer or shorter now)
+	}
+	setLays(fid: string, lays: Lay[]): void {
+		if (lays.length) this.lays[fid] = lays;
 		else delete this.lays[fid];
 		this.changed();
 	}
@@ -358,7 +398,7 @@ export class Orders {
 	/** Drop orders for fleets that are gone (after a merge or another reorganization). Returns how many. */
 	prune(live: Set<string>): number {
 		let n = 0;
-		for (const m of [this.moves, this.debarks, this.fstand, this.previews, this.trades, this.jumps, this.unfold, this.lays] as Record<string, unknown>[])
+		for (const m of [this.moves, this.debarks, this.fstand, this.previews, this.trades, this.jumps, this.unfold, this.lays, this.lines, this.loads] as Record<string, unknown>[])
 			for (const id of Object.keys(m)) if (!live.has(id)) {
 				delete m[id];
 				n++;

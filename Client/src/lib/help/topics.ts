@@ -319,13 +319,23 @@ You then know the planets there as if you had explored them. Ships that travel t
 <p>A gravity well stops cloaked warships too, and its owner is told.</p>` },
 	{ id: 'buoys', section: 'Other players', title: 'Sensor buoys', need: 'join', game: true, option: 'V_sensor_buoys', body: `
 <p>A sensor buoy stays in space where you leave it, and tells you who passes. Only you know where your buoys are and what they see.</p>
+<p><b>Buying and loading</b></p>
 <ol><li>Research <b>Sensor buoys</b> (15 EDP).</li>
-<li>Buy them in the production window under <b>Buy hardware</b>, 1 EDP each. They go into a store that all your fleets use, wherever they are.</li>
-<li>Select a fleet with scouts, survey ships or warships and press <b>Leave a buoy</b>. The slider says where on this turn's way it is left; the map shows the place. Each such ship can leave one buoy a turn.</li></ol>
-<p>On the map a buoy is a small diamond, and the light circle around it is what it can see. <b>History</b> tells which ships flew through that circle, and from where to where. A fleet that stops inside it stays on your map.</p>
-<ul><li>A buoy sees 1 hex far and works for 8 turns. Research makes that 2 and then 3 hexes (25 and 40 EDP), and 16 and then 32 turns (20 and 30 EDP), also for buoys already in space.</li>
-<li>Enemy warships that pass within 0.3 hexes of a buoy destroy it. You are told that it has gone silent, not who did it, unless it saw them come.</li>
-<li>Cloaked fleets are not seen, and find no buoys either.</li></ul>` },
+<li>Buy them in the production window under <b>Buy hardware</b>. A colony keeps them in its warehouse until your ships take them. Whoever holds the colony has them.</li>
+<li>At the end of a turn, ships at your colonies fill up by themselves. To choose what a fleet takes, untick <b>Fill up at my colonies</b> in its orders.</li></ol>
+<table><thead><tr><th>Ship</th><th>Places for buoys</th></tr></thead><tbody>
+<tr><td>Survey ship</td><td>15</td></tr><tr><td>Scout</td><td>10</td></tr><tr><td>Dreadnought</td><td>8</td></tr><tr><td>Cruiser</td><td>5</td></tr><tr><td>Corvette</td><td>2</td></tr></tbody></table>
+<p><b>Leaving them</b></p>
+<ul><li><b>A line:</b> select the fleet and press <b>Lay a line</b>. Click where the line starts, then where it ends: stars or any point. The fleet flies to the start and leaves buoys all the way to the end, over as many turns as it takes. You choose how far apart they are.</li>
+<li><b>One spot:</b> press <b>Leave some at one spot</b>. The slider says where on this turn's way.</li></ul>
+<p>A line that ends in empty space goes on to the nearest star you have explored. With Unlimited Ship Communication the fleet waits at the end instead.</p>
+<p><b>What they see</b></p>
+<p>On the map a buoy is a small diamond, and the light circle around it is what it can see. <b>History</b> tells which ships flew through your circles, and from where to where. A fleet that stops inside one stays on your map.</p>
+<ul><li>You are told whose ships they are only if your own ships or colonies have seen that player with such a ship before.</li>
+<li>Each cloaked ship that passes has a small chance to be noticed: 2% for one buoy, and more where several circles overlap, up to 50%. Then you learn how many were noticed, not what they are.</li>
+<li>Enemy warships that pass within 0.3 hexes of a buoy destroy it, unless they are cloaked. You are told that it has gone silent.</li></ul>
+<p><b>Better buoys</b></p>
+<p>The first kind sees 1 hex far and works for 8 turns. Research brings buoys that see 2 and then 3 hexes far (25 and 40 EDP), and that work for 16 and then 32 turns (20 and 30 EDP). Each of these steps makes a buoy one size bigger. 1 EDP buys 10 sizes, and a bigger buoy takes more places on a ship. You can go on buying the simpler ones. Buoys already in space stay as they are.</p>` },
 	{ id: 'resistance', section: 'Other players', title: 'Reports from occupied colonies', need: 'join', game: true, option: 'W_resistance', body: `
 <p>When somebody conquers your colony, its people go on telling you what they see. You no longer see the star yourself, unless you have a ship or a free colony there.</p>
 <ul><li><b>Ships at the star.</b> The map and the star's panel show what your people reported this turn.</li>

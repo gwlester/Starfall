@@ -14,8 +14,8 @@
 	const o = $derived(g.orders);
 	// "Send here" for the selected fleet (tap a fleet, then a star)
 	const fleet = $derived(g.selected ? g.words?.fleetOf(g.selected) : null);
-	const sendable = $derived(!!fleet && !g.view?.me.left && g.view?.phase !== 'finished' && !(fleet.at === name && !fleet.destination && !(fleet.id in o.moves) && !o.jumps[fleet.id]));
-	const already = $derived(!!fleet && !o.jumps[fleet.id] && (fleet.id in o.moves ? o.moves[fleet.id] === name : fleet.destination === name && !fleet.jump));
+	const sendable = $derived(!!fleet && !g.view?.me.left && g.view?.phase !== 'finished' && !(fleet.at === name && !fleet.destination && !(fleet.id in o.moves) && !o.jumps[fleet.id] && !o.lines[fleet.id]));
+	const already = $derived(!!fleet && !o.jumps[fleet.id] && !o.lines[fleet.id] && (fleet.id in o.moves ? o.moves[fleet.id] === name : fleet.destination === name && !fleet.jump));
 	let sendErr = $state('');
 	async function send() {
 		sendErr = (await o.moveTo(fleet.id, name)) || '';
@@ -141,7 +141,7 @@
 			{/if}
 			{#if here.length}
 				<div class="muted" data-testid="ships-here">Ships here:
-					{#each here as f, i (f.id ?? i)}<div>{f.mine ? `'${f.name}'` : g.words!.sideName(f.owner)}: <Ships ships={f.ships} dim={f.dim} loads={f.loads} color={g.colorOf(f.owner)} />{#if !f.mine && f.cargo}{' '}(aboard: {cargoText(f.cargo) || 'nothing'}){/if}{#if wayText(f)}{' '}({wayText(f)}){/if}{#if f.told}{' '}<span class="plan" data-told>your people here report this; it may be wrong</span>{/if}</div>{/each}</div>
+					{#each here as f, i (f.id ?? i)}<div>{f.mine ? `'${f.name}'` : f.unknown ? 'Unknown owner' : g.words!.sideName(f.owner)}: <Ships ships={f.ships} dim={f.dim} loads={f.loads} color={g.colorOf(f.owner)} />{#if !f.mine && f.cargo}{' '}(aboard: {cargoText(f.cargo) || 'nothing'}){/if}{#if wayText(f)}{' '}({wayText(f)}){/if}{#if f.told}{' '}<span class="plan" data-told>your people here report this; it may be wrong</span>{/if}</div>{/each}</div>
 			{/if}
 		</div>
 	</section>

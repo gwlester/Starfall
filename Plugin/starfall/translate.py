@@ -418,7 +418,7 @@ def view_to_old(v: dict) -> dict:
     sid = me["id"]
     fleets = [{"id": x["id"], "name": x["name"], "owner": sid, "mine": True, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "destination": x["goal"],
                "route": [_pt(p) for p in x["route"]], "stops": [_pt(p) for p in x["stops"]], "task_force": x["merged"], "last_star": x["left"],
-               "standing": _ren(x["standing"], OLD_STANDING)} | {k: x[k] for k in ("loads", "trade", "prize", "cloak", "signals", "phantom", "damage", "buoy_room", "aboard", "by_hand", "line") if x.get(k)} | {k: x[k] for k in ("course", "origin") if k in x}
+               "standing": _ren(x["standing"], OLD_STANDING)} | {k: x[k] for k in ("loads", "trade", "prize", "cloak", "signals", "phantom", "damage", "buoy_room", "by_hand", "line") if x.get(k)} | {k: x[k] for k in ("course", "origin", "aboard") if k in x}
               | ({"jump": _jump(x["jump"])} if x.get("jump") else {}) for x in v["mine"]]
     fleets += [{"id": None, "owner": x["owner"], "mine": False, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "task_force": False} | ({k: x[k] for k in ("dim", "told", "unknown") if k in x}) | ({"cargo": x["aboard"]} if "aboard" in x else {}) | ({"bound_for": _pt(x["goal"]) if isinstance(x["goal"], list | tuple) else x["goal"]} if "goal" in x else {}) | ({"came_from": x["origin"]} if "origin" in x else {}) for x in v["others"]]
     systems, colonies = [], []

@@ -8,6 +8,7 @@
 	import { pref } from '#lib/session.ts';
 	import { untrack } from 'svelte';
 	import { coord, plural, shipCount, stationed } from './text.ts';
+	import { bestFirst, near, rangeOf, takeOut } from './buoys.ts';
 	import type { Game } from './game.svelte.ts';
 	import type { Snippet } from 'svelte';
 
@@ -141,7 +142,7 @@
 		for (const f of v.fleets) {
 			const at: Pt = f.pos || (f.at && g.star(f.at)?.pos) || v.me.entry, key = f.at || at.join(',');
 			const n = (slots[key] = (slots[key] || 0) + 1), s = sc(at);
-			out.push({ f, s: { x: s.x + 16 * sz + (n - 1) * 25 * sz, y: s.y + 12 * sz }, color: g.colorOf(f.owner), dim: !f.pos && !f.at || f.cloak === 'on' || !!f.told });
+			out.push({ f, s: { x: s.x + 16 * sz + (n - 1) * 25 * sz, y: s.y + 12 * sz }, color: f.unknown ? '#888' : g.colorOf(f.owner), dim: !f.pos && !f.at || f.cloak === 'on' || !!f.told });
 		}
 		return out;
 	});
@@ -160,18 +161,34 @@
 	/** Gravity wells at colonies I know: enemies are stopped at this distance. */
 	const WELL = 1.5;
 	const wells = $derived(!v || !g.geo ? [] : (v.systems as Json[]).filter((s) => s.planets.some((p: Json) => p.colony?.gravity_well)).map((s) => ({ key: s.name as string, s: sc(g.star(s.name).pos), color: g.colorOf(s.planets.find((p: Json) => p.colony?.gravity_well).colony.owner) })));
-	/** Sensor buoys of mine, and those my fleets are to leave behind this turn. */
+	/** Sensor buoys of mine, and those my fleets are to leave behind: this turn, and on their lines. */
 	const buoys = $derived.by(() => {
 		if (!v?.buoys || !g.geo) return [];
-		const out: { key: string; s: XY; left: number }[] = (v.buoys.out as Json[]).map((b, i) => ({ key: 'b' + i, s: sc(b.pos), left: b.left }));
+		const out: { key: string; s: XY; left: number; range: number }[] = (v.buoys.out as Json[]).map((b, i) => ({ key: 'b' + i, s: sc(b.pos), left: b.left, range: b.range }));
 		const o = g.orders;
-		for (const f of g.mine) for (const [i, share] of (o.lays[f.id] ?? []).entries()) {
+		for (const f of g.mine) if (f.buoy_room) {
+			const given = o.loads[f.id], have = { ...(given && 'aboard' in given ? given.aboard : f.aboard) }, line: Json | null = o.lines[f.id] ?? (f.id in o.moves || o.jumps[f.id] ? null : f.line);
 			const held = f.id in o.moves && o.moves[f.id] === null, pv = o.previews[f.id], from: Pt = f.pos || v.me.entry;
 			const way = held ? [from] : thisTurn(from, pv ? pv.route : f.route || [], pv ? pv.stops : f.stops || []);
-			out.push({ key: `${f.id}:${i}`, s: sc(along(way, share)), left: 0 });
+			for (const [i, l] of (o.lays[f.id] ?? []).entries()) for (const k of takeOut(have, v.buoys.sizes, l.count, l.kind).slice(0, 1)) out.push({ key: `${f.id}:${i}`, s: sc(along(way, l.share)), left: 0, range: rangeOf(k) });
+			const spots: Pt[] = (o.lines[f.id] ? pv?.spots : line?.spots) ?? [];
+			for (const [i, k] of takeOut(have, v.buoys.sizes, spots.length, line?.kind ?? null).entries()) out.push({ key: `${f.id}~${i}`, s: sc(spots[i]), left: 0, range: rangeOf(k) });
 		}
 		return out;
 	});
+	const lineStart = $derived(g.lining?.start && g.geo ? sc(typeof g.lining.start === 'string' ? g.star(g.lining.start).pos : g.lining.start) : null);
+	/** A click while a line of buoys is pointed out. */
+	function point(t: Element | null, at: XY): void {
+		const l = g.lining!, f = v?.fleets.find((x: Json) => x.id && x.id === t?.getAttribute('data-fleet'));
+		const p = t?.getAttribute('data-star') ?? f?.at ?? near(g.geo!.units(toWorld(cam, at.x, at.y)) as Pt);
+		if (typeof p !== 'string' && !onMap(g.map!.bounds, p)) return g.say('That is off the map.', true);
+		if (!l.start) { g.lining = { ...l, start: p }; return; }
+		if (String(p) === String(l.start)) return g.say('The line has to end somewhere else.', true);
+		g.lining = null;
+		const mine = g.mine.find((x: Json) => x.id === l.fid), given = g.orders.loads[l.fid], have = (given && 'aboard' in given ? given.aboard : mine?.aboard) ?? {};
+		const best = bestFirst(have, v!.buoys.sizes)[0];
+		void g.orders.setLine(l.fid, { start: l.start, to: p, every: best ? 2 * rangeOf(best) : 2, kind: null }).then((why) => why && g.say(why, true));
+	}
 	const cardAt = $derived.by(() => {
 		if (g.spotSel && g.geo) return sc(g.spotSel);
 		if (!g.starSel || !g.geo) return null;
@@ -237,7 +254,7 @@
 		pointers.delete(e.pointerId);
 		pinch = null;
 		if (press) clearTimeout(press);
-		if (drag && !drag.moved && pointers.size === 0) tap(drag.target);
+		if (drag && !drag.moved && pointers.size === 0) { if (g.lining) point(drag.target, local(e)); else tap(drag.target); }
 		if (pointers.size === 0) drag = null;
 	}
 	function tap(t: Element | null) {
@@ -292,7 +309,7 @@
 			{#each wells as x (x.key)}<circle class="tunnel" data-well={x.key} cx={x.s.x} cy={x.s.y} r={WELL * S * cam.k} fill={x.color} fill-opacity=".08" stroke={x.color} stroke-opacity=".6" stroke-width="1.2" />{/each}
 			{#each buoys as b (b.key)}
 				<g data-buoy={b.left || 'planned'} transform="translate({b.s.x} {b.s.y})" stroke={g.colorOf(v.me.id)}>
-					<circle class="tunnel" r={v.buoys.range * S * cam.k} fill={g.colorOf(v.me.id)} fill-opacity=".07" stroke-opacity=".35" stroke-width="1" stroke-dasharray={b.left ? undefined : '4 4'} />
+					<circle class="tunnel" r={b.range * S * cam.k} fill={g.colorOf(v.me.id)} fill-opacity=".07" stroke-opacity=".35" stroke-width="1" stroke-dasharray={b.left ? undefined : '4 4'} />
 					<g transform="scale({sz})"><path d="M0 -5.5L4.5 0L0 5.5L-4.5 0Z" fill={A.ui.bg} stroke-width="1.5" /><circle r="1.5" fill={g.colorOf(v.me.id)} stroke="none" /></g>
 					<title>{b.left ? `Your sensor buoy: works for ${plural(b.left, 'more turn')}` : 'A sensor buoy is to be left here'}</title>
 				</g>
@@ -338,6 +355,7 @@
 					{#if x.f.mine && g.selected === x.f.id}<rect x="-13" y="-11" width="26" height="22" rx="4" fill="none" stroke={A.ui.accent} stroke-width="2" />{/if}
 				</g>
 			{/each}
+			{#if lineStart}<circle class="tunnel" data-line-start cx={lineStart.x} cy={lineStart.y} r="13" fill="none" stroke={A.ui.accent} stroke-width="2.5" stroke-dasharray="4 3" />{/if}
 			{#if pingAt}
 				<g class="sonar" data-ping transform="translate({pingAt.x} {pingAt.y})" stroke={A.ui.accent} fill="none">
 					{#each [0, 1, 2] as i (i)}<circle class="ring" r="70" stroke-width="2.5" style="--i:{i}" />{/each}
@@ -346,6 +364,7 @@
 				<g class="label">{@html A.label(pingAt.x + 12, pingAt.y - 14, coord(g.ping!))}</g>
 			{/if}
 		</svg>
+		{#if g.lining}<div class="lining" role="status">{g.lining.start ? 'Now click where the line ends.' : 'Click where the line of buoys starts: a star or any point.'} <button onclick={() => (g.lining = null)}>Cancel</button></div>{/if}
 		<div class="zoom">
 			<button aria-label="Zoom in" onclick={() => zoom(1.3)}>+</button>
 			<button aria-label="Zoom out" onclick={() => zoom(1 / 1.3)}>−</button>
@@ -388,6 +407,7 @@
 	@keyframes pulse { from { opacity: 0.72; transform: scale(0.9); } to { opacity: 1; transform: scale(1.1); } }
 	@keyframes glow { from { opacity: 0; transform: scale(1.5); } to { opacity: 0.22; transform: scale(2.4); } }
 	@media (prefers-reduced-motion: reduce) { .glyph, .glow { animation: none; } .ring { animation: none; opacity: 0.9; transform: scale(calc((var(--i) + 1) / 3)); } }
+	.lining { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 6; max-width: calc(100% - 110px); background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; padding: 6px 10px; box-shadow: 0 4px 18px #0008; }
 	.zoom { position: absolute; left: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
 	.zoom button { width: 34px; height: 34px; padding: 0; font-size: 18px; line-height: 1; opacity: 0.85; }
 	.zoom > .on { border-color: var(--accent); color: var(--accent); opacity: 1; }

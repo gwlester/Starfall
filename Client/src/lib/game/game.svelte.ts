@@ -40,6 +40,8 @@ export class Game {
 	spotSel = $state<[number, number] | null>(null);
 	/** A point marked on the map with circles that shrink onto it. */
 	ping = $state.raw<Pt | null>(null);
+	/** A line of sensor buoys being pointed out: the next clicks on the map say where it starts and ends. */
+	lining = $state.raw<{ fid: string; start: string | Pt | null } | null>(null);
 	/** The production window is out of the way for a look at the map; its plans are kept. */
 	peek = $state(false);
 	/** Folding sections the player opened or closed, for as long as the game is on screen. */

@@ -50,8 +50,8 @@
 	</div>
 	<h3>Enemy ships seen ({seen.length})</h3>
 	{#each seen as f, i (f.id ?? i)}
-		<div class="muted"><Emblem race={v.players.find((p: Json) => p.id === f.owner)?.race} color={g.colorOf(f.owner)} size={13} />
-			{g.words!.sideName(f.owner)} at {f.at ? `'${f.at}'` : g.words!.placeOf(f)}: <Ships ships={f.ships} dim={f.dim} color={g.colorOf(f.owner)} />{#if f.cargo}{' '}<span data-cargo>(aboard: {cargoText(f.cargo) || 'nothing'})</span>{/if}{#if wayText(f)}{' '}<span data-bound>({wayText(f)})</span>{/if}</div>
+		<div class="muted"><Emblem race={v.players.find((p: Json) => p.id === f.owner)?.race} color={f.unknown ? '#888' : g.colorOf(f.owner)} size={13} />
+			{f.unknown ? 'Unknown owner' : g.words!.sideName(f.owner)} at {f.at ? `'${f.at}'` : g.words!.placeOf(f)}: <Ships ships={f.ships} dim={f.dim} color={g.colorOf(f.owner)} />{#if f.cargo}{' '}<span data-cargo>(aboard: {cargoText(f.cargo) || 'nothing'})</span>{/if}{#if wayText(f)}{' '}<span data-bound>({wayText(f)})</span>{/if}</div>
 	{:else}<p class="muted">None</p>{/each}
 {/if}
 
