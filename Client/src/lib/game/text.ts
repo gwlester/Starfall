@@ -197,11 +197,22 @@ export class Words {
 				case 'guards_defeated': lines.push(`The ${e.star} guards have fallen to ${e.by.map((x: string) => (x === me ? 'you' : side(x))).join(' and ')}.`); break;
 				case 'contact': lines.push(`First contact with ${side(e.other)}${e.star ? ` at '${e.star}'` : ''}. Their name and color now show; you can rename them for yourself in Players.`); break;
 				case 'sighting': lines.push(`Ships of ${side(e.fleet_owner)} (${seenText(e)}) were seen at '${e.star}'.`); break;
+				case 'buoy_report': lines.push(`Your sensor buoys saw ships of ${side(e.fleet_owner)} (${seenText(e)}) fly from ${coord(e.from)} to ${coord(e.to)}.`); break;
+				case 'buoy_laid': lines.push(`Fleet '${e.name}' left a sensor buoy at ${coord(e.pos)}.`); break;
+				case 'buoy_ended': lines.push(`Your sensor buoy at ${coord(e.pos)} has worn out.`); break;
+				case 'buoy_silent': lines.push(`Your sensor buoy at ${coord(e.pos)} has gone silent.`); break;
+				case 'buoy_shot': lines.push(`Fleet '${e.name}' found a sensor buoy at ${coord(e.pos)} and destroyed it.`); break;
+				case 'overheard': {
+					const did = [...(shipCount(e.ships) ? [`built ${Object.entries(e.ships).map(([k, n]) => n + ' ' + nice(k)).join(', ')}`] : []), ...(shipCount(e.research) ? [`paid ${Object.entries(e.research).map(([k, n]) => n + ' EDP for ' + nice(k)).join(', ')}`] : [])];
+					const got = Object.entries(e.shared as Record<string, number>).map(([k, n]) => `${n} EDP toward ${nice(k)}`).join(', ');
+					lines.push(`Your people at ${at(e)} report that ${side(e.by)} ${did.join(' and ')} there.${got ? ` What they passed on is worth ${got}.` : ''}${e.acquired.length ? ` You have ${e.acquired.map(nice).join(', ')} now.` : ''}`);
+					break;
+				}
 				case 'production': lines.push(`Production at ${at(e)}: growth +${e.growth}, ${e.ip} EDP, spent ${e.spent}`
 					+ (e.emigrated ? `, ${e.emigrated} million emigrated (+${e.bonus} bonus)` : '')
 					+ (Object.keys(e.built || {}).length ? `, built ${Object.entries(e.built).map(([k, n]) => n + ' ' + nice(k.replace('_cet', ''))).join(', ')}` : '')
 					+ (Object.keys(e.installed || {}).length ? `, installed ${Object.entries(e.installed).map(([k, n]) => n + ' ' + nice(k)).join(', ')}` : '')
-					+ (e.lost_ip ? `, ${e.lost_ip} EDP lost` : '') + (e.died && !e.collapsed ? `, ${e.died} million died of overcrowding` : '') + '.'
+					+ (e.buoys ? `, ${plural(e.buoys, 'sensor buoy')}` : '') + (e.watch ? `, ${e.watch} EDP for counter-intelligence` : '') + (e.lost_ip ? `, ${e.lost_ip} EDP lost` : '') + (e.died && !e.collapsed ? `, ${e.died} million died of overcrowding` : '') + '.'
 					+ (e.collapsed ? ` The colony was so overcrowded that it collapsed: ${e.died} million died, ${e.population ? `${e.population} million are left` : 'nobody is left'}.` : '')); break;
 				case 'swarm': lines.push(`${e.paid} EDP put into the swarm of ${at(e)}${e.new ? `: ${swarmText(e.pieces)} now` : ` (${e.put} toward the next part)`}.`); break;
 				case 'habitat_unfolded': lines.push(`A habitat ship became an orbital habitat at ${at(e)}: room for 20 million people.`); break;

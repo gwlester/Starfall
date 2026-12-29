@@ -19,6 +19,10 @@
 	const turns = $derived((o.previews[f.id]?.stops || (planned === undefined || !changed ? f.stops : null) || []).length);
 	let managing = $state(false);
 
+	// ---- sensor buoys: one from each ship that can, a turn ----
+	const lays = $derived(o.lays[f.id] ?? []);
+	const laid = $derived(Object.values(o.lays).flat().length);
+
 	// ---- wormholes and gates ----
 	const all = $derived(ways(v, (n) => g.star(n).pos));
 	const given = $derived(o.jumps[f.id]);
@@ -146,6 +150,16 @@
 		{#each damageLines(f.damage) as l, i (i)}<div class="muted">{l}</div>{/each}
 		<div class="muted">They are repaired at the end of a turn at a star with a colony of yours.</div></details>{/if}
 	{#if boatsText(f.ships)}<div class="muted" data-boats>{boatsText(f.ships)}</div>{/if}
+	{#if f.lays && v.buoys && (v.buoys.store || lays.length)}
+		<div class="box" data-lay><b>Sensor buoys</b> <span class="muted">({v.buoys.store - laid} in store; each sees {plural(v.buoys.range, 'hex', 'hexes')} far for {v.buoys.life} turns)</span>
+			{#each lays as share, i (i)}
+				<div class="row">Leave one {#if going || jump}<input type="range" min="0" max="100" step="5" value={share} oninput={(e) => o.setLays(f.id, lays.with(i, +e.currentTarget.value))} aria-label="Where on this turn's way" />{/if}
+					<span>{share === 0 || !(going || jump) ? 'where the fleet is now' : share === 100 ? 'where it is after this turn' : `after ${share}% of this turn's way`}</span>
+					<button class="small" onclick={() => o.setLays(f.id, lays.toSpliced(i, 1))}>Remove</button></div>
+			{/each}
+			{#if laid < v.buoys.store && lays.length < f.lays}<div class="row"><button onclick={() => o.setLays(f.id, [...lays, 100])}>Leave a buoy</button></div>{/if}
+		</div>
+	{/if}
 	{#if f.ships.habitat_ship && !f.phantom}
 		<div class="box" data-unfold><label><input type="checkbox" checked={!!o.unfold[f.id]} onchange={(e) => o.setUnfold(f.id, e.currentTarget.checked)} /> <b>Unfold</b> a habitat ship at the star where this fleet is at the end of the turn</label>
 			<div class="muted">It becomes a place for 20 million people, one at each star. People can land on it the same turn. Not while enemy warships are there.</div></div>

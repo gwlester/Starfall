@@ -11,7 +11,11 @@ export interface Plan { emigrate: number; ships: Record<string, number>; install
 	/** Deception: what the colony looks like to others (absent: as before). */
 	mask?: string;
 	/** Deception: fleets and colonies that do not exist. */
-	illusions?: Illusion[] }
+	illusions?: Illusion[];
+	/** Sensor buoys for the store. */
+	buoys?: number;
+	/** EDP paid to keep the people of a conquered colony quiet. */
+	watch?: number }
 
 export type Illusion = { ship: string; count: number } | { star: string; planet: number; look: string };
 export const illusionText = (i: Illusion) => ('ship' in i ? `a fleet of ${i.count} ${nice(i.ship)}` : `a colony at ${i.star} planet ${i.planet + 1} that looks ${i.look}`);
@@ -83,6 +87,8 @@ export function spend(P: Json, plans: Record<string, Plan>, c: Json): Spent {
 	for (const [k, n] of Object.entries(o.installations)) hardware += n * (k === 'factory' ? fc : P.costs.installations[k]);
 	for (const ip of Object.values(o.research)) research += ip;
 	people += (o.terraform || 0) + (o.swarm || 0) + (maskOf(c, o) !== 'none' ? c.mask_offer.cost : 0) + (o.illusions?.length ? o.illusions.length * c.illusion_offer.cost : 0);
+	hardware += (o.buoys || 0) * (c.buoy_offer?.cost || 0);
+	people += o.watch || 0;
 	return { total: hardware + research + people, transports, bonus, hardware, research, people };
 }
 
@@ -109,7 +115,7 @@ export const swarmDone = (s: Json, more: number): number => Math.floor((s.put + 
 /** How far a colony can go with one thing (`set` puts a number of it in a plan), after all else in its plan. */
 export function mostAt(P: Json, plans: Record<string, Plan>, c: Json, limit: number, set: (o: Plan, n: number) => void): number {
 	return most(c.ip, Math.min(limit, c.ip * 8), (n) => {
-		const o = plans[ckey(c)], mine: Plan = { emigrate: o.emigrate, ships: { ...o.ships }, installations: { ...o.installations }, research: { ...o.research }, terraform: o.terraform, swarm: o.swarm, mask: o.mask, illusions: o.illusions };
+		const o = plans[ckey(c)], mine: Plan = { ...o, ships: { ...o.ships }, installations: { ...o.installations }, research: { ...o.research } };
 		set(mine, n);
 		return spend(P, { ...plans, [ckey(c)]: mine }, c).total;
 	});
@@ -135,7 +141,7 @@ export const idleText = (c: Json): string => {
 	return `${c.star} ${c.planet + 1}${why ? ` (${why})` : ''}`;
 };
 /** What is bought, in a few words. */
-export const hardwareText = (o: Plan): string => [...Object.entries(o.ships), ...Object.entries(o.installations)].filter(([, n]) => n > 0).map(([k, n]) => plural(n, nice(k), many(k))).join(', ');
+export const hardwareText = (o: Plan): string => [...Object.entries(o.ships), ...Object.entries(o.installations)].filter(([, n]) => n > 0).map(([k, n]) => plural(n, nice(k), many(k))).concat(o.buoys ? [plural(o.buoys, 'sensor buoy')] : []).join(', ');
 const many = (k: string) => (INST_LABEL[k] ?? SHIP_LABEL[k] ?? nice(k) + 's').replace(/ \(.*/, '').toLowerCase();
 
 /** The plans as saved on the server (or empty ones). */
@@ -143,7 +149,7 @@ export function plansFrom(P: Json): Record<string, Plan> {
 	const out: Record<string, Plan> = {};
 	for (const c of P.colonies) {
 		const o = (P.order || []).find((x: Json) => x.star === c.star && x.planet === c.planet) || {};
-		out[ckey(c)] = { emigrate: o.emigrate || 0, ships: { ...(o.ships || {}) }, installations: { ...(o.installations || {}) }, research: { ...(o.research || {}) }, ...(o.delays ? { delays: { ...o.delays } } : {}), ...(o.terraform ? { terraform: o.terraform } : {}), ...(o.swarm ? { swarm: o.swarm } : {}), ...(o.mask ? { mask: o.mask } : {}), ...(o.illusions?.length ? { illusions: [...o.illusions] } : {}) };
+		out[ckey(c)] = { emigrate: o.emigrate || 0, ships: { ...(o.ships || {}) }, installations: { ...(o.installations || {}) }, research: { ...(o.research || {}) }, ...(o.delays ? { delays: { ...o.delays } } : {}), ...(o.terraform ? { terraform: o.terraform } : {}), ...(o.swarm ? { swarm: o.swarm } : {}), ...(o.buoys ? { buoys: o.buoys } : {}), ...(o.watch ? { watch: o.watch } : {}), ...(o.mask ? { mask: o.mask } : {}), ...(o.illusions?.length ? { illusions: [...o.illusions] } : {}) };
 	}
 	return out;
 }
@@ -163,6 +169,8 @@ export function toOrder(P: Json, plans: Record<string, Plan>): Json[] {
 		if (o.swarm) e.swarm = o.swarm;
 		if (c.mask_offer && c.ip >= c.mask_offer.cost && (o.mask || c.mask_offer.now)) e.mask = maskOf(c, o);
 		if (o.illusions?.length) e.illusions = o.illusions;
+		if (o.buoys) e.buoys = o.buoys;
+		if (o.watch) e.watch = o.watch;
 		return e;
 	});
 }
@@ -175,6 +183,8 @@ export function planSummary(P: Json, plans: Record<string, Plan>, c: Json): stri
 	for (const [k, n] of Object.entries(o.installations)) if (n) bits.push(`${n} ${nice(k)}`);
 	for (const [k, n] of Object.entries(o.research)) if (n) bits.push(`${n} EDP to ${nice(k)}`);
 	if (o.terraform) bits.push(`${o.terraform} EDP to terraforming`);
+	if (o.buoys) bits.push(plural(o.buoys, 'sensor buoy'));
+	if (o.watch) bits.push(`${o.watch} EDP to counter-intelligence`);
 	if (o.swarm) bits.push(`${o.swarm} EDP to the swarm`);
 	if (maskOf(c, o) !== 'none') bits.push(`${c.mask_offer.cost} EDP for a mask (looks ${maskOf(c, o)})`);
 	for (const i of o.illusions ?? []) bits.push(`illusion of ${illusionText(i)}`);

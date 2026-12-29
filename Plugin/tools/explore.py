@@ -49,6 +49,15 @@ def game(rules: list, seed: int, users: tuple, over: dict, ai_over: dict, level:
         if ev is None:
             q = g.requests[0]
             g, ev = e.submit(g, q.seat, players[who[q.seat] in users](e, q.seat, None)[0](g, q), q.id)
+        if g.marks.get("told") and lately.get("day") != g.round:
+            lately["day"] = g.round
+            for sid, sites in g.marks["told"].items():
+                for site, rep in sites.items():
+                    said = [x["units"] for x in rep["groups"]]
+                    real = [x.units for x in g.groups_at(site) if x.owner != sid]
+                    n["told"][who[sid]] += len(real)
+                    n["told_right"][who[sid]] += sum(u in real for u in said)
+                    n["told_wrong"][who[sid]] += sum(u not in real for u in said)
         for x in ev:
             t, r = x["type"], who.get(x.get("seat"))
             if t == "production":
@@ -162,7 +171,7 @@ def main():
             rows = [r for g in xs for r in g.values()]
             best = lambda k: mean(max(r[k] for r in g.values()) for g in xs)                                               # noqa: E731
             gap = mean((lambda q: q[0] - q[1])(sorted((r["points"] for r in g.values()), reverse=True)) for g in xs)
-            print(f"{title:8}" + "".join(f" {k} {mean(r[k] for r in rows):.1f}" for k in ("points", "people", "planets", "terran", "income", "warships", "captures", "wasted", "sold", "abroad", "duty", "built", "traders", "traders_lost", "terraformed", "paid_works", "refused", "stopped", "jumps", "gate_jumps", "shut", "caught", "gates", "wells", "found", "archives", "swarms", "broken", "dims", "masks", "unmasked", "won_over", "won_again", "collapsed", "guards", "boats", "carriers", "carriers_lost", "habitats", "buoys", "laid", "passed", "silent", "worn", "attacks", "warned", "heard", "shared", "leaked"))
+            print(f"{title:8}" + "".join(f" {k} {mean(r[k] for r in rows):.1f}" for k in ("points", "people", "planets", "terran", "income", "warships", "captures", "wasted", "sold", "abroad", "duty", "built", "traders", "traders_lost", "terraformed", "paid_works", "refused", "stopped", "jumps", "gate_jumps", "shut", "caught", "gates", "wells", "found", "archives", "swarms", "broken", "dims", "masks", "unmasked", "won_over", "won_again", "collapsed", "guards", "boats", "carriers", "carriers_lost", "habitats", "buoys", "laid", "passed", "silent", "worn", "attacks", "warned", "heard", "shared", "leaked", "told", "told_right", "told_wrong"))
                   + f" full {mean(r['full'] for r in rows):.2f} | best points {best('points'):.1f}, lead {gap:.1f}")
             print("         income by 11 turns", [round(mean(r["curve"].get(q, 0) for r in rows)) for q in range(-(-a.rounds // 11))], "| points by race", {k: round(mean(g[k]["points"] for g in xs), 1) for k in RACES},
                   "| wins", {k: sum(g[k]["points"] == max(r["points"] for r in g.values()) for g in xs) for k in RACES})

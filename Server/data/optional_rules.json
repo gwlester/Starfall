@@ -139,6 +139,16 @@
    "id": "U_carriers",
    "name": "U. Boats and carriers",
    "summary": "Research (30, 50, 75 and 100 EDP) for carriers that take 10, 20, 30 or 40 patrol boats to other stars. They fire at nobody, are hard to destroy, and look like a dreadnought until their boats launch. Part of the expanded technology."
+  },
+  {
+   "id": "V_sensor_buoys",
+   "name": "V. Sensor buoys",
+   "summary": "Research (15 EDP) for buoys that scouts, survey ships and warships leave between the stars. They tell you which ships pass, until they wear out or enemy warships find them. More research (20 to 40 EDP) makes them last longer and see farther."
+  },
+  {
+   "id": "W_resistance",
+   "name": "W. Reports from occupied colonies",
+   "summary": "The people of a conquered colony tell its founder which ships are there, what is built and what is researched, and pass on part of that research. Reports can be missing or wrong. Warships and counter-intelligence make them worse."
   }
  ]
 }

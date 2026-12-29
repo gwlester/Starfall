@@ -45,6 +45,8 @@
 	}
 	const mostWorks = (c: Json) => mostAt(P, plans, c, plans[ckey(c)].installations.climate_control ? 0 : c.terraform.most, (o, n) => (o.terraform = n));
 	const mostSwarm = (c: Json) => mostAt(P, plans, c, c.swarm_offer.most, (o, n) => (o.swarm = n));
+	const mostBuoys = (c: Json) => mostAt(P, plans, c, Infinity, (o, n) => (o.buoys = n));
+	const mostWatch = (c: Json) => mostAt(P, plans, c, Infinity, (o, n) => (o.watch = n));
 	const delays: number[] = untrack(() => g.view.plagues?.delays || [0]);
 	const delayOf = (c: Json, tech: string) => plans[ckey(c)].delays?.[tech] ?? g.view.plagues?.delay[tech.slice(7)] ?? 0;
 	function payFor(c: Json, tech: string, ip: number) {
@@ -56,8 +58,8 @@
 	const lost = $derived(earning(P).reduce((n: number, c: Json) => n + Math.max(0, c.ip - spend(P, plans, c).total), 0));
 	const only = untrack(() => earning(P).length === 1);
 	/** What people and projects cost, and what is asked for, in a few words. */
-	const peopleText = (c: Json, o: Plan) => [o.emigrate && `${o.emigrate} million emigrate`, o.terraform && 'terraforming', o.swarm && 'swarm', maskOf(c, o) !== 'none' && 'mask', o.illusions?.length && plural(o.illusions.length, 'illusion')].filter(Boolean).join(', ');
-	const hasPeople = (c: Json) => c.can_emigrate || c.terraform?.most > 0 || c.swarm_offer || c.mask_offer || c.illusion_offer;
+	const peopleText = (c: Json, o: Plan) => [o.emigrate && `${o.emigrate} million emigrate`, o.terraform && 'terraforming', o.swarm && 'swarm', maskOf(c, o) !== 'none' && 'mask', o.illusions?.length && plural(o.illusions.length, 'illusion'), o.watch && 'counter-intelligence'].filter(Boolean).join(', ');
+	const hasPeople = (c: Json) => c.can_emigrate || c.terraform?.most > 0 || c.swarm_offer || c.mask_offer || c.illusion_offer || c.watch_offer;
 	/** Out of the way, to look at the map around a colony; the plans stay. */
 	function look(c: Json) {
 		g.openStar(null);
@@ -113,7 +115,7 @@
 		{#if c.crowded}<div class="err">Overcrowded: {c.population_after_growth - c.capacity} million people too many earn nothing and cost {c.crowded} EDP.</div>{/if}
 		{#if collapses(c, o)}<div class="err" role="alert" data-collapse><b>This colony will collapse:</b> {c.collapse.to ? `only ${c.collapse.to} million people will be left` : 'nobody will be left'}.{c.can_emigrate ? ` To prevent it, fewer than ${c.collapse.at} million may stay.` : ''}</div>
 		{:else if c.crowded && c.collapse}<div class="muted">It collapses if {c.collapse.at} million people or more stay.</div>{/if}
-		{#if c.ship_options.length || c.installation_options.length}
+		{#if c.ship_options.length || c.installation_options.length || c.buoy_offer}
 			<Fold {g} id="hardware:{ckey(c)}">
 				{#snippet line()}<h3>Buy hardware</h3> {@render part(s.hardware, hardwareText(o))}{/snippet}
 		{#each c.ship_options as t (t)}
@@ -124,6 +126,10 @@
 			{@render buyRow(INST_LABEL[t] || t, 'installations', t, P.costs.requires.installations[t], hv, c,
 				`${t === 'factory' ? factoryCost(hv) : P.costs.installations[t]} EDP each${t === 'factory' && hv.has(P.costs.requires.installations[t]) && factoryLimit(hv, c.population_after_growth) != null ? `, at most ${factoryLimit(hv, c.population_after_growth)} in total (${c.factories} now)` : t in FULL && c[FULL[t][0]] ? `, ${c[FULL[t][0]]} of ${FULL[t][1]} there` : ''}`)}
 		{/each}
+		{#if c.buoy_offer}
+			<div class="row" data-buoys>Sensor buoys <input type="number" min="0" max={mostBuoys(c)} value={o.buoys || 0} oninput={(e) => (o.buoys = typed(e, mostBuoys(c)))} aria-label="Sensor buoys" />
+				<span class="muted">{c.buoy_offer.cost} EDP each; {g.view.buoys?.store ?? 0} in store</span></div>
+		{/if}
 			</Fold>
 		{/if}
 		{#if c.research.length}
@@ -150,6 +156,10 @@
 		{#if c.swarm_offer}
 			<div class="row" data-swarm>Swarm <input type="number" min="0" max={mostSwarm(c)} value={o.swarm || 0} disabled={!mostSwarm(c)} oninput={(e) => (o.swarm = typed(e, mostSwarm(c)))} aria-label="Swarm EDP" /> EDP
 				<span class="muted">{c.swarm_offer.pieces} of {c.swarm_offer.parts} parts there{c.swarm_offer.put ? `, ${c.swarm_offer.put} EDP put into the next` : ''}; {c.swarm_offer.cost} EDP each, and each earns {c.swarm_offer.earns} here{swarmDone(c.swarm_offer, o.swarm || 0) ? ` · finishes ${plural(swarmDone(c.swarm_offer, o.swarm || 0), 'part')}` : ''}</span></div>
+		{/if}
+		{#if c.watch_offer}
+			<div class="row" data-watch>Counter-intelligence <input type="number" min="0" max={mostWatch(c)} value={o.watch || 0} oninput={(e) => (o.watch = typed(e, mostWatch(c)))} aria-label="Counter-intelligence EDP" /> EDP
+				<span class="muted">until the next production here{c.watch_offer.now ? `; last time ${c.watch_offer.now}` : ''}</span></div>
 		{/if}
 		{#if c.mask_offer}
 			<div class="row" data-mask><label>To others it looks <select value={maskOf(c, o)} onchange={(e) => (o.mask = e.currentTarget.value)}>

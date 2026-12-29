@@ -141,7 +141,7 @@
 			{/if}
 			{#if here.length}
 				<div class="muted" data-testid="ships-here">Ships here:
-					{#each here as f, i (f.id ?? i)}<div>{f.mine ? `'${f.name}'` : g.words!.sideName(f.owner)}: <Ships ships={f.ships} dim={f.dim} loads={f.loads} color={g.colorOf(f.owner)} />{#if !f.mine && f.cargo}{' '}(aboard: {cargoText(f.cargo) || 'nothing'}){/if}{#if wayText(f)}{' '}({wayText(f)}){/if}</div>{/each}</div>
+					{#each here as f, i (f.id ?? i)}<div>{f.mine ? `'${f.name}'` : g.words!.sideName(f.owner)}: <Ships ships={f.ships} dim={f.dim} loads={f.loads} color={g.colorOf(f.owner)} />{#if !f.mine && f.cargo}{' '}(aboard: {cargoText(f.cargo) || 'nothing'}){/if}{#if wayText(f)}{' '}({wayText(f)}){/if}{#if f.told}{' '}<span class="plan" data-told>your people here report this; it may be wrong</span>{/if}</div>{/each}</div>
 			{/if}
 		</div>
 	</section>

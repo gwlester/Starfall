@@ -4,10 +4,10 @@
 	// Drag to pan, pinch or wheel to zoom, tap a fleet or star. Right-click (desktop) or long-press gives `onsend`.
 	import type { Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
-	import { S, bring, cloudOutline, onMap, parsePoint, discOutline, fit, flipFrom, flipText, flipped, isHexCloud, type Disc, type Flip, hash01, toScreen, toWorld, zoomAt, type Cam, type Pt, type XY } from './geo.ts';
+	import { S, along, bring, cloudOutline, onMap, parsePoint, thisTurn, discOutline, fit, flipFrom, flipText, flipped, isHexCloud, type Disc, type Flip, hash01, toScreen, toWorld, zoomAt, type Cam, type Pt, type XY } from './geo.ts';
 	import { pref } from '#lib/session.ts';
 	import { untrack } from 'svelte';
-	import { coord, shipCount, stationed } from './text.ts';
+	import { coord, plural, shipCount, stationed } from './text.ts';
 	import type { Game } from './game.svelte.ts';
 	import type { Snippet } from 'svelte';
 
@@ -141,7 +141,7 @@
 		for (const f of v.fleets) {
 			const at: Pt = f.pos || (f.at && g.star(f.at)?.pos) || v.me.entry, key = f.at || at.join(',');
 			const n = (slots[key] = (slots[key] || 0) + 1), s = sc(at);
-			out.push({ f, s: { x: s.x + 16 * sz + (n - 1) * 25 * sz, y: s.y + 12 * sz }, color: g.colorOf(f.owner), dim: !f.pos && !f.at || f.cloak === 'on' });
+			out.push({ f, s: { x: s.x + 16 * sz + (n - 1) * 25 * sz, y: s.y + 12 * sz }, color: g.colorOf(f.owner), dim: !f.pos && !f.at || f.cloak === 'on' || !!f.told });
 		}
 		return out;
 	});
@@ -160,6 +160,18 @@
 	/** Gravity wells at colonies I know: enemies are stopped at this distance. */
 	const WELL = 1.5;
 	const wells = $derived(!v || !g.geo ? [] : (v.systems as Json[]).filter((s) => s.planets.some((p: Json) => p.colony?.gravity_well)).map((s) => ({ key: s.name as string, s: sc(g.star(s.name).pos), color: g.colorOf(s.planets.find((p: Json) => p.colony?.gravity_well).colony.owner) })));
+	/** Sensor buoys of mine, and those my fleets are to leave behind this turn. */
+	const buoys = $derived.by(() => {
+		if (!v?.buoys || !g.geo) return [];
+		const out: { key: string; s: XY; left: number }[] = (v.buoys.out as Json[]).map((b, i) => ({ key: 'b' + i, s: sc(b.pos), left: b.left }));
+		const o = g.orders;
+		for (const f of g.mine) for (const [i, share] of (o.lays[f.id] ?? []).entries()) {
+			const held = f.id in o.moves && o.moves[f.id] === null, pv = o.previews[f.id], from: Pt = f.pos || v.me.entry;
+			const way = held ? [from] : thisTurn(from, pv ? pv.route : f.route || [], pv ? pv.stops : f.stops || []);
+			out.push({ key: `${f.id}:${i}`, s: sc(along(way, share)), left: 0 });
+		}
+		return out;
+	});
 	const cardAt = $derived.by(() => {
 		if (g.spotSel && g.geo) return sc(g.spotSel);
 		if (!g.starSel || !g.geo) return null;
@@ -278,6 +290,13 @@
 				</g>
 			{/each}
 			{#each wells as x (x.key)}<circle class="tunnel" data-well={x.key} cx={x.s.x} cy={x.s.y} r={WELL * S * cam.k} fill={x.color} fill-opacity=".08" stroke={x.color} stroke-opacity=".6" stroke-width="1.2" />{/each}
+			{#each buoys as b (b.key)}
+				<g data-buoy={b.left || 'planned'} transform="translate({b.s.x} {b.s.y})" stroke={g.colorOf(v.me.id)}>
+					<circle class="tunnel" r={v.buoys.range * S * cam.k} fill={g.colorOf(v.me.id)} fill-opacity=".07" stroke-opacity=".35" stroke-width="1" stroke-dasharray={b.left ? undefined : '4 4'} />
+					<g transform="scale({sz})"><path d="M0 -5.5L4.5 0L0 5.5L-4.5 0Z" fill={A.ui.bg} stroke-width="1.5" /><circle r="1.5" fill={g.colorOf(v.me.id)} stroke="none" /></g>
+					<title>{b.left ? `Your sensor buoy: works for ${plural(b.left, 'more turn')}` : 'A sensor buoy is to be left here'}</title>
+				</g>
+			{/each}
 			{#each holes.lines as l (l.key)}<line class="tunnel" x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} stroke="#b98cff" stroke-opacity=".75" stroke-width="1.6" stroke-dasharray="3 6" />{/each}
 			{#each holes.ends as e (e.key)}
 				<g class={['hole', { at: e.star }]} data-hole={e.star ? undefined : e.key} data-mouth={e.key} transform="translate({e.star ? e.s.x - 15 * sz : e.s.x} {e.star ? e.s.y + 11 * sz : e.s.y}) scale({sz * (e.star ? 0.75 : 1)})">

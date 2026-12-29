@@ -4,7 +4,7 @@
 /** Who may see a topic: anyone (even signed out), a role, or only on a dev server. */
 export type Need = 'anyone' | 'join' | 'view' | 'creator' | 'admin' | 'dev';
 /** A game option a topic is about; the in-game help leaves it out when the game does not use it. */
-export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages' | 'I_life_support' | 'J_agriculture' | 'K_terraforming' | 'L_trade' | 'M_overcrowding' | 'N_ship_speeds' | 'O_wormholes' | 'P_jump_gates' | 'Q_interdiction' | 'R_cloaking' | 'S_harvesting' | 'T_foresight' | 'U_carriers';
+export type Option = 'capture_the_flag' | 'disasters' | 'bioweapons' | 'expanded_tech' | 'G_racial_advantages' | 'I_life_support' | 'J_agriculture' | 'K_terraforming' | 'L_trade' | 'M_overcrowding' | 'N_ship_speeds' | 'O_wormholes' | 'P_jump_gates' | 'Q_interdiction' | 'R_cloaking' | 'S_harvesting' | 'T_foresight' | 'U_carriers' | 'V_sensor_buoys' | 'W_resistance';
 
 /** Where a topic applies: the local server (our own sign-in) or AWS (Cognito, subscriptions). Unset: both. */
 export type Mode = 'local' | 'aws';
@@ -317,6 +317,25 @@ You then know the planets there as if you had explored them. Ships that travel t
 <ul><li><b>Deep scan</b> (30 EDP): your colonies see enemy fleets up to 4 hexes away, also between the stars, and exactly what they are.</li>
 <li><b>Tachyon net</b> (80 EDP): within 2 hexes of your colonies enemy fleets cannot stay cloaked.</li></ul>
 <p>A gravity well stops cloaked warships too, and its owner is told.</p>` },
+	{ id: 'buoys', section: 'Other players', title: 'Sensor buoys', need: 'join', game: true, option: 'V_sensor_buoys', body: `
+<p>A sensor buoy stays in space where you leave it, and tells you who passes. Only you know where your buoys are and what they see.</p>
+<ol><li>Research <b>Sensor buoys</b> (15 EDP).</li>
+<li>Buy them in the production window under <b>Buy hardware</b>, 1 EDP each. They go into a store that all your fleets use, wherever they are.</li>
+<li>Select a fleet with scouts, survey ships or warships and press <b>Leave a buoy</b>. The slider says where on this turn's way it is left; the map shows the place. Each such ship can leave one buoy a turn.</li></ol>
+<p>On the map a buoy is a small diamond, and the light circle around it is what it can see. <b>History</b> tells which ships flew through that circle, and from where to where. A fleet that stops inside it stays on your map.</p>
+<ul><li>A buoy sees 1 hex far and works for 8 turns. Research makes that 2 and then 3 hexes (25 and 40 EDP), and 16 and then 32 turns (20 and 30 EDP), also for buoys already in space.</li>
+<li>Enemy warships that pass within 0.3 hexes of a buoy destroy it. You are told that it has gone silent, not who did it, unless it saw them come.</li>
+<li>Cloaked fleets are not seen, and find no buoys either.</li></ul>` },
+	{ id: 'resistance', section: 'Other players', title: 'Reports from occupied colonies', need: 'join', game: true, option: 'W_resistance', body: `
+<p>When somebody conquers your colony, its people go on telling you what they see. You no longer see the star yourself, unless you have a ship or a free colony there.</p>
+<ul><li><b>Ships at the star.</b> The map and the star's panel show what your people reported this turn.</li>
+<li><b>What is built and researched there.</b> <b>History</b> tells you when that colony produces. A quarter of the research you hear about counts for you too, if you could research it yourself. The player who paid for it loses nothing.</li></ul>
+<p><b>Reports can be missing, and they can be wrong.</b> Nothing marks a wrong one. Four of five are right if nobody hinders them. Fewer are when</p>
+<ul><li>warships of the player who holds the colony are at the star,</li>
+<li>that player pays for <b>Counter-intelligence</b> there, or</li>
+<li>fewer of your people are left than when it was conquered.</li></ul>
+<p><b>If you hold somebody else's colony</b>, you can pay for counter-intelligence in the production window, under <b>People and projects</b>. It lasts until that colony produces again.</p>
+<p>The reports end when the colony is free again, or belongs to the other player for good.</p>` },
 	{ id: 'foresight', section: 'Other players', title: 'Foresight and deception', need: 'join', game: true, option: 'T_foresight', body: `
 <p><b>With this rule, what you see of others may be old, and it may be false.</b></p>
 <p>You see who lives at a star only while you have a ship or a colony there. After that the map keeps what you saw last: such colonies are drawn faintly, and the star's panel names the turn. Scouts that trade star charts trade newer reports too, if bioweapons are in the game.</p>
@@ -431,7 +450,7 @@ AIs of random levels, races assigned at random, a map made for the game, standar
 <tr><td>M. Overcrowding</td><td>any</td><td>From about turn 30 on, full planets need your care.</td></tr>
 <tr><td>N. Ship speeds</td><td>44 turns or no limit</td><td>Colony ships need longer, above all before you have Speed 3.</td></tr>
 <tr><td>O. Wormholes and ruins</td><td>any</td><td>They are there from the first turn.</td></tr>
-<tr><td>P. Jump gates, Q. Interdiction, R. Cloaking and sensors, S. Star harvesting, T. Foresight and deception, U. Boats and carriers</td><td>60 turns or more</td><td>The research comes late: around turn 45 and after. In rule T, Masks, Assimilation and Illusions come around turn 65.</td></tr>
+<tr><td>P. Jump gates, Q. Interdiction, R. Cloaking and sensors, S. Star harvesting, T. Foresight and deception, U. Boats and carriers, V. Sensor buoys</td><td>60 turns or more</td><td>The research comes late: around turn 45 and after. In rule T, Masks, Assimilation and Illusions come around turn 65.</td></tr>
 <tr><td>C. Robotic Industry limit, D. weaker planet shields</td><td>44 turns or no limit</td><td>These technologies come late: around turn 44 and after.</td></tr>
 <tr><td>Colonies share research, simple growth, stronger cruisers, research limit, racial advantages</td><td>any</td><td>They matter from the first turns on.</td></tr></tbody></table>
 <p>The turns were measured in games of computer players; people may be quicker.</p>` },
@@ -578,7 +597,7 @@ export function inGame(t: Topic, options: { expanded_tech?: boolean; disasters?:
 	if (t.option === 'O_wormholes') return ['O_wormholes', 'P_jump_gates'].some((r) => options.optional_rules?.includes(r));     // (gates bring the wormholes)
 	if (t.option === 'U_carriers') return !!options.expanded_tech || !!options.optional_rules?.includes('U_carriers');     // (the expanded research has the carriers)
 	if (t.option === 'disasters') return !!options.disasters && options.disasters !== 'off';
-	if (t.option === 'G_racial_advantages' || t.option === 'I_life_support' || t.option === 'J_agriculture' || t.option === 'K_terraforming' || t.option === 'L_trade' || t.option === 'M_overcrowding' || t.option === 'N_ship_speeds' || t.option === 'P_jump_gates' || t.option === 'Q_interdiction' || t.option === 'R_cloaking' || t.option === 'S_harvesting' || t.option === 'T_foresight') return (options.optional_rules || []).includes(t.option);
+	if (t.option === 'G_racial_advantages' || t.option === 'I_life_support' || t.option === 'J_agriculture' || t.option === 'K_terraforming' || t.option === 'L_trade' || t.option === 'M_overcrowding' || t.option === 'N_ship_speeds' || t.option === 'P_jump_gates' || t.option === 'Q_interdiction' || t.option === 'R_cloaking' || t.option === 'S_harvesting' || t.option === 'T_foresight' || t.option === 'V_sensor_buoys' || t.option === 'W_resistance') return (options.optional_rules || []).includes(t.option);
 	return !!options[t.option];
 }
 

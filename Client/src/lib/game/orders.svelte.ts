@@ -27,6 +27,8 @@ export class Orders {
 	dispel = $state<Record<string, boolean>>({});
 	/** Fleets with a habitat ship that is to become a habitat where they are after this turn's move. */
 	unfold = $state<Record<string, boolean>>({});
+	/** Sensor buoys a fleet leaves behind: each after so many percent of the way it flies this turn. */
+	lays = $state<Record<string, number[]>>({});
 	/** Winning over the people of a colony I hold: begin (true) or stop (false). */
 	assim = $state<Record<string, boolean>>({});
 	/** Plagues to release: "star#planet" -> which one. */
@@ -109,6 +111,7 @@ export class Orders {
 		this.assim = {};
 		this.dispel = {};
 		this.unfold = {};
+		this.lays = {};
 		this.release = {};
 		this.trades = {};
 		this.markets = {};
@@ -125,6 +128,7 @@ export class Orders {
 			else if (o.type === 'cut_swarm') this.cut[o.star + '#' + o.planet] = o.count;
 			else if (o.type === 'assimilate') this.assim[o.star + '#' + o.planet] = !o.stop;
 			else if (o.type === 'unfold') this.unfold[o.fleet_id] = true;
+			else if (o.type === 'lay_buoy') this.lays[o.fleet_id] = [...(this.lays[o.fleet_id] ?? []), o.share ?? 100];
 			else if (o.type === 'dispel') this.dispel[o.fleet_id ?? o.star + '#' + o.planet] = true;
 			else if (o.type === 'release') this.release[o.star + '#' + o.planet] = o.plague;
 			else if (o.type === 'trade') this.trades[o.fleet_id] = o.stops;
@@ -161,6 +165,7 @@ export class Orders {
 			out.push({ type: 'assimilate', star, planet: +planet, stop: !on });
 		}
 		for (const fleet_id of Object.keys(this.unfold)) out.push({ type: 'unfold', fleet_id });
+		for (const [fleet_id, all] of Object.entries(this.lays)) for (const share of all) out.push({ type: 'lay_buoy', fleet_id, share });
 		for (const k of Object.keys(this.dispel)) {
 			const [star, planet] = k.split('#');
 			out.push(planet === undefined ? { type: 'dispel', fleet_id: k } : { type: 'dispel', star, planet: +planet });
@@ -314,6 +319,11 @@ export class Orders {
 		else delete this.unfold[fid];
 		this.changed();
 	}
+	setLays(fid: string, shares: number[]): void {
+		if (shares.length) this.lays[fid] = shares;
+		else delete this.lays[fid];
+		this.changed();
+	}
 	/** `now`: is it going on already? */
 	setAssim(key: string, on: boolean, now: boolean): void {
 		if (on === now) delete this.assim[key];
@@ -348,7 +358,7 @@ export class Orders {
 	/** Drop orders for fleets that are gone (after a merge or another reorganization). Returns how many. */
 	prune(live: Set<string>): number {
 		let n = 0;
-		for (const m of [this.moves, this.debarks, this.fstand, this.previews, this.trades, this.jumps, this.unfold] as Record<string, unknown>[])
+		for (const m of [this.moves, this.debarks, this.fstand, this.previews, this.trades, this.jumps, this.unfold, this.lays] as Record<string, unknown>[])
 			for (const id of Object.keys(m)) if (!live.has(id)) {
 				delete m[id];
 				n++;

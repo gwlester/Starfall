@@ -53,6 +53,29 @@ export function fit(g: Geo, w: number, h: number): Cam {
 }
 
 /** Typed coordinates, as the game writes them: "(\u22124.3, 7.5)", with or without brackets; null when they are none. */
+/** The way a fleet flies this turn: along `route` from `from`, up to its first stop. */
+export function thisTurn(from: Pt, route: Pt[], stops: Pt[]): Pt[] {
+	const end = stops[0], way: Pt[] = [from];
+	if (!end) return way;
+	for (const p of route) {
+		const a = way[way.length - 1], len = Math.hypot(p[0] - a[0], p[1] - a[1]);
+		// (the stop lies on this part of the way, give or take the rounding of what the server sends)
+		if (Math.hypot(end[0] - a[0], end[1] - a[1]) + Math.hypot(p[0] - end[0], p[1] - end[1]) <= len + 0.02) break;
+		way.push(p);
+	}
+	return [...way, end];
+}
+/** The place after so many percent of a way. */
+export function along(way: Pt[], percent: number): Pt {
+	const parts = way.slice(1).map((p, i) => Math.hypot(p[0] - way[i][0], p[1] - way[i][1]));
+	let left = (parts.reduce((a, b) => a + b, 0) * percent) / 100;
+	for (let i = 0; i < parts.length; i++) {
+		if (left <= parts[i] && parts[i] > 0) return [way[i][0] + ((way[i + 1][0] - way[i][0]) * left) / parts[i], way[i][1] + ((way[i + 1][1] - way[i][1]) * left) / parts[i]];
+		left -= parts[i];
+	}
+	return way[way.length - 1];
+}
+
 export function parsePoint(t: string): Pt | null {
 	const m = /^\s*\(?\s*([-+]?\d*\.?\d+)\s*[,;\s]\s*([-+]?\d*\.?\d+)\s*\)?\s*$/.exec(t.replace(/[\u2212\u2013]/g, '-'));
 	return m ? [+m[1], +m[2]] : null;

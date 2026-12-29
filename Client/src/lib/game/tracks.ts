@@ -3,7 +3,7 @@ import type { Json } from '../api.ts';
 import { nice } from './text.ts';
 
 // (games begun before the paths were split have the first two)
-const TRACKS = [['weapons', 'Weapons'], ['technology', 'Technology'], ['ship_speed', 'Ship speed'], ['warships', 'Warships'], ['defense', 'Defense'], ['industry', 'Industry'], ['shipboard', 'Shipboard'], ['life_support', 'Life support'], ['agriculture', 'Agriculture'], ['terraforming', 'Terraforming'], ['harvesting', 'Star harvesting'], ['gates', 'Wormholes and gates'], ['interdiction', 'Interdiction'], ['stealth', 'Stealth'], ['sensors', 'Sensors'], ['foresight', 'Foresight'], ['deception', 'Deception'], ['medicine', 'Medicine'], ['bioweapons', 'Bioweapons'], ['projects', 'Plague projects']];
+const TRACKS = [['weapons', 'Weapons'], ['technology', 'Technology'], ['ship_speed', 'Ship speed'], ['warships', 'Warships'], ['defense', 'Defense'], ['industry', 'Industry'], ['shipboard', 'Shipboard'], ['life_support', 'Life support'], ['agriculture', 'Agriculture'], ['terraforming', 'Terraforming'], ['harvesting', 'Star harvesting'], ['gates', 'Wormholes and gates'], ['interdiction', 'Interdiction'], ['stealth', 'Stealth'], ['sensors', 'Sensors'], ['buoys', 'Sensor buoys'], ['foresight', 'Foresight'], ['deception', 'Deception'], ['medicine', 'Medicine'], ['bioweapons', 'Bioweapons'], ['projects', 'Plague projects']];
 export const ICON: Record<string, string> = { owned: '✓', in_progress: '◐', available: '○', locked: '✕' };
 
 export interface Path { id: string; label: string; rows: Json[] }

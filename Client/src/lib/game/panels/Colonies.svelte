@@ -3,7 +3,7 @@
 	import type { Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
 	import type { Game } from '../game.svelte.ts';
-	import { PLANET, plural, worksText } from '../text.ts';
+	import { PLANET, coord, plural, worksText } from '../text.ts';
 
 	let { g }: { g: Game } = $props();
 	const C = $derived(g.view?.colonies || []);
@@ -26,6 +26,10 @@
 		<br /><span class={g.words!.prodTag(c).due ? 'due' : 'muted'}>{g.words!.prodTag(c).text}</span>
 	</div>
 {:else}<p class="muted">You have no colonies yet.</p>{/each}
+{#if g.view?.buoys && (g.view.buoys.store || g.view.buoys.out.length)}
+	<div class="col" data-buoy-list><b>Sensor buoys</b>: {g.view.buoys.store} in store, {g.view.buoys.out.length} in space
+		{#each g.view.buoys.out as b (b.pos + ':' + b.left)}<br /><button class="link" onclick={() => (g.ping = b.pos)}>{coord(b.pos)}</button>, {plural(b.left, 'more turn')}{/each}</div>
+{/if}
 {#if ghosts}
 	<div class="col" data-illusions><b>Illusions</b>: {ghosts.used} of {ghosts.most}, fleets and colonies together
 		{#each ghosts.colonies as c (c.star + c.planet)}<br /><button class="link" onclick={() => g.openStar(c.star)}><b style="color:{starColor(c.star)}">{c.star}</b></button> planet {c.planet + 1} looks like a {c.look} colony of yours{/each}</div>
