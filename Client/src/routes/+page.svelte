@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The lobby: announcements, your games, games you can join, and (with the view role) the others.
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
 	import { app } from '#lib/app.svelte.ts';
@@ -9,7 +9,7 @@
 	import { clock, tick } from '#lib/clock.svelte.ts';
 	import GameSettings from '#lib/components/GameSettings.svelte';
 	import GameFilters from '#lib/components/GameFilters.svelte';
-	import { NO_FILTER, applyFilter, filtering, type GameFilter } from '#lib/gamefilter.ts';
+	import { applyFilter, filtering, keptFilter, type GameFilter } from '#lib/gamefilter.ts';
 	import { soloGameBody } from '#lib/quick.ts';
 	import SignIn from '#lib/components/SignIn.svelte';
 
@@ -84,7 +84,21 @@
 		opened = opened.includes(key) ? opened.filter((k) => k !== key) : [...opened, key];
 		try { localStorage.setItem(OPEN_KEY, JSON.stringify(opened)); } catch { /* storage blocked: this visit only */ }
 	}
-	const filters = $state<Record<string, GameFilter>>({ mine: { ...NO_FILTER }, open: { ...NO_FILTER }, needsub: { ...NO_FILTER }, others: { ...NO_FILTER } });
+	// Each list's filters and order stay as this player left them, kept in this browser for each player who signs in with it.
+	const LISTS = ['mine', 'open', 'needsub', 'others'];
+	function readFilters(who: string | undefined): Record<string, GameFilter> {
+		let kept: Json = {};
+		try { kept = (who && JSON.parse(localStorage.getItem(`starfall.lobby.filters.${who}`) || '{}')) || {}; } catch { /* storage blocked, or not ours: none set */ }
+		return Object.fromEntries(LISTS.map((k) => [k, keptFilter(kept[k])]));
+	}
+	const player = $derived(app.me?.name as string | undefined);
+	let whose = untrack(() => player);
+	let filters = $state(readFilters(whose));
+	$effect.pre(() => { if (player !== whose) filters = readFilters((whose = player)); });       // another player: theirs
+	$effect(() => {
+		const now = JSON.stringify(filters);
+		if (whose) try { localStorage.setItem(`starfall.lobby.filters.${whose}`, now); } catch { /* storage blocked: this visit only */ }
+	});
 
 	const myMoves = $derived(((L?.mine || []) as Json[]).filter((g) => g.status === 'running' && g.my_move).length);
 	const locked = (g: Json) => app.limited && !!g.needs_subscription;      // AWS: real-time games
@@ -157,7 +171,7 @@
 		<h2 class="sect"><button type="button" class="fold" aria-expanded={s.open} aria-controls={`games-${s.key}`} onclick={() => toggle(s.key)}><span class="tri" aria-hidden="true">{s.open ? '▾' : '▸'}</span> {s.title} ({s.count})</button>{#if s.key === 'mine' && myMoves}{' '}<span class="due moves" data-testid="my-moves">{myMoves} game{myMoves === 1 ? '' : 's'} waiting on your move</span>{/if}</h2>
 		<div id={`games-${s.key}`} hidden={!s.open}>
 		{#if s.key === 'needsub'}<p class="muted">Real-time games: everyone plays at once, with a few minutes for each turn. <a href={resolve('/subscribe')}>See subscriptions</a>{app.soon}</p>{/if}
-		{#if filters[s.key] && s.all.length > 1}<GameFilters bind:filter={filters[s.key]} list={s.all} label={s.title} kind={s.key as 'open' | 'needsub' | 'mine' | 'others'} />{/if}
+		{#if filters[s.key] && (s.all.length > 1 || s.filtered)}<GameFilters bind:filter={filters[s.key]} list={s.all} label={s.title} kind={s.key as 'open' | 'needsub' | 'mine' | 'others'} />{/if}
 		<div class="cards">
 		{#each s.list as g (g.id)}
 			<div class="card" data-game={g.name}>

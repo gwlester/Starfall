@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_FILTER, activeCount, applyFilter, choices, filtering, lengthOf, makerOf, mapKindOf, openSeatsOf, paceOf } from './gamefilter';
+import { NO_FILTER, activeCount, applyFilter, choices, filtering, keptFilter, lengthOf, makerOf, mapKindOf, openSeatsOf, paceOf } from './gamefilter';
 
 const seat = (kind: string, user?: string) => ({ kind, user });
 const games = [
@@ -52,6 +52,14 @@ describe('game filters', () => {
 		expect(f({ status: ['lobby', 'running', 'finished'] })).toHaveLength(4);
 		expect(f({ status: [] })).toHaveLength(4);
 		expect(activeCount({ ...NO_FILTER, status: ['lobby', 'running'] })).toBe(1);   // one filter, however many values
+	});
+	it('reads back a filter that was kept, and leaves out what does not fit', () => {
+		const f = { ...NO_FILTER, status: ['lobby', 'running'], seats: [2, 4], openSeats: 3, text: 'x', waiting: true, sort: 'name' as const };
+		expect(keptFilter(JSON.parse(JSON.stringify(f)))).toEqual(f);
+		for (const odd of [null, undefined, 'x', 3, [], { status: 'lobby', seats: ['2'], sort: 'odd', text: 5, other: 1, pace: null }]) expect(keptFilter(odd)).toEqual(NO_FILTER);
+		const one = keptFilter({});
+		one.status.push('lobby');
+		expect(NO_FILTER.status).toEqual([]);                                     // never the shared one
 	});
 	it('offers only values that some game has', () => {
 		const c = choices(games);

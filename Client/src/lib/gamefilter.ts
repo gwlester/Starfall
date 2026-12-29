@@ -48,6 +48,18 @@ export const NO_FILTER: GameFilter = {
 	scenario: [], ai: [], maker: [], visibility: [], length: [], ctf: [], disasters: [], sort: 'newest'
 };
 
+/** A filter kept earlier, as it was read back: what is missing or of the wrong kind counts as not set. */
+export function keptFilter(x: unknown): GameFilter {
+	const out: Record<string, unknown> = structuredClone(NO_FILTER);
+	for (const [k, v] of Object.entries(x && typeof x === 'object' ? x : {})) {
+		const usual = NO_FILTER[k as keyof GameFilter];
+		if (Array.isArray(usual)) {
+			if (Array.isArray(v)) out[k] = v.filter((one) => typeof one === (k === 'seats' ? 'number' : 'string'));
+		} else if (k === 'sort' ? SORTS.some((s) => s.id === v) : typeof v === typeof usual) out[k] = v;
+	}
+	return out as GameFilter;
+}
+
 const settingsOf = (g: Json): Json => g.settings || g;
 
 /** A game's pace, from its settings. */
