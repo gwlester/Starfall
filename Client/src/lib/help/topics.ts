@@ -241,7 +241,7 @@ and whether to wreck your own factories before a colony falls. Press <b>Use thes
 	{ id: 'conquer', section: 'Fighting', title: 'Attack and conquer colonies', need: 'join', game: true, body: `
 <p>When only your ships are left at a star after the battle, your warships attack enemy colonies there (unless your standing orders say not to).
 An undefended colony falls at once; otherwise your ships fight its missile bases. A colony with a planet shield cannot be attacked, unless the game has optional rule D (weaker planet shields).</p>
-<p>You hold a conquered colony as long as a warship of yours stays at its star. Tap the star: its panel lets you <b>ravage</b> it (kill its people; limited by your warships there)
+<p>You hold a conquered colony as long as a warship of yours stays at its star. If you lose it, the turn's report tells you. Tap the star: its panel lets you <b>ravage</b> it (kill its people; limited by your warships there)
 or <b>destroy its factories</b>.</p>` },
 	{ id: 'capital', section: 'Fighting', title: 'Capture the Flag: your capital', need: 'join', game: true, option: 'capture_the_flag', body: `
 <p>Each empire has a capital. If it is conquered or lost, your empire falls; the last capital standing wins.</p>

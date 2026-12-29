@@ -19,7 +19,7 @@ from gamekit.geometry import dist
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, points, register
 from . import boats, cloak, foresight, harvest, holds, illusions
-from .ask import met_in, standing_of
+from .ask import let_go, met_in, standing_of
 
 
 def rules(ctx) -> dict:
@@ -440,6 +440,7 @@ class Siege(Block):
             walls += [Unit(f"{d['tag']}:{i}", p.owner, "", d["unit"], d["class"], True) for i in range(p.store(d["store"]))]
         if not walls:
             p.stores.pop(s["shield"], None)
+            let_go(ctx, p, "taken", sid)
             p.holder, p.held_since = sid, g.round
             ev["outcome"] = "captured"
             return
@@ -481,6 +482,7 @@ class Siege(Block):
                     p.stores.pop(s["shield"], None)
                     ev["shield_destroyed"] = True
                 if armed_at(ctx, site, sid):
+                    let_go(ctx, p, "taken", sid)
                     p.holder, p.held_since = sid, g.round
                     ev["outcome"] = "captured"
                 else:

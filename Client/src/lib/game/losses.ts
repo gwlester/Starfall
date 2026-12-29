@@ -7,7 +7,7 @@ export interface Loss {
 	/** Ships somebody else has now. */
 	taken?: Ships;
 	/** What became of a colony of mine. */
-	colony?: { how: 'conquered' | 'won' | 'collapsed' | 'plague' | 'gone'; by?: string; left?: number };
+	colony?: { how: 'conquered' | 'won' | 'collapsed' | 'plague' | 'gone' | 'left' | 'taken' | 'empty'; by?: string; left?: number };
 	empire?: true;
 	people?: number;
 	factories?: number;
@@ -40,6 +40,7 @@ function found(e: Json, me: string): Loss {
 		case 'people_lost': return { people: e.count };
 		case 'colony_conquered': return e.by && e.by !== me ? { heldBy: e.by } : {};
 		case 'colony_abandoned': return (e.participants?.at(-1) ?? me) === me ? { colony: { how: e.cause === 'plague' ? 'plague' : 'gone' } } : {};
+		case 'hold_lost': return { colony: { how: e.how, by: e.how === 'left' ? e.owner : e.by } };
 		case 'overpopulation': return { people: e.lost };
 		case 'production': return { people: e.died, ...(e.collapsed && { colony: { how: 'collapsed', left: e.population || 0 } }) };
 		case 'assimilation': return e.how === 'done' && e.by !== me ? { colony: { how: 'won', by: e.by } } : {};

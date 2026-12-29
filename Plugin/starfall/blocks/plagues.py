@@ -30,6 +30,7 @@ import math
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, register
 from . import cloak, foresight
+from .ask import let_go
 
 
 def data(ctx) -> dict | None:
@@ -307,6 +308,7 @@ class Plagues(Block):
                 ev = ctx.emit("toll", what=d["as"], seats=self._hear(ctx, p), site=site.id, part=p.index, owner=p.owner, level=ill["level"], lost=lost, people=p.store(d["people"]), left=ill["left"])
                 s["exposed"].update({x.id: [site.id, {k: ill[k] for k in ("level", "hard", "against")}] for x in g.groups_at(site.id)})
                 if p.store(d["people"]) <= 0:
+                    let_go(ctx, p, "empty")
                     ctx.emit("abandoned", seats=[p.owner], site=site.id, part=p.index, cause=d["as"])
                     p.clear()
                 elif ill["left"] <= 0:

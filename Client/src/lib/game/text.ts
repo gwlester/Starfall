@@ -185,7 +185,8 @@ export class Words {
 			if (l.colony) {
 				const by = l.colony.by ? ` by ${this.sideName(l.colony.by)}` : '', killer = events.find((x) => x.type === 'ravaged' && x.star === e.star && x.planet === e.planet && !x.population)?.by;
 				const what = { conquered: `conquered${by}`, won: `its people were won over${by}`, collapsed: `collapsed, ${l.colony.left ? `${l.colony.left} million are left` : 'nobody is left'}`,
-					plague: 'the plague killed everyone', gone: killer ? `everyone was killed by ${this.sideName(killer)}` : 'nobody is left' }[l.colony.how];
+					plague: 'the plague killed everyone', gone: killer ? `everyone was killed by ${this.sideName(killer)}` : 'nobody is left',
+					left: `you no longer hold it, and it is ${l.colony.by === 'neutral' ? 'neutral' : this.sideName(l.colony.by ?? '') + "'s"} again`, taken: `you no longer hold it, ${l.colony.by ? this.sideName(l.colony.by) : 'somebody else'} does`, empty: 'you held it, and nobody is left' }[l.colony.how];
 				if (l.colony.how !== 'gone' || !colonies.get(spot)?.startsWith('collapsed')) colonies.set(spot, what);
 			}
 			if (l.empire) colonies.set('Your empire', 'it has fallen');
@@ -348,6 +349,7 @@ export class Words {
 				}
 				case 'colony_conquered': case 'colony_reverted': case 'overpopulation': case 'colony_abandoned':
 					lines.push(`${e.type.replace('_', ' ')} at '${e.star}'${e.lost ? ': ' + e.lost + ' million died' : ''}${e.cause === 'plague' ? ' (the plague killed everyone)' : ''}.`); break;
+				case 'hold_lost': lines.push(`You no longer hold the colony at ${at(e)}: ${e.how === 'taken' ? `${e.by ? side(e.by) : 'somebody else'} holds it now` : e.how === 'empty' ? 'nobody is left there' : `no warship of yours is there any more, and it is ${e.owner === 'neutral' ? 'neutral' : side(e.owner) + "'s"} again`}.`); break;
 				case 'disaster': lines.push(this.disasterLine(e)); break;
 				case 'plague': lines.push(`Plague (level ${e.level}) at ${at(e)}${e.owner !== me ? ' (' + side(e.owner) + ')' : ''}: ${e.killed} million died, ${e.population} left${e.cured ? '; it is over' : e.population > 0 ? `; ${e.left} more turn(s)` : ''}.`); break;
 			}

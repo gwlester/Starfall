@@ -228,6 +228,7 @@ EVENT = {   # new type -> (the first engine's type, {new field: old field})
     "landed": ("debarked", {"seat": "player", "group": "fleet", "site": "star", "part": "planet", "new": "new_colony", "people": "population"}),
     "land_failed": ("debark_failed", {"seat": "player", "group": "fleet"}),
     "captured": ("colony_conquered", {"seats": "participants", "site": "star", "part": "planet"}),
+    "hold_lost": ("hold_lost", {"seat": "player", "site": "star", "part": "planet"}),
     "freed": ("colony_reverted", {"seats": "participants", "site": "star", "part": "planet"}),
     "overcrowded": ("overpopulation", {"seats": "participants", "site": "star", "part": "planet"}),
     "abandoned": ("colony_abandoned", {"seats": "participants", "site": "star", "part": "planet"}),

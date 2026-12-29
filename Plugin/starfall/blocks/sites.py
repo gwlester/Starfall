@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from gamekit.blocks import Block, register
 from . import capital, foresight, holds, illusions
-from .ask import met_in
+from .ask import let_go, met_in
 from .barrage import apart, armed_at
 
 
@@ -187,10 +187,12 @@ class Upkeep(Block):
                 if p.holder is not None and not armed_at(ctx, site.id, p.holder):
                     rivals = [x.id for x in g.seats if x.id not in (p.owner, p.holder) and armed_at(ctx, site.id, x.id)]
                     if not armed_at(ctx, site.id, p.owner) and len(rivals) == 1:
+                        let_go(ctx, p, "taken", rivals[0])
                         p.holder, p.held_since = rivals[0], g.round
                         ctx.emit("captured", seats=[p.owner, rivals[0]], site=site.id, part=p.index, by=rivals[0])
                         met_in(ctx, site.id, *sorted((p.owner, rivals[0])))
                     else:
+                        let_go(ctx, p, "left")
                         p.holder = p.held_since = None
                         ctx.emit("freed", seats=[p.owner], site=site.id, part=p.index)
                 over = p.store(s["people"]) - capacity(ctx, p, s["capacity"])
@@ -198,6 +200,7 @@ class Upkeep(Block):
                     p.stores[s["people"]] -= over
                     ctx.emit("overcrowded", seats=[p.owner], site=site.id, part=p.index, lost=over)
                 if p.store(s["people"]) <= 0:
+                    let_go(ctx, p, "empty")
                     ctx.emit("abandoned", seats=[p.owner], site=site.id, part=p.index)
                     p.clear()
         return True

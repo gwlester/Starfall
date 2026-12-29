@@ -20,6 +20,7 @@ from __future__ import annotations
 from gamekit.state import NOBODY
 from gamekit.blocks import Block, points, register
 from . import cloak, foresight, harvest, holds
+from .ask import let_go
 
 
 def pick(rng, weights, purpose: str) -> int:
@@ -169,6 +170,7 @@ class Mishaps(Block):
                               people=p.store(people), left=sick["left"])
                 if p.store(people) <= 0:
                     g.marks.setdefault("emptied", {})[f"{site.id}#{p.index}"] = {"owner": p.owner, "round": g.round, "level": sick["level"]}
+                    let_go(ctx, p, "empty")
                     ctx.emit("abandoned", seats=[p.owner], site=site.id, part=p.index, cause=what)
                     p.clear()
                 elif sick["left"] <= 0:

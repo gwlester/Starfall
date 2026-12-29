@@ -21,6 +21,8 @@ describe('what I lost', () => {
 		['a quiet production', { type: 'production', died: 0 }, null, false],
 		['a colony won over', { type: 'assimilation', how: 'done', by: 'p2' }, { colony: { how: 'won', by: 'p2' } }, true],
 		['one I won over', { type: 'assimilation', how: 'done', by: 'p1' }, null, false],
+		['a colony I held, back with its owner', { type: 'hold_lost', how: 'left', owner: 'p2' }, { colony: { how: 'left', by: 'p2' } }, true],
+		['a colony I held, taken by somebody', { type: 'hold_lost', how: 'taken', owner: 'p2' }, { colony: { how: 'taken' } }, true],
 		['scouts lost exploring', { type: 'explored', lost: { scout: 1 } }, { ships: { scout: 1 } }, true],
 		['no loss exploring', { type: 'explored', lost: {} }, null, false],
 		['traders', { type: 'traders_chased', owner: 'p1', lost: { trader_small: 1 }, taken: { p2: { trader_large: 2 } } }, { ships: { trader_small: 1 }, taken: { trader_large: 2 } }, true],
@@ -51,6 +53,16 @@ describe('what I lost', () => {
 			colonies: ["Colony at 'Vega' planet 1: conquered by Alp", "Colony at 'Mira' planet 2: everyone was killed by Alp", "Colony at 'Rigel' planet 1: collapsed, nobody is left", 'Your empire: it has fallen'],
 			small: ["1 missile base at 'Vega' planet 1", "4 million people at 'Mira' planet 2", "9 million people at 'Rigel' planet 1", "1 factory at 'Vega' planet 1", '1 sensor buoy at (1.0, 2.0)', "your occupied colony at 'Vega' planet 1 is held by Alp now"]
 		});
+	});
+	it.each([
+		[{ how: 'left' }, "Colony at 'Vega' planet 1: you no longer hold it, and it is Alp's again", "You no longer hold the colony at 'Vega' planet 1: no warship of yours is there any more, and it is Alp's again."],
+		[{ how: 'taken', by: 'p2' }, "Colony at 'Vega' planet 1: you no longer hold it, Alp does", "You no longer hold the colony at 'Vega' planet 1: Alp holds it now."],
+		[{ how: 'taken' }, "Colony at 'Vega' planet 1: you no longer hold it, somebody else does", "You no longer hold the colony at 'Vega' planet 1: somebody else holds it now."],
+		[{ how: 'empty' }, "Colony at 'Vega' planet 1: you held it, and nobody is left", "You no longer hold the colony at 'Vega' planet 1: nobody is left there."]
+	])('a colony I held: %j', (more, lost, line) => {
+		const e = [{ type: 'hold_lost', ...at, owner: 'p2', ...more }];
+		expect(w.losses(e).colonies).toEqual([lost]);
+		expect(w.reportItems(e)).toEqual([{ text: line, loss: 'great' }]);
 	});
 	it('marks the line of a battle, not its rounds, and no moves', () => {
 		const items = w.reportItems([{ type: 'move', fleet: 'f', name: 'Scouts', to: [1, 1], at: 'Mira' }, { type: 'battle', star: 'Vega', withdrew: [], rounds: [{ round: 1, damage: { p1: 4 }, destroyed: { p1: { corvette: 1 } } }] }, { type: 'factories_destroyed', ...at, by: 'p2', owner: 'p1', destroyed: 1, factories: 0 }]);

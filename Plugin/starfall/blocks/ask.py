@@ -216,6 +216,15 @@ class Meet(Block):
                         ctx.emit("contact", seat=x, other=y, site=site)
 
 
+def let_go(ctx, p, how: str, by: str | None = None) -> None:
+    """Tell a seat that it no longer holds this captured part: "left" (it goes back to its owner), "taken" (by another) or "empty" (nobody
+    lives there any more). Call it while the part still names its holder. Who took it is told only to those who know that seat."""
+    if p.holder is None or p.holder not in {s.id for s in ctx.game.seats}:
+        return
+    known = by is not None and by in ctx.game.seat(p.holder).met
+    ctx.emit("hold_lost", seat=p.holder, site=p.parent, part=p.index, owner=p.owner, how=how, **({"by": by} if known else {}))
+
+
 def met_in(ctx, site: str, *who: str, secretly: bool = False) -> None:
     """Remember that these seats met in an event, for the "meet" step (the first named hears of it first). `secretly`: of two, only the first knows it."""
     ctx.game.marks.setdefault("met_in", []).append([site, list(who), *[True] * secretly])
