@@ -41,7 +41,8 @@ def game(rules: list, seed: int, users: tuple, over: dict, ai_over: dict, level:
     race = RACES[seed % 4:] + RACES[:seed % 4]
     g = e.new_game("standard", [{"entry": i + 1, "ai": level, "trait": r} for i, r in enumerate(race)], seed=f"{seed:032x}", game_id=f"x{seed}",
                    options={"rules": rules, "rounds": rounds})
-    n = {k: {r: 0 for r in race} for k in ("income", "sold", "carried", "built", "lost", "terraformed", "paid_works", "refused", "wasted", "captures", "abroad", "duty", "traders_lost", "stopped", "jumps", "gate_jumps", "shut", "caught", "gates", "wells", "found", "archives", "swarms", "broken", "dims", "masks", "unmasked", "won_over", "won_again", "collapsed", "guards", "boats", "carriers", "carriers_lost", "habitats")}
+    n = {k: {r: 0 for r in race} for k in ("income", "sold", "carried", "built", "lost", "terraformed", "paid_works", "refused", "wasted", "captures", "abroad", "duty", "traders_lost", "stopped", "jumps", "gate_jumps", "shut", "caught", "gates", "wells", "found", "archives", "swarms", "broken", "dims", "masks", "unmasked", "won_over", "won_again", "collapsed", "guards", "boats", "carriers", "carriers_lost", "habitats", "buoys", "laid", "passed", "silent", "worn", "attacks", "warned", "heard", "shared", "leaked", "told", "told_right", "told_wrong")}
+    lately: dict = {}                                      # (who, of whom) -> round of the last report of a buoy
     who, when, curve, ships = {f"p{i + 1}": r for i, r in enumerate(race)}, {r: {} for r in race}, {r: {} for r in race}, {}
     while g.stage != "finished":
         ev = e.run(g) if not g.requests else None
@@ -57,12 +58,24 @@ def game(rules: list, seed: int, users: tuple, over: dict, ai_over: dict, level:
                 n["gates"][r] += x["installed"].get("jump_gate", 0) / 2
                 n["wells"][r] += x["installed"].get("gravity_well", 0)
                 n["collapsed"][r] += x.get("collapsed", False)
+                n["buoys"][r] += x.get("buoys", 0)
                 n["boats"][r] += x["built"].get("patrol_boat", 0)
                 n["habitats"][r] += x["built"].get("habitat_ship", 0)
                 n["guards"][r] += x["built"].get("gunboat", 0) + x["built"].get("monitor", 0)
                 n["carriers"][r] += sum(k for u, k in x["built"].items() if u.startswith("carrier"))
                 n["built"][r] += sum(k for u, k in x["built"].items() if u.startswith("trader"))
                 curve[r][x["round"] // 11] = curve[r].get(x["round"] // 11, 0) + x["income"]
+            elif t in ("buoy_laid", "passed", "buoy_silent", "buoy_ended"):
+                n[{"buoy_laid": "laid", "passed": "passed", "buoy_silent": "silent", "buoy_ended": "worn"}[t]][r] += 1
+                if t == "passed" and (x.get("dim") == "armed" or set(x["units"]) & {"corvette", "cruiser", "dreadnought"}):
+                    lately[x["seat"], x["by"]] = [*lately.get((x["seat"], x["by"]), []), x["round"]]
+            elif t == "sighting" and r and set(x["units"]) & {"corvette", "cruiser", "dreadnought"} and x["by"] in who:
+                n["attacks"][r] += 1                       # (warned: a buoy saw warships of theirs in one of the four turns before)
+                n["warned"][r] += any(x["round"] - 4 <= k < x["round"] for k in lately.get((x["seat"], x["by"]), []))
+            elif t == "overheard":
+                n["heard"][r] += 1
+                n["shared"][r] += sum(x["shared"].values())
+                n["leaked"][r] += len(x["acquired"])
             elif t == "sold":
                 n["sold"][r] += x["paid"]
                 n["carried"][r] += x["count"]
@@ -149,7 +162,7 @@ def main():
             rows = [r for g in xs for r in g.values()]
             best = lambda k: mean(max(r[k] for r in g.values()) for g in xs)                                               # noqa: E731
             gap = mean((lambda q: q[0] - q[1])(sorted((r["points"] for r in g.values()), reverse=True)) for g in xs)
-            print(f"{title:8}" + "".join(f" {k} {mean(r[k] for r in rows):.1f}" for k in ("points", "people", "planets", "terran", "income", "warships", "captures", "wasted", "sold", "abroad", "duty", "built", "traders", "traders_lost", "terraformed", "paid_works", "refused", "stopped", "jumps", "gate_jumps", "shut", "caught", "gates", "wells", "found", "archives", "swarms", "broken", "dims", "masks", "unmasked", "won_over", "won_again", "collapsed", "guards", "boats", "carriers", "carriers_lost", "habitats"))
+            print(f"{title:8}" + "".join(f" {k} {mean(r[k] for r in rows):.1f}" for k in ("points", "people", "planets", "terran", "income", "warships", "captures", "wasted", "sold", "abroad", "duty", "built", "traders", "traders_lost", "terraformed", "paid_works", "refused", "stopped", "jumps", "gate_jumps", "shut", "caught", "gates", "wells", "found", "archives", "swarms", "broken", "dims", "masks", "unmasked", "won_over", "won_again", "collapsed", "guards", "boats", "carriers", "carriers_lost", "habitats", "buoys", "laid", "passed", "silent", "worn", "attacks", "warned", "heard", "shared", "leaked"))
                   + f" full {mean(r['full'] for r in rows):.2f} | best points {best('points'):.1f}, lead {gap:.1f}")
             print("         income by 11 turns", [round(mean(r["curve"].get(q, 0) for r in rows)) for q in range(-(-a.rounds // 11))], "| points by race", {k: round(mean(g[k]["points"] for g in xs), 1) for k in RACES},
                   "| wins", {k: sum(g[k]["points"] == max(r["points"] for r in g.values()) for g in xs) for k in RACES})
@@ -158,7 +171,7 @@ def main():
             for r in g.values():
                 for m, t in r["when"].items():
                     got.setdefault(m, []).append(t)
-        print("         researched (share of players, mean turn):", {m: (round(len(t) / 4 / a.games, 2), round(mean(t))) for m, t in sorted(got.items(), key=lambda x: mean(x[1])) if any(k in m for k in ("farming", "terraforming", "wormhole", "gate", "mass_", "gravity", "interdict", "emission", "cloak", "scan", "tachyon", "solar", "statistics", "forecast", "census", "false_", "masks", "assimil", "carrier", "habitats"))})
+        print("         researched (share of players, mean turn):", {m: (round(len(t) / 4 / a.games, 2), round(mean(t))) for m, t in sorted(got.items(), key=lambda x: mean(x[1])) if any(k in m for k in ("farming", "terraforming", "wormhole", "gate", "mass_", "gravity", "interdict", "emission", "cloak", "scan", "tachyon", "solar", "statistics", "forecast", "census", "false_", "masks", "assimil", "carrier", "habitats", "buoy"))})
         return
     both = a.also + a.rules
     rs = many([j for who in [(), *[(r,) for r in RACES]] for j in job(both, who)])

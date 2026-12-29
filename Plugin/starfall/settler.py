@@ -4,6 +4,7 @@ and answers requests like anyone else. The same position always gives the same o
 Settings: roles {value {unit: fighting value}, explorer, group (carriers that travel together), rank {kind of part: worth},
 rich (attribute, factor), good (worth a site must have to go there), wants [plain, special], keep_away,
 roomy (how much more than usual a part holds for this seat, factor), send (when a site sends settlers)} and for each level:
+  early             {upgrade: place} where some go in the list of upgrades
   opening           what it buys before the first round
   attack            fighting value needed to attack a known enemy site (null: never)
   withdraw          its standing order for leaving a battle
@@ -24,6 +25,8 @@ roomy (how much more than usual a part holds for this seat, factor), send (when 
   win_over          {rounds that must be left, people} for winning over the people of a part it holds
   mask              {income (of a site that wears one), near (how close known others are)}
   illusions         {income (of a site that makes one), rounds that must be left}: fleets sent to others' sites, where there is nothing to say that they are none
+  buoys             {share (of a site's income), store (no more than so many waiting), reach (how far from its own sites they are laid), rounds that must be left}
+  watch             {share (of a captured site's income) paid to keep its people quiet}
   timid             keeps away from places near known enemies, and defends only against weaker ones
 With "rules" {rule: changes} the settings are other ones when a game has chosen that rule (as in a pack's own rules).
 """
@@ -32,9 +35,10 @@ from __future__ import annotations
 import copy
 from functools import lru_cache
 
-from .blocks import boats, capital, cloak, fog, foresight, habitat, harvest, holds, illusions, interdict, passages, plagues, prizes, produce, sites, terraform, trade, travel
+from .blocks import boats, buoys, capital, cloak, fog, foresight, habitat, harvest, holds, illusions, interdict, passages, plagues, prizes, produce, resistance, sites, terraform, trade, travel
 from gamekit.blocks import points
 from gamekit.engine import Context
+from gamekit import geometry
 from gamekit.geometry import dist
 from gamekit.pack import changed
 
@@ -68,6 +72,14 @@ def styled(roles: dict, level: dict, style: dict) -> tuple[dict, dict]:
     return roles, level
 
 
+def placed(level: dict) -> list[str]:
+    """What it pays for, with those of `early` {upgrade: place in the list} put in."""
+    out = [m for m in level["upgrades"] if m not in level.get("early", {})]
+    for m, i in level.get("early", {}).items():
+        out.insert(i, m)
+    return out
+
+
 def settler(ai: dict, name: str, plain: bool = False):
     """A player of the level `name`. ai: {roles, levels, traits (small changes for a seat's trait), styles (a whole way of playing for it,
     used instead), rules}. `plain`: without styles."""
@@ -83,7 +95,7 @@ def settler(ai: dict, name: str, plain: bool = False):
         s = settings(pack.chosen)
         style = None if plain else next((s["styles"][m] for m in mods if m in s.get("styles", {})), None)
         roles, level = styled(s["roles"], s["levels"][name], style) if style else (s["roles"], suited(s["levels"][name], s.get("traits", {}), mods))
-        return roles, level
+        return roles, level | {"upgrades": placed(level)}
 
     def make(engine, seat, memory):
         def answer(g, req):
@@ -121,7 +133,7 @@ class Planner:
         self.orders: list[dict] = []
         self.claimed: set[str] = set()                     # sites some group is already heading for
         self.serial = 0
-        self.need_explorer, self.conjured = False, 0
+        self.need_explorer, self.conjured, self.bought = False, 0, 0
         self.ignores = set(level.get("ignores", []))
         self.ways, self.gate_sites = None, None
         self.surveying = any(self.surveys(x) for x in self.g.groups_of(sid))
@@ -652,6 +664,17 @@ class Planner:
                 left -= n * cost
         if install:
             e["install"] = install
+        want, d = self.level.get("buoys"), buoys.data(ctx)
+        if want and buoys.offer(ctx, sid, p) and "buoys" not in self.ignores and ctx.rounds - g.round > want["rounds"]:
+            n = min(max(1, int(income * want["share"])) // d["cost"], left // d["cost"], want["store"] - seat.points.get(buoys.STORE, 0) - self.bought)
+            if n > 0:
+                e["buoys"] = n
+                self.bought += n
+                left -= n * d["cost"]
+        want = self.level.get("watch")
+        if want and resistance.quiet(ctx, sid, p) and (n := min(left, int(income * want["share"]))) > 0:
+            e["watch"] = n
+            left -= n
         usable = set(seat.mods) | (set(g.seat(p.owner).mods) if p.holder == sid else set())
         want, d = self.level.get("habitats"), habitat.data(ctx)
         if want and d and "harvesting" not in self.ignores and not besieged and p.holder is None and ctx.pack.units[d["unit"]]["requires"] in mods and ctx.rounds - g.round > want["rounds"] \
@@ -762,6 +785,27 @@ class Planner:
                 left -= ctx.pack.units[best[1]]["cost"]
                 self._take(p.parent, best[2], d["units"][best[1]])
         return out, left
+
+    def lay(self) -> None:
+        """Groups on their way leave buoys around its sites, where none is near."""
+        want, n = self.level.get("buoys"), self.g.seat(self.sid).points.get(buoys.STORE, 0)
+        if not want or not n or not buoys.data(self.ctx) or "buoys" in self.ignores:
+            return
+        out, r = [b["pos"] for b in buoys.of(self.ctx, self.sid)], buoys.reach(self.ctx, self.sid)
+        ours = [self.pos[s] for s in self.own]
+        for a in [a for a in self.orders if a["do"] == "move" and a.get("to")]:
+            x = self.trial.game.groups.get(a["group"])
+            way = self.route(x, a["to"]) if x and buoys.can_lay(self.ctx, x) and x.pos is not None else None
+            if way is None:
+                continue
+            flown = travel.leg(self.ctx, travel.start_of(self.trial, x), way, travel.speed(self.trial, x)).points
+            for share in (100, 50):
+                p = geometry.point_along(flown, geometry.path_length(flown) * share / 100)[0]
+                if n and all(dist(p, q) >= 1.8 * r for q in out) and ours and 0.5 < min(dist(p, q) for q in ours) <= want["reach"]:
+                    self.orders.append({"do": "lay", "group": x.id, "share": share})
+                    out.append(p)
+                    n -= 1
+                    break
 
     def _doors(self, p, income: int, left: int, people: int) -> tuple[dict, int]:
         """Gates, some way apart from each other, and gravity wells where enemies are near. Returns ({item: count}, what is left)."""
@@ -883,6 +927,7 @@ class Planner:
         if cloak.data(self.ctx):
             self.hide()
         self.haunt()
+        self.lay()
         self.raze()
         self.win_over()
         out, made = self._allowed(self.orders), self.production()
@@ -892,7 +937,7 @@ class Planner:
         """Without what would be refused. That should not happen, but an order must never hold up a game."""
         for _ in range(5):
             t = Context(self.ctx.pack, self.g.copy(), self.ctx.step)
-            bad = {i for i, _ in travel.apply_orders(t, self.sid, orders) + habitat.check_orders(t, self.sid, orders) + sites.check_orders(t, self.sid, orders) + foresight.check_orders(t, self.sid, orders) + plagues.check_orders(t, self.sid, orders) + trade.check_orders(t, self.sid, orders)}
+            bad = {i for i, _ in travel.apply_orders(t, self.sid, orders) + habitat.check_orders(t, self.sid, orders) + sites.check_orders(t, self.sid, orders) + foresight.check_orders(t, self.sid, orders) + buoys.check_orders(t, self.sid, orders) + plagues.check_orders(t, self.sid, orders) + trade.check_orders(t, self.sid, orders)}
             if not bad:
                 return orders
             orders = [a for i, a in enumerate(orders) if i not in bad]

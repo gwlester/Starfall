@@ -2,6 +2,6 @@
 own (turns, dice, maps, saved games) are in gamekit."""
 from gamekit.blocks import SERVICES
 
-from . import ask, barrage, capital, explore, fog, guard, interdict, mishaps, passages, plagues, prizes, produce, sites, supply, tally, terraform, trade, travel   # noqa: F401  (each registers its steps)
+from . import ask, barrage, buoys, capital, explore, fog, guard, interdict, mishaps, passages, plagues, prizes, produce, resistance, sites, supply, tally, terraform, trade, travel   # noqa: F401  (each registers its steps)
 
 SERVICES["tally"], SERVICES["names"] = tally, travel.default_name

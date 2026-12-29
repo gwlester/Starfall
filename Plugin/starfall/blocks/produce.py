@@ -14,7 +14,7 @@ from __future__ import annotations
 from gamekit import values
 from gamekit.state import Group, Site
 from gamekit.blocks import Block, register
-from . import foresight, harvest, holds, illusions
+from . import buoys, foresight, harvest, holds, illusions, resistance
 from .barrage import armed_at
 from .sites import capacity, kind_for
 
@@ -189,7 +189,7 @@ def offers(ctx, sid: str) -> list[dict]:
                     "costs": {t: ctx.value(f"install.{t}.cost", it["cost"], sid) for t, it in r["install"].items()},
                     "upgrades": {m: {"cost": price_for(ctx, sid, m), "paid": paid(ctx, sid, p, m)} for m in r["upgrades"] if m not in seat.mods and is_open(ctx, sid, m)}})
         more = {"traded": sum(p.store(k) for k in r.get("once", [])), "terraform": terraform.offer(ctx, sid, p) if terraform.data(ctx) else None, "swarm": harvest.offer(ctx, sid, p),
-                "mask": foresight.mask_offer(ctx, sid, p), "illusions": illusions.offer(ctx, sid, p), "winning": (foresight.winning(ctx, p) or {}).get("left")}
+                "mask": foresight.mask_offer(ctx, sid, p), "illusions": illusions.offer(ctx, sid, p), "buoys": buoys.offer(ctx, sid, p), "watch": resistance.quiet(ctx, sid, p), "winning": (foresight.winning(ctx, p) or {}).get("left")}
         if pays(ctx, p):
             more |= {"food": food(ctx, p, people), "crowded": crowded(ctx, p, people), "harvest": harvest.earned(ctx, p), "back": harvest.back(ctx, p)}
         more["collapse"] = collapse(ctx, p)
@@ -327,6 +327,19 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
             bad.append(why)
         else:
             spent += illusions.data(ctx)["cost"] * len(ghosts)
+    more, watch = e.get("buoys") or 0, e.get("watch") or 0
+    if more:
+        if not isinstance(more, int) or more < 0:
+            bad.append("counts must be whole numbers")
+        elif not buoys.offer(ctx, sid, p):
+            bad.append("buoys cannot be built here")
+        else:
+            spent += buoys.data(ctx)["cost"] * more
+    if watch:
+        if why := resistance.wrong(ctx, sid, p, watch):
+            bad.append(why)
+        else:
+            spent += watch
     face, worn = e.get("mask"), p.flags.get("mask")
     if face is not None:
         if why := foresight.wrong_mask(ctx, sid, p, face):
@@ -358,6 +371,13 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
         p.flags.pop("bared", None)
         if fell:
             ctx.emit("mask_fell", seat=sid, site=p.parent, part=p.index)
+    if more:
+        seat.points[buoys.STORE] = seat.points.get(buoys.STORE, 0) + more
+    if resistance.data(ctx):
+        p.flags.pop("watch", None)
+        if watch:
+            p.flags["watch"] = watch
+        resistance.made(ctx, p, sid, pay, built)
     if works:
         terraform.put(ctx, sid, p, works)
     if back:
@@ -378,7 +398,7 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
         died = max(0, p.store(people) - fall["to"])
     p.stores[people] -= died
     ctx.emit("production", seat=sid, site=p.parent, part=p.index, growth=grown, income=income, spent=spent, sent=send, bonus=bonus,
-             built=arrivals, installed=installed, died=died, people=p.store(people), wasted=income - spent, next=next_due(ctx, p, g.round + 1), **({"mask": worn, "mask_cost": upkeep} if worn else {}), **({"illusions": len(ghosts)} if ghosts else {}), **({"collapsed": True} if fell else {}))
+             built=arrivals, installed=installed, died=died, people=p.store(people), wasted=income - spent, next=next_due(ctx, p, g.round + 1), **({"mask": worn, "mask_cost": upkeep} if worn else {}), **({"illusions": len(ghosts)} if ghosts else {}), **({"buoys": more} if more else {}), **({"watch": watch} if watch else {}), **({"collapsed": True} if fell else {}))
     if fell and p.owner != sid:                            # (its owner hears of it too)
         ctx.emit("overcrowded", seats=[p.owner], site=p.parent, part=p.index, lost=died)
     if p.store(people) <= 0:

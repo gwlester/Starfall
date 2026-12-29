@@ -12,6 +12,7 @@
     {"block": "capital", "act": "load", "rule": "capitals"},
     {"block": "move_together"},
     {"block": "standing", "late": true},
+    {"block": "buoys", "rule": "buoys"},
     {"block": "passages", "act": "through", "rule": "wormholes"},
     {"block": "sight"},
     {"block": "explore"},
@@ -46,6 +47,7 @@
     {"block": "eliminate"},
     {"block": "habitat", "act": "look", "rule": "harvesting"},
     {"block": "illusions", "act": "show", "rule": "foresight"},
+    {"block": "resistance", "rule": "resistance"},
     {"block": "foresight", "rule": "foresight"}
   ]
 }

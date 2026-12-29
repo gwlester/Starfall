@@ -15,7 +15,7 @@ from gamekit import geometry
 from gamekit.geometry import EPS, Point, dist
 from gamekit.state import Group
 from gamekit.blocks import Block, points, register
-from . import boats, capital, cloak, foresight, holds, illusions, interdict, passages, plagues, supply
+from . import boats, buoys, capital, cloak, foresight, holds, illusions, interdict, passages, plagues, supply
 
 
 def rules(ctx) -> dict:
@@ -446,6 +446,8 @@ class MoveTogether(Block):
                     mv.zones.append((d, f"~{who}/{site}", False))
             movers[gid] = mv
         self._by_time(ctx, movers)
+        if buoys.data(ctx):
+            game.marks["flown"] = {gid: [list(q) for q in (mv.points if mv.stop_d is None else [*_cut(mv.points, mv.stop_d), *([m.pos[mv.stop_site]] if mv.stop_site else [])])] for gid, mv in movers.items()}
         for gid, mv in movers.items():
             g, old = game.groups[gid], game.groups[gid].pos
             if g.site is not None:
@@ -545,11 +547,12 @@ class Sight(Block):
 
     def run(self, ctx) -> bool:
         from .ask import met_in
+        from . import resistance
         for gid, site in _came(ctx):
             g = ctx.game.groups.get(gid)
             if g is None:
                 continue
-            for owner in sorted({p.owner for p in ctx.game.parts(site) if p.owner and p.owner != g.owner}):
+            for owner in sorted({p.owner for p in ctx.game.parts(site) if p.owner and p.owner != g.owner and not (p.holder and resistance.data(ctx))}):
                 if (seen := cloak.look(ctx, owner, g)) is None:
                     continue
                 ctx.emit("sighting", seat=owner, site=site, by=g.owner, **seen)

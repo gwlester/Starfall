@@ -8,9 +8,9 @@ from . import cloak, foresight, illusions
 
 def allowed(ctx) -> list[str] | None:
     """The orders there are in this game."""
-    from . import habitat, harvest, passages, plagues, trade
+    from . import buoys, habitat, harvest, passages, plagues, trade
     allow = ctx.step.get("allow")
-    return [*allow, *["release"] * bool(plagues.data(ctx)), *["trade", "market"] * bool(trade.data(ctx)), *["jump"] * bool(passages.data(ctx)), *["cut_swarm"] * bool(harvest.data(ctx)), *["unfold"] * bool(habitat.data(ctx)), *["win_over"] * bool(foresight.data(ctx)), *["dispel"] * bool(illusions.data(ctx))] if allow else allow
+    return [*allow, *["release"] * bool(plagues.data(ctx)), *["trade", "market"] * bool(trade.data(ctx)), *["jump"] * bool(passages.data(ctx)), *["cut_swarm"] * bool(harvest.data(ctx)), *["unfold"] * bool(habitat.data(ctx)), *["win_over"] * bool(foresight.data(ctx)), *["dispel"] * bool(illusions.data(ctx)), *["lay"] * bool(buoys.data(ctx))] if allow else allow
 
 
 @register("ask")
@@ -26,7 +26,7 @@ class Ask(Block):
 
     def answer(self, ctx, req, actions) -> bool:
         from gamekit.engine import Context, Refused
-        from . import capital, habitat, plagues, produce, sites, trade, travel
+        from . import buoys, capital, habitat, plagues, produce, sites, trade, travel
         allow = allowed(ctx)
         errors = [(i, f"unknown order {a.get('do')!r}") for i, a in enumerate(actions) if allow and a.get("do") not in allow]
         if not errors:
@@ -34,7 +34,7 @@ class Ask(Block):
             # (where a seat sees only what was, a refusal must not tell what is: the order is looked at as the seat sees things, and may fail later)
             trial = Context(ctx.pack, known_game(ctx, req.seat) if foresight.data(ctx) else ctx.game.copy())
             errors = capital.load(trial, req.seat, actions) + travel.apply_orders(trial, req.seat, actions)
-            errors += plagues.check_orders(trial, req.seat, actions) + trade.check_orders(trial, req.seat, actions)
+            errors += buoys.check_orders(trial, req.seat, actions) + plagues.check_orders(trial, req.seat, actions) + trade.check_orders(trial, req.seat, actions)
             errors += habitat.check_orders(trial, req.seat, actions) + foresight.check_orders(trial, req.seat, actions) + illusions.check_orders(trial, req.seat, actions) + sites.check_orders(trial, req.seat, actions) + produce.check_orders(trial, req.seat, actions)
         if errors:
             raise Refused(sorted(errors, key=lambda e: e[0]))

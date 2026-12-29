@@ -288,13 +288,14 @@ class Remember(Block):
     """Every seat remembers what it sees now, where it has a group or a settled part."""
 
     def run(self, ctx) -> bool:
+        from . import resistance
         from .fog import around
         g, seen = ctx.game, ctx.game.marks.setdefault("seen", {})
         for p in g.sites.values():
             if p.holder is not None:                       # (whoever takes it takes the mask off)
                 p.flags.pop("mask", None), p.flags.pop("bared", None)
         for s in g.seats:
-            for name in sorted(around(g, s.id)):
+            for name in sorted(around(g, s.id, held=not resistance.data(ctx))):
                 if s.id in g.sites[name].known_by:
                     seen.setdefault(s.id, {})[name] = _snapshot(ctx, s.id, g.sites[name])
         return True

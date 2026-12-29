@@ -142,6 +142,13 @@ class LandCapitalOrder:
 
 
 @dataclass
+class LayBuoyOrder:
+    """Sensor buoys: this fleet leaves a buoy behind, after so many percent of the way it flies this turn."""
+    fleet_id: str
+    share: int = 100
+
+
+@dataclass
 class ReleaseOrder:
     """Bioweapons: release a plague this player holds on the people of a planet, if a fleet of theirs is at the star after the fighting."""
     star: str
@@ -178,7 +185,7 @@ class ProductionOrder:
     """What a player spends in a production phase. `colonies` is a list of dicts, one per colony being spent:
     {"star": name, "planet": index, "emigrate": n, "ships": {type: n}, "installations": {type: n}, "research": {tech: ip},
     "delays": {plague project: turns}, "terraform": ip, "swarm": ip, "mask": "weak", "strong", "uninhabited" or "none",
-    "illusions": [{"ship": type, "count": n} or {"star": name, "planet": index, "look": "weak" or "strong"}]}
+    "illusions": [{"ship": type, "count": n} or {"star": name, "planet": index, "look": "weak" or "strong"}], "buoys": n, "watch": ip}
     (every key but star and planet is optional)."""
     colonies: list = field(default_factory=list)
 
@@ -222,6 +229,8 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(DispelOrder(str(d["fleet_id"])) if d.get("fleet_id") else DispelOrder(None, str(d["star"]), int(d["planet"])))
             elif kind == "unfold":
                 out.append(UnfoldOrder(str(d["fleet_id"])))
+            elif kind == "lay_buoy":
+                out.append(LayBuoyOrder(str(d["fleet_id"]), int(d.get("share", 100))))
             elif kind == "release":
                 out.append(ReleaseOrder(str(d["star"]), int(d["planet"]), str(d["plague"])))
             elif kind == "trade":

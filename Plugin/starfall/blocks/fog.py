@@ -11,14 +11,14 @@ from __future__ import annotations
 
 from gamekit.blocks import points
 from gamekit.state import Group
-from . import capital, cloak, foresight, habitat, harvest, illusions, passages, plagues, produce, sites, supply, tally, terraform, trade, travel
+from . import buoys, capital, cloak, foresight, habitat, harvest, illusions, passages, plagues, produce, resistance, sites, supply, tally, terraform, trade, travel
 
 FAR = 1_000_000
 
 
-def around(g, sid: str) -> set[str]:
-    """Sites where this seat has a group or has settled."""
-    return {x.site for x in g.groups.values() if x.owner == sid and x.site and not illusions.is_one(x)} | {p.parent for p in g.settled(sid)}
+def around(g, sid: str, held: bool = True) -> set[str]:
+    """Sites where this seat has a group or has settled. `held`: those too where somebody else holds all it has settled."""
+    return {x.site for x in g.groups.values() if x.owner == sid and x.site and not illusions.is_one(x)} | {p.parent for p in g.settled(sid) if held or p.holder is None}
 
 
 def _looks(d: dict, s) -> dict:
@@ -39,14 +39,17 @@ def known_game(ctx, sid: str):
     finally:
         g.rng = rng
     new.rng = GameRng("0" * 32)
-    here = around(g, sid)
-    seen = [(x, how) for x in g.groups.values() if x.owner != sid and (x.site in here or cloak.scanned(ctx, sid, x) or foresight.coming(ctx, sid, x)) and (how := cloak.look(ctx, sid, x))]
+    here = around(g, sid, held=not resistance.data(ctx))
+    seen = [(x, how) for x in g.groups.values() if x.owner != sid and (x.site in here or cloak.scanned(ctx, sid, x) or buoys.sees(ctx, sid, x) or foresight.coming(ctx, sid, x)) and (how := cloak.look(ctx, sid, x))]
     clear = [(x.pos, x.site, x.owner, dict(sorted(how["units"].items())), foresight.forecast(ctx, sid, x) | (trade.aboard(ctx, sid, x) if how["units"] == x.units else {})) for x, how in seen if "dim" not in how]
     dim: dict = {}                                         # (not even how many groups they are)
     for x, how in seen:
         if "dim" in how:
             dim[x.site, x.owner] = (x.pos, x.site, x.owner, {}, {"dim": "armed" if "armed" in (how["dim"], dim.get((x.site, x.owner), [{}])[-1].get("dim")) else "other"})
-    others = sorted([*clear, *dim.values()], key=lambda x: (x[1] or "", x[2], sorted(x[3].items()), x[0], str(x[4])))
+    sure = {(site, owner) for _, site, owner, *_ in [*clear, *dim.values()]}                      # what is seen needs nobody to tell it
+    said = [(g.sites[s].pos, s, x["owner"], dict(x["units"]), {"told": r["round"]} | {k: x[k] for k in ("dim",) if k in x})
+            for s, r in resistance.reports(ctx, sid).items() if s not in here for x in r["groups"] if (s, x["owner"]) not in sure]
+    others = sorted([*clear, *dim.values(), *said], key=lambda x: (x[1] or "", x[2], sorted(x[3].items()), x[0], str(x[4])))
     new.groups = {i: x for i, x in new.groups.items() if x.owner == sid}
     for n, (pos, site, owner, units, flags) in enumerate(others, 1):                      # no ids: they would tell which is which from round to round
         new.groups[f"?{n}"] = Group(f"?{n}", owner, units, pos, site, flags=flags)
@@ -112,6 +115,8 @@ def known_game(ctx, sid: str):
     if foresight.data(ctx):
         new.marks["illusions"] = {"sites": {i: n for i, n in illusions.noted(ctx).items() if n["owner"] == sid}, "away": []}
         new.marks["seen"], new.marks["foretold"] = {sid: when}, foresight.foretold(ctx, sid)
+    if buoys.data(ctx):
+        new.marks["buoys"] = buoys.known(ctx, sid)
     if "passages" in g.marks:
         new.marks["passages"] = passages.known(ctx, sid)
     if shut := trade.known(ctx, sid):
@@ -119,6 +124,9 @@ def known_game(ctx, sid: str):
     for x in new.groups.values():
         x.flags.pop("carries", None), x.flags.pop("strain", None)
     for s in new.sites.values():
+        s.flags.pop("were", None)
+        if s.holder != sid:
+            s.flags.pop("watch", None)                     # (nor what is done about those who tell)
         s.flags.pop("bared", None)                         # (nor who has seen through a mask)
     for s in new.sites.values():                           # nobody is told that a sickness will come back, or that somebody made it
         s.flags.pop("due", None), s.flags.pop("strain_due", None)
@@ -141,7 +149,7 @@ def view(ctx, sid: str) -> dict:
                          "merged": x.merged, "arrived": x.arrived, "standing": x.standing,
                          "stops": travel.stops(c, x, x.route) if x.route and "move_together" in has else []}
                         | {k: x.flags[k] for k in ("loads", "jump", "phantom") if k in x.flags} | ({"damage": n} if points.data(c) and (n := points.shown(c, x)) else {}) | trade.about(x) | ({"cloak": "on" if cloak.wanted(c, x) else "off"} if cloak.able(c, x) else {})
-                        | ({"signals": foresight.signals(c, x)} if foresight.knows_how(c, sid, "signals") else {}) | ({"course": x.standing.get("course", ""), "origin": x.standing.get("origin", "")} if foresight.knows_how(c, sid, "course") else {}))
+                        | ({"lays": n} if (n := buoys.can_lay(c, x)) else {}) | ({"signals": foresight.signals(c, x)} if foresight.knows_how(c, sid, "signals") else {}) | ({"course": x.standing.get("course", ""), "origin": x.standing.get("origin", "")} if foresight.knows_how(c, sid, "course") else {}))
     out = {"me": {"id": sid, "name": me.name, "entry": me.entry, "status": me.status, "mods": me.mods, "points": me.points, "banked": me.banked,
                   "standing": me.standing, "info": me.info},
            "seats": [_seat(d, me, s) | {"traits": _traits(ctx, s)} for s in g.seats], "mine": mine, "others": others,
@@ -163,6 +171,8 @@ def view(ctx, sid: str) -> dict:
         out["guards"] = g.marks["guards"]
     if "passages" in g.marks:
         out["passages"] = {k: g.marks["passages"][k] for k in ("ways", "ruins", "shut")} | {"gates": passages.gates(c, sid)}
+    if buoys.data(c):
+        out["buoys"] = buoys.view(c, sid)
     if trade.data(c):
         out["markets"] = trade.rules_of(c, sid)
     if "swarms" in g.marks:
