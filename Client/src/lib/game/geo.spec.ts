@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AS_IT_IS, Geo, flipFrom, flipText, flipped, type Flip, cloudOutline, discOutline, isHexCloud, fit, hash01, toScreen, toWorld, zoomAt, type Pt } from './geo.ts';
+import { bring, onMap, parsePoint, AS_IT_IS, Geo, flipFrom, flipText, flipped, type Flip, cloudOutline, discOutline, isHexCloud, fit, hash01, toScreen, toWorld, zoomAt, type Pt } from './geo.ts';
 
 describe('geometry', () => {
 	const g = new Geo([-10, -5, 10, 5]);
@@ -11,6 +11,17 @@ describe('geometry', () => {
 		const back = g.units(g.px([3.5, -2]));
 		expect(back[0]).toBeCloseTo(3.5);
 		expect(back[1]).toBeCloseTo(-2);
+	});
+	it('reads coordinates as the game writes them', () => {
+		for (const t of ['(\u22124.3, 7.5)', '-4.3,7.5', ' -4.3 7.5 ', '(\u20134.3; +7.5)']) expect(parsePoint(t)).toEqual([-4.3, 7.5]);
+		for (const t of ['', 'Vega', '4', '4, 5, 6', '4, x']) expect(parsePoint(t)).toBe(null);
+		expect(onMap([-10, -5, 10, 5], [11, 5])).toBe(true);
+		expect(onMap([-10, -5, 10, 5], [0, 7])).toBe(false);
+	});
+	it('brings a point into sight, and leaves the map alone when it is', () => {
+		const c = { x: 0, y: 0, k: 2 };
+		expect(bring(c, { x: 100, y: 100 }, 400, 400)).toBe(c);
+		expect(toScreen(bring(c, { x: 900, y: 5 }, 400, 300), { x: 900, y: 5 })).toEqual({ x: 200, y: 150 });
 	});
 	it('flips every way round and back, clicks included', () => {
 		const at = (f: Flip, p: Pt) => { const q = new Geo([-10, -5, 10, 5], f).px(p); return [Math.round(q.x), Math.round(q.y)]; };

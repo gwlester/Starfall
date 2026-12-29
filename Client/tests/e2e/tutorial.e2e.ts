@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { asDevUser, openLessons } from './util.ts';
+import { asDevUser, openLessons, payFor, unfold } from './util.ts';
 
 // Tutorial mode (ToDo 8): the coach says what to do, highlights it, checks each click, and moves on.
 
@@ -82,6 +82,7 @@ test('the tutorial, played through by clicking', async ({ page }) => {
 	await at('production');
 	await page.getByTestId('production').getByRole('button').click();
 	const prod = page.getByRole('dialog', { name: /Production at the end of turn 4/ });
+	await unfold(prod);
 	await prod.getByLabel('Corvettes').fill('2');
 	await prod.getByRole('button', { name: 'Submit production' }).click();
 	await at('end4');
@@ -148,12 +149,12 @@ test('the research lesson: pay for Speed 4 at production and move faster', async
 	await page.getByRole('tab', { name: 'Research' }).click();
 	await at('pay');
 	await page.getByTestId('production').getByRole('button').click();
-	await prod.getByLabel('Research for Scorpii 3').selectOption('speed_4');
-	await prod.getByLabel('Research EDP').fill('20');
+	await unfold(prod);
+	await payFor(prod, 'speed_4', 20);
 	await prod.getByRole('button', { name: 'Submit production' }).click();
 	await expect(coach.getByRole('alert')).toContainText('at least 30 EDP into speed 4');
 	await page.getByTestId('production').getByRole('button').click();
-	await prod.getByLabel('Research EDP').fill('30');
+	await prod.getByLabel('EDP for speed 4').fill('30');
 	await prod.getByRole('button', { name: 'Submit production' }).click();
 	await at('end1');
 	await page.locator('[data-end]').click();

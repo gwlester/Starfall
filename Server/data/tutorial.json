@@ -190,7 +190,7 @@
             "[data-testid='production'] button",
             "[data-submit-production]"
           ],
-          "say": "Production is due at Scorpii. Press <b>Open production…</b> in the box above the fleets. In the dialog, spend its Excess Domestic Product (EDP): try some corvettes, factories and research, watching the total. Then press <b>Submit production</b>."
+          "say": "Production is due at Scorpii. Press <b>Open production…</b> in the box above the fleets. In the dialog, spend its Excess Domestic Product (EDP): open <b>Buy hardware</b> for corvettes and factories, and <b>Research</b> for technologies, watching how much is allocated. Then press <b>Submit production</b>."
         },
         {
           "id": "end4",
@@ -383,7 +383,7 @@
           "highlight": [
             "[data-tab='research']"
           ],
-          "say": "Open the <b>Research</b> tab. ✓ marks what you own, ○ what you can pay for now, ✕ what needs another first. Tap a technology to see what it does."
+          "say": "Open the <b>Research</b> tab. ✓ marks what you own, ○ what you can pay for now, ✕ what needs another first. Open a path, such as <b>Ship speed</b>, and tap a technology to see what it does."
         },
         {
           "id": "pay",
@@ -396,7 +396,7 @@
             "[data-research]",
             "[data-submit-production]"
           ],
-          "say": "You own <b>Speed 3</b>, so <b>Speed 4</b> costs only 30 EDP. Press <b>Open production…</b> (above the fleets), choose <b>speed 4</b> as Scorpii's research, put <b>30</b> EDP into it, spend the rest as you like, and press <b>Submit production</b>."
+          "say": "You own <b>Speed 3</b>, so <b>Speed 4</b> costs only 30 EDP. Press <b>Open production…</b> (above the fleets), open <b>Research</b> and <b>Ship speed</b>, tap <b>speed 4</b>, put <b>30</b> EDP into it, spend the rest as you like, and press <b>Submit production</b>."
         },
         {
           "id": "end1",

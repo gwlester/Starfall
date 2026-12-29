@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { asDevUser, newGame, openGame } from './util.ts';
+import { asDevUser, newGame, openGame, payFor, unfold } from './util.ts';
 
 // The optional rules Wormholes, Jump gates and Interdiction.
 
@@ -7,12 +7,14 @@ const RULES = ['P_jump_gates', 'Q_interdiction'];
 
 test('survey ships are for sale at once, and gates and wells once they are researched', async ({ page, request }) => {
 	const id = await newGame(request, 'Gates', { scenario: 'space_gamer_2', turns: 100, optional_rules: RULES }, 3);
+	page.on('dialog', (d) => d.accept());                                         // (some EDP is left over)
 	await openGame(page, id);
 	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ });
+	await unfold(dlg);
 	await dlg.getByLabel('Survey ships').fill('1');
 	await expect(dlg.getByLabel('Jump gate (2 parts)')).toBeDisabled();
-	await expect(dlg.getByLabel('Gravity well')).toBeDisabled();
-	await dlg.getByLabel(/^Research for/).selectOption('wormhole_theory');
+	await expect(dlg.getByLabel('Gravity well', { exact: true })).toBeDisabled();
+	await payFor(dlg, 'wormhole_theory', 1);
 	await dlg.getByRole('button', { name: 'Submit production' }).click();
 	await expect(dlg).toHaveCount(0);
 	await expect(page.getByTestId('production')).toContainText('1 survey ship');

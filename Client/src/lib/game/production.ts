@@ -1,7 +1,7 @@
 // Spending a production phase: what each colony's plan costs, and which techs the plan completes (a tech one colony
 // finishes can be used by that colony's own purchases and by the colonies after it, in star-name order).
 import type { Json } from '../api.ts';
-import { nice } from './text.ts';
+import { nice, plural } from './text.ts';
 
 export interface Plan { emigrate: number; ships: Record<string, number>; installations: Record<string, number>; research: Record<string, number>;
 	/** For a plague project: after how many turns that plague shall break out. */
@@ -72,20 +72,22 @@ export function toGo(P: Json, plans: Record<string, Plan>, c: Json, r: Json): nu
 	return Math.max(0, r.cost - r.paid - others);
 }
 
-export function spend(P: Json, plans: Record<string, Plan>, c: Json): { total: number; transports: number; bonus: number } {
+/** What a colony spends: in all, and by the sections of the production window. */
+export interface Spent { total: number; transports: number; bonus: number; hardware: number; research: number; people: number }
+export function spend(P: Json, plans: Record<string, Plan>, c: Json): Spent {
 	const o = plans[ckey(c)], e = o.emigrate || 0, bonus = e ? Math.min(Math.floor(e / 3), c.bonus_limit) : 0;
 	const have = techsAfter(P, plans, ckey(c)), transports = Math.ceil((e + bonus) / holds(have));
-	let t = transports;
-	for (const [k, n] of Object.entries(o.ships)) t += shipCost(P, k, n);
+	let hardware = 0, research = 0, people = transports;
+	for (const [k, n] of Object.entries(o.ships)) hardware += shipCost(P, k, n);
 	const fc = factoryCost(have);
-	for (const [k, n] of Object.entries(o.installations)) t += n * (k === 'factory' ? fc : P.costs.installations[k]);
-	for (const ip of Object.values(o.research)) t += ip;
-	t += (o.terraform || 0) + (o.swarm || 0) + (maskOf(c, o) !== 'none' ? c.mask_offer.cost : 0) + (o.illusions?.length ? o.illusions.length * c.illusion_offer.cost : 0);
-	return { total: t, transports, bonus };
+	for (const [k, n] of Object.entries(o.installations)) hardware += n * (k === 'factory' ? fc : P.costs.installations[k]);
+	for (const ip of Object.values(o.research)) research += ip;
+	people += (o.terraform || 0) + (o.swarm || 0) + (maskOf(c, o) !== 'none' ? c.mask_offer.cost : 0) + (o.illusions?.length ? o.illusions.length * c.illusion_offer.cost : 0);
+	return { total: hardware + research + people, transports, bonus, hardware, research, people };
 }
 
-/** The mask a colony is to wear: the one chosen, or the one it has. */
-export const maskOf = (c: Json, o: Plan): string => (c.mask_offer ? (o.mask ?? c.mask_offer.now ?? 'none') : 'none');
+/** The mask a colony is to wear: the one chosen, or the one it has. It falls when the colony cannot pay for it. */
+export const maskOf = (c: Json, o: Plan): string => (c.mask_offer && c.ip >= c.mask_offer.cost ? (o.mask ?? c.mask_offer.now ?? 'none') : 'none');
 
 /** The most of something, up to `limit`, whose cost does not go over `have`. `cost` never falls as the number grows. */
 export function most(have: number, limit: number, cost: (n: number) => number): number {
@@ -120,9 +122,23 @@ export function typed(e: Event & { currentTarget: HTMLInputElement }, max: numbe
 	return Math.min(n, max);
 }
 
-/** The plans as saved on the server (or empty ones). */
 /** Does the colony fall apart with as many people as this plan leaves there? */
 export const collapses = (c: Json, o: Plan): boolean => !!c.collapse && c.population_after_growth - (o.emigrate || 0) >= Math.max(1, c.collapse.at);
+
+/** Colonies with something to allocate, and those without. */
+export const earning = (P: Json): Json[] => P.colonies.filter((c: Json) => c.ip > 0);
+export const idle = (P: Json): Json[] => P.colonies.filter((c: Json) => c.ip <= 0);
+/** Why a colony has nothing to spend, and what happens there all the same. */
+export const idleText = (c: Json): string => {
+	const why = [c.assimilated_in != null ? 'its people are being won over' : !c.pays_ip ? 'recently conquered' : c.crowded ? 'overcrowded' : '',
+		c.collapse && c.population_after_growth >= Math.max(1, c.collapse.at) ? 'will collapse' : '', c.mask_offer?.now ? 'its mask falls' : ''].filter(Boolean).join(', ');
+	return `${c.star} ${c.planet + 1}${why ? ` (${why})` : ''}`;
+};
+/** What is bought, in a few words. */
+export const hardwareText = (o: Plan): string => [...Object.entries(o.ships), ...Object.entries(o.installations)].filter(([, n]) => n > 0).map(([k, n]) => plural(n, nice(k), many(k))).join(', ');
+const many = (k: string) => (INST_LABEL[k] ?? SHIP_LABEL[k] ?? nice(k) + 's').replace(/ \(.*/, '').toLowerCase();
+
+/** The plans as saved on the server (or empty ones). */
 export function plansFrom(P: Json): Record<string, Plan> {
 	const out: Record<string, Plan> = {};
 	for (const c of P.colonies) {
@@ -145,7 +161,7 @@ export function toOrder(P: Json, plans: Record<string, Plan>): Json[] {
 		if (Object.keys(picked).length) e.delays = picked;
 		if (o.terraform) e.terraform = o.terraform;
 		if (o.swarm) e.swarm = o.swarm;
-		if (c.mask_offer && (o.mask || c.mask_offer.now)) e.mask = maskOf(c, o);
+		if (c.mask_offer && c.ip >= c.mask_offer.cost && (o.mask || c.mask_offer.now)) e.mask = maskOf(c, o);
 		if (o.illusions?.length) e.illusions = o.illusions;
 		return e;
 	});

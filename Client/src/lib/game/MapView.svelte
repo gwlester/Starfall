@@ -4,9 +4,10 @@
 	// Drag to pan, pinch or wheel to zoom, tap a fleet or star. Right-click (desktop) or long-press gives `onsend`.
 	import type { Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
-	import { S, cloudOutline, discOutline, fit, flipFrom, flipText, flipped, isHexCloud, type Disc, type Flip, hash01, toScreen, toWorld, zoomAt, type Cam, type Pt, type XY } from './geo.ts';
+	import { S, bring, cloudOutline, onMap, parsePoint, discOutline, fit, flipFrom, flipText, flipped, isHexCloud, type Disc, type Flip, hash01, toScreen, toWorld, zoomAt, type Cam, type Pt, type XY } from './geo.ts';
 	import { pref } from '#lib/session.ts';
-	import { shipCount, stationed } from './text.ts';
+	import { untrack } from 'svelte';
+	import { coord, shipCount, stationed } from './text.ts';
 	import type { Game } from './game.svelte.ts';
 	import type { Snippet } from 'svelte';
 
@@ -48,7 +49,29 @@
 		if (g.geo && w && h && inset >= 0 && !moved) fitView();
 	});
 
+	// ---- a point to look for: circles shrink onto it, as on an old sonar ----
+	let finding = $state(false), typedPoint = $state(''), findErr = $state('');
+	function find(e: SubmitEvent): void {
+		e.preventDefault();
+		const p = parsePoint(typedPoint), b = g.map!.bounds;
+		findErr = !p ? 'Type two numbers, as in (\u22124.3, 7.5).' : !onMap(b, p) ? `That is off the map, which goes from ${coord(b.slice(0, 2))} to ${coord(b.slice(2))}.` : '';
+		if (findErr) return;
+		g.ping = p;
+		finding = false;
+	}
+	$effect(() => {
+		const p = g.ping;
+		if (!p || !g.geo) return;
+		untrack(() => {
+			const to = bring(cam, g.geo!.px(p), w, h - inset);
+			if (to === cam) return;
+			moved = true;
+			cam = to;
+		});
+	});
+
 	const sc = (p: Pt): XY => toScreen(cam, g.geo!.px(p));
+	const pingAt = $derived(g.ping && g.geo ? sc(g.ping) : null);
 	/** Symbols grow a little when zoomed in and shrink a little when zoomed out. */
 	const sz = $derived(Math.max(0.85, Math.min(1.6, cam.k * 1.6)));
 	const showLabels = $derived(cam.k * S > 25);
@@ -168,7 +191,7 @@
 	function down(e: PointerEvent) {
 		if (e.button !== 0 && e.pointerType === 'mouse') return;
 		svgEl.setPointerCapture(e.pointerId);
-		flips = false;
+		flips = finding = false;
 		const p = local(e);
 		pointers.set(e.pointerId, p);
 		if (pointers.size === 1) {
@@ -296,12 +319,27 @@
 					{#if x.f.mine && g.selected === x.f.id}<rect x="-13" y="-11" width="26" height="22" rx="4" fill="none" stroke={A.ui.accent} stroke-width="2" />{/if}
 				</g>
 			{/each}
+			{#if pingAt}
+				<g class="sonar" data-ping transform="translate({pingAt.x} {pingAt.y})" stroke={A.ui.accent} fill="none">
+					{#each [0, 1, 2] as i (i)}<circle class="ring" r="70" stroke-width="2.5" style="--i:{i}" />{/each}
+					<path d="M-9 0H-3M3 0H9M0 -9V-3M0 3V9" stroke-width="2" />
+				</g>
+				<g class="label">{@html A.label(pingAt.x + 12, pingAt.y - 14, coord(g.ping!))}</g>
+			{/if}
 		</svg>
 		<div class="zoom">
 			<button aria-label="Zoom in" onclick={() => zoom(1.3)}>+</button>
 			<button aria-label="Zoom out" onclick={() => zoom(1 / 1.3)}>−</button>
 			<button aria-label="Show the whole map" onclick={fitView}>⤢</button>
-			<button class={{ on: flipText(g.flip) }} aria-label="Flip the map" title="Flip the map{flipText(g.flip) ? ' (it is flipped now)' : ''}" aria-expanded={flips} onclick={() => (flips = !flips)}>⇄</button>
+			<button class={{ on: flipText(g.flip) }} aria-label="Flip the map" title="Flip the map{flipText(g.flip) ? ' (it is flipped now)' : ''}" aria-expanded={flips} onclick={() => { flips = !flips; finding = false; }}>⇄</button>
+			<button class={{ on: g.ping }} aria-label="Find a point" title="Find a point by its coordinates" aria-expanded={finding} onclick={() => { finding = !finding; flips = false; findErr = ''; }}>⌖</button>
+			{#if finding}
+				<form class="find" onsubmit={find}>
+					<label>Coordinates <!-- svelte-ignore a11y_autofocus --><input bind:value={typedPoint} placeholder={'\u22124.3, 7.5'} autocomplete="off" autofocus /></label>
+					<div><button>Show</button> {#if g.ping}<button type="button" onclick={() => { g.ping = null; finding = false; }}>Clear</button>{/if}</div>
+					{#if findErr}<div class="err" role="alert">{findErr}</div>{/if}
+				</form>
+			{/if}
 			{#if flips}
 				<div class="flips" role="group" aria-label="Flip the map">
 					<button onclick={() => flip('h')}>↔ Left–right</button>
@@ -330,10 +368,16 @@
 	.glow { opacity: 0; animation: glow var(--per) ease-in-out var(--ph) infinite alternate; }
 	@keyframes pulse { from { opacity: 0.72; transform: scale(0.9); } to { opacity: 1; transform: scale(1.1); } }
 	@keyframes glow { from { opacity: 0; transform: scale(1.5); } to { opacity: 0.22; transform: scale(2.4); } }
-	@media (prefers-reduced-motion: reduce) { .glyph, .glow { animation: none; } }
+	@media (prefers-reduced-motion: reduce) { .glyph, .glow { animation: none; } .ring { animation: none; opacity: 0.9; transform: scale(calc((var(--i) + 1) / 3)); } }
 	.zoom { position: absolute; left: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
 	.zoom button { width: 34px; height: 34px; padding: 0; font-size: 18px; line-height: 1; opacity: 0.85; }
 	.zoom > .on { border-color: var(--accent); color: var(--accent); opacity: 1; }
+	.zoom .find { position: absolute; left: 40px; top: 152px; width: 190px; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; z-index: 6; }
+	.zoom .find input { width: 100%; box-sizing: border-box; }
+	.zoom .find button { width: auto; height: 32px; padding: 0 10px; font-size: 1em; opacity: 1; }
+	.sonar { pointer-events: none; }
+	.ring { opacity: 0; animation: sonar 2.4s linear calc(var(--i) * -0.8s) infinite; }
+	@keyframes sonar { from { opacity: 0; transform: scale(1); } 25% { opacity: 0.9; } to { opacity: 1; transform: scale(0.08); } }
 	.zoom .flips { position: absolute; left: 40px; top: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; z-index: 6; }
 	.zoom .flips button { width: auto; height: 34px; padding: 0 10px; font-size: 1em; text-align: left; white-space: nowrap; opacity: 1; }
 	.zoom .flips button:disabled { opacity: 0.45; }

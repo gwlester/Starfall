@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { newGame, openGame } from './util.ts';
+import { newGame, openGame, unfold } from './util.ts';
 
 // Foresight and deception: masks, and winning over conquered colonies. The research takes many turns, so the test puts its results into what the page is told.
 test('a colony wears a mask, and the people of a conquered one are won over', async ({ page, request }) => {
@@ -28,11 +28,13 @@ test('a colony wears a mask, and the people of a conquered one are won over', as
 		if (r.request().method() === 'POST') sent.push(r.request().postDataJSON().orders);
 		await r.fulfill({ json: { ok: true } });
 	});
+	page.on('dialog', (d) => d.accept());                                         // (some EDP is left over)
 	await openGame(page, id);
 	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ }), row = dlg.locator('[data-mask]');
+	await unfold(dlg);
 	await expect(row).toContainText('a mask costs 3 EDP at each production');
 	await expect(row.getByLabel('To others it looks')).toHaveValue('weak');
-	await expect(dlg.getByTestId('spend').first()).toContainText('spending 3');
+	await expect(dlg.getByTestId('spend').first()).toContainText('3 out of');
 	await row.getByLabel('To others it looks').selectOption('uninhabited');
 	await row.scrollIntoViewIfNeeded();
 	await page.screenshot({ path: test.info().outputPath('production.png') });

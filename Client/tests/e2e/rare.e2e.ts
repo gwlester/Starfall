@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures.ts';
+import { payFor, unfold } from './util.ts';
 import { busy, colony, other, planet, pretendGame } from './pretend.ts';
 
 // The game screen in situations that take many turns to reach (tests/e2e/pretend.ts makes up the server's answers).
@@ -256,6 +257,9 @@ test('research at every stage, and a full history', async ({ page }) => {
 	await expect(panel).toContainText('5/20 EDP');
 	await expect(panel).toContainText('(half price)');
 	await expect(panel.getByRole('heading', { level: 3 })).toHaveText(['Technology', 'Ship speed', 'Warships', 'Shipboard']);        // (Technology: a game from before)
+	await expect(panel.locator('[data-fold="card:ship_speed"] > summary')).toContainText('1 of 3 owned, 1 in progress');
+	await expect(panel.locator('details.fold[open]')).toHaveCount(1);               // the one with something being paid for
+	await unfold(panel);
 	for (const d of await panel.locator('details.tech > summary').all()) await d.click();
 	await expect(panel).toContainText('Needs speed 4.');
 	await panel.locator('details.tech > summary').first().click();
@@ -339,19 +343,21 @@ test('ending a turn: production not submitted, waiting, refused and skipped turn
 	await p.open();
 	const dlg = page.getByRole('dialog');
 	await expect(dlg).toContainText('no technology yet');
-	await expect(dlg).toContainText('besieged: no ships');
 	const alcor = dlg.locator('[data-colony="Alcor#0"]');
+	await expect(dlg.locator('[data-colony]')).toHaveCount(1);
+	await expect(dlg.locator('[data-idle]')).toHaveText('Nothing to spend: Vega 1 (recently conquered).');
+	await unfold(dlg);
 	await alcor.getByLabel('Emigrants (millions)').fill('3');
 	await expect(alcor).toContainText('→ 4 transports (1 bonus)');
-	await alcor.getByLabel('Research for Alcor 1').selectOption('cruiser_tech');
-	await alcor.getByLabel('Research EDP').fill('10');
+	await payFor(alcor, 'cruiser_tech', 10);
 	await expect(alcor).toContainText("unlocked by this plan's research");
 	await expect(dlg).toContainText('This plan adds: cruiser tech');
 	await alcor.getByLabel('Scouts').fill('9');
 	await expect(alcor.getByLabel('Scouts')).toHaveValue('2');                    // 6 of the 20 are left
-	await expect(alcor).toContainText('1 left over');
-	await alcor.getByLabel('Research for Alcor 1').selectOption('');
+	await expect(alcor).toContainText('19 out of 20 allocated');
+	await payFor(alcor, 'cruiser_tech', 0);
 	p.answers.production = { errors: ['too much spent'] };
+	page.once('dialog', (d) => d.accept());                                       // (1 EDP or more is left)
 	await dlg.locator('[data-submit-production]').click();
 	await expect(dlg.getByRole('alert')).toContainText('too much spent');
 	await dlg.getByRole('button', { name: 'Close' }).click();
@@ -670,10 +676,12 @@ test('bioweapons: the plagues I hold, a release, a project with a delay, standin
 	});
 	await p.open();
 	const col = page.locator('[data-colony="Alcor#0"]');
-	await col.getByLabel(/Research for/).selectOption('plague_alp');
+	await unfold(col);
+	await payFor(col, 'plague_alp', 0);
 	await expect(col).toContainText('a try works in 40% of cases');
-	await col.getByLabel('Research EDP').fill('10');
+	await col.getByLabel('EDP for').fill('10');
 	await col.getByLabel('Breaks out').selectOption('4');
+	page.once('dialog', (d) => d.accept());
 	await page.locator('[data-submit-production]').click();
 	await expect.poll(() => p.asked.filter((a) => a.path === 'production').at(-1)?.body.colonies).toEqual([{ star: 'Alcor', planet: 0, research: { plague_alp: 10 }, delays: { plague_alp: 4 } }]);
 

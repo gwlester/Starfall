@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The game screen (R40-3): on phones a full-screen map with a bottom sheet of tabs; on desktops the map with a sidebar.
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { pref } from '#lib/session.ts';
@@ -113,6 +113,13 @@
 			producing = true;
 		}
 	});
+	// on a phone the panels make room while the player looks at the map
+	$effect(() => {
+		if (!g.peek || wide) return;
+		const was = untrack(() => sheet);
+		sheet = 'min';
+		return () => { sheet = was; };
+	});
 	let feedback = $state(false), help = $state(false);
 	async function resign() {
 		const pol = ({ ai: 'an AI takes over your empire', freeze: 'your empire is frozen where it is', remove: 'your empire is removed from the game' } as Record<string, string>)[G.kicked_policy] || "the game's rule for leaving players applies";
@@ -125,6 +132,7 @@
 
 	async function endTurn() {
 		if (g.ending) return;
+		if (g.peek) return g.say('The production window is still open: go back to it and submit or close it first.', true);
 		const P = v.production;
 		// nothing done this turn although something could be: a slip of the finger, or a second click?
 		const quiet = !G.ready && !G.tutorial && !P?.submitted && !g.orders.list().length, idle = quiet ? g.words!.idle(g.fleets, g.orders).length : 0;
@@ -161,7 +169,7 @@
 </script>
 
 <svelte:window bind:innerWidth />
-{#if producing && P}<Production {g} onclose={() => (producing = false)} />{/if}
+{#if producing && P}{#key P.production_turn}<Production {g} onclose={() => (producing = false)} />{/key}{/if}
 {#if v?.opening && !v.me.left}<Opening {g} />{/if}
 {#if feedback}<Feedback {g} onclose={() => (feedback = false)} />{/if}
 {#if help}<HelpDialog {g} onclose={() => (help = false)} />{/if}
@@ -218,7 +226,7 @@
 							{#if P.submitted}<span class="ok">submitted; you can change it until the turn ends</span>
 								{#each P.colonies as c (c.star + c.planet)}<div class="muted">{planSummary(P, plans!, c)}</div>{/each}
 							{:else}<span class="err">not submitted yet</span>{/if}
-							<div><button onclick={() => (producing = true)}>{P.submitted ? 'Change' : 'Open'} production…</button></div>
+							<div><button onclick={() => { producing = true; g.peek = false; g.ping = null; }}>{P.submitted ? 'Change' : 'Open'} production…</button></div>
 						</div>
 					{/if}
 					{#if tab === 'fleets'}

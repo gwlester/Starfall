@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { asDevUser, newGame, openGame } from './util.ts';
+import { asDevUser, newGame, openGame, payFor, unfold } from './util.ts';
 
 // The optional rules Agriculture, Terraforming and Trade, and games of any length.
 
@@ -7,16 +7,17 @@ const RULES = ['J_agriculture', 'K_terraforming', 'L_trade', 'M_overcrowding', '
 
 test('traders are bought in the production dialog, and the new research paths are listed', async ({ page, request }) => {
 	const id = await newGame(request, 'Economy', { scenario: 'space_gamer_2', turns: 100, optional_rules: RULES }, 3);
+	page.on('dialog', (d) => d.accept());                                         // (some EDP is left over)
 	await openGame(page, id);
 	await expect(page.getByTestId('status')).toContainText('Turn 4 of 100');
 	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ });
 	await expect(dlg).toContainText('stay alive but earn nothing, and the colony loses 1 EDP for every 2 million');
+	await unfold(dlg);
 	await dlg.getByLabel('Small traders').fill('1');
 	await dlg.getByLabel('Large traders').fill('9');
 	await expect(dlg.getByLabel('Large traders')).toHaveValue('2');               // no more than can be paid
 	await dlg.getByLabel('Large traders').fill('0');
-	await dlg.getByLabel(/^Research for/).selectOption('terran_farming');
-	await dlg.getByLabel('Research EDP').fill('25');
+	await payFor(dlg, 'terran_farming', 25);
 	await dlg.getByRole('button', { name: 'Submit production' }).click();
 	await expect(dlg).toHaveCount(0);
 	await expect(page.getByTestId('production')).toContainText('1 small trader');
@@ -66,6 +67,8 @@ test('the production window warns before an overcrowded colony collapses', async
 	});
 	await openGame(page, id);
 	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ }), warning = dlg.locator('[data-collapse]');
+	await expect(dlg.locator('[data-colony] summary').first()).toContainText('will collapse');
+	await unfold(dlg);
 	await expect(warning).toHaveText('This colony will collapse: only 3 million people will be left. To prevent it, fewer than 120 million may stay.');
 	await page.screenshot({ path: test.info().outputPath('collapse.png') });
 	await dlg.getByLabel('Emigrants (millions)').fill('2');

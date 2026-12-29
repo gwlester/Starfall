@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { expect, type APIRequestContext, type Page } from './fixtures.ts';
 
 export async function asDevUser(page: Page, user: string) {
@@ -35,4 +36,16 @@ export async function openLessons(page: Page) {
 	const box = page.locator('details.learn');
 	await box.waitFor();
 	if (!(await box.evaluate((d) => (d as HTMLDetailsElement).open))) await box.locator('summary').click();
+}
+
+/** Open every folded section in a part of the page, those inside others too (not the single technologies). */
+export async function unfold(where: Locator) {
+	await expect(where.locator('details.fold').first()).toBeVisible();
+	await where.locator('details.fold').evaluateAll((all) => all.forEach((d) => ((d as HTMLDetailsElement).open = true)));
+}
+/** Put EDP into a technology in the production window, whose sections are open. */
+export async function payFor(where: Locator, tech: string, ip: number) {
+	const t = where.locator(`[data-tech="${tech}"]`);
+	if (!(await t.evaluate((d) => (d as HTMLDetailsElement).open))) await t.locator('summary').click();
+	await t.getByRole('spinbutton').fill(String(ip));
 }

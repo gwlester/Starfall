@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { newGame, openGame } from './util.ts';
+import { newGame, openGame, unfold } from './util.ts';
 
 // Foresight and deception: fleets and colonies that do not exist. The research takes many turns, so the test puts its results into what the page is told.
 test('illusions are made at production, sent around and ended', async ({ page, request }) => {
@@ -26,8 +26,10 @@ test('illusions are made at production, sent around and ended', async ({ page, r
 		if (r.request().method() === 'POST') sent.push(r.request().postDataJSON().orders);
 		await r.fulfill({ json: { ok: true } });
 	});
+	page.on('dialog', (d) => d.accept());                                         // (some EDP is left over)
 	await openGame(page, id);
 	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ }), box = dlg.locator('[data-illusions]');
+	await unfold(dlg);
 	await expect(box).toContainText('10 EDP each; 2 more possible');
 	await box.getByLabel('Ships shown').fill('7');
 	await box.getByRole('button', { name: 'Add' }).click();
@@ -39,7 +41,7 @@ test('illusions are made at production, sent around and ended', async ({ page, r
 	await box.getByRole('button', { name: 'Add' }).click();
 	await expect(box).toContainText('Illusion of a colony at Vega planet 2 that looks weak');
 	await expect(box.getByRole('button', { name: 'Add' })).toHaveCount(0);                     // (no more than two)
-	await expect(dlg.getByTestId('spend').first()).toContainText('spending 20');
+	await expect(dlg.getByTestId('spend').first()).toContainText('20 out of');
 	await box.getByRole('button', { name: 'Remove' }).first().click();
 	await expect(box).toContainText('1 more possible');
 	await dlg.getByRole('button', { name: 'Submit production' }).click();

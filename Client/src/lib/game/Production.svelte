@@ -1,12 +1,16 @@
 <script lang="ts">
 	// Spending a production phase: each colony spends only its own Excess Domestic Product (EDP).
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import type { Json } from '#lib/api.ts';
 	import { errorText } from '#lib/api.ts';
 	import type { Game } from './game.svelte.ts';
+	import Fold from './Fold.svelte';
+	import Tracks from './Tracks.svelte';
 	import Pic from './Pic.svelte';
 	import { PLANET, isProject, nice, plural } from './text.ts';
-	import { DECK, FULL, INST_LABEL, SHIP_LABEL, ckey, collapses, factoryCost, factoryLimit, holds, illusionText, illusionsLeft, maskOf, mostAt, plansFrom, spend, swarmDone, techsAfter, toGo, toOrder, typed, worksTurns, type Plan } from './production.ts';
+	import { DECK, FULL, INST_LABEL, SHIP_LABEL, ckey, collapses, earning, factoryCost, factoryLimit, hardwareText, holds, idle, idleText, illusionText, illusionsLeft, maskOf, mostAt, plansFrom, spend, swarmDone, techsAfter, toGo, toOrder, typed, worksTurns, type Plan, type Spent } from './production.ts';
+
+	import { pathsAt, payText } from './tracks.ts';
 
 	let { g, onclose }: { g: Game; onclose: () => void } = $props();
 	const P = untrack(() => g.view.production);
@@ -18,7 +22,6 @@
 	const have = (c: Json) => new Set([...techsAfter(P, plans, ckey(c)), ...c.techs]);
 	/** What a colony pays for: [technology, EDP], in the order they were picked. */
 	const pays = (c: Json) => Object.entries(plans[ckey(c)].research);
-	const free = (c: Json) => c.research.filter((r: Json) => !(r.id in plans[ckey(c)].research));
 	/** The most each box can take: what the colony can still pay for, and no more than the rules allow. */
 	const mostPeople = (c: Json) => mostAt(P, plans, c, c.population_after_growth, (o, n) => (o.emigrate = n));
 	const mostResearch = (c: Json, tech: string, others: Record<string, number>) => {
@@ -44,13 +47,31 @@
 	const mostSwarm = (c: Json) => mostAt(P, plans, c, c.swarm_offer.most, (o, n) => (o.swarm = n));
 	const delays: number[] = untrack(() => g.view.plagues?.delays || [0]);
 	const delayOf = (c: Json, tech: string) => plans[ckey(c)].delays?.[tech] ?? g.view.plagues?.delay[tech.slice(7)] ?? 0;
-	/** Pay for `to` in place of `from` (none: one more; to none: no longer), with as much of the EDP as it can take. */
-	function pickResearch(c: Json, from: string, to: string) {
-		const o = plans[ckey(c)], ip = to ? Math.min(o.research[from] || 0, mostResearch(c, to, without(c, from))) : 0;
-		const kept = pays(c).flatMap(([t, n]): [string, number][] => (t !== from ? [[t, n]] : to ? [[to, ip]] : []));
-		o.research = Object.fromEntries(from || !to ? kept : [...kept, [to, 0]]);
+	function payFor(c: Json, tech: string, ip: number) {
+		const o = plans[ckey(c)];
+		if (ip > 0) o.research[tech] = ip;
+		else delete o.research[tech];
 	}
+	const total = $derived(earning(P).reduce((n: number, c: Json) => n + c.ip, 0)), spent = $derived(earning(P).reduce((n: number, c: Json) => n + spend(P, plans, c).total, 0));
+	const lost = $derived(earning(P).reduce((n: number, c: Json) => n + Math.max(0, c.ip - spend(P, plans, c).total), 0));
+	const only = untrack(() => earning(P).length === 1);
+	/** What people and projects cost, and what is asked for, in a few words. */
+	const peopleText = (c: Json, o: Plan) => [o.emigrate && `${o.emigrate} million emigrate`, o.terraform && 'terraforming', o.swarm && 'swarm', maskOf(c, o) !== 'none' && 'mask', o.illusions?.length && plural(o.illusions.length, 'illusion')].filter(Boolean).join(', ');
+	const hasPeople = (c: Json) => c.can_emigrate || c.terraform?.most > 0 || c.swarm_offer || c.mask_offer || c.illusion_offer;
+	/** Out of the way, to look at the map around a colony; the plans stay. */
+	function look(c: Json) {
+		g.openStar(null);
+		g.ping = g.star(c.star).pos;
+		g.peek = true;
+	}
+	function back() {
+		g.peek = false;
+		g.ping = null;
+		g.say('');
+	}
+	onDestroy(() => { if (g.peek) back(); });
 	async function submit() {
+		if (lost && !g.view.game?.tutorial && !confirm(`${lost} EDP will be lost. Submit anyway?`)) return;      // (a lesson says itself what to buy)
 		busy = true;
 		const r = await g.call('production', { colonies: toOrder(P, plans) });
 		busy = false;
@@ -62,38 +83,39 @@
 	}
 </script>
 
-<div class="overlay" role="presentation" onclick={(e) => e.target === e.currentTarget && onclose()}>
+{#if g.peek}<div class="back" role="status">Production is waiting. <button class="primary" onclick={back}>Back to production</button></div>{/if}
+<div class={["overlay", { away: g.peek }]} role="presentation" onclick={(e) => e.target === e.currentTarget && onclose()}>
 	<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="prTitle">
 		<h2 id="prTitle">Production at the end of turn {P.production_turn}</h2>
 		<p class="muted">Each colony spends only its own Excess Domestic Product (EDP); unspent EDP is lost. {P.shared_research
 				? 'Your colonies share research: what any of them pays for a tech adds up, and once paid in full all have it.'
 				: 'Research progress belongs to the colony that pays it; the first colony to pay a tech in full gives it to all your colonies.'} Growth is added first. Emigrants leave in transports (1 EDP each{hold > 1 ? `, for ${hold} million people` : ''}); every 3 emigrants
 			bring 1 extra person (up to the limit shown), who needs {hold > 1 ? 'room' : 'a transport'} too. {P.crowding ? `People over a planet's capacity stay alive but earn nothing, and the colony loses 1 EDP for every ${P.crowding} million of them.${P.colonies.some((c: Json) => c.collapse) ? ' With twice as many people as it has room for, it collapses.' : ''}` : "Population over a planet's capacity at the end dies."}</p>
-		{#each P.colonies as c (ckey(c))}
+		{#if P.colonies.length}<p><b data-testid="allotted">{spent} out of {total} allocated</b>{#if lost}{' '}<span class="left">({lost} left)</span>{/if}</p>{/if}
+		{#each earning(P) as c (ckey(c))}
 			{@render colony(c, plans[ckey(c)], spend(P, plans, c), have(c))}
-		{:else}<p class="muted">You have no colonies, so there is nothing to spend.</p>{/each}
+		{:else}{#if !P.colonies.length}<p class="muted">You have no colonies, so there is nothing to spend.</p>{/if}{/each}
+		{#if idle(P).length}<p class="muted" data-idle>Nothing to spend: {idle(P).map(idleText).join(', ')}.</p>{/if}
 		<p class="muted">You have: {P.techs.length ? P.techs.map(nice).join(', ') : 'no technology yet'}.{[...techs].some((t) => !P.techs.includes(t) && !isProject(t)) ? ` This plan adds: ${[...techs].filter((t) => !P.techs.includes(t) && !isProject(t)).map(nice).join(', ')}.` : ''}</p>
 		{#if err}<p class="err" role="alert">{err}</p>{/if}
 		<button class="primary" data-submit-production disabled={busy} onclick={submit}>Submit production</button> <button onclick={onclose}>Close</button>
 	</div>
 </div>
 
-{#snippet colony(c: Json, o: Plan, s: { total: number; transports: number; bonus: number }, hv: Set<string>)}
+{#snippet colony(c: Json, o: Plan, s: Spent, hv: Set<string>)}
 	<section class="col" data-colony={ckey(c)}>
-		<b>{c.star}</b> planet {c.planet + 1}: {PLANET[c.type]}, {c.population} million{c.growth ? ` (+${c.growth} growth)` : ''} of {c.capacity}{c.mineral_rich ? ', mineral-rich' : ''}{c.factories ? `, ${c.factories} factories` : ''}{c.missile_bases ? `, ${c.missile_bases} missile bases` : ''}{c.shield ? ', shielded' : ''}
-		{#if c.conquered}<span class="err">conquered colony</span>{/if}
-		{#if c.besieged}<span class="err">besieged: no ships</span>{/if}
-		{#if c.assimilated_in != null}<span class="ok">no EDP: its people are being won over ({plural(c.assimilated_in, 'more turn')})</span>
-		{:else if !c.pays_ip}<span class="err">no EDP this time (recently conquered)</span>{/if}
-		<div>EDP: <b>{c.ip}</b> <span class={c.ip - s.total < 0 ? 'err' : 'muted'} data-testid="spend">spending {s.total}, {c.ip - s.total >= 0 ? `${c.ip - s.total} left over (lost)` : `${s.total - c.ip} too much`}</span></div>
+	<button class="look" onclick={() => look(c)} aria-label="Show {c.star} on the map" title="Show {c.star} on the map">⌖ Map</button>
+	<Fold {g} id="prod{P.production_turn}:{ckey(c)}" start={only}>
+		{#snippet line()}<b>{c.star}</b> planet {c.planet + 1}: <span class={c.ip === s.total ? 'ok' : c.ip < s.total ? 'err' : 'left'} data-testid="spend">{s.total} out of {c.ip} allocated</span>
+			{#if collapses(c, o)}{' '}<b class="err">will collapse</b>{/if}{#if c.conquered}{' '}<span class="err">conquered colony</span>{/if}{#if c.besieged}{' '}<span class="err">besieged: no ships</span>{/if}{#if c.crowded}{' '}<span class="err">overcrowded</span>{/if}{/snippet}
+		<div class="muted">{PLANET[c.type]}, {c.population} million{c.growth ? ` (+${c.growth} growth)` : ''} of {c.capacity}{c.mineral_rich ? ', mineral-rich' : ''}{c.factories ? `, ${c.factories} factories` : ''}{c.missile_bases ? `, ${c.missile_bases} missile bases` : ''}{c.shield ? ', shielded' : ''}</div>
 		{#if c.food || c.traded}<div class="muted">Of these, {[c.food && `${c.food} from food grown on unused land`, c.traded && `${c.traded} from trade`].filter(Boolean).join(' and ')}.</div>{/if}
 		{#if c.crowded}<div class="err">Overcrowded: {c.population_after_growth - c.capacity} million people too many earn nothing and cost {c.crowded} EDP.</div>{/if}
 		{#if collapses(c, o)}<div class="err" role="alert" data-collapse><b>This colony will collapse:</b> {c.collapse.to ? `only ${c.collapse.to} million people will be left` : 'nobody will be left'}.{c.can_emigrate ? ` To prevent it, fewer than ${c.collapse.at} million may stay.` : ''}</div>
 		{:else if c.crowded && c.collapse}<div class="muted">It collapses if {c.collapse.at} million people or more stay.</div>{/if}
-		{#if c.can_emigrate}
-			<div class="row">Emigrate <input type="number" min="0" max={mostPeople(c)} value={o.emigrate} oninput={(e) => (o.emigrate = typed(e, mostPeople(c)))} aria-label="Emigrants (millions)" /> million
-				<span class="muted">{o.emigrate ? `→ ${plural(s.transports, 'transport')} (${s.bonus} bonus)` : ''} (bonus limit {c.bonus_limit})</span></div>
-		{/if}
+		{#if c.ship_options.length || c.installation_options.length}
+			<Fold {g} id="hardware:{ckey(c)}">
+				{#snippet line()}<h3>Buy hardware</h3> {@render part(s.hardware, hardwareText(o))}{/snippet}
 		{#each c.ship_options as t (t)}
 			{@render buyRow(SHIP_LABEL[t] || t, 'ships', t, P.costs.requires.ships[t], hv, c,
 				`${P.costs.ships[t].cost} EDP each${P.costs.ships[t].pair ? `, ${P.costs.ships[t].pair} per pair` : ''}${DECK[t] ? `, room for ${DECK[t]} patrol boats` : ''}`)}
@@ -102,6 +124,25 @@
 			{@render buyRow(INST_LABEL[t] || t, 'installations', t, P.costs.requires.installations[t], hv, c,
 				`${t === 'factory' ? factoryCost(hv) : P.costs.installations[t]} EDP each${t === 'factory' && hv.has(P.costs.requires.installations[t]) && factoryLimit(hv, c.population_after_growth) != null ? `, at most ${factoryLimit(hv, c.population_after_growth)} in total (${c.factories} now)` : t in FULL && c[FULL[t][0]] ? `, ${c[FULL[t][0]]} of ${FULL[t][1]} there` : ''}`)}
 		{/each}
+			</Fold>
+		{/if}
+		{#if c.research.length}
+			<div data-research>
+			<Fold {g} id="research:{ckey(c)}">
+				{#snippet line()}<h3>Research</h3> {@render part(s.research, payText(o.research))}{/snippet}
+				<Tracks {g} list={pathsAt(g.view.research, c)} at="pay:{ckey(c)}" pays={o.research}>
+					{#snippet pay(t: Json)}{@render amount(c, t.id, o, mostResearch(c, t.id, without(c, t.id)))}{/snippet}
+				</Tracks>
+			</Fold>
+			</div>
+		{/if}
+		{#if hasPeople(c)}
+			<Fold {g} id="people:{ckey(c)}">
+				{#snippet line()}<h3>People and projects</h3> {@render part(s.people, peopleText(c, o))}{/snippet}
+		{#if c.can_emigrate}
+			<div class="row">Emigrate <input type="number" min="0" max={mostPeople(c)} value={o.emigrate} oninput={(e) => (o.emigrate = typed(e, mostPeople(c)))} aria-label="Emigrants (millions)" /> million
+				<span class="muted">{o.emigrate ? `→ ${plural(s.transports, 'transport')} (${s.bonus} bonus)` : ''} (bonus limit {c.bonus_limit})</span></div>
+		{/if}
 		{#if c.terraform && c.terraform.most > 0}
 			<div class="row" data-terraform>Terraform into {PLANET[c.terraform.to]} <input type="number" min="0" max={mostWorks(c)} value={o.terraform || 0} disabled={mostWorks(c) < c.terraform.least} oninput={(e) => (o.terraform = typed(e, mostWorks(c)))} aria-label="Terraforming EDP" /> EDP
 				<span class={(o.terraform || 0) > 0 && (o.terraform || 0) < c.terraform.least ? 'err' : 'muted'}>{c.terraform.least ? `at least ${c.terraform.least} to start, ` : `${c.terraform.put} put in, `}at most {c.terraform.most} more{worksTurns(c.terraform, o.terraform || 0) ? ` · done in ${plural(worksTurns(c.terraform, o.terraform || 0)!, 'turn')}` : ''}</span></div>
@@ -129,31 +170,25 @@
 				{#each o.illusions ?? [] as i, n (illusionText(i) + n)}<div class="ok">Illusion of {illusionText(i)} <button onclick={() => (o.illusions = o.illusions!.filter((_, k) => k !== n))}>Remove</button></div>{/each}
 			</div>
 		{/if}
-		<div data-research>
-			{#each pays(c) as [tech, ip], i (i)}
-				<div class="row">{i ? 'and' : 'Research'}
-					{@render technologies(c, tech, i ? `Research ${i + 1} for ${c.star} ${c.planet + 1}` : `Research for ${c.star} ${c.planet + 1}`)}
-					<input type="number" min="0" max={mostResearch(c, tech, without(c, tech))} value={ip} oninput={(e) => (plans[ckey(c)].research[tech] = typed(e, mostResearch(c, tech, without(c, tech))))} aria-label={i ? `EDP for ${nice(tech)}` : 'Research EDP'} /> EDP
-					{#if isProject(tech)}
-						<span class="muted">a try works in {g.view.plagues.chance[tech.slice(7)] ?? 0}% of cases</span>
-						{#if delays.length > 1}<label>Breaks out <select value={delayOf(c, tech)} onchange={(e) => (plans[ckey(c)].delays = { ...plans[ckey(c)].delays, [tech]: +e.currentTarget.value })}>
-							{#each delays as d (d)}<option value={d}>{d ? `about ${d} turns after release` : 'at once'}</option>{/each}</select></label>{/if}
-					{/if}
-				</div>
-			{:else}<div class="row">Research {@render technologies(c, '', `Research for ${c.star} ${c.planet + 1}`)}</div>{/each}
-			{#if pays(c).length && free(c).length}<div class="row">and <select value="" onchange={(e) => { pickResearch(c, '', e.currentTarget.value); e.currentTarget.value = ''; }} aria-label="Another technology for {c.star} {c.planet + 1}">
-				<option value="">another technology…</option>{#each free(c) as r (r.id)}{@render technology(c, r)}{/each}</select></div>{/if}
-		</div>
+			</Fold>
+		{/if}
+	</Fold>
 	</section>
 {/snippet}
 
-{#snippet technology(c: Json, r: Json)}<option value={r.id}>{nice(r.id)} ({toGo(P, plans, c, r)} EDP to go{r.paid ? (P.shared_research ? ', paid so far: ' : ', this colony has paid ') + r.paid : ''})</option>{/snippet}
+{#snippet part(ip: number, text: string)}{#if text}<span class="ok">{text}: {ip} EDP</span>{:else}<span class="muted">nothing yet</span>{/if}{/snippet}
 
-{#snippet technologies(c: Json, tech: string, label: string)}
-	<select value={tech} onchange={(e) => pickResearch(c, tech, e.currentTarget.value)} aria-label={label}>
-		<option value="">(none)</option>
-		{#each c.research.filter((r: Json) => r.id === tech || !(r.id in plans[ckey(c)].research)) as r (r.id)}{@render technology(c, r)}{/each}
-	</select>
+{#snippet amount(c: Json, tech: string, o: Plan, max: number)}
+	<div class="row">
+		<input type="number" min="0" {max} value={o.research[tech] ?? 0} disabled={!max && !o.research[tech]} oninput={(e) => payFor(c, tech, typed(e, max))} aria-label="EDP for {nice(tech)}" /> EDP
+		<button disabled={(o.research[tech] ?? 0) === max} onclick={() => payFor(c, tech, max)} title="As much as this colony has left, and this technology still needs">Max</button>
+		{#if !max}<span class="muted">{toGo(P, plans, c, c.research.find((r: Json) => r.id === tech)) ? 'nothing left to spend here' : 'your other colonies pay for all of it'}</span>{/if}
+		{#if isProject(tech)}
+			<span class="muted">a try works in {g.view.plagues.chance[tech.slice(7)] ?? 0}% of cases</span>
+			{#if delays.length > 1}<label>Breaks out <select value={delayOf(c, tech)} onchange={(e) => (o.delays = { ...o.delays, [tech]: +e.currentTarget.value })}>
+				{#each delays as d (d)}<option value={d}>{d ? `about ${d} turns after release` : 'at once'}</option>{/each}</select></label>{/if}
+		{/if}
+	</div>
 {/snippet}
 
 {#snippet buyRow(label: string, kind: 'ships' | 'installations', t: string, req: string | null, hv: Set<string>, c: Json, note: string)}
@@ -166,7 +201,12 @@
 <style>
 	.overlay { position: fixed; inset: 0; background: #0009; z-index: 50; display: flex; align-items: center; justify-content: center; }
 	.dlg { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; width: min(760px, 96vw); max-height: 92vh; overflow: auto; }
+	.overlay.away { display: none; }
+	.back { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 50; background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; padding: 6px 10px; box-shadow: 0 4px 18px #0008; white-space: nowrap; }
+	@media (max-width: 899px) { .back { top: auto; bottom: 92px; } }      /* over the map, above the folded panels */
 	h2 { margin: 0 0 6px; font-size: 1.1em; }
+	.left { color: var(--accent); }
+	.look { float: right; padding: 2px 8px; font-size: 0.9em; }
 	.col { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; margin: 8px 0; }
 	.row { margin: 4px 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 	.row.off { opacity: 0.5; }

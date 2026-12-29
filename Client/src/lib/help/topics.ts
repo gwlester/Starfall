@@ -109,7 +109,7 @@ The link opens the game; a friend without an account signs in or registers there
 	// ---- Playing ----
 	{ id: 'screen', section: 'Playing', title: 'The game screen', need: 'join', game: true, body: `
 <ul><li><b>Top bar:</b> your race, the turn, your ships' speed and range, a 📣 count of announcements, whether your orders are saved, and <b>End turn</b>.</li>
-<li><b>Map:</b> drag to move. To zoom, use the <b>+</b> and <b>−</b> buttons on the map, the scroll wheel of your mouse, or pinch with two fingers on a touch screen. The <b>⤢</b> button shows the whole map; <b>⇄</b> flips it (see <i>Flip the map</i>). Tap a star to see what you know about it.</li>
+<li><b>Map:</b> drag to move. To zoom, use the <b>+</b> and <b>−</b> buttons on the map, the scroll wheel of your mouse, or pinch with two fingers on a touch screen. The <b>⤢</b> button shows the whole map; <b>⇄</b> flips it (see <i>Flip the map</i>). <b>⌖</b> finds a point: type its coordinates, as in <i>(−4.3, 7.5)</i>, and circles shrink onto it. <b>Clear</b> takes them away. Tap a star to see what you know about it.</li>
 <li><b>Panels</b> (on a phone, drag the bar at the bottom up): Fleets, Colonies, Stars, Research, Chat, History, and More (score, standing orders, players, feedback, resign).</li></ul>` },
 	{ id: 'turn', section: 'Playing', title: 'Orders and ending your turn', need: 'join', game: true, body: `
 <p>Every order you give is <b>saved by itself</b> (the top bar says <i>Orders saved</i>); there is no send button. Change your mind as often as you like until the turn is played.</p>
@@ -160,13 +160,13 @@ or when it is empty and you have ships there (and no enemy is there, if you only
 
 	// ---- Production and research ----
 	{ id: 'production', section: 'Production and research', title: 'Production', need: 'join', game: true, body: `
-<p>Each colony produces <b>every 4 turns</b>, counted from the turn it was settled. When some are due, a banner shows and the <b>Production</b> dialog opens.
+<p>Each colony produces <b>every 4 turns</b>, counted from the turn it was settled. When some are due, a banner shows and the <b>Production</b> dialog opens. It has a section for each colony, closed at first, that says how much is allocated, as in <i>18 out of 25 allocated</i>. Tap it to open it. Colonies with nothing to spend are only named below.
 Each colony gets <b>Excess Domestic Product (EDP)</b>: 1 per million people and 1 per factory (doubled on a mineral-rich planet). It spends only its own EDP; what is left is lost.</p>
-<ul><li><b>Emigrants</b> leave in new transports (1 EDP each) at that star, ready to settle elsewhere. Every 3 emigrants bring 1 extra person, up to the limit shown.</li>
-<li><b>Ships</b> appear at the colony's star.</li>
-<li><b>Installations:</b> factories (more EDP), missile bases and planet shields (defense).</li>
-<li><b>Research:</b> EDP put into technologies. Pick one, and <b>another technology…</b> below it to split the EDP between several.</li></ul>
-<p>The dialog adds up what each colony spends. Press <b>Submit production</b>; you can change it until the turn is played. A colony with no plan puts its EDP into the research it paid for last.</p>` },
+<ul><li><b>Buy hardware:</b> <b>ships</b>, which appear at the colony's star, and <b>installations</b>: factories (more EDP), missile bases and planet shields (defense).</li>
+<li><b>Research:</b> the same paths as on the Research panel. Tap a technology marked ○ or ◐ and type how much EDP to put into it. <b>Max</b> puts in all the colony has left, but no more than the technology still needs. You can split the EDP between several.</li>
+<li><b>People and projects:</b> <b>emigrants</b> leave in new transports (1 EDP each) at that star, ready to settle elsewhere. Every 3 emigrants bring 1 extra person, up to the limit shown. What some rules of a game add, such as terraforming, is here too.</li></ul>
+<p><b>⌖ Map</b> beside a colony puts the dialog aside and marks the colony's star, so that you can look around it. <b>Back to production</b> brings the dialog back as you left it.</p>
+<p>Press <b>Submit production</b> when you are done. You are asked first if EDP would be lost; you can change it until the turn is played. A colony with no plan puts its EDP into the research it paid for last.</p>` },
 	{ id: 'flip', section: 'Playing', title: 'Flip the map', need: 'join', game: true, body: `
 <p>The <b>⇄</b> button on the map opens a small menu: <b>Left–right</b>, <b>Top–bottom</b> and <b>Diagonal</b> each flip the map once more, and you can combine them, which also turns it. <b>As it was</b> goes back. A diagonal flip makes a wide map tall, for a phone held upright.</p>
 <ul><li>Names stay upright and read from left to right.</li>
@@ -175,7 +175,7 @@ Each colony gets <b>Excess Domestic Product (EDP)</b>: 1 per million people and 
 	{ id: 'opening', section: 'Production and research', title: 'The opening purchase', need: 'join', game: true, body: `
 <p>In some games you spend 25 EDP on ships before turn 1. A dialog asks for it; the total must not go over 25.</p>` },
 	{ id: 'research', section: 'Production and research', title: 'Research', need: 'join', game: true, body: `
-<p>The <b>Research</b> panel shows every technology: ✓ owned, ◐ being paid for, ○ available, ✕ needs another first. Tap one to see what it does and costs.</p>
+<p>The <b>Research</b> panel shows every technology: ✓ owned, ◐ being paid for, ○ available, ✕ needs another first. Each path is a section to open and close. Tap a technology to see what it does and costs.</p>
 <p>Pay for research in the Production dialog. Your colonies <b>share research</b>: what any of them pays for a technology adds up, and once it is paid in full your whole empire has it.
 The game's creator can switch this rule off (press ⚙ to see); then progress belongs to the colony that paid it, and the first one to pay a technology in full gives it to all.</p>
 <p>Research has these paths. Each goes level by level: owning one technology of a level opens the next level of the same path.</p>

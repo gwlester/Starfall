@@ -52,6 +52,20 @@ export function fit(g: Geo, w: number, h: number): Cam {
 	return { k, x: -(w / k - g.w) / 2, y: -(h / k - g.h) / 2 };
 }
 
+/** Typed coordinates, as the game writes them: "(\u22124.3, 7.5)", with or without brackets; null when they are none. */
+export function parsePoint(t: string): Pt | null {
+	const m = /^\s*\(?\s*([-+]?\d*\.?\d+)\s*[,;\s]\s*([-+]?\d*\.?\d+)\s*\)?\s*$/.exec(t.replace(/[\u2212\u2013]/g, '-'));
+	return m ? [+m[1], +m[2]] : null;
+}
+/** Is the point on the part of space the map shows? */
+export const onMap = (bounds: number[], p: Pt): boolean => [0, 1].every((i) => p[i] >= bounds[i] - MARGIN && p[i] <= bounds[i + 2] + MARGIN);
+
+/** The camera moved, at the same zoom, so that map pixel `q` is in the middle of a w x h area; as it is when `q` is well inside it already. */
+export function bring(c: Cam, q: XY, w: number, h: number, edge = 60): Cam {
+	const s = toScreen(c, q);
+	return s.x >= edge && s.x <= w - edge && s.y >= edge && s.y <= h - edge ? c : { k: c.k, x: q.x - w / 2 / c.k, y: q.y - h / 2 / c.k };
+}
+
 /** Zoom by f around screen point (sx, sy), within [lo, hi]. */
 export function zoomAt(c: Cam, sx: number, sy: number, f: number, lo = 0.2, hi = 4): Cam {
 	const w = toWorld(c, sx, sy), k = Math.max(lo, Math.min(hi, c.k * f));

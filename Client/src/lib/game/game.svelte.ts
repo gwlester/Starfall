@@ -2,7 +2,8 @@
 // and what is selected on screen. Pages and panels share one Game.
 import { api, engine, type Json } from '../api.ts';
 import { app } from '../app.svelte.ts';
-import { AS_IT_IS, Geo, type Flip } from './geo.ts';
+import { SvelteMap } from 'svelte/reactivity';
+import { AS_IT_IS, Geo, type Flip, type Pt } from './geo.ts';
 import { Words, stationed } from './text.ts';
 import { Orders } from './orders.svelte.ts';
 
@@ -37,6 +38,18 @@ export class Game {
 	starSel = $state<string | null>(null);
 	/** An end of a wormhole in empty space whose card is open. */
 	spotSel = $state<[number, number] | null>(null);
+	/** A point marked on the map with circles that shrink onto it. */
+	ping = $state.raw<Pt | null>(null);
+	/** The production window is out of the way for a look at the map; its plans are kept. */
+	peek = $state(false);
+	/** Folding sections the player opened or closed, for as long as the game is on screen. */
+	private folds = new SvelteMap<string, boolean>();
+	isOpen(id: string, start = false): boolean {
+		return this.folds.get(id) ?? start;
+	}
+	fold(id: string, open: boolean, start = false): void {
+		if (open !== this.isOpen(id, start)) this.folds.set(id, open);
+	}
 	msg = $state('');
 	/** The game's chat (R28): messages, unread count, who I may write to privately. */
 	chat = $state.raw<Json | null>(null);

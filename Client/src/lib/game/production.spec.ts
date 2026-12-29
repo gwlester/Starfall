@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ckey, factoryCost, factoryLimit, most, mostAt, openingCost, planSummary, plansFrom, shipCost, spend, techsAfter, toGo, toOrder, worksTurns } from './production.ts';
+import { earning, hardwareText, idle, idleText, ckey, factoryCost, factoryLimit, most, mostAt, openingCost, planSummary, plansFrom, shipCost, spend, techsAfter, toGo, toOrder, worksTurns } from './production.ts';
 
 const P = {
 	techs: ['industrial_technology'],
@@ -12,6 +12,18 @@ const P = {
 };
 
 describe('production', () => {
+	it('says what is bought, and which colonies have nothing to spend', () => {
+		const pl = plansFrom(P), poor = { ...P.colonies[0], ip: 0, pays_ip: false, population_after_growth: 130, collapse: { at: 120, to: 3 }, mask_offer: { now: 'weak', cost: 3, kinds: ['weak'] } };
+		expect(hardwareText(pl['Vega#1'])).toBe('3 scouts, 2 factories');
+		expect(hardwareText({ ...pl['Vega#1'], ships: { patrol_boat: 1 }, installations: { climate_control: 2 } })).toBe('1 patrol boat, 2 climate control');
+		expect(spend(P, pl, P.colonies[1])).toMatchObject({ hardware: 16, research: 0, people: 0 });
+		const Q = { ...P, colonies: [poor, P.colonies[1]] };
+		expect([earning(Q).length, idle(Q).map(idleText)]).toEqual([1, ['Alcor 1 (recently conquered, will collapse, its mask falls)']]);
+		expect(idleText({ ...poor, pays_ip: true, crowded: 50, collapse: null, mask_offer: null })).toBe('Alcor 1 (overcrowded)');
+		expect(idleText({ ...poor, assimilated_in: 3, collapse: null, mask_offer: null })).toBe('Alcor 1 (its people are being won over)');
+		expect(spend(Q, plansFrom(Q), poor).total).toBe(0);                       // it cannot pay for the mask, so the server is not told to keep it
+		expect(toOrder(Q, plansFrom(Q))[0]).toEqual({ star: 'Alcor', planet: 0 });
+	});
 	it('counts what goes into terraforming, and says how long it takes', () => {
 		const pl = plansFrom({ ...P, order: [{ star: 'Vega', planet: 1, terraform: 10 }] });
 		expect(spend(P, pl, P.colonies[1]).total).toBe(10);
@@ -35,7 +47,7 @@ describe('production', () => {
 	it('counts emigrants and their bonus, capped', () => {
 		const pl = plansFrom(P);
 		pl['Alcor#0'].emigrate = 9; // 3 bonus, capped at 2
-		expect(spend(P, pl, P.colonies[0])).toEqual({ total: 11, transports: 11, bonus: 2 });
+		expect(spend(P, pl, P.colonies[0])).toEqual({ total: 11, transports: 11, bonus: 2, hardware: 0, research: 0, people: 11 });
 	});
 	it('a tech one colony finishes counts for it and the colonies after it', () => {
 		const pl = plansFrom(P);
@@ -89,9 +101,9 @@ describe('production', () => {
 		const pl = plansFrom(P), c = { ...P.colonies[0], ip: 10, bonus_limit: 5, research: [{ id: 'life_support_3', cost: 5, paid: 0 }] };
 		const Q = { ...P, techs: ['life_support_2'], colonies: [c] }, o = pl[ckey(c)];
 		Object.assign(o, { emigrate: 9, ships: {}, installations: {}, research: {} });
-		expect(spend(Q, pl, c)).toEqual({ total: 6, transports: 6, bonus: 3 });
+		expect(spend(Q, pl, c)).toMatchObject({ total: 6, transports: 6, bonus: 3 });
 		o.research = { life_support_3: 5 };
-		expect(spend(Q, pl, c)).toEqual({ total: 8, transports: 3, bonus: 3 });
+		expect(spend(Q, pl, c)).toMatchObject({ total: 8, transports: 3, bonus: 3 });
 		o.research = {};
 		expect(mostAt(Q, pl, c, 100, (x, n) => (x.emigrate = n))).toBe(15);
 		expect(mostAt({ ...Q, techs: ['life_support_4'] }, pl, c, 100, (x, n) => (x.emigrate = n))).toBe(75);

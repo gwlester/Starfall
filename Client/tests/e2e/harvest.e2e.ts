@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { newGame, openGame } from './util.ts';
+import { newGame, openGame, unfold } from './util.ts';
 
 // The optional rule Star harvesting. The research takes many turns, so the test puts its results into what the page is told.
 test('a colony puts EDP into its swarm, and a complete one dims its star', async ({ page, request }) => {
@@ -21,12 +21,14 @@ test('a colony puts EDP into its swarm, and a complete one dims its star', async
 		sent.push(...r.request().postDataJSON().colonies);
 		await r.fulfill({ json: { ok: true } });
 	});
+	page.on('dialog', (d) => d.accept());                                         // (some EDP is left over)
 	await openGame(page, id);
 	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ }), row = dlg.locator('[data-swarm]');
+	await unfold(dlg);
 	await expect(row).toContainText('1 of 3 parts there, 25 EDP put into the next; 30 EDP each, and each earns 7 here');
 	await row.getByLabel('Swarm EDP').fill('5');
 	await expect(row).toContainText('finishes 1 part');
-	await expect(dlg.getByTestId('spend').first()).toContainText('spending 5');
+	await expect(dlg.getByTestId('spend').first()).toContainText('5 out of');
 	await page.screenshot({ path: test.info().outputPath('production.png') });
 	await dlg.getByRole('button', { name: 'Submit production' }).click();
 	await expect.poll(() => sent[0]).toMatchObject({ star, swarm: 5 });

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { newGame, openGame } from './util.ts';
+import { newGame, openGame, unfold } from './util.ts';
 
 // Optional rules Boats and carriers, and Star harvesting's habitats. The research takes many turns, so the test puts its results into what the page is told.
 test('carriers show their room, boats are split off, and a habitat ship is unfolded and settled', async ({ page, request }) => {
@@ -20,8 +20,10 @@ test('carriers show their room, boats are split off, and a habitat ship is unfol
 		if (r.request().method() === 'POST' && r.request().postDataJSON().orders) sent.push(r.request().postDataJSON().orders);
 		await r.fulfill({ json: { ok: true } });
 	});
+	page.on('dialog', (d) => d.accept());                                         // (some EDP is left over)
 	await openGame(page, id);
 	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ });
+	await unfold(dlg);
 	await expect(dlg).toContainText('Carriers I');
 	await expect(dlg).toContainText('12 EDP each, room for 10 patrol boats');
 	await expect(dlg).toContainText('Habitat ships');
@@ -56,9 +58,11 @@ test('carriers show their room, boats are split off, and a habitat ship is unfol
 
 test('boats that cannot leave are on the star card, not among the fleets', async ({ page, request }) => {
 	const id = await newGame(request, 'Boats', { scenario: 'space_gamer_2', turns: 100 }, 3);
+	page.on('dialog', (d) => d.accept());                                         // (some EDP is left over)
 	await openGame(page, id);
 	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ });
-	const star = (await dlg.locator('b').first().textContent())!.trim();
+	await unfold(dlg);
+	const star = (await dlg.locator('[data-colony] b').first().textContent())!.trim();
 	await dlg.getByLabel('Patrol boats (cannot leave)').fill('3');
 	await dlg.getByRole('button', { name: 'Submit production' }).click();
 	await expect(dlg).toHaveCount(0);

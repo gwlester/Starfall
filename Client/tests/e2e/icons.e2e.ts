@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { newGame, openGame } from './util.ts';
+import { newGame, openGame, unfold } from './util.ts';
 
 // Ship and planet pictures of the game's look, beside the words, in the game itself.
 
@@ -16,6 +16,7 @@ test('the opening purchase and production show each ship type', async ({ page, r
 
 	await openGame(page, await newGame(request, 'Icons production', { scenario: 'space_gamer_2' }, 3));
 	const pr = page.getByRole('dialog', { name: /Production at the end of turn 4/ });
+	await unfold(page.getByRole('dialog', { name: /Production at the end of turn 4/ }));
 	await expect(pr.locator('[data-pic="scout"] svg').first()).toBeVisible();
 	await shot(page, 'production');
 });
