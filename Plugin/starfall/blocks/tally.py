@@ -3,6 +3,7 @@
 Data ("tally"): attr and points {value of attr: points} (a value not named gives none), count (values whose parts are counted
 in the score), people (store that decides between equal points), wins {name: what ends the game at the end of a round}: {count
 {value: how many}}, {people: how many}, {took: "guards"} (see blocks/guard.py) or {target: true} (the seat it was given is out).
+A game may have other numbers for a `count`: its option "goals" {name: {value: how many}}.
 
 A seat controls a part when: its people are there and nobody holds it; it holds the part and has an armed unit there; the
 part is empty and it has a unit at the site; or the part is empty, its people are elsewhere at the site, and nobody else has
@@ -59,10 +60,10 @@ def result(ctx) -> dict:
     return {"reason": "rounds", "winners": [r["seat"] for r in table if r["place"] == 1 and (r["points"] or r["people"])], "standings": table}
 
 
-def _reached(ctx, s, how: dict) -> bool:
+def _reached(ctx, s, how: dict, name: str = "") -> bool:
     g, sc = ctx.game, score(ctx, s.id)
     if "count" in how:
-        return all(sc["count"][k] >= n for k, n in how["count"].items())
+        return all(sc["count"][k] >= n for k, n in {**how["count"], **g.options.get("goals", {}).get(name, {})}.items())
     if "people" in how:
         return sc.get("housed", sc["people"]) >= how["people"]
     if "took" in how:                                      # only at the end of the very round it happened
@@ -77,7 +78,7 @@ def victory(ctx) -> dict | None:
     if last:
         return result(ctx) | {"reason": "victory", "winners": [last], "reached": {last: ["last_capital"]}}
     wins = ctx.pack.blocks["tally"].get("wins", {})
-    reached = {s.id: got for s in g.seats if s.status == "active" and (got := [w for w, how in wins.items() if _reached(ctx, s, how)])}
+    reached = {s.id: got for s in g.seats if s.status == "active" and (got := [w for w, how in wins.items() if _reached(ctx, s, how, w)])}
     if not reached:
         return None
     out = result(ctx)

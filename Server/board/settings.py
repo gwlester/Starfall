@@ -11,7 +11,7 @@ MAX_PLAYERS = 12
 DEFAULT_ENTRIES = {2: [1, 3], 3: [1, 2, 3], 4: [1, 2, 3, 4]}     # on a map with 4 entries (the original board)
 WIN_CONDITIONS = {
     "last_human": {"name": "Last human standing"},          # always on where two or more people play (see `people_win`)
-    "terran10": {"name": "Control 10 terran planets"},
+    "terran10": {"name": "Control enough terran planets (how many depends on the map)"},   # (its name is from when it was always 10)
     "pop500": {"name": "500 million of your own people"},
     "guarded_system": {"name": "Take the guarded star (Draconis on the original map) from its 5 neutral guards (turns the guards on)"},
     "secret_target": {"name": "Secret target: win when the player you were given is eliminated (needs rule D)",
@@ -58,6 +58,7 @@ class Settings:
     optional_rules: list[str] = field(default_factory=list)  # ids from optional_rules.json
     turns: Optional[int] = 44             # None = no turn limit (then win_conditions must name one way to win)
     win_conditions: list[str] = field(default_factory=list)   # rule H ways to win: "terran10", "pop500"
+    terran_goal: Optional[int] = None     # how many terran planets "terran10" takes on this map (board/rules.py). None: 10, as in games from before
     deadline_days: Optional[int] = None   # None = no deadline (test games)
     deadline_minutes: Optional[int] = None  # a real-time game: 1 to 15 minutes per turn (instead of days)
     missed_turn: str = "kick"             # a player who misses the time limit: "kick" (leaves, kicked_policy) or "skip"

@@ -37,7 +37,7 @@ class Templates:
             if s["kind"] == "invite" and (not mine or s.get("invite") in (None, FORMER)):
                 s.pop("invite", None)
                 s["kind"] = "open"
-        settings = {k: v for k, v in m["settings"].items() if k not in ("entries", "map_id", "random_map")}
+        settings = {k: v for k, v in m["settings"].items() if k not in ("entries", "map_id", "random_map", "terran_goal")}
         stars = m.get("map", {}).get("stars") if str(m["settings"].get("map_id", "")).startswith("random-") else None
         out = {"name": f"{m['name'][:53]} (copy)" if not m["name"].endswith(" (copy)") else m["name"], "description": m.get("description", ""),
                "creator_plays": any(s.get("user") == m["creator"] for s in m["seats"]), "side_choice": m.get("side_choice", "pick"), "visibility": m["visibility"],
@@ -75,7 +75,7 @@ class Templates:
         if not isinstance(form, dict) or not isinstance(form.get("settings"), dict) or not isinstance(form.get("seats"), list) or not all(isinstance(s, dict) for s in form["seats"]):
             return 200, {"ok": False, "errors": ["these are not a game's settings"]}
         form = {k: form[k] for k in FORM if k in form}
-        form["settings"] = {k: v for k, v in form["settings"].items() if k != "random_map"}
+        form["settings"] = {k: v for k, v in form["settings"].items() if k not in ("random_map", "terran_goal")}
         form["seats"] = [{k: v for k, v in s.items() if k != "invite"} | ({"kind": "open"} if s.get("kind") == "invite" else {}) for s in form["seats"]]
         if len(json.dumps(form)) > LARGEST:
             return 200, {"ok": False, "errors": ["that is too much for a template"]}

@@ -37,7 +37,7 @@ class Maps:
             d = gamemap.load_dict(mid)
             out.append({"id": mid, "name": d["name"], "owner": None, "author": d.get("author", ""),
                         "status": "public", "builtin": True, "max_players": d["max_players"],
-                        "stars": len(d["stars"]), "description": d.get("description", "")})
+                        "stars": len(d["stars"]), "terran_goal": rules.terran_goal(d["stars"]), "description": d.get("description", "")})
         return sorted(out, key=lambda m: (m["id"] != "original", m["max_players"], m["name"].lower()))   # then by size
 
     def _map_record(self, mid: str) -> dict | None:
@@ -111,7 +111,7 @@ class Maps:
         m = res["map"] | {"id": mid, "author": res["map"].get("author") or self.display_of(u["name"])}
         now = time.time()
         rec = {"id": mid, "owner": u["name"], "name": m["name"], "author": m["author"], "status": "private",
-               "max_players": m["max_players"], "stars": len(m["stars"]), "description": m["description"],
+               "max_players": m["max_players"], "stars": len(m["stars"]), "terran_goal": rules.terran_goal(m["stars"]), "description": m["description"],
                "created": old["created"] if old else now, "updated": now, "note": None, "map": m}
         self.store.put_map(rec)
         self.log("map_saved", map=mid, by=u["name"], stars=len(m["stars"]))

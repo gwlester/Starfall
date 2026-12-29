@@ -28,7 +28,7 @@ from .blocks import ask, explore, fog, passages, produce, tally, travel
 TYPES = {"MoveOrder": "move", "DebarkOrder": "debark", "SplitOrder": "split", "MergeOrder": "merge", "DissolveOrder": "dissolve", "StandingOrder": "standing",
          "SkipExploreOrder": "skip_explore", "RavageOrder": "ravage", "ProductionOrder": "production", "DestroyFactoriesOrder": "destroy_factories",
          "LoadCapitalOrder": "load_capital", "LandCapitalOrder": "land_capital", "ReleaseOrder": "release", "TradeOrder": "trade", "MarketOrder": "market", "JumpOrder": "jump", "CutSwarmOrder": "cut_swarm", "AssimilateOrder": "assimilate", "DispelOrder": "dispel", "UnfoldOrder": "unfold"}
-WIN_NAMES = {"last_human": "Last human standing", "terran10": "Control 10 terran planets", "pop500": "500 million of your own people",
+WIN_NAMES = {"last_human": "Last human standing", "terran10": "Control {} terran planets", "pop500": "500 million of your own people",
              "guarded_system": "Take the guarded star (Draconis on the original map) from its 5 neutral guards (turns the guards on)",
              "secret_target": "Secret target: win when the player you were given is eliminated (needs rule D)"}
 SCENARIOS = {"standard": "standard", "space_gamer_2": "quick"}
@@ -373,7 +373,7 @@ class Starfall(Plugin):
         new = self.engine_view(g, sid)
         v, desk = tr.view_to_old(new), t.desk
         v["phase"] = t.phase
-        v["limits"] = {"turns": s["turns"], "win_conditions": [{"id": c, "name": WIN_NAMES[c]} for c in s["win_conditions"] if c in WIN_NAMES]}
+        v["limits"] = {"turns": s["turns"], "win_conditions": [{"id": c, "name": WIN_NAMES[c].format(s.get("terran_goal") or 10)} for c in s["win_conditions"] if c in WIN_NAMES]}
         v["me"] |= {"entry": [round(x, 3) for x in self.engine.pack.map_of(g.options).entry(me.entry)], "advantage_text": self.engine.pack.modifiers.get(me.info.get("advantage"), {}).get("text"),
                     "ai_level": me.ai if me.info.get("left") else None}
         v["result"] = {**(desk.get("result") or {}), "table": self._table(t)} if t.phase == "finished" else None

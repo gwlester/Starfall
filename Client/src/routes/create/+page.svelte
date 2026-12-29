@@ -13,6 +13,7 @@
 	import { ART_SETS } from '#lib/art/sets.js';
 	import IdentPicker from '#lib/components/IdentPicker.svelte';
 	import type { Ident } from '#lib/lobby.ts';
+	import { terranGoal, terranText } from '#lib/lobby.ts';
 	import * as mapgen from '#lib/maps/mapgen.ts';
 
 	let O = $state<Json | null>(null);
@@ -231,9 +232,9 @@
 			<span>
 				{#if endless}<span class="err" style="display: block" role="alert" data-testid="endless">{endless}</span>{/if}
 				<label class="blk"><input type="checkbox" checked={people > 1} disabled /> Last human standing: everybody else who is a person is out or has left {people > 1 ? '(always on with two or more people)' : '(not in a solo game)'}</label>
-				{#each O.win_conditions.filter((w: Json) => w.id !== 'last_human') as w (w.id)}<label class="blk"><input type="checkbox" checked={wins.includes(w.id)} onchange={(e) => toggleWin(w.id, e.currentTarget.checked)} /> {w.name} (first to reach it wins)</label>{/each}
+				{#each O.win_conditions.filter((w: Json) => w.id !== 'last_human') as w (w.id)}<label class="blk"><input type="checkbox" checked={wins.includes(w.id)} onchange={(e) => toggleWin(w.id, e.currentTarget.checked)} /> {w.id === 'terran10' ? terranText(terranGoal(O, map === RANDOM ? null : map, +rndStars), map === RANDOM) : w.name} (first to reach it wins)</label>{/each}
 				<span class="muted">The others are optional (the game can end early); a game with no turn limit needs at least one, or rule D (weaker planet shields) with two or more people or Capture the Flag. Points decide otherwise: 3 per terran planet you control, 1 per sub-terran.
-					<b>Better with no turn limit:</b> the ones you pick; they are rarely reached in 44 turns.</span>
+					The ones you pick may be better suited to longer games. How many terran planets it takes depends on the map: on the number of its stars and their colors{map === RANDOM ? '. The exact number is known when the game is created' : ''}.</span>
 			</span>
 			<label for="cScen">Scenario</label>
 			<span><select id="cScen" bind:value={scenario}><option value="standard">standard (enter from the edge)</option><option value="space_gamer_2">quick start (home colonies)</option></select>
@@ -242,7 +243,7 @@
 			<span class="lab">Technology</span>
 			<span><label class="inl"><input type="checkbox" bind:checked={expanded} /> expanded technology variant (carriers for patrol boats, mega missile bases, climate control, Improved Defense; corvettes need research).</label> <span class="muted"><b>Better in long games:</b> it has more to pay for, and most of level 3 and 4 comes after turn 44.</span></span>
 			<span class="lab">Capture the Flag</span>
-			<span><label class="inl"><input type="checkbox" bind:checked={ctf} /> each player gets a capital (a new star by their entry point, 20 million colony); lose it and your empire falls; the last capital standing wins.</label> <span class="muted"><b>Better with no turn limit:</b> hardly any such game is decided by turn 44.</span></span>
+			<span><label class="inl"><input type="checkbox" bind:checked={ctf} /> each player gets a capital (a new star by their entry point, 20 million colony); lose it and your empire falls; the last capital standing wins.</label> <span class="muted">May be better suited to longer games.</span></span>
 			<label for="cDis">Random disasters</label>
 			<span><select id="cDis" bind:value={disasters}>{#each O.disasters || ['off'] as d (d)}<option>{d}</option>{/each}</select>
 				<span class="muted">meteors, asteroids, solar flares and plague (normal: about 1 in 60 per colony each turn); adds Medicine research. Fine at any length; the higher Medicine levels need a long game.</span></span>

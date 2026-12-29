@@ -43,7 +43,8 @@ def map_from_old(d: dict) -> dict:
 
 def options_from_old(settings: dict, own: dict | None = None) -> dict:
     """The options of a game. `own`: the game's own map, when it is not one of the pack's."""
-    return {"map": own["id"] if own else settings["map_id"], "rounds": settings["turns"], "settings": settings, "rules": rules_from_old(settings)} | ({"own_map": own} if own else {})
+    return {"map": own["id"] if own else settings["map_id"], "rounds": settings["turns"], "settings": settings, "rules": rules_from_old(settings)} | ({"own_map": own} if own else {}) \
+        | ({"goals": {WINS["terran10"]: {"terran": settings["terran_goal"]}}} if settings.get("terran_goal") else {})
 
 
 def rules_from_old(s: dict) -> list[str]:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gameState, seatLabel, settingsList, settingsText, timeLeft, timeLimit, RECORD, newName, recordText, templateText } from './lobby.ts';
+import { gameState, seatLabel, settingsList, settingsText, timeLeft, timeLimit, RECORD, newName, recordText, templateText, terranGoal } from './lobby.ts';
 
 describe('lobby helpers', () => {
 	it('says where a game stands', () => {
@@ -30,6 +30,14 @@ describe('lobby helpers', () => {
 		expect(t).toContain('Turn time limit: 5 minutes per turn (real time)');
 		expect(t).toContain('the turn is skipped');
 		expect(settingsText({ ...st, deadline_days: null })).not.toContain('Missing');
+	});
+	it('says how many terran planets win', () => {
+		const of = (st: object) => settingsList({ win_conditions: ['terran10', 'pop500'], ...st }, undefined, { terran10: 'x', pop500: 'P' }).find(([k]) => k === 'Ways to win')![1];
+		expect(of({ terran_goal: 17 })).toBe('Control 17 terran planets; P');
+		expect(of({})).toBe('Control 10 terran planets; P');                          // a game from before
+		expect(of({ terran_goal: 9, terran_about: true })).toContain('about 9 terran');
+		const o = { maps: [{ id: 'a', terran_goal: 6 }], random_map: { terran_goal_per_star: 0.18 } };
+		expect([terranGoal(o, 'a', 0), terranGoal(o, null, 54), terranGoal(o, null, 10)]).toEqual([6, 10, 3]);
 	});
 	it('has no opening purchase in a quick start', () => {
 		const of = (st: object) => settingsList(st).find(([k]) => k === 'Opening purchase')![1];

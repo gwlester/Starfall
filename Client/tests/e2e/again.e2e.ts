@@ -180,3 +180,20 @@ test('templates are managed on a page of their own', async ({ page, request }) =
 	await page.goto('/templates');
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('how many terran planets win is shown for the map that is chosen', async ({ page }) => {
+	await asDevUser(page, 'player1');
+	await page.goto('/create');
+	const way = page.getByRole('checkbox', { name: /^Control .* terran planets/ }), map = page.getByLabel('Map', { exact: true });
+	await expect(way).toHaveAccessibleName(/^Control 10 terran planets/);
+	await map.selectOption('real-orion');
+	await expect(way).toHaveAccessibleName(/^Control 6 terran planets/);
+	await map.selectOption('__random');
+	await page.getByLabel('number of stars').fill('200');
+	await expect(way).toHaveAccessibleName(/^Control about 3\d terran planets/);
+	await map.selectOption('real-beehive');
+	await way.check();
+	await page.screenshot({ path: test.info().outputPath('goal.png'), fullPage: true });
+	await page.getByRole('button', { name: 'Create', exact: true }).click();
+	await expect(page.getByTestId('game-settings')).toContainText('Control 17 terran planets');
+});

@@ -4,13 +4,15 @@
 	import { resolve } from '$app/paths';
 	import { api, errorText, type Json } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
-	import { newName, settingsList, templateText, when } from '#lib/lobby.ts';
+	import { newName, settingsList, templateText, terranGoal, when } from '#lib/lobby.ts';
 
 	type Template = { name: string; form: Json; time: number };
 	let list = $state<Template[] | null>(null), O = $state<Json | null>(null), msg = $state(''), bad = $state(false), busy = $state(false);
 	let renaming = $state(''), to = $state('');
 	const say = (t: string, b = false) => ((msg = t), (bad = b));
 	const names = $derived(Object.fromEntries([...(O?.optional_rules || []), ...(O?.win_conditions || [])].map((r: Json) => [r.id, r.name || r.id])));
+	/** The settings, with how many terran planets win on that map. */
+	const told = (f: Json): Json => ({ ...f.settings, terran_goal: terranGoal(O!, f.random_stars ? null : f.settings.map_id, f.random_stars), terran_about: !!f.random_stars });
 	onMount(async () => {
 		if (!app.can('creator')) return;
 		try {
@@ -61,7 +63,7 @@
 					{:else}<b>{t.name}</b> <span class="muted">· saved {when(t.time)}</span>{/if}
 					<div>{templateText(t.form, O.maps)}</div>
 					<details><summary>All settings</summary>
-						<dl>{#each settingsList(t.form.settings, undefined, names) as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}{#if t.form.description}<dt>Description</dt><dd class="about">{t.form.description}</dd>{/if}</dl></details>
+						<dl>{#each settingsList(told(t.form), undefined, names) as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}{#if t.form.description}<dt>Description</dt><dd class="about">{t.form.description}</dd>{/if}</dl></details>
 					<div class="row">
 						<a class="button primary" href={link('template', t.name)}>Create a game</a>
 						<a class="button" href={link('edit', t.name)}>Edit</a>

@@ -511,6 +511,20 @@ def test_standing_orders_for_traders():
     assert check_standing(c, {"do": "standing", "prizes": "eat"})
 
 
+def test_a_game_can_have_its_own_number_of_terran_planets_to_win(monkeypatch):
+    from starfall.blocks import tally
+    import games
+    for goal, need in ((None, 10), (6, 6), (17, 17)):
+        old = games.SETTINGS | {"win_conditions": ["terran10"], "terran_goal": goal}
+        g = E.new_game("standard", [{"entry": 1}, {"entry": 2}], seed="1" * 32, options=tr.options_from_old(old))
+        assert ("goals" in g.options) == bool(goal)
+        c = Context(E.pack, g)
+        for n, won in ((need - 1, False), (need, True)):
+            monkeypatch.setattr(tally, "score", lambda ctx, sid, n=n: {"points": 0, "people": 0, "count": {"terran": n if sid == "p1" else 0, "sub_terran": 0}})
+            v = tally.victory(c)
+            assert (v is not None) == won and (not won or v["winners"] == ["p1"] and v["reached"] == {"p1": ["ten_terran"]})
+
+
 def test_only_people_with_room_count_for_the_victory():
     from starfall.blocks import tally
     g, terran, barren = game("overcrowding")

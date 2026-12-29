@@ -50,6 +50,13 @@ export type Names = Record<string, string>;
 const LEAVE: Record<string, string> = { remove: 'their empire is removed', freeze: 'their empire is frozen' };
 const SCENARIOS: Record<string, string> = { standard: 'standard (enter from the edge)', space_gamer_2: 'quick start (home colonies)' };
 
+/** The way to win by terran planets: how many it takes depends on the map (Server/board/rules.py). `about`: the map is still to be made. */
+export const terranText = (n: number, about = false): string => `Control ${about ? 'about ' : ''}${n} terran planets`;
+/** The number for a map of the options, or for a random one with so many stars. */
+export function terranGoal(o: Json, mapId: string | null | undefined, stars: number): number {
+	return mapId ? (o.maps?.find((m: Json) => m.id === mapId)?.terran_goal ?? 10) : Math.max(3, Math.round(stars * (o.random_map?.terran_goal_per_star ?? 0)));
+}
+
 /** The game's settings as [what, value] rows. */
 export function settingsList(st: Json, map?: Json, names: Names = {}): [string, string][] {
 	const rows: [string, string][] = [];
@@ -58,7 +65,7 @@ export function settingsList(st: Json, map?: Json, names: Names = {}): [string, 
 	if (st.deadline_days || st.deadline_minutes)
 		rows.push(['Missing the time limit', st.missed_turn === 'skip' ? 'the turn is skipped (played as if ended without orders)' : 'the player leaves the game']);
 	rows.push(['Game length', st.turns ? `${st.turns} turns` : 'no turn limit']);
-	if (st.win_conditions?.length) rows.push(['Ways to win', st.win_conditions.map((w: string) => names[w] || w).join('; ')]);
+	if (st.win_conditions?.length) rows.push(['Ways to win', st.win_conditions.map((w: string) => (w === 'terran10' ? terranText(st.terran_goal || 10, st.terran_about) : names[w] || w)).join('; ')]);
 	rows.push(['Scenario', SCENARIOS[st.scenario] || st.scenario]);
 	rows.push(['Opening purchase', st.scenario && st.scenario !== 'standard' ? 'none (only in the standard scenario)' : st.opening_purchase ? 'on' : 'off']);
 	rows.push(['Races', `${RACE_MODES[st.race_choice] || st.race_choice || 'each player picks'}${st.shared_races ? '; players may share a race' : ''}`]);

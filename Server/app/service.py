@@ -515,10 +515,11 @@ class Service(describe.Describe, Records, Invites, Templates, Playing, Talk, Map
     def creation_options(self, u):
         """What the create form offers. `art_sets` are the client's built-in looks (R40-6); a game keeps the creator's choice."""
         maps = [{"id": r["id"], "name": r["name"], "max_players": r["max_players"], "stars": r["stars"],
+                 "terran_goal": r.get("terran_goal") or rules.terran_goal(self.store.get_map(r["id"])["map"]["stars"]),      # (a map saved before does not have it)
                  "private": r["status"] != "public", "builtin": bool(r.get("builtin"))}
                 for r in self._builtin_maps() + [x for x in self.store.list_maps()
                                                  if x["status"] == "public" or x.get("owner") == (u or {}).get("name")]]
-        return 200, {"maps": maps, "random_map": {"min": RANDOM_MAP_STARS[0], "max": RANDOM_MAP_STARS[1]},
+        return 200, {"maps": maps, "random_map": {"min": RANDOM_MAP_STARS[0], "max": RANDOM_MAP_STARS[1], "terran_goal_per_star": rules.terran_goal_per_star()},
                      "star_odds": star_odds(), "max_players": MAX_PLAYERS,
                      "ai_levels": list(AI_LEVELS) + ["random"],
                      "sides": rules.sides(), "optional_rules": rules.optional_rules()["rules"],
@@ -610,6 +611,7 @@ class Service(describe.Describe, Records, Invites, Templates, Playing, Talk, Map
         settings.win_conditions = people_win(settings.win_conditions, sum(s["kind"] != "ai" for s in seats))
         if any(c not in WIN_CONDITIONS for c in settings.win_conditions):
             errors.append("unknown way to win")
+        settings.terran_goal = rules.terran_goal(map_dict["stars"]) if "terran10" in settings.win_conditions else None
         for c in settings.win_conditions:
             need = WIN_CONDITIONS.get(c, {}).get("requires")
             if need and need not in settings.optional_rules:
