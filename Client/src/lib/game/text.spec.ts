@@ -113,6 +113,8 @@ describe('every kind of report line', () => {
 	const v = { ...view, result: { table: [{ player: 'p2', name: 'Alp (Bob)' }] } };
 	const say = (e: Record<string, unknown>) => new Words(v).reportLines([{ star: 'Vega', planet: 0, name: 'Scouts', ...e } as never])[0];
 	const cases: [string, Record<string, unknown>][] = [
+		["Traders of Alp sold 3 food and bought 2 goods at 'Vega' planet 1. You earned 1 EDP.", { type: 'market_visited', player: 'p1', by: 'p2', star: 'Vega', planet: 0, sold: { food: 3 }, bought: { goods: 2 }, duty: 1 }],
+		["Traders of Alp bought 2 goods at 'Vega' planet 1.", { type: 'market_visited', player: 'p1', by: 'p2', star: 'Vega', planet: 0, sold: {}, bought: { goods: 2 }, duty: 0 }],
 		["Fleet 'Scouts' arrived at 'Vega'.", { type: 'arrived', fleet: 'f' }],
 		["Fleet 'Scouts' stopped at 'Vega': enemy ships are there.", { type: 'stopped', fleet: 'f', reason: 'enemy' }],
 		["Fleet 'Scouts' stopped: it would leave command range.", { type: 'stopped', fleet: 'f', star: null, reason: 'range' }],

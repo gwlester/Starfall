@@ -229,6 +229,11 @@ export class Words {
 				case 'terraforming': lines.push(`${e.paid} EDP put into terraforming ${at(e)} (${e.put} in all).`); break;
 				case 'terraformed': lines.push(`Terraforming is done: ${at(e)} was ${PLANET[e.was]} and is ${PLANET[e.now]} now.`); break;
 				case 'trade_sold': lines.push(`Your traders sold ${e.count} ${e.cargo} at ${at(e)}${e.owner !== me ? ` (${side(e.owner)})` : ''} for ${e.paid} EDP.`); break;
+				case 'market_visited': {
+					const did = [...(shipCount(e.sold) ? [`sold ${cargoText(e.sold)}`] : []), ...(shipCount(e.bought) ? [`bought ${cargoText(e.bought)}`] : [])];
+					lines.push(`Traders of ${side(e.by)} ${did.join(' and ')} at ${at(e)}.${e.duty ? ` You earned ${e.duty} EDP.` : ''}`);
+					break;
+				}
 				case 'traders_chased': {
 					const mine = e.owner === me, took = Object.entries(e.taken as Record<string, Record<string, number>>).map(([p, s]) => `${shipsText(s)} captured by ${p === me ? 'you' : side(p)}`);
 					const parts = [...(shipCount(e.fled) ? [`${shipsText(e.fled)} ${e.scattered ? 'scattered' : 'fled'}`] : []), ...took, ...(shipCount(e.lost) ? [`${shipsText(e.lost)} destroyed`] : [])];

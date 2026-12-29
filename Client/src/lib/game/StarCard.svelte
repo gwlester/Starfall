@@ -4,7 +4,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import type { Game } from './game.svelte.ts';
-	import { SPECIES, asOf, basesText, wayText, coord, devices, marketText, plagueText, planetText, plural, stationed, damageLines, worksText } from './text.ts';
+	import { SPECIES, asOf, basesText, cargoText, wayText, coord, devices, marketText, plagueText, planetText, plural, stationed, damageLines, worksText } from './text.ts';
 	import Pic from './Pic.svelte';
 	import Passages from './Passages.svelte';
 	import Ships from './Ships.svelte';
@@ -141,7 +141,7 @@
 			{/if}
 			{#if here.length}
 				<div class="muted" data-testid="ships-here">Ships here:
-					{#each here as f, i (f.id ?? i)}<div>{f.mine ? `'${f.name}'` : g.words!.sideName(f.owner)}: <Ships ships={f.ships} dim={f.dim} loads={f.loads} color={g.colorOf(f.owner)} />{#if wayText(f)}{' '}({wayText(f)}){/if}</div>{/each}</div>
+					{#each here as f, i (f.id ?? i)}<div>{f.mine ? `'${f.name}'` : g.words!.sideName(f.owner)}: <Ships ships={f.ships} dim={f.dim} loads={f.loads} color={g.colorOf(f.owner)} />{#if !f.mine && f.cargo}{' '}(aboard: {cargoText(f.cargo) || 'nothing'}){/if}{#if wayText(f)}{' '}({wayText(f)}){/if}</div>{/each}</div>
 			{/if}
 		</div>
 	</section>

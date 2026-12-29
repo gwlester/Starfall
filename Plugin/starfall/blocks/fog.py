@@ -41,7 +41,7 @@ def known_game(ctx, sid: str):
     new.rng = GameRng("0" * 32)
     here = around(g, sid)
     seen = [(x, how) for x in g.groups.values() if x.owner != sid and (x.site in here or cloak.scanned(ctx, sid, x) or foresight.coming(ctx, sid, x)) and (how := cloak.look(ctx, sid, x))]
-    clear = [(x.pos, x.site, x.owner, dict(sorted(how["units"].items())), foresight.forecast(ctx, sid, x)) for x, how in seen if "dim" not in how]
+    clear = [(x.pos, x.site, x.owner, dict(sorted(how["units"].items())), foresight.forecast(ctx, sid, x) | (trade.aboard(ctx, sid, x) if how["units"] == x.units else {})) for x, how in seen if "dim" not in how]
     dim: dict = {}                                         # (not even how many groups they are)
     for x, how in seen:
         if "dim" in how:

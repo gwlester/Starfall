@@ -99,6 +99,21 @@ def places(ctx, sid: str, site: str) -> list:
     return out
 
 
+def _note(deals: dict, x, p, how: str, kind: str, n: int, duty: int = 0) -> None:
+    if x.owner in (p.owner, p.holder):
+        return
+    deal = deals.setdefault(p.id, (p, {"sold": {}, "bought": {}, "duty": 0}))[1]
+    deal[how][kind] = deal[how].get(kind, 0) + n
+    deal["duty"] += duty
+
+
+def aboard(ctx, sid: str, x) -> dict:
+    """What a seat sees of what the traders of another have aboard: all of it while they are on their route at a market of its own that they may use."""
+    if not data(ctx) or x.site is None or "trade" not in x.flags or not is_trader(ctx, x) or not any(sid == (p.holder or p.owner) for p in places(ctx, x.owner, x.site)):
+        return {}
+    return {"aboard": dict(x.flags.get("cargo", {}))}
+
+
 def about(x) -> dict:
     """What its owner sees of a trader on its route."""
     t = x.flags.get("trade")
@@ -163,8 +178,11 @@ class Trade(Block):
                 continue
             if x.site == t["stops"][t["next"]]:
                 other = t["stops"][1 - t["next"]]
-                self._sell(ctx, d, x)
-                self._load(ctx, d, x, other)
+                deals: dict = {}
+                self._sell(ctx, d, x, deals)
+                self._load(ctx, d, x, other, deals)
+                for p, deal in deals.values():             # (the owner of a foreign market hears what went over its counter)
+                    ctx.emit("dealt", seat=p.owner, by=x.owner, site=x.site, part=p.index, **deal)
                 t["next"] = 1 - t["next"]
                 self._go(ctx, x, other)
             elif not x.route:
@@ -183,7 +201,7 @@ class Trade(Block):
             x.route, x.goal = list(route), goal
 
     @staticmethod
-    def _sell(ctx, d, x) -> None:
+    def _sell(ctx, d, x, deals: dict) -> None:
         cargo, here = x.flags.pop("cargo", {}), places(ctx, x.owner, x.site)
         way = dist(ctx.map.pos[x.flags["from"]], ctx.map.pos[x.site]) if cargo else 0
         room, kept = hold(ctx, x), {}                      # ships that were lost took their cargo along
@@ -201,6 +219,7 @@ class Trade(Block):
                 duty = k // d["duty"] if d["duty"] and x.owner not in (p.owner, p.holder) else 0
                 if duty:
                     p.stores[d["purse"]] = p.store(d["purse"]) + duty
+                _note(deals, x, p, "sold", kind, k, duty)
                 ctx.emit("sold", seat=x.owner, group=x.id, site=x.site, part=p.index, cargo=kind, count=k, paid=k * each, owner=p.owner, duty=duty)
             if n:
                 kept[kind] = n
@@ -212,7 +231,7 @@ class Trade(Block):
             p.stores[d["purse"]] = p.store(d["purse"]) + x.flags.pop("money")
 
     @staticmethod
-    def _load(ctx, d, x, other: str) -> None:
+    def _load(ctx, d, x, other: str, deals: dict) -> None:
         g, cargo = ctx.game, x.flags.get("cargo", {})
         way, there = dist(ctx.map.pos[x.site], ctx.map.pos[other]), places(ctx, x.owner, other)
         room = hold(ctx, x) - sum(cargo.values())
@@ -222,6 +241,7 @@ class Trade(Block):
                 n = min(room, makes(ctx, d, kind, p) - m["out"].get(kind, 0), sum(q.store(d["people"]) // d["takes"] for q in there if price(ctx, d, kind, q, way)) - cargo.get(kind, 0))
                 if n > 0:
                     m["out"][kind] = m["out"].get(kind, 0) + n
+                    _note(deals, x, p, "bought", kind, n)
                     cargo[kind] = cargo.get(kind, 0) + n
                     room -= n
         if cargo:

@@ -363,6 +363,7 @@ You then know the planets there as if you had explored them. Ships that travel t
 <li><b>Markets are not endless.</b> What a planet has to sell and how much it buys depends on its people and factories. Open its star to see. Every 4 turns there is new stock.</li>
 <li><b>Exotic:</b> you can trade with players you have met. A colony of another race pays from 2 EDP less to 3 more than usual. Each colony has its own taste, it changes every 4 turns, and you only learn it when you arrive.</li>
 <li>The money is added to what a colony of yours has at its next production. A trader that earned it abroad brings it home first. The owner of a foreign market earns 1 EDP for every 2 units you sell there.</li>
+<li><b>Visitors at your markets:</b> History tells you what the traders of others sold and bought at your colonies, and what you earned. While they are there, the star card and the list of enemy ships show what they have aboard. Others see the same of your traders at their colonies.</li>
 <li><b>Known stars only:</b> traders go only to stars you have explored, or that another player has told you about. They do not explore.</li>
 <li>Traders have no weapons, and are 1 hex a turn slower than your other ships. A fleet with a trader in it goes at the trader's speed. Command range does not matter to them.</li></ul>
 <p><b>Danger.</b> The colony they visit leaves traders alone. Other warships do not:</p>

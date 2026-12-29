@@ -152,6 +152,37 @@ def test_what_a_player_sees(g):
     assert set(theirs["market"]) == {"prices", "exotic"} and "works" not in theirs
 
 
+def test_the_owner_of_a_market_sees_what_visitors_carry_and_hears_what_they_trade(g):
+    g, terran, barren = g
+    for s in g.seats:
+        s.info |= {"title": s.id, "color": "#fff"}
+    g.seat("p2").met, g.seat("p1").met = ["p1"], ["p2"]
+    for s in (terran, barren):
+        g.sites[s.parent].known_by = ["p1", "p2"]
+    barren.owner = "p2"
+    x = g.groups["t"] = Group("t", "p2", {"trader_small": 1}, g.sites[terran.parent].pos, terran.parent, flags={"cargo": {"metals": 2}, "from": barren.parent})
+    g.groups["idle"] = Group("idle", "p2", {"trader_medium": 1}, x.pos, x.site, flags={"cargo": {"goods": 1}, "from": barren.parent})
+    g.orders = {"p2": [{"do": "trade", "group": "t", "stops": [terran.parent, barren.parent]}]}
+    c = step(g, "trade")
+    happened = []
+    c.emit = lambda kind, **k: happened.append({"type": kind, "round": g.round, **k})
+    trade.Trade().run(c)
+    heard = [e for e in fog.report(c, "p1", happened) if e["type"] == "dealt"]
+    assert heard == [{"type": "dealt", "round": 5, "seat": "p1", "by": "p2", "site": terran.parent, "part": 0, "sold": {"metals": 2}, "bought": {"food": 3}, "duty": 1}]
+    assert tr.event_to_old(heard[0]) == {"type": "market_visited", "player": "p1", "by": "p2", "star": terran.parent, "planet": 0, "sold": {"metals": 2}, "bought": {"food": 3}, "duty": 1, "turn": 5}
+    assert not [e for e in fog.report(c, "p2", happened) if e["type"] == "dealt"]
+    seen = lambda sid: sorted((sum(o["units"].values()), *o["units"], o.get("aboard")) for o in fog.view(Context(E.pack, g), sid)["others"])          # noqa: E731
+    assert seen("p1") == [(1, "trader_medium", None), (1, "trader_small", {"food": 3})]
+    # on its way, or where there is no market of theirs, nobody sees into it; the goods at home are nobody else's business
+    x.site = next(s.id for s in g.top_sites() if s.id not in (terran.parent, barren.parent))
+    assert trade.aboard(c, "p1", x) == {}
+    x.site = barren.parent
+    assert trade.aboard(c, "p1", x) == {}
+    g.orders, happened[:] = {}, []
+    trade.Trade().run(c)
+    assert [e["type"] for e in happened if e["type"] in ("sold", "dealt")] == ["sold"]
+
+
 @pytest.mark.parametrize("rules,lives,income", [((), 40, 60), (("overcrowding",), 60, 30)])
 def test_people_over_the_limit(rules, lives, income):
     """They die; or they stay, earn nothing, and the colony loses 1 EDP for every 2 million of them."""
