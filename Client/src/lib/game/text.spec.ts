@@ -114,6 +114,11 @@ describe('every kind of report line', () => {
 	const say = (e: Record<string, unknown>) => new Words(v).reportLines([{ star: 'Vega', planet: 0, name: 'Scouts', ...e } as never])[0];
 	const cases: [string, Record<string, unknown>][] = [
 		["Traders of Alp sold 3 food and bought 2 goods at 'Vega' planet 1. You earned 1 EDP.", { type: 'market_visited', player: 'p1', by: 'p2', star: 'Vega', planet: 0, sold: { food: 3 }, bought: { goods: 2 }, duty: 1 }],
+		["Traders of Alp may no longer trade at your colonies.", { type: 'market_rule', by: 'p1', to: 'p2', open: false }],
+		["Traders of Alp may trade at your colonies again.", { type: 'market_rule', by: 'p1', to: 'p2', open: true }],
+		["Alp no longer lets your traders trade at their colonies.", { type: 'market_rule', by: 'p2', to: 'p1', open: false }],
+		["Alp lets your traders in again.", { type: 'market_rule', by: 'p2', to: 'p1', open: true }],
+		["Your traders are not let in at 'Vega' any more and go to 'Mira'.", { type: 'traders_turned_back', player: 'p1', fleet: 'f', star: 'Vega', to: 'Mira' }],
 		["Traders of Alp bought 2 goods at 'Vega' planet 1.", { type: 'market_visited', player: 'p1', by: 'p2', star: 'Vega', planet: 0, sold: {}, bought: { goods: 2 }, duty: 0 }],
 		["Fleet 'Scouts' arrived at 'Vega'.", { type: 'arrived', fleet: 'f' }],
 		["Fleet 'Scouts' stopped at 'Vega': enemy ships are there.", { type: 'stopped', fleet: 'f', reason: 'enemy' }],

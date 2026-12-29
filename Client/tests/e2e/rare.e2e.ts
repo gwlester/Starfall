@@ -152,6 +152,7 @@ test('the score, the ways to win and the players', async ({ page }) => {
 	const p = await pretendGame(page, busy);
 	Object.assign(p.view.me, { capital: { star: 'Alcor', planet: 0, carrier: null, fallen: null }, target: 'p7', advantage_text: 'your ships are fast' });
 	p.view.guards = { star: 'Barnard', state: 'standing' };
+	p.view.markets = { out: [], by: ['p7'] };
 	p.view.score = { points: 1, terran: 0, sub_terran: 1, population: 20 };
 	p.view.limits = { turns: null, win_conditions: [{ id: 'terran6', name: '6 terran planets' }, { id: 'pop500', name: '500 million people' }, { id: 'odd', name: 'Another way' }] };
 	await p.open();
@@ -167,6 +168,15 @@ test('the score, the ways to win and the players', async ({ page }) => {
 	await expect(panel).toContainText('Your advantage: your ships are fast');
 	await expect(panel).toContainText('1 player not met yet.');
 	const alp = page.locator('[data-player="p7"]');
+	const may = alp.getByLabel('May trade at my colonies');
+	await expect(alp.locator('[data-market]')).toContainText('Does not let your traders in.');
+	await expect(may).toBeChecked();
+	await may.uncheck();
+	await expect(alp.locator('[data-market]')).toContainText('from next turn no longer');
+	await expect.poll(() => p.asked.filter((x) => x.path === 'orders').at(-1)?.body).toEqual({ orders: [{ type: 'market', player: 'p7', open: false }] });
+	await page.screenshot({ path: test.info().outputPath('market.png') });
+	await may.check();
+	await expect(alp.locator('[data-market]')).not.toContainText('from next turn');
 	await alp.getByRole('button', { name: 'Vega' }).click();
 	await expect(page.locator('[data-card="Vega"]')).toBeVisible();
 	await alp.getByLabel('Your private name for them').fill('Goats');

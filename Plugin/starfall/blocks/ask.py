@@ -10,7 +10,7 @@ def allowed(ctx) -> list[str] | None:
     """The orders there are in this game."""
     from . import habitat, harvest, passages, plagues, trade
     allow = ctx.step.get("allow")
-    return [*allow, *["release"] * bool(plagues.data(ctx)), *["trade"] * bool(trade.data(ctx)), *["jump"] * bool(passages.data(ctx)), *["cut_swarm"] * bool(harvest.data(ctx)), *["unfold"] * bool(habitat.data(ctx)), *["win_over"] * bool(foresight.data(ctx)), *["dispel"] * bool(illusions.data(ctx))] if allow else allow
+    return [*allow, *["release"] * bool(plagues.data(ctx)), *["trade", "market"] * bool(trade.data(ctx)), *["jump"] * bool(passages.data(ctx)), *["cut_swarm"] * bool(harvest.data(ctx)), *["unfold"] * bool(habitat.data(ctx)), *["win_over"] * bool(foresight.data(ctx)), *["dispel"] * bool(illusions.data(ctx))] if allow else allow
 
 
 @register("ask")

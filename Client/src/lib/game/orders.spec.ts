@@ -16,6 +16,7 @@ describe('orders', () => {
 		{ type: 'destroy_factories', star: 'Mira', planet: 0, count: 4 },
 		{ type: 'load_capital', fleet_id: 'f3' },
 		{ type: 'release', star: 'Mira', planet: 1, plague: 'p1-2' },
+		{ type: 'market', player: 'p2', open: false },
 		{ type: 'standing', targeting: 'weakest', visitors: 'forbid', quarantine: true },
 		{ type: 'standing', fleet_id: 'f1', withdraw: { mode: 'never' } },
 		{ type: 'split', fleet_id: 'f1', ships: { scout: 1 }, new_id: 'x' }
@@ -28,6 +29,15 @@ describe('orders', () => {
 		const back = o.list();
 		expect(back).toHaveLength(pending.length);
 		for (const p of pending) expect(back).toContainEqual(p);
+	});
+	it('forgets a market rule that changes nothing', () => {
+		const o = new Orders(fakeGame(() => ({ ok: true })));
+		o.sync({ turn: 1, pending: [] });
+		o.setMarket('p2', false, true);
+		expect(o.list()).toEqual([{ type: 'market', player: 'p2', open: false }]);
+		o.setMarket('p2', true, true);
+		expect(o.list()).toEqual([]);
+		o.stop();
 	});
 	it('releases each plague at one place only', () => {
 		const o = new Orders(fakeGame(() => ({ ok: true })));

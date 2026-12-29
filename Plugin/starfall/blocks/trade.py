@@ -8,6 +8,9 @@ A `when` names facts about a part and what they must be: its attributes, and "ha
 
 Order: {"do": "trade", "group", "stops": [site, site]}. At each stop a trader sells what sells there, then takes what brings most at the other.
 What it is paid at a site of its own goes into that site's purse; elsewhere it carries the money until it comes to one.
+Order: {"do": "market", "seat": another one, "open": true or false}: may its traders use the markets of this seat? They may until told otherwise. Carried
+out after this round's trading, so there is a round to react in; both seats hear of it. Traders under way to such a place turn back by themselves.
+Mark: "closed" {seat: [the seats it lets in no more]}. A trader that is not let in has no host there: it is an enemy like any other.
 Flags: a group's "trade" {stops, next}, "cargo" {kind: n}, "from", "money"; a part's "market" {since, out {kind: n}, in {kind: n}, taste {kind: change of price}}.
 """
 from __future__ import annotations
@@ -16,6 +19,9 @@ from gamekit.blocks import Block, register
 from gamekit.geometry import dist
 from gamekit.state import NOBODY
 from . import foresight, sites
+
+
+SHUT = "your traders are not let in there"
 
 
 def data(ctx) -> dict | None:
@@ -87,14 +93,14 @@ def market(ctx, d: dict, p) -> dict:
 
 
 def places(ctx, sid: str, site: str) -> list:
-    """The markets a seat may use at a site: its own, and those of others it has met who let traders in."""
+    """The markets a seat may use at a site: its own, and those of others it has met who let its traders in."""
     g, out = ctx.game, []
     for p in g.parts(g.sites[site]):
         if p.owner in (None, NOBODY) or p.holder not in (None, sid):
             continue
         if foresight.hidden(ctx, sid, p):
             continue
-        if sid in (p.owner, p.holder) or p.owner in g.seat(sid).met and g.seat(p.owner).standing.get("traders", "welcome") == "welcome":
+        if sid in (p.owner, p.holder) or p.owner in g.seat(sid).met and not barred(ctx, sid, p.owner):
             out.append(p)
     return out
 
@@ -112,6 +118,26 @@ def aboard(ctx, sid: str, x) -> dict:
     if not data(ctx) or x.site is None or "trade" not in x.flags or not is_trader(ctx, x) or not any(sid == (p.holder or p.owner) for p in places(ctx, x.owner, x.site)):
         return {}
     return {"aboard": dict(x.flags.get("cargo", {}))}
+
+
+def barred(ctx, sid: str, host: str) -> bool:
+    """Does this host keep the traders of this seat out?"""
+    return sid in ctx.game.marks.get("closed", {}).get(host, [])
+
+
+def shut(ctx, sid: str, site: str) -> bool:
+    """Has this seat no market there because somebody keeps it out?"""
+    return not places(ctx, sid, site) and any(p.owner and barred(ctx, sid, p.owner) and not foresight.hidden(ctx, sid, p) for p in ctx.game.parts(ctx.game.sites[site]))
+
+
+def known(ctx, sid: str) -> dict:
+    """What a seat knows of closed markets: whom it keeps out, and who keeps it out."""
+    return {host: list(who) if host == sid else [sid] for host, who in ctx.game.marks.get("closed", {}).items() if who and (host == sid or sid in who)}
+
+
+def rules_of(ctx, sid: str) -> dict:
+    closed = ctx.game.marks.get("closed", {})
+    return {"out": sorted(closed.get(sid, [])), "by": sorted(h for h, who in closed.items() if h != sid and sid in who)}
 
 
 def about(x) -> dict:
@@ -147,6 +173,12 @@ def left_alone(ctx, x) -> bool:
 def check_orders(ctx, sid: str, actions: list[dict]) -> list[tuple[int, str]]:
     g, bad = ctx.game, []
     for i, a in enumerate(actions):
+        if a["do"] == "market":
+            other = a.get("seat")
+            if not isinstance(a.get("open"), bool) or other == sid or all(s.id != other for s in g.seats):
+                bad.append((i, "a market is open or closed to another player"))
+            elif other not in g.seat(sid).met:
+                bad.append((i, "you have not met that player"))
         if a["do"] != "trade":
             continue
         x, stops = g.groups.get(a.get("group")), a.get("stops")
@@ -158,6 +190,8 @@ def check_orders(ctx, sid: str, actions: list[dict]) -> list[tuple[int, str]]:
             bad.append((i, "a trade route has two different stars"))
         elif any(sid not in g.sites[s].known_by for s in stops):
             bad.append((i, "you do not know both stars"))
+        elif any(shut(ctx, sid, s) for s in stops):
+            bad.append((i, SHUT))
     return bad
 
 
@@ -187,11 +221,43 @@ class Trade(Block):
                 self._go(ctx, x, other)
             elif not x.route:
                 self._go(ctx, x, t["stops"][t["next"]])
+        for sid in sorted(g.orders):
+            for a in g.orders[sid]:
+                if a["do"] == "market" and not check_orders(ctx, sid, [a]) and a["open"] == barred(ctx, a["seat"], sid):
+                    out = g.marks.setdefault("closed", {}).setdefault(sid, [])
+                    out.remove(a["seat"]) if a["open"] else out.append(a["seat"])
+                    ctx.emit("market_rule", seats=sorted([sid, a["seat"]]), by=sid, to=a["seat"], open=a["open"])
+                    if not a["open"]:
+                        self._turn_back(ctx, a["seat"])
         return True
+
+    @staticmethod
+    def _turn_back(ctx, sid: str) -> None:
+        """Its traders that are at or on their way to a place where they are not let in any more go to the other end of their route, or else home."""
+        g, pos = ctx.game, ctx.map.pos
+        homes = [s for s in sorted({p.parent for p in g.settled(sid) if p.holder is None and p.owner == sid})]
+        for _, x in sorted(g.groups.items()):
+            t = x.flags.get("trade")
+            if x.owner != sid or not t or x.pos is None or not shut(ctx, sid, t["stops"][t["next"]]):
+                continue
+            place, to = t["stops"][t["next"]], t["stops"][1 - t["next"]]
+            if places(ctx, sid, to):
+                t["next"] = 1 - t["next"]
+            else:
+                x.flags.pop("trade")
+                to = min(homes, key=lambda s: (dist(x.pos, pos[s]), s), default=None)
+            x.left = None
+            x.route, x.goal = (ctx.map.obstacles.route(x.pos, pos[to])[1:], to) if to and x.site != to else ([], None)
+            ctx.emit("turned_back", seat=sid, group=x.id, site=place, to=to)
 
     @staticmethod
     def _go(ctx, x, to: str) -> None:
         from . import travel
+        if shut(ctx, x.owner, to):
+            x.flags.pop("trade")
+            x.route, x.goal = [], None
+            ctx.emit("trade_stopped", seat=x.owner, group=x.id, site=x.site, reason=SHUT)
+            return
         x.left = None                                      # (whoever trades goes to and fro)
         bad, route, goal = travel.plan(ctx, x.owner, {"do": "move", "group": x.id, "to": to})
         if bad:

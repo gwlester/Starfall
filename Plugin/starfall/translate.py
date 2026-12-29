@@ -191,6 +191,7 @@ ORDER = {   # the first engine's order type -> (action, {old field: new field})
     "load_capital": ("load_capital", {"fleet_id": "group"}),
     "land_capital": ("land_capital", {"fleet_id": "group", "planet": "part"}),
     "trade": ("trade", {"fleet_id": "group", "stops": "stops"}),
+    "market": ("market", {"player": "seat", "open": "open"}),
     "jump": ("jump", {"fleet_id": "group", "way": "way", "start": "from", "to": "to"}),
     "release": ("release", {"star": "site", "planet": "part", "plague": "plague"}),
 }
@@ -255,6 +256,8 @@ EVENT = {   # new type -> (the first engine's type, {new field: old field})
     "dimmed": ("star_dimmed", {"seats": "participants", "site": "star"}),
     "sold": ("trade_sold", {"seat": "player", "group": "fleet", "site": "star", "part": "planet"}),
     "dealt": ("market_visited", {"seat": "player", "site": "star", "part": "planet"}),
+    "market_rule": ("market_rule", {"seats": "participants"}),
+    "turned_back": ("traders_turned_back", {"seat": "player", "group": "fleet", "site": "star"}),
     "trade_stopped": ("trade_stopped", {"seat": "player", "group": "fleet", "site": "star"}),
     "chased": ("traders_chased", {"seats": "participants", "site": "star"}),
     "prize_home": ("prize_home", {"seat": "player", "site": "star", "units": "ships"}),
@@ -432,7 +435,7 @@ def view_to_old(v: dict) -> dict:
                    "advantage": info.get("advantage"), "target": info.get("target"), "status": OLD_STATUS.get(me["status"], me["status"]),
                    "speed": me["speed"], "range": me["reach"], "capital": capital_to_old(v.get("capital"))},
             "players": [_player(s, sid, info.get("labels") or {}) for s in v["seats"]], "research": _research(v),
-            "score": score_to_old(v["score"]), "guards": {"star": v["guards"]["site"], "state": v["guards"]["state"]} if "guards" in v else None} | ({"plagues": v["plagues"]} if "plagues" in v else {}) | ({"passages": _passages(v["passages"])} if "passages" in v else {}) | ({"dim_stars": v["swarms"]} if "swarms" in v else {}) | ({"foresight": _foresight(v["foresight"])} if "foresight" in v else {})
+            "score": score_to_old(v["score"]), "guards": {"star": v["guards"]["site"], "state": v["guards"]["state"]} if "guards" in v else None} | ({"plagues": v["plagues"]} if "plagues" in v else {}) | ({"passages": _passages(v["passages"])} if "passages" in v else {}) | ({"markets": v["markets"]} if "markets" in v else {}) | ({"dim_stars": v["swarms"]} if "swarms" in v else {}) | ({"foresight": _foresight(v["foresight"])} if "foresight" in v else {})
 
 
 def _foresight(f: dict) -> dict:

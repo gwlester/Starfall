@@ -114,6 +114,8 @@ def known_game(ctx, sid: str):
         new.marks["seen"], new.marks["foretold"] = {sid: when}, foresight.foretold(ctx, sid)
     if "passages" in g.marks:
         new.marks["passages"] = passages.known(ctx, sid)
+    if shut := trade.known(ctx, sid):
+        new.marks["closed"] = shut
     for x in new.groups.values():
         x.flags.pop("carries", None), x.flags.pop("strain", None)
     for s in new.sites.values():
@@ -161,6 +163,8 @@ def view(ctx, sid: str) -> dict:
         out["guards"] = g.marks["guards"]
     if "passages" in g.marks:
         out["passages"] = {k: g.marks["passages"][k] for k in ("ways", "ruins", "shut")} | {"gates": passages.gates(c, sid)}
+    if trade.data(c):
+        out["markets"] = trade.rules_of(c, sid)
     if "swarms" in g.marks:
         out["swarms"] = g.marks["swarms"]
     if "plagues" in g.marks:

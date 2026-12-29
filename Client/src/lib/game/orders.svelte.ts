@@ -31,6 +31,8 @@ export class Orders {
 	assim = $state<Record<string, boolean>>({});
 	/** Plagues to release: "star#planet" -> which one. */
 	release = $state<Record<string, string>>({});
+	/** Players whose traders I let in, or keep out, from the next turn on. */
+	markets: Record<string, boolean> = $state({});
 	/** Trade routes given this turn: a fleet of traders -> the two stars. */
 	trades = $state<Record<string, string[]>>({});
 	/** Through a wormhole or a gate: a fleet -> which one, and where it comes out. */
@@ -109,6 +111,7 @@ export class Orders {
 		this.unfold = {};
 		this.release = {};
 		this.trades = {};
+		this.markets = {};
 		this.jumps = {};
 		this.capital = [];
 		this.standing = null;
@@ -125,6 +128,7 @@ export class Orders {
 			else if (o.type === 'dispel') this.dispel[o.fleet_id ?? o.star + '#' + o.planet] = true;
 			else if (o.type === 'release') this.release[o.star + '#' + o.planet] = o.plague;
 			else if (o.type === 'trade') this.trades[o.fleet_id] = o.stops;
+			else if (o.type === 'market') this.markets[o.player] = o.open;
 			else if (o.type === 'jump') this.jumps[o.fleet_id] = { way: o.way, start: o.start ?? null, to: o.to };
 			else if (o.type === 'load_capital' || o.type === 'land_capital') this.capital.push(o);
 			else if (o.type === 'standing') {
@@ -166,6 +170,7 @@ export class Orders {
 			out.push({ type: 'release', star, planet: +planet, plague });
 		}
 		for (const [fleet_id, stops] of Object.entries(this.trades)) out.push({ type: 'trade', fleet_id, stops });
+		for (const [player, open] of Object.entries(this.markets)) out.push({ type: 'market', player, open });
 		for (const [fleet_id, j] of Object.entries(this.jumps)) out.push({ type: 'jump', fleet_id, ...j });
 		out.push(...this.capital);
 		if (this.standing) out.push({ type: 'standing', ...this.standing });
@@ -277,6 +282,12 @@ export class Orders {
 		delete this.previews[fid];
 		if (stops) this.trades[fid] = stops;
 		else delete this.trades[fid];
+		this.changed();
+	}
+	/** May this player's traders use my markets from the next turn on? `now`: may they already? */
+	setMarket(player: string, open: boolean, now: boolean): void {
+		if (open === now) delete this.markets[player];
+		else this.markets[player] = open;
 		this.changed();
 	}
 	/** Plan a landing, or change the one already planned for that place; a count of 0 takes it back. */

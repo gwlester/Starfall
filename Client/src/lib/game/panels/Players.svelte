@@ -11,6 +11,8 @@
 	const me = $derived(P.find((p: Json) => p.me));
 	const met = $derived(P.filter((p: Json) => p.met && !p.me));
 	const unmet = $derived(P.filter((p: Json) => !p.met));
+	const over = $derived(!!g.view?.me.left || g.view?.phase === 'finished');
+	const open = (p: Json) => !g.view.markets.out.includes(p.id);
 	const edits: Record<string, { name: string; color: string }> = $state({});
 	const cur = (p: Json) => edits[p.id] || { name: p.side_name, color: p.color };
 	const set = (p: Json, k: 'name' | 'color', x: string) => (edits[p.id] = { ...cur(p), [k]: x });
@@ -41,6 +43,11 @@
 		<div class="muted met">{#if p.met_turn != null}First met on turn {p.met_turn}{#if p.met_star}{' '}at <button class="link" onclick={() => g.openStar(p.met_star)}>{p.met_star}</button>{/if}.{:else}Met before this game recorded where (see History).{/if}</div>
 		{#if g.view.foresight?.foretold?.[p.id]}
 			<div class="muted" data-foretold>{foretold(g.view.foresight.foretold[p.id])}</div>
+		{/if}
+		{#if g.view.markets && p.status === 'active'}
+			<div class="met" data-market><label><input type="checkbox" checked={g.orders.markets[p.id] ?? open(p)} disabled={over} onchange={(e) => g.orders.setMarket(p.id, e.currentTarget.checked, open(p))} /> May trade at my colonies</label>
+				{#if p.id in g.orders.markets}<span class="ok">from next turn {open(p) ? 'no longer' : 'again'}</span>{/if}
+				{#if g.view.markets.by.includes(p.id)}<div class="muted">Does not let your traders in.</div>{/if}</div>
 		{/if}
 		<div class="row">
 			<input aria-label="Your private name for them" maxlength="24" value={cur(p).name} oninput={(e) => set(p, 'name', e.currentTarget.value)} />

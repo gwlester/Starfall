@@ -27,7 +27,7 @@ from .blocks import ask, explore, fog, passages, produce, tally, travel
 
 TYPES = {"MoveOrder": "move", "DebarkOrder": "debark", "SplitOrder": "split", "MergeOrder": "merge", "DissolveOrder": "dissolve", "StandingOrder": "standing",
          "SkipExploreOrder": "skip_explore", "RavageOrder": "ravage", "ProductionOrder": "production", "DestroyFactoriesOrder": "destroy_factories",
-         "LoadCapitalOrder": "load_capital", "LandCapitalOrder": "land_capital", "ReleaseOrder": "release", "TradeOrder": "trade", "JumpOrder": "jump", "CutSwarmOrder": "cut_swarm", "AssimilateOrder": "assimilate", "DispelOrder": "dispel", "UnfoldOrder": "unfold"}
+         "LoadCapitalOrder": "load_capital", "LandCapitalOrder": "land_capital", "ReleaseOrder": "release", "TradeOrder": "trade", "MarketOrder": "market", "JumpOrder": "jump", "CutSwarmOrder": "cut_swarm", "AssimilateOrder": "assimilate", "DispelOrder": "dispel", "UnfoldOrder": "unfold"}
 WIN_NAMES = {"last_human": "Last human standing", "terran10": "Control 10 terran planets", "pop500": "500 million of your own people",
              "guarded_system": "Take the guarded star (Draconis on the original map) from its 5 neutral guards (turns the guards on)",
              "secret_target": "Secret target: win when the player you were given is eliminated (needs rule D)"}

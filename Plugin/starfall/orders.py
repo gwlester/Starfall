@@ -157,6 +157,13 @@ class TradeOrder:
 
 
 @dataclass
+class MarketOrder:
+    """Trade: may the traders of another player use the markets of this one? From the next turn on."""
+    player: str
+    open: bool
+
+
+@dataclass
 class JumpOrder:
     """Wormholes and gates: a fleet flies to one end and goes through. `way`: the wormhole's id and `to` 0 or 1 (the end where it comes out), or "gate" and
     the stars `start` and `to`."""
@@ -219,6 +226,10 @@ def parse(items: list[dict]) -> OrderSet:
                 out.append(ReleaseOrder(str(d["star"]), int(d["planet"]), str(d["plague"])))
             elif kind == "trade":
                 out.append(TradeOrder(str(d["fleet_id"]), [str(s) for s in d["stops"]]))
+            elif kind == "market":
+                if not isinstance(d["open"], bool):
+                    raise OrderParseError(f"order {i}: open must be true or false")
+                out.append(MarketOrder(str(d["player"]), d["open"]))
             elif kind == "jump":
                 gate = d["way"] == "gate"
                 out.append(JumpOrder(str(d["fleet_id"]), str(d["way"]), str(d["to"]) if gate else int(d["to"]), str(d["start"]) if gate else None))

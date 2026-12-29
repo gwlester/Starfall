@@ -247,6 +247,8 @@ export class Words {
 				case 'jump_failed': lines.push(`Fleet '${e.name}' could not go through: ${e.reason}.`); break;
 				case 'passage_found': lines.push(`Found ${e.loose ? 'an unstable wormhole' : e.loose === false ? 'a stable wormhole' : 'a wormhole'}, ${e.name}, at ${e.ends.map((x: End) => (x.star ? placeStar(x.star) : coord(x.pos))).join(' and ')}${e.leads ? '' : '. Nobody of yours knows where it leads'}.`); break;
 				case 'archive_found': lines.push(`Your settlers at ${placeStar(e.star)} read the archive in the ruins: ${e.points} EDP toward ${nice(e.tech)}.`); break;
+				case 'market_rule': lines.push(e.by === me ? `Traders of ${side(e.to)} may ${e.open ? 'trade at your colonies again' : 'no longer trade at your colonies'}.` : `${side(e.by)} ${e.open ? 'lets your traders in again' : 'no longer lets your traders trade at their colonies'}.`); break;
+				case 'traders_turned_back': lines.push(`Your traders are not let in at ${placeStar(e.star)} any more${e.to ? ` and go to ${placeStar(e.to)}` : ''}.`); break;
 				case 'trade_stopped': lines.push(`Your traders at ${placeStar(e.star)} gave up their route: ${e.reason}.`); break;
 				case 'plague_project': lines.push(e.worked ? `Your scientists made a plague: ${plagueText(e)}. A fleet at a star where they live can release it.`
 					: `The project for a plague against ${SPECIES[e.against] || e.against} failed this time.`); break;

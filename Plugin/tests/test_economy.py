@@ -183,6 +183,70 @@ def test_the_owner_of_a_market_sees_what_visitors_carry_and_hears_what_they_trad
     assert [e["type"] for e in happened if e["type"] in ("sold", "dealt")] == ["sold"]
 
 
+def abroad():
+    """p2's colony is the barren one; p1's trader goes to and fro between the two."""
+    g, terran, barren = game()
+    for s in g.seats:
+        s.info |= {"title": s.id, "color": "#fff"}
+    g.seat("p2").met, g.seat("p1").met, barren.owner = ["p1"], ["p2"], "p2"
+    for s in (terran, barren):
+        g.sites[s.parent].known_by = ["p1", "p2"]
+    here = g.sites[barren.parent]
+    x = g.groups["t"] = Group("t", "p1", {"trader_small": 1}, here.pos, here.id, flags={"trade": {"stops": [terran.parent, here.id], "next": 1}, "cargo": {"food": 3}, "from": terran.parent})
+    c, happened = step(g, "trade"), []
+    c.emit = lambda kind, **k: happened.append({"type": kind, "round": g.round, **k})
+    return g, terran, barren, x, c, happened
+
+
+def test_a_player_keeps_the_traders_of_another_out():
+    g, terran, barren, x, c, happened = abroad()
+    g.groups["w"] = Group("w", "p2", {"corvette": 2}, x.pos, x.site)
+    assert trade.left_alone(c, x)
+    no = {"do": "market", "seat": "p1", "open": False}
+    g.orders = {"p2": [no]}
+    trade.Trade().run(c)
+    assert [e["type"] for e in happened] == ["sold", "dealt", "market_rule"]                                # it still sold, and is on its way home
+    assert x.goal == terran.parent and "trade" in x.flags and not trade.left_alone(c, x)
+    told = {s: [tr.event_to_old(e) for e in fog.report(c, s, happened) if e["type"] == "market_rule"] for s in ("p1", "p2", "p3")}
+    assert told["p1"] == told["p2"] == [{"type": "market_rule", "participants": ["p1", "p2"], "by": "p2", "to": "p1", "open": False, "turn": 5}] and not told.get("p3")
+    v = {s: fog.view(Context(E.pack, g), s) for s in ("p1", "p2")}
+    assert (v["p1"]["markets"], v["p2"]["markets"]) == ({"out": [], "by": ["p2"]}, {"out": ["p1"], "by": []})
+    assert not any("market" in p for s in v["p1"]["sites"] for p in s["parts"] if p["owner"] == "p2")
+    # at home it hears that the other end is closed, and nobody can give it that route again
+    g.orders, happened[:], x.site, x.pos, x.route = {}, [], terran.parent, g.sites[terran.parent].pos, []
+    trade.Trade().run(c)
+    assert [(e["type"], e.get("reason")) for e in happened] == [("trade_stopped", trade.SHUT)] and "trade" not in x.flags and not x.route
+    again = [{"do": "trade", "group": "t", "stops": [terran.parent, barren.parent]}]
+    assert trade.check_orders(Context(E.pack, fog.known_game(c, "p1")), "p1", again) == [(0, trade.SHUT)]
+    g.orders = {"p2": [no | {"open": True}]}
+    trade.Trade().run(c)
+    assert happened[-1]["open"] is True and not trade.check_orders(c, "p1", again) and trade.rules_of(c, "p1") == {"out": [], "by": []}
+
+
+def test_traders_under_way_turn_back_when_a_market_closes():
+    for more in (False, True):                             # (more: the other end is closed as well, so it goes to the nearest colony of its own)
+        g, terran, barren, x, c, happened = abroad()
+        x.site, x.pos, x.goal, x.route = None, (x.pos[0] + 0.5, x.pos[1]), barren.parent, [x.pos]
+        if more:
+            other = next(s for s in g.top_sites() if s.id not in (terran.parent, barren.parent))
+            p = type(barren)(f"{other.id}/0", "planet", parent=other.id, index=0, attrs=dict(barren.attrs), owner="p2", since=1, stores={"population": 9})
+            g.sites[p.id], other.opened, other.known_by = p, True, ["p1", "p2"]
+            x.flags["trade"]["stops"] = [other.id, barren.parent]
+        g.orders = {"p2": [{"do": "market", "seat": "p1", "open": False}]}
+        trade.Trade().run(c)
+        assert x.goal == terran.parent and x.route[-1] == g.sites[terran.parent].pos and ("trade" in x.flags) != more
+        assert happened[-1] == {"type": "turned_back", "round": 5, "seat": "p1", "group": "t", "site": barren.parent, "to": terran.parent}
+
+
+def test_who_can_be_kept_out():
+    g, terran, barren, x, c, happened = abroad()
+    bad = lambda **k: trade.check_orders(c, "p2", [{"do": "market", "open": False} | k])                    # noqa: E731
+    assert not bad(seat="p1") and bad(seat="p2") and bad(seat="nobody") and bad(seat="p1", open=1)
+    g.seat("p2").met = []
+    assert bad(seat="p1") == [(0, "you have not met that player")]
+    assert orders.parse([{"type": "market", "player": "p1", "open": False}]).orders == [orders.MarketOrder("p1", False)]
+
+
 @pytest.mark.parametrize("rules,lives,income", [((), 40, 60), (("overcrowding",), 60, 30)])
 def test_people_over_the_limit(rules, lives, income):
     """They die; or they stay, earn nothing, and the colony loses 1 EDP for every 2 million of them."""
