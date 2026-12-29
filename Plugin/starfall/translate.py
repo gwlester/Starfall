@@ -194,7 +194,9 @@ ORDER = {   # the first engine's order type -> (action, {old field: new field})
     "trade": ("trade", {"fleet_id": "group", "stops": "stops"}),
     "market": ("market", {"player": "seat", "open": "open"}),
     "jump": ("jump", {"fleet_id": "group", "way": "way", "start": "from", "to": "to"}),
-    "lay_buoy": ("lay", {"fleet_id": "group", "share": "share"}),
+    "lay_buoy": ("lay", {"fleet_id": "group", "share": "share", "count": "count", "kind": "kind"}),
+    "buoy_line": ("line", {"fleet_id": "group", "start": "from", "to": "to", "every": "every", "kind": "kind"}),
+    "load_buoys": ("load", {"fleet_id": "group", "aboard": "aboard", "auto": "auto"}),
     "release": ("release", {"star": "site", "planet": "part", "plague": "plague"}),
 }
 ENTRY = {"star": "site", "planet": "part", "emigrate": "send", "ships": "units", "installations": "install", "research": "pay", "delays": "delays", "terraform": "terraform", "swarm": "swarm", "mask": "mask", "illusions": "illusions", "buoys": "buoys", "watch": "watch"}
@@ -416,9 +418,9 @@ def view_to_old(v: dict) -> dict:
     sid = me["id"]
     fleets = [{"id": x["id"], "name": x["name"], "owner": sid, "mine": True, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "destination": x["goal"],
                "route": [_pt(p) for p in x["route"]], "stops": [_pt(p) for p in x["stops"]], "task_force": x["merged"], "last_star": x["left"],
-               "standing": _ren(x["standing"], OLD_STANDING)} | {k: x[k] for k in ("loads", "trade", "prize", "cloak", "signals", "phantom", "damage", "lays") if x.get(k)} | {k: x[k] for k in ("course", "origin") if k in x}
+               "standing": _ren(x["standing"], OLD_STANDING)} | {k: x[k] for k in ("loads", "trade", "prize", "cloak", "signals", "phantom", "damage", "buoy_room", "aboard", "by_hand", "line") if x.get(k)} | {k: x[k] for k in ("course", "origin") if k in x}
               | ({"jump": _jump(x["jump"])} if x.get("jump") else {}) for x in v["mine"]]
-    fleets += [{"id": None, "owner": x["owner"], "mine": False, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "task_force": False} | ({k: x[k] for k in ("dim", "told") if k in x}) | ({"cargo": x["aboard"]} if "aboard" in x else {}) | ({"bound_for": _pt(x["goal"]) if isinstance(x["goal"], list | tuple) else x["goal"]} if "goal" in x else {}) | ({"came_from": x["origin"]} if "origin" in x else {}) for x in v["others"]]
+    fleets += [{"id": None, "owner": x["owner"], "mine": False, "ships": x["units"], "pos": _pt(x["pos"]), "at": x["site"], "task_force": False} | ({k: x[k] for k in ("dim", "told", "unknown") if k in x}) | ({"cargo": x["aboard"]} if "aboard" in x else {}) | ({"bound_for": _pt(x["goal"]) if isinstance(x["goal"], list | tuple) else x["goal"]} if "goal" in x else {}) | ({"came_from": x["origin"]} if "origin" in x else {}) for x in v["others"]]
     systems, colonies = [], []
     for s in v["sites"]:
         planets = []
@@ -435,7 +437,7 @@ def view_to_old(v: dict) -> dict:
                 held = p["holder"] == sid
                 colonies.append({"star": s["id"], "planet": p["index"], "type": a["type"], "capacity": p["capacity"], "mineral_rich": a["rich"], "plague": p["sick"], **has,
                                  "founded_turn": p["since"], "due_now": p["due"], "next_production": p["next"], "research": p["paid"],
-                                 "status": "held" if held else "conquered" if p["holder"] else "own", "other": p["owner"] if held else p["holder"]} | {k: p[k] for k in ("works", "swarm_put", "mask") if p.get(k)} | ({"assimilated_in": p["winning"]} if "winning" in p else {}) | more)
+                                 "status": "held" if held else "conquered" if p["holder"] else "own", "other": p["owner"] if held else p["holder"]} | {k: p[k] for k in ("works", "swarm_put", "mask", "buoys") if p.get(k)} | ({"assimilated_in": p["winning"]} if "winning" in p else {}) | more)
         if s["known"]:
             systems.append({"name": s["id"], "color": s["attrs"]["color"], "planets": planets} | ({"seen": s["seen"]} if "seen" in s else {}))
     return {"game_id": v["id"], "turn": v["round"], "fleets": fleets, "systems": systems, "colonies": colonies,

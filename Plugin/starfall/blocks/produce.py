@@ -327,14 +327,12 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
             bad.append(why)
         else:
             spent += illusions.data(ctx)["cost"] * len(ghosts)
-    more, watch = e.get("buoys") or 0, e.get("watch") or 0
+    more, watch = e.get("buoys") or {}, e.get("watch") or 0
     if more:
-        if not isinstance(more, int) or more < 0:
-            bad.append("counts must be whole numbers")
-        elif not buoys.offer(ctx, sid, p):
-            bad.append("buoys cannot be built here")
+        if why := "there are no buoys in this game" if not buoys.data(ctx) else buoys.wrong(ctx, sid, p, more):
+            bad.append(why)
         else:
-            spent += buoys.data(ctx)["cost"] * more
+            spent += buoys.price(ctx, more)
     if watch:
         if why := resistance.wrong(ctx, sid, p, watch):
             bad.append(why)
@@ -372,7 +370,8 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
         if fell:
             ctx.emit("mask_fell", seat=sid, site=p.parent, part=p.index)
     if more:
-        seat.points[buoys.STORE] = seat.points.get(buoys.STORE, 0) + more
+        have = p.flags.get(buoys.STORE, {})
+        buoys.put(p.flags, {k: have.get(k, 0) + more.get(k, 0) for k in {*have, *more}})
     if resistance.data(ctx):
         p.flags.pop("watch", None)
         if watch:
@@ -398,7 +397,7 @@ def produce(ctx, sid: str, p: Site, e: dict, had: set[str] | None = None) -> lis
         died = max(0, p.store(people) - fall["to"])
     p.stores[people] -= died
     ctx.emit("production", seat=sid, site=p.parent, part=p.index, growth=grown, income=income, spent=spent, sent=send, bonus=bonus,
-             built=arrivals, installed=installed, died=died, people=p.store(people), wasted=income - spent, next=next_due(ctx, p, g.round + 1), **({"mask": worn, "mask_cost": upkeep} if worn else {}), **({"illusions": len(ghosts)} if ghosts else {}), **({"buoys": more} if more else {}), **({"watch": watch} if watch else {}), **({"collapsed": True} if fell else {}))
+             built=arrivals, installed=installed, died=died, people=p.store(people), wasted=income - spent, next=next_due(ctx, p, g.round + 1), **({"mask": worn, "mask_cost": upkeep} if worn else {}), **({"illusions": len(ghosts)} if ghosts else {}), **({"buoys": sum(more.values())} if more else {}), **({"watch": watch} if watch else {}), **({"collapsed": True} if fell else {}))
     if fell and p.owner != sid:                            # (its owner hears of it too)
         ctx.emit("overcrowded", seats=[p.owner], site=p.parent, part=p.index, lost=died)
     if p.store(people) <= 0:

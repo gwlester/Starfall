@@ -47,6 +47,7 @@
     {"block": "eliminate"},
     {"block": "habitat", "act": "look", "rule": "harvesting"},
     {"block": "illusions", "act": "show", "rule": "foresight"},
+    {"block": "buoys", "act": "load", "rule": "buoys"},
     {"block": "resistance", "rule": "resistance"},
     {"block": "foresight", "rule": "foresight"}
   ]

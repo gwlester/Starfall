@@ -10,7 +10,7 @@ The view is made from the cut-down copy of the game, never from the game: what i
 from __future__ import annotations
 
 from gamekit.blocks import points
-from gamekit.state import Group
+from gamekit.state import NOBODY, Group
 from . import buoys, capital, cloak, foresight, habitat, harvest, illusions, passages, plagues, produce, resistance, sites, supply, tally, terraform, trade, travel
 
 FAR = 1_000_000
@@ -41,11 +41,14 @@ def known_game(ctx, sid: str):
     new.rng = GameRng("0" * 32)
     here = around(g, sid, held=not resistance.data(ctx))
     seen = [(x, how) for x in g.groups.values() if x.owner != sid and (x.site in here or cloak.scanned(ctx, sid, x) or buoys.sees(ctx, sid, x) or foresight.coming(ctx, sid, x)) and (how := cloak.look(ctx, sid, x))]
-    clear = [(x.pos, x.site, x.owner, dict(sorted(how["units"].items())), foresight.forecast(ctx, sid, x) | (trade.aboard(ctx, sid, x) if how["units"] == x.units else {})) for x, how in seen if "dim" not in how]
+    strange = {x.id for x, how in seen if buoys.data(ctx) and x.owner != NOBODY and not (x.site in here or cloak.scanned(ctx, sid, x) or foresight.coming(ctx, sid, x)) and not buoys.knows(ctx, sid, x.owner, how["units"])}
+    clear = [(x.pos, x.site, NOBODY, dict(sorted(how["units"].items())), {"unknown": True}) if x.id in strange else (x.pos, x.site, x.owner, dict(sorted(how["units"].items())), foresight.forecast(ctx, sid, x) | (trade.aboard(ctx, sid, x) if how["units"] == x.units else {})) for x, how in seen if "dim" not in how]
     dim: dict = {}                                         # (not even how many groups they are)
     for x, how in seen:
         if "dim" in how:
-            dim[x.site, x.owner] = (x.pos, x.site, x.owner, {}, {"dim": "armed" if "armed" in (how["dim"], dim.get((x.site, x.owner), [{}])[-1].get("dim")) else "other"})
+            owner = NOBODY if x.id in strange else x.owner
+            key = (x.site or x.pos if buoys.data(ctx) else x.site, owner)
+            dim[key] = (x.pos, x.site, owner, {}, {"dim": "armed" if "armed" in (how["dim"], dim.get(key, [{}])[-1].get("dim")) else "other"} | ({"unknown": True} if x.id in strange else {}))
     sure = {(site, owner) for _, site, owner, *_ in [*clear, *dim.values()]}                      # what is seen needs nobody to tell it
     said = [(g.sites[s].pos, s, x["owner"], dict(x["units"]), {"told": r["round"]} | {k: x[k] for k in ("dim",) if k in x})
             for s, r in resistance.reports(ctx, sid).items() if s not in here for x in r["groups"] if (s, x["owner"]) not in sure]
@@ -116,7 +119,7 @@ def known_game(ctx, sid: str):
         new.marks["illusions"] = {"sites": {i: n for i, n in illusions.noted(ctx).items() if n["owner"] == sid}, "away": []}
         new.marks["seen"], new.marks["foretold"] = {sid: when}, foresight.foretold(ctx, sid)
     if buoys.data(ctx):
-        new.marks["buoys"] = buoys.known(ctx, sid)
+        new.marks["buoys"], new.marks["classes"] = buoys.known(ctx, sid), {sid: g.marks.get("classes", {}).get(sid, {})}
     if "passages" in g.marks:
         new.marks["passages"] = passages.known(ctx, sid)
     if shut := trade.known(ctx, sid):
@@ -126,6 +129,8 @@ def known_game(ctx, sid: str):
     for s in new.sites.values():
         s.flags.pop("were", None)
         if s.holder != sid:
+            if s.holder:
+                s.flags.pop(buoys.STORE, None)
             s.flags.pop("watch", None)                     # (nor what is done about those who tell)
         s.flags.pop("bared", None)                         # (nor who has seen through a mask)
     for s in new.sites.values():                           # nobody is told that a sickness will come back, or that somebody made it
@@ -149,7 +154,7 @@ def view(ctx, sid: str) -> dict:
                          "merged": x.merged, "arrived": x.arrived, "standing": x.standing,
                          "stops": travel.stops(c, x, x.route) if x.route and "move_together" in has else []}
                         | {k: x.flags[k] for k in ("loads", "jump", "phantom") if k in x.flags} | ({"damage": n} if points.data(c) and (n := points.shown(c, x)) else {}) | trade.about(x) | ({"cloak": "on" if cloak.wanted(c, x) else "off"} if cloak.able(c, x) else {})
-                        | ({"lays": n} if (n := buoys.can_lay(c, x)) else {}) | ({"signals": foresight.signals(c, x)} if foresight.knows_how(c, sid, "signals") else {}) | ({"course": x.standing.get("course", ""), "origin": x.standing.get("origin", "")} if foresight.knows_how(c, sid, "course") else {}))
+                        | buoys.about(c, x) | ({"signals": foresight.signals(c, x)} if foresight.knows_how(c, sid, "signals") else {}) | ({"course": x.standing.get("course", ""), "origin": x.standing.get("origin", "")} if foresight.knows_how(c, sid, "course") else {}))
     out = {"me": {"id": sid, "name": me.name, "entry": me.entry, "status": me.status, "mods": me.mods, "points": me.points, "banked": me.banked,
                   "standing": me.standing, "info": me.info},
            "seats": [_seat(d, me, s) | {"traits": _traits(ctx, s)} for s in g.seats], "mine": mine, "others": others,
@@ -210,6 +215,8 @@ def _part(c, sid: str, p) -> dict:
     if n := p.flags.get(harvest.FLAG):
         out["swarm_put"] = n
     out |= {"holder": p.holder, "held_since": p.held_since, "since": p.since, "paid": p.paid.get(sid, {}), "sick": p.flags.get("sick")}
+    if (p.holder or p.owner) == sid and p.flags.get(buoys.STORE):
+        out["buoys"] = p.flags[buoys.STORE]
     if w := foresight.winning(c, p):
         out["winning"] = w["left"]
     if p.owner == sid and p.flags.get("mask"):

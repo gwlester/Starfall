@@ -143,9 +143,29 @@ class LandCapitalOrder:
 
 @dataclass
 class LayBuoyOrder:
-    """Sensor buoys: this fleet leaves a buoy behind, after so many percent of the way it flies this turn."""
+    """Sensor buoys: this fleet leaves so many behind, after so many percent of the way it flies this turn."""
     fleet_id: str
     share: int = 100
+    count: int = 1
+    kind: Optional[str] = None
+
+
+@dataclass
+class BuoyLineOrder:
+    """Sensor buoys: fly to `start` and from there to `to` (stars or points), leaving a buoy every so many hexes."""
+    fleet_id: str
+    start: object
+    to: object
+    every: float
+    kind: Optional[str] = None
+
+
+@dataclass
+class LoadBuoysOrder:
+    """Sensor buoys: what this fleet shall have aboard ({kind: count}); auto: it fills up by itself again."""
+    fleet_id: str
+    aboard: dict = field(default_factory=dict)
+    auto: bool = False
 
 
 @dataclass
@@ -185,7 +205,7 @@ class ProductionOrder:
     """What a player spends in a production phase. `colonies` is a list of dicts, one per colony being spent:
     {"star": name, "planet": index, "emigrate": n, "ships": {type: n}, "installations": {type: n}, "research": {tech: ip},
     "delays": {plague project: turns}, "terraform": ip, "swarm": ip, "mask": "weak", "strong", "uninhabited" or "none",
-    "illusions": [{"ship": type, "count": n} or {"star": name, "planet": index, "look": "weak" or "strong"}], "buoys": n, "watch": ip}
+    "illusions": [{"ship": type, "count": n} or {"star": name, "planet": index, "look": "weak" or "strong"}], "buoys": {kind: n}, "watch": ip}
     (every key but star and planet is optional)."""
     colonies: list = field(default_factory=list)
 
@@ -230,7 +250,11 @@ def parse(items: list[dict]) -> OrderSet:
             elif kind == "unfold":
                 out.append(UnfoldOrder(str(d["fleet_id"])))
             elif kind == "lay_buoy":
-                out.append(LayBuoyOrder(str(d["fleet_id"]), int(d.get("share", 100))))
+                out.append(LayBuoyOrder(str(d["fleet_id"]), int(d.get("share", 100)), int(d.get("count", 1)), d.get("kind")))
+            elif kind == "buoy_line":
+                out.append(BuoyLineOrder(str(d["fleet_id"]), d["start"], d["to"], float(d["every"]), d.get("kind")))
+            elif kind == "load_buoys":
+                out.append(LoadBuoysOrder(str(d["fleet_id"]), {str(k): int(n) for k, n in (d.get("aboard") or {}).items()}, bool(d.get("auto"))))
             elif kind == "release":
                 out.append(ReleaseOrder(str(d["star"]), int(d["planet"]), str(d["plague"])))
             elif kind == "trade":

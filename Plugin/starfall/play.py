@@ -23,11 +23,11 @@ from gamekit.plugin import Plugin, Problem
 from gamekit.state import Group, Site
 
 from . import orders, translate as tr
-from .blocks import ask, explore, fog, passages, produce, tally, travel
+from .blocks import buoys, ask, explore, fog, passages, produce, tally, travel
 
 TYPES = {"MoveOrder": "move", "DebarkOrder": "debark", "SplitOrder": "split", "MergeOrder": "merge", "DissolveOrder": "dissolve", "StandingOrder": "standing",
          "SkipExploreOrder": "skip_explore", "RavageOrder": "ravage", "ProductionOrder": "production", "DestroyFactoriesOrder": "destroy_factories",
-         "LoadCapitalOrder": "load_capital", "LandCapitalOrder": "land_capital", "ReleaseOrder": "release", "TradeOrder": "trade", "MarketOrder": "market", "JumpOrder": "jump", "CutSwarmOrder": "cut_swarm", "AssimilateOrder": "assimilate", "DispelOrder": "dispel", "UnfoldOrder": "unfold", "LayBuoyOrder": "lay_buoy"}
+         "LoadCapitalOrder": "load_capital", "LandCapitalOrder": "land_capital", "ReleaseOrder": "release", "TradeOrder": "trade", "MarketOrder": "market", "JumpOrder": "jump", "CutSwarmOrder": "cut_swarm", "AssimilateOrder": "assimilate", "DispelOrder": "dispel", "UnfoldOrder": "unfold", "LayBuoyOrder": "lay_buoy", "BuoyLineOrder": "buoy_line", "LoadBuoysOrder": "load_buoys"}
 WIN_NAMES = {"last_human": "Last human standing", "terran10": "Control {} terran planets", "pop500": "500 million of your own people",
              "guarded_system": "Take the guarded star (Draconis on the original map) from its 5 neutral guards (turns the guards on)",
              "secret_target": "Secret target: win when the player you were given is eliminated (needs rule D)"}
@@ -428,6 +428,14 @@ class Starfall(Plugin):
             gate = a["way"] == "gate"
             bad, route, _ = passages.plan(ctx, sid, {"group": a.get("fleet"), "way": a["way"], "from": a.get("start"), "to": dest if gate else int(dest) if dest in ("0", "1") else None})
             return {"error": tr.words(bad)} if bad else self._route(ctx, t.g.groups[a["fleet"]], route)
+        if a.get("start") and buoys.data(ctx):              # a line of buoys
+            try:
+                a = a | {"every": float(a.get("every") or 0), "count": int(a.get("count") or 0)}
+                ends = {k: [float(v) for v in a[k].split(",")] if "," in a[k] else a[k] for k in ("start", "to")}
+            except (KeyError, ValueError):
+                return {"error": "bad destination"}
+            bad, route, goal, line = buoys.plan(ctx, sid, {"group": a.get("fleet"), "from": ends["start"], "to": ends["to"], "every": a["every"]}, a["count"])
+            return {"error": tr.words(bad)} if bad else self._route(ctx, t.g.groups[a["fleet"]], route) | {"spots": [tr._pt(p) for p in line["spots"]], "goal": goal}
         if "," in dest:
             try:
                 dest = [float(v) for v in dest.split(",")]

@@ -89,6 +89,11 @@ def reorganize(ctx, sid: str, a: dict) -> str | None:
                                arrived=max((g.arrived or 0) for g in gs) or None, flags=_ill(*gs) | _aboard(gs),
                                name=name or default_name(ctx, sid, units, merged=True), standing=dict(gs[0].standing) if same else {})
         holds.join(new, gs)
+        if buoys.data(ctx):
+            all_ = [g.flags.get(buoys.ABOARD, {}) for g in gs]
+            buoys.share_out(ctx, {k: sum(x.get(k, 0) for x in all_) for x in all_ for k in x}, [new])
+            if any(g.flags.get("hand") for g in gs):
+                new.flags["hand"] = True
         return None
     g = G.get(a["group"])
     if g is None or g.owner != sid:
@@ -113,7 +118,7 @@ def reorganize(ctx, sid: str, a: dict) -> str | None:
             return str(e)
         if name and taken(ctx, sid, name):
             return f"you already have a group called '{name}'"
-        rest = {t: n - units.get(t, 0) for t, n in g.units.items()}
+        rest, had = {t: n - units.get(t, 0) for t, n in g.units.items()}, buoys.carried(ctx, g) if buoys.data(ctx) else {}
         if g.site is None and g.pos is not None and (boats.stuck(ctx, units) or boats.stuck(ctx, rest)):
             return "boats cannot be left behind between the sites"
         for t, n in units.items():
@@ -121,6 +126,11 @@ def reorganize(ctx, sid: str, a: dict) -> str | None:
         new = G[a["new_id"]] = Group(a["new_id"], sid, dict(units), g.pos, g.site, g.box, g.goal, list(g.route), g.left, False, g.arrived,
                                name or default_name(ctx, sid, units), dict(g.standing), _ill(g))
         holds.part(g, new, units)
+        buoys.share_out(ctx, had, [g, new])
+        if "line" in g.flags:                             # (it flies the same way, and lays nothing)
+            new.flags["line"] = g.flags["line"] | {"spots": []}
+        if g.flags.get("hand"):
+            new.flags["hand"] = True
         return None
     if not g.merged:
         return "only a merged group can be dissolved"
@@ -136,6 +146,8 @@ def reorganize(ctx, sid: str, a: dict) -> str | None:
         points.put(G[ids[t]], t, points.damaged(g, t))
         if t in g.flags.get("loads", {}):
             holds.put(G[ids[t]], t, holds.loads(g, t))
+    if buoys.data(ctx):
+        buoys.share_out(ctx, g.flags.get(buoys.ABOARD, {}), [G[i] for i in ids.values()])
     return None
 
 
@@ -344,12 +356,17 @@ def plan(ctx, sid: str, a: dict, spot: bool = False):
     else:
         way = m.obstacles.route(start, dest)[1:]
     route = ([start] if off else []) + way
+    return (why, None, None) if (why := out_of_range(ctx, sid, g, route)) else (None, route, goal)
+
+
+def out_of_range(ctx, sid: str, g: Group, route: list[Point]) -> str | None:
+    """Would the group be out of supply range at the end of a round on this way? What is wrong, or None."""
     if tied(ctx, g) and supply.reach_of(ctx, sid) is not None:
         ends = stops(ctx, g, route)
-        for p in ends[-1:] if supply.strays(ctx, sid, start) else ends:
+        for p in ends[-1:] if supply.strays(ctx, sid, start_of(ctx, g)) else ends:
             if not supply.in_range(ctx, sid, p):
-                return f"the move would end out of supply range at ({p[0]:.1f}, {p[1]:.1f})", None, None
-    return None, route, goal
+                return f"the move would end out of supply range at ({p[0]:.1f}, {p[1]:.1f})"
+    return None
 
 
 def regroup(ctx, sid: str, a: dict) -> str | None:
@@ -369,9 +386,14 @@ def apply_orders(ctx, sid: str, actions: list[dict]) -> list[tuple[int, str]]:
             if err:
                 bad.append((i, err))
     for i, a in enumerate(actions):
-        if a["do"] in ("move", "jump"):
-            err, route, goal = capital.blocked(ctx, sid, [a["group"]]), None, None
-            if not err:
+        if a["do"] == "load" and (err := buoys.load(ctx, sid, a)):
+            bad.append((i, err))
+    for i, a in enumerate(actions):
+        if a["do"] in ("move", "jump", "line"):
+            err, route, goal, line = capital.blocked(ctx, sid, [a["group"]]), None, None, None
+            if not err and a["do"] == "line":
+                err, route, goal, line = buoys.plan(ctx, sid, a)
+            elif not err:
                 err, route, goal = plan(ctx, sid, a) if a["do"] == "move" else passages.plan(ctx, sid, a)
             if err:
                 bad.append((i, err))
@@ -380,6 +402,9 @@ def apply_orders(ctx, sid: str, actions: list[dict]) -> list[tuple[int, str]]:
             g.goal, g.route = goal, list(route)
             g.flags.pop("trade", None)                     # (a move order ends a trade route)
             g.flags.pop("jump", None)
+            g.flags.pop("line", None)
+            if line:
+                g.flags["line"] = line
             if a["do"] == "jump":
                 g.flags["jump"] = {k: a[k] for k in ("way", "from", "to") if k in a}
     return bad
@@ -435,6 +460,12 @@ class MoveTogether(Block):
                 ctx.emit("stopped", group=gid, name=g.name, owner=g.owner, reason="range")
             mv = _Mover(gid, s, points)
             goal = g.goal if (g.goal and route and dist(route[-1], m.pos[g.goal]) <= EPS) else None
+            ahead = _last_part(g, start, route, points) if goal and "line" in g.flags else 0.0
+            if ahead:                                      # (a line may pass its goal, or start there: it arrives only on the last part)
+                d = zone_entry([geometry.point_along(points, ahead)[0], *_beyond(points, ahead)], m.pos[goal], r["zone"]) if ahead < geometry.path_length(points) else None
+                if d is not None:
+                    mv.zones.append((ahead + d, goal, True))
+                goal = None
             for site, pos in m.pos.items():
                 if g.site != site:
                     d = zone_entry(points, pos, r["zone"])
@@ -492,7 +523,7 @@ class MoveTogether(Block):
                 mv = movers[gid]
                 if mv.stop_d is None:
                     mv.stop_site, mv.why = None if why == "well" else site, why
-                    mv.stop_d = next(d for d, s, _ in mv.zones if s == site)
+                    mv.stop_d = next(d for d, s, end in mv.zones if s == site and (end or why != "arrived"))
                     if why == "well":
                         g, (who, at) = ctx.game.groups[gid], site[1:].split("/")
                         ctx.emit("stopped", group=gid, name=g.name, owner=g.owner, site=at, reason="well", by=who)
@@ -528,6 +559,22 @@ def _cut(points: list[Point], d: float) -> list[Point]:
                 out.append(geometry.lerp(a, b, left / seg))
             break
     return out
+
+
+def _beyond(points: list[Point], d: float) -> list[Point]:
+    """The corners of a line after distance d."""
+    out, gone = [], 0.0
+    for a, b in zip(points, points[1:]):
+        gone += dist(a, b)
+        if gone > d + 1e-9:
+            out.append(b)
+    return out
+
+
+def _last_part(g: Group, start: Point, route: list[Point], points: list[Point]) -> float:
+    """How far away the last part of the way of a group with a line begins (0: it is on it)."""
+    n = len(route) - g.flags["line"]["tail"]
+    return geometry.path_length([start, *route[:n]]) if n > 0 else 0.0
 
 
 def _rest(route: list[Point], points: list[Point], d: float, off: bool) -> list[Point]:

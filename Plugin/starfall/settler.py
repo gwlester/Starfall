@@ -666,11 +666,14 @@ class Planner:
             e["install"] = install
         want, d = self.level.get("buoys"), buoys.data(ctx)
         if want and buoys.offer(ctx, sid, p) and "buoys" not in self.ignores and ctx.rounds - g.round > want["rounds"]:
-            n = min(max(1, int(income * want["share"])) // d["cost"], left // d["cost"], want["store"] - seat.points.get(buoys.STORE, 0) - self.bought)
+            kind = buoys.kinds(ctx, sid)[0]
+            waiting = sum(sum(q.flags.get(buoys.STORE, {}).values()) for q in g.sites.values() if (q.holder or q.owner) == sid)
+            pay = min(max(1, int(income * want["share"])), left)
+            n = min(pay * d["per"] // buoys.size(ctx, kind), want["store"] - waiting - self.bought)
             if n > 0:
-                e["buoys"] = n
+                e["buoys"] = {kind: n}
                 self.bought += n
-                left -= n * d["cost"]
+                left -= buoys.price(ctx, e["buoys"])
         want = self.level.get("watch")
         if want and resistance.quiet(ctx, sid, p) and (n := min(left, int(income * want["share"]))) > 0:
             e["watch"] = n
@@ -788,24 +791,26 @@ class Planner:
 
     def lay(self) -> None:
         """Groups on their way leave buoys around its sites, where none is near."""
-        want, n = self.level.get("buoys"), self.g.seat(self.sid).points.get(buoys.STORE, 0)
-        if not want or not n or not buoys.data(self.ctx) or "buoys" in self.ignores:
+        want = self.level.get("buoys")
+        if not want or not buoys.data(self.ctx) or "buoys" in self.ignores:
             return
-        out, r = [b["pos"] for b in buoys.of(self.ctx, self.sid)], buoys.reach(self.ctx, self.sid)
+        out = [(b["pos"], b["range"]) for b in buoys.of(self.ctx, self.sid)]
         ours = [self.pos[s] for s in self.own]
         for a in [a for a in self.orders if a["do"] == "move" and a.get("to")]:
             x = self.trial.game.groups.get(a["group"])
-            way = self.route(x, a["to"]) if x and buoys.can_lay(self.ctx, x) and x.pos is not None else None
+            have = buoys.carried(self.ctx, x) if x else {}
+            way = self.route(x, a["to"]) if have and x.pos is not None and ours else None
             if way is None:
                 continue
             flown = travel.leg(self.ctx, travel.start_of(self.trial, x), way, travel.speed(self.trial, x)).points
-            for share in (100, 50):
+            kind, n = max(have, key=lambda k: (buoys.size(self.ctx, k), k)), sum(have.values())
+            r = buoys.parts_of(kind)[0]
+            for share in (100, 75, 50, 25):
                 p = geometry.point_along(flown, geometry.path_length(flown) * share / 100)[0]
-                if n and all(dist(p, q) >= 1.8 * r for q in out) and ours and 0.5 < min(dist(p, q) for q in ours) <= want["reach"]:
+                if n and all(dist(p, q) >= 0.9 * (r + s) for q, s in out) and 0.5 < min(dist(p, q) for q in ours) <= want["reach"]:
                     self.orders.append({"do": "lay", "group": x.id, "share": share})
-                    out.append(p)
+                    out.append((p, r))
                     n -= 1
-                    break
 
     def _doors(self, p, income: int, left: int, people: int) -> tuple[dict, int]:
         """Gates, some way apart from each other, and gravity wells where enemies are near. Returns ({item: count}, what is left)."""
