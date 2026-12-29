@@ -31,7 +31,7 @@ const rnd = (seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)(42
 // Race emblem outlines shared by all sets (each set draws them its own way). The shapes differ, not only the colors
 // (R40-7), and none copies an existing emblem.
 const EMBLEM = {
-  beavers: "M16 3 L27 9 L27 23 L16 29 L5 23 L5 9 Z M10 12 L16 15 L22 12 M10 17 L16 20 L22 17 M10 22 L16 25 L22 22",    // hex with stacked chevrons (builders)
+  beavers: "M16 3 L27 9 L27 23 L16 29 L5 23 L5 9 Z M10 12 L16 15 L22 12 M10 17 L16 20 L22 17 M10 22 L16 25 L22 22",    // hexagon with stacked chevrons (builders)
   bwbach: "M16 4 C24 4 28 10 28 16 C28 23 22 28 16 28 C10 28 7 23 7 18 C7 13 11 10 16 10 C20 10 23 13 23 17 C23 20 20 23 17 23 C14 23 12 21 12 18",  // hearth spiral
   alp: "M3 26 L11 10 L16 18 L21 6 L29 26 Z M11 10 L13 14 M21 6 L24 12",                                                // three peaks
   badgers: "M16 3 L28 8 L26 20 L16 29 L6 20 L4 8 Z M11 7 L11 24 M16 4 L16 28 M21 7 L21 24",                           // striped shield

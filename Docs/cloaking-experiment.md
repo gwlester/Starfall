@@ -8,8 +8,8 @@ One rule, `cloaking`, with two paths of research against each other. Code: `Plug
 |---|---|---|---|
 | Stealth | Low emissions | 40 | Enemies see that ships are there and whether they are warships, not how many or which |
 | Stealth | Cloaking device | 100 | Fleets of nothing but scouts, survey ships and corvettes can be cloaked |
-| Sensors | Deep scan | 30 | Colonies see enemy fleets within 4 hexes, also between the stars, and exactly |
-| Sensors | Tachyon net | 80 | Within 2 hexes of a colony no enemy fleet stays cloaked |
+| Sensors | Deep scan | 30 | Colonies see enemy fleets within 4 units, also between the stars, and exactly |
+| Sensors | Tachyon net | 80 | Within 2 units of a colony no enemy fleet stays cloaked |
 
 ## A cloaked fleet is not there
 
@@ -39,4 +39,4 @@ No order was refused. Computer players start the research around turn 53. They c
 ## Open
 
 - What unclear sightings are worth against people: computer players take "some warships" for a small fleet.
-- Whether 4 and 2 hexes are the right distances.
+- Whether 4 and 2 units are the right distances.

@@ -1,7 +1,7 @@
 """Star maps (ToDo item 9, decisions R42).
 
 A map file (JSON, `Server/data/maps/<id>.json`, or a creator's map from storage) is in real coordinates: one unit is
-the spacing of the original board's hexes (ships move 2-8 units a turn, command range 8); east and north are positive.
+the distance between neighbouring spaces of the original board (ships move 2-8 units a turn, command range 8); east and north are positive.
 
     {"format": 2, "id", "name", "author", "description", "max_players",
      "stars":   [{"name", "x", "y", "type"}],        type B, F, G, K or M (shown blue, green, yellow, orange, red)

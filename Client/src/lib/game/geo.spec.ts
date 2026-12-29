@@ -60,7 +60,7 @@ describe('geometry', () => {
 		expect(b.y).toBeCloseTo(a.y);
 		expect(zoomAt(c, 0, 0, 1000).k).toBe(4);
 	});
-	it('outlines a cloud of hex cells as one loop', () => {
+	it('outlines a cloud of six-sided cells as one loop', () => {
 		expect(cloudOutline([[0, 0]])).toHaveLength(1);
 		expect(cloudOutline([[0, 0]])[0]).toHaveLength(6);
 		const two: Pt[] = [[0, 0], [0, 1]]; // neighbours: the shared edge disappears
@@ -96,7 +96,7 @@ describe('disc clouds', () => {
 		expect(discOutline([[0, 0, 2], [0.5, 0, 0.5]]).length).toBe(1);
 		expect(discOutline([[0, 0, 1], [5, 0, 1]]).length).toBe(2);
 	});
-	it('hex clouds are told apart', () => {
+	it('six-sided clouds are told apart', () => {
 		expect(isHexCloud([[0, 0, 0.577, 6]])).toBe(true);
 		expect(isHexCloud([[0, 0, 1]])).toBe(false);
 	});

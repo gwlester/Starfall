@@ -1,6 +1,6 @@
 # Turn Resolution Design
 
-> **Revision (2026-12-22): real distance, no hexes.** Wherever this document says hex, step or adjacent hex, read it as the real-distance rules in section 12. The original board's hexes survive only in the map data file.
+> **Revision (2026-12-22): real distance.** Sections 2 to 5 were written for movement in steps from space to space, as on the original board. Where they say step or adjacent, the real-distance rules in section 12 hold. Distances are in units (section 12).
 
 
 Status: **approved design** (Round 10, 2026-12-22). Alliances settled in Round 11.
@@ -24,11 +24,11 @@ An order set holds only *intents*. The server validates every order against the 
 
 | Order | Content |
 |---|---|
-| Move | ship group or task force → destination star (or any hex, once the player has Unlimited Ship Communication), plus an optional route (list of hexes) |
+| Move | ship group or task force → destination star (or any point, once the player has Unlimited Ship Communication), plus an optional route (list of points) |
 | Task force | form, merge, split or dissolve; at most 15 task forces |
-| Explore | per star hex: explore (default) or skip, to protect scouts and transports |
-| Standing orders | per task force or star hex: targeting, withdrawal, colony attack; defaults in section 5.4 |
-| Debark | transports in a star hex → a known planet, with a count. Or the conditional form: "land up to N on the best planet of type terran / sub-terran / any, if there is one", applied after exploration |
+| Explore | per star: explore (default) or skip, to protect scouts and transports |
+| Standing orders | per task force or star: targeting, withdrawal, colony attack; defaults in section 5.4 |
+| Debark | transports at a star → a known planet, with a count. Or the conditional form: "land up to N on the best planet of type terran / sub-terran / any, if there is one", applied after exploration |
 | Conqueror actions | `ravage`: kill population of a held colony (section 6a). Destroying a held colony's factories is not built yet |
 | Command posts | place or move, only when the visible command posts option is on |
 
@@ -38,17 +38,17 @@ An order set holds only *intents*. The server validates every order against the 
 
 Without Unlimited Ship Communication:
 
-- A destination may be set only while the ship is in a star hex (or entering the map). It may not be the star the ship last left.
-- A ship in transit may change destination only when its route passes through a star hex, and the change takes effect from that hex.
-- **Routes must be shortest, with allowed detours.** Let *A* be the set of star hexes (other than the destination) and cloud hexes that the route avoids. The route is legal if its length equals the shortest distance in the map with *A* removed. This allows detours around stars and clouds, and nothing else. If no route is given, the server picks one of the shortest routes, avoiding clouds if that costs no extra hexes.
+- A destination may be set only while the ship is at a star (or entering the map). It may not be the star the ship last left.
+- A ship in transit may change destination only when its route passes through a star, and the change takes effect from that star.
+- **Routes must be shortest, with allowed detours.** Let *A* be the set of stars (other than the destination) and clouds that the route avoids. The route is legal if its length equals the shortest distance in the map with *A* removed. This allows detours around stars and clouds, and nothing else. If no route is given, the server picks one of the shortest routes, avoiding clouds if that costs no extra distance.
 
-With Unlimited Ship Communication, any route and any destination hex may be set each turn.
+With Unlimited Ship Communication, any route and any destination point may be set each turn.
 
 ### 2.2 Command range
 
-For non-scouts without Unlimited Ship Range, every hex where a ship *ends* this turn must be within 8 hexes (12 with Extended Ship Range, 16 with Advanced Ship Range in the expanded variant) of a range source.
+For non-scouts without Unlimited Ship Range, every point where a ship *ends* this turn must be within 8 units (12 with Extended Ship Range, 16 with Advanced Ship Range in the expanded variant) of a range source.
 
-- **Range sources:** any own colony (hidden mode, the default), or own command posts (visible mode, a game option). In both modes the own entry hex also counts.
+- **Range sources:** any own colony (hidden mode, the default), or own command posts (visible mode, a game option). In both modes the own entry point also counts.
 - Range sources are measured at the start of the turn.
 - A move that ends out of range is rejected at submission.
 - **Range lost mid-game:** if a ship is out of range at the start of a turn because a colony was lost, its only legal order is to move back into range by the shortest route.
@@ -59,31 +59,31 @@ Movement is simultaneous and continuous in time. Each ship with speed *s* takes 
 
 - **Same time.** Events at the same time happen together.
 - **Clouds.**
-  - A ship may enter a cloud hex only if it began the turn adjacent to it. Entering a cloud ends its move.
-  - A ship that begins the turn inside a cloud moves 1 hex: one step at time 1.
+  - A ship may enter a cloud only if it began the turn adjacent to it. Entering a cloud ends its move.
+  - A ship that begins the turn inside a cloud moves 1 unit: one step at time 1.
   - A ship leaving a cloud at the start of its turn moves at full speed.
-- **First turn.** The entry hex counts as the first step.
-- **Stopping at enemies.** When a ship enters a star hex at time *t* and an enemy ship is there at time *t*, the ship stops and loses the rest of its move. "There at time *t*" covers both stopped enemy ships and ones entering at the same moment. Ships of different players that meet outside star hexes ignore each other.
+- **First turn.** The entry point counts as the first step.
+- **Stopping at enemies.** When a ship comes to a star at time *t* and an enemy ship is there at time *t*, the ship stops and loses the rest of its move. "There at time *t*" covers both stopped enemy ships and ones entering at the same moment. Ships of different players that meet away from a star ignore each other.
 - **Arrival.** A ship that reaches its destination stops there.
-- **Who "arrived this turn".** This is recorded per ship and star hex. It is used for withdrawal order in combat (section 5).
+- **Who "arrived this turn".** This is recorded per ship and star. It is used for withdrawal order in combat (section 5).
 
 ## 4. Exploration
 
-For each player and each star hex where that player has a ship that has stopped (not just passed through), unless the player chose to skip that hex:
+For each player and each star where that player has a ship that has stopped (not just passed through), unless the player chose to skip that star:
 
 1. **Risk.** Applies if the player has not explored this star before. Roll a d6 for each scout and transport, unless a warship of the same player is present. A roll of 1 destroys the ship; a destroyed transport's passengers die.
 2. **Planets.** If at least one ship of the player is still there, the player learns the planets. The system is generated (`Server/data/random_star_systems.json`) the first time anyone explores it; there are no card decks.
-3. **Contacts.** The player learns which enemy ships are in the hex and which enemy colonies are there. Size, factories and bases stay hidden; a planet shield is revealed.
+3. **Contacts.** The player learns which enemy ships are at the star and which enemy colonies are there. Size, factories and bases stay hidden; a planet shield is revealed.
 
-**Passing ships.** A colony owner is told about every enemy ship that entered or passed through a star hex holding one of their colonies this turn.
+**Passing ships.** A colony owner is told about every enemy ship that entered or passed through a star holding one of their colonies this turn.
 
 ## 5. Ship combat
 
-A battle happens in every star hex that holds warships of one player and ships of at least one other player, or ships of two or more players where at least one side has warships. Battles in different hexes are independent.
+A battle happens at every star that holds warships of one player and ships of at least one other player, or ships of two or more players where at least one side has warships. Battles at different stars are independent.
 
 ### 5.1 No warships on any side
 
-If ships of several players share a star hex and none of them has warships, there is no battle. Ships that arrived this turn are moved out (section 5.5). If all arrived this turn, the side with fewer ships moves out; on a tie, all of them do.
+If ships of several players share a star and none of them has warships, there is no battle. Ships that arrived this turn are moved out (section 5.5). If all arrived this turn, the side with fewer ships moves out; on a tie, all of them do.
 
 ### 5.2 A round
 
@@ -121,15 +121,15 @@ Combat by points, a battle type of the game engine; the numbers are in `pack/blo
 - **Targeting:** the strongest first, warships before others. Options: the weakest first, or spread (each ship begins with another one).
 - **Offense:** enough to destroy one, then the next. Options: everything at one, or divided evenly over all.
 - **Defense:** stops hits as they come. Options: divided evenly among those who fire at the ship (what one of them does not use is wasted), or all against the one with the most shots.
-- **Withdraw:** when enemy combat strength is at least 3× ours after a round. Never when defending a star hex that holds our own colony. Options: never, after N rounds, or at an X:1 ratio.
+- **Withdraw:** when enemy combat strength is at least 3× ours after a round. Never when defending a star that holds our own colony. Options: never, after N rounds, or at an X:1 ratio.
 - **Combat strength:** what part of all the points of the other side a round would destroy on average, after its defense.
 - **Unarmed ships:** scouts and transports withdraw with their side. If their side has no warships left, they withdraw at the first chance.
 - **Per-fleet overrides:** a `standing` order with `fleet_id` sets targeting, withdraw or colony attack for that fleet only (the value `default` goes back to the empire's order). Applied at the start of the turn, or after movement for a fleet a split or merge makes this turn. A split keeps the parent's overrides; a merge keeps them only if all the merged fleets agree. In battle, if any fleet of a side has its own withdraw order, each fleet decides for itself (side strengths still decide the ratio); fleets with immobile ships stay. Each warship aims by its own fleet's targeting. In a colony attack only fleets set to attack fire, and each stops after its own round limit.
 - **Screen:** a "Standing orders" panel for the whole empire (including destroying your own factories when half an attacked colony's bases are lost) and a box under the selected fleet for its overrides. Both are sent with the turn's orders.
 
-### 5.5 Retreat hex
+### 5.5 Where they retreat to
 
-Withdrawing ships of one side go together to one adjacent hex chosen by the server. In keeping with the original, where the opponent chooses, the server picks the adjacent hex that is farthest from the retreating player's nearest colony. Ties are broken by a logged roll.
+Withdrawing ships of one side go together to one point 1 unit away, chosen by the server. In keeping with the original, where the opponent chooses, the server picks the point that is farthest from the retreating player's nearest colony. Ties are broken by a logged roll.
 
 Retreated ships get the default destination: the nearest star holding an own colony, other than the star just left. Failing that, the nearest star other than the one just left.
 
@@ -139,14 +139,14 @@ All sides fight in the same rounds. Each warship picks targets among all enemies
 
 ## 6. Colony attacks
 
-Colony attacks happen after all ship battles, in star hexes where the attacker is the only player with ships left.
+Colony attacks happen after all ship battles, at stars where the attacker is the only player with ships left.
 
 1. **Whether to attack.** The colony-attack standing order decides it. The default is to attack every enemy colony where we have warships.
 2. **Shielded colonies** can't be attacked. **Undefended colonies** (no bases, no shield) are conquered at once.
 3. **Rounds.** Otherwise barrage rounds are fought between our warships and the colony's missile bases. The first round is mandatory, and there is no retreat. After each round the attacker may stop, by the "stop after N rounds" order; the default is to continue.
 4. **Defender's factories.** After each round, the defender's standing order may destroy their own factories. The default is never.
-5. **Conquest.** The colony is conquered when all bases are destroyed and at least one attacking warship is in the hex.
-6. **Several colonies** in one hex are attacked one after another, largest population first.
+5. **Conquest.** The colony is conquered when all bases are destroyed and at least one attacking warship is at the star.
+6. **Several colonies** at one star are attacked one after another, largest population first.
 
 ## 6a. Ravaging (rule 4.4.10)
 
@@ -164,7 +164,7 @@ A player holding a colony as conqueror may order its people killed: `ravage` (st
 
 Debark orders are applied after combat and colony attacks.
 
-- A transport must be in the planet's star hex.
+- A transport must be at the planet's star.
 - A fleet may land on several planets of its star in one turn, with one order for each; they are carried out in the order given. With groups of 5 (rule A), the last landing may be all that is left.
 - The planet must be empty or hold an own colony.
 - Barren planets need Controlled Environment, and only transports built after that tech was acquired may settle them.
@@ -175,7 +175,7 @@ Debark orders are applied after combat and colony attacks.
 ## 8. End of turn
 
 - **Capacity.** Population over a planet's capacity dies.
-- **Sieges and conquest.** Status is updated. A conquered colony with no conqueror warship left in its hex reverts to its owner. A third player who now holds the hex becomes the conqueror, and the "no EDP in the next production" rule applies.
+- **Sieges and conquest.** Status is updated. A conquered colony with no conqueror warship left at its star reverts to its owner. A third player who now holds the star becomes the conqueror, and the "no EDP in the next production" rule applies.
 - **Abandoned colonies** (no population) are removed and their factories destroyed.
 - **Draconis guards** (rule H2): no state change here; they are replenished at production.
 - The turn counter advances. If the turn number is a multiple of 4 (and not the final turn), the production phase follows.
@@ -210,7 +210,7 @@ A player's view holds only:
 - **Own state:** all of it.
 - **The map and star colors.** With the random generator's hidden-colors option, unexplored stars show no color.
 - **Planets** of stars the player has explored.
-- **Enemy ships** seen this turn: in star hexes where the player has ships, and passing through the player's colony hexes. Ships are shown by type and count. Task forces are opened up only in battle.
+- **Enemy ships** seen this turn: at stars where the player has ships, and passing through stars with the player's colonies. Ships are shown by type and count. Task forces are opened up only in battle.
 - **Enemy colonies** found by exploration: owner and shield only, unless conquered or attacked.
 - **This turn's report:** own movement results, exploration rolls, battles the player took part in round by round, colony attacks, debarking, and production results.
 - **Other players** (`engine/identity.py`):
@@ -300,7 +300,7 @@ Creation option, off by default. Only in the plugin: the old server never had it
 - **Traders:** small 6 EDP with room for 3, medium 10 and 6, large 18 and 12. Unarmed, not tied to command range, 1 slower than the player's other ships (at least 1); a fleet with a trader goes at its speed.
 - **Known stars only:** a fleet with a trader goes only to stars its player has explored or been told about. Traders alone explore nothing where they are stopped on their way.
 - **Order `trade`** (fleet_id, stops): two stars; the fleet goes to and fro by itself until it gets a move order.
-- **Cargo:** food from terran planets (1 for 4 million people), sells for 1 on sub-terran, 2 on minimal-terran and barren; metals from mineral-rich planets (1 for 2 million), sell for 2 where there are factories, else 1; goods from factories (1 each), sell for 2 where there are none. 1 more from 6 hexes on. A market buys 1 of each kind for 3 million people. Markets are fresh every 4 turns.
+- **Cargo:** food from terran planets (1 for 4 million people), sells for 1 on sub-terran, 2 on minimal-terran and barren; metals from mineral-rich planets (1 for 2 million), sell for 2 where there are factories, else 1; goods from factories (1 each), sell for 2 where there are none. 1 more from 6 units on. A market buys 1 of each kind for 3 million people. Markets are fresh every 4 turns.
 - **Abroad:** with players met. A colony of another race pays from 2 less to 3 more, by dice for each colony and cargo, anew every 4 turns and known on arrival. The owner of the market earns 1 EDP for 2 units.
 - **Overcrowded planets** (rule M) pay 2 more for food, terran ones too, and sell none.
 - **Money** goes to the colony where the trader sells at home, or is carried to the next own colony, and is part of its next production.
@@ -377,9 +377,9 @@ When alliances are allowed:
   - (b) an alliance can win together on combined points.
 
 
-## 12. Real-distance movement (replaces the hex counting above)
+## 12. Real-distance movement (replaces the counting of steps above)
 
-- **Space.** Stars, entry points and clouds have real coordinates. One unit is the distance between neighbouring hexes on the original board; (0, 0) is the center of the map, east and north are positive. A fleet has a position, and when it is at a star it also records the star's name.
+- **Space.** Stars, entry points and clouds have real coordinates. One unit is the distance between neighbouring spaces on the original board; (0, 0) is the center of the map, east and north are positive. A fleet has a position, and when it is at a star it also records the star's name.
 - **Movement.** A fleet travels up to `speed` units per turn along its route, a polyline of waypoints. The default route is the shortest path that does not cut through a cloud (straight when nothing is in the way). A player may add waypoints. A fleet entering the map spends 1 unit of its first move getting on. A fleet that runs out of movement stops partway along the line, in transit.
 - **Clouds.** A fleet that would run into a cloud stops at its edge. A fleet that starts its turn at the edge or inside a cloud moves at most 1 unit that turn.
 - **Stars and enemies.** A star's zone is a disc of radius 0.5. Ships fight only at stars. A fleet whose path enters the zone of a star where an enemy is present at that moment stops at the star (simultaneous arrivals both stop). A fleet that reaches its destination star snaps to the star. Passing a star with no enemy there does nothing. The moment a fleet enters a zone is its distance along the route divided by its speed.

@@ -24,7 +24,7 @@ class SplitOrder:
 
 @dataclass
 class MergeOrder:
-    fleet_ids: list[str]           # at least two fleets, same hex
+    fleet_ids: list[str]           # at least two fleets, same place
     new_id: str                    # the merged fleet is a task force with this id
     name: Optional[str] = None
 
@@ -70,7 +70,7 @@ class StandingOrder:
 
 @dataclass
 class DebarkOrder:
-    """Land colonists from a fleet's transports onto a planet in the fleet's star hex.
+    """Land colonists from a fleet's transports onto a planet at the fleet's star.
 
     Give either `planet` (index of a planet the player already knows) or `want`, which is resolved
     after exploration: "terran" (terran only), "sub_terran" (terran or sub-terran) or "any".
@@ -152,7 +152,7 @@ class LayBuoyOrder:
 
 @dataclass
 class BuoyLineOrder:
-    """Sensor buoys: fly to `start` and from there to `to` (stars or points), leaving a buoy every so many hexes."""
+    """Sensor buoys: fly to `start` and from there to `to` (stars or points), leaving a buoy every so many units."""
     fleet_id: str
     start: object
     to: object

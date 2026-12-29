@@ -2,7 +2,7 @@
 
 The original board's hexes survive only as data: `gamemap` converts each hex label to a point once, when a map is
 loaded. Everything at run time uses points, straight lines and real distances. One unit is the distance between the
-centers of two neighbouring hexes on the original board; (0, 0) is the center of the map; east and north are positive.
+centers of two neighbouring spaces on the original board; (0, 0) is the center of the map; east and north are positive.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ Point = tuple[float, float]
 EPS = 1e-9
 STAR_RADIUS = 0.5          # a ship passing this close to a star with an enemy at it is stopped there
 CLOUD_SPEED = 1.0          # distance per turn inside a cloud
-HEX_R = 1 / math.sqrt(3)   # corner distance of the original hexes (neighbour centers are 1.0 apart)
+HEX_R = 1 / math.sqrt(3)   # corner distance of the original board's six-sided spaces (neighbour centers are 1.0 apart)
 _COS = math.sqrt(3) / 2
 
 
@@ -63,7 +63,7 @@ DISC_SIDES = 16            # a cloud disc is drawn as a circle and handled as th
 
 class Cloud:
     """One dust cloud: a union of overlapping discs, each handled as a convex regular polygon. With no radii given the
-    discs are the original board's hexes (radius HEX_R, 6 sides)."""
+    discs are the six-sided spaces of the original board (radius HEX_R)."""
 
     def __init__(self, centers: Sequence[Point], radii: Sequence[float] | None = None, sides: Sequence[int] | None = None):
         self.centers = list(centers)

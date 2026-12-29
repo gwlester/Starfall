@@ -14,8 +14,8 @@ There from the start, and different in every game. Their number follows the size
 | Loose | 2 | One end moves to a new place every 6 to 11 turns |
 | Junction | 1, with 3 legs | Three wormholes that share one end |
 
-- About a third of the ends are in empty space, at least 1.2 hexes from any star. The two ends are always far apart. None is at a home star or at the guarded star.
-- **Finding an end:** any ship or colony notices an end exactly where it is. Only a **survey ship** (8 EDP, no weapons, needs no command range) finds one from afar: within 1 hex, or 3 with Wormhole theory.
+- About a third of the ends are in empty space, at least 1.2 units from any star. The two ends are always far apart. None is at a home star or at the guarded star.
+- **Finding an end:** any ship or colony notices an end exactly where it is. Only a **survey ship** (8 EDP, no weapons, needs no command range) finds one from afar: within 1 unit, or 3 with Wormhole theory.
 - **Going through first:** only survey ships go where nobody of that player has been. After that all its ships can. When a loose end moves, it has to be surveyed again.
 - **Stable or not:** nobody is told, until they have Wormhole dynamics. Before that, a player finds out only when the far end is unknown again.
 - **Going through:** a ship flies to the end and is through in the same turn. If it has just come to a star with enemy warships, it has to fight first.
@@ -42,7 +42,7 @@ What goes through in one turn, from all players together, closes the passage for
 
 | Technology | EDP | |
 |---|---|---|
-| Wormhole theory | 30 | Survey ships see 3 hexes far; old gates work at stars you have explored |
+| Wormhole theory | 30 | Survey ships see 3 units far; old gates work at stars you have explored |
 | Wormhole dynamics | 40 | You are told which wormholes are stable. Not needed for gates |
 | Jump gates | 60 | A colony can build a gate, in two parts of 20 EDP |
 | Mass transit | 80 | Your ships count half when they go through |
@@ -56,7 +56,7 @@ From any gate you can use, ships reach any other in one turn. Whoever conquers t
 | Gravity wells | 45 | A colony can build a well for 15 EDP |
 | Interdictors | 90 | Your cruisers and dreadnoughts are wells while they rest at a star |
 
-- Enemies that come within 1.5 hexes are stopped at the edge for the rest of the turn, and go on in the next. The owner of the well is told.
+- Enemies that come within 1.5 units are stopped at the edge for the rest of the turn, and go on in the next. The owner of the well is told.
 - Fleets of only scouts, survey ships and traders pass freely.
 - Enemies cannot use a gate inside a well. Wormholes work all the same.
 

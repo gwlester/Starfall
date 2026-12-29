@@ -1,4 +1,4 @@
-// Map geometry. World coordinates are real map units (east and north positive; 1.0 = one hex of the old board).
+// Map geometry. World coordinates are real map units (east and north positive; fleets go 2 to 8 of them a turn).
 // The map is drawn at S pixels per unit with y flipped; the camera maps those pixels to the screen.
 
 export type Pt = [number, number];
@@ -95,7 +95,7 @@ export function zoomAt(c: Cam, sx: number, sy: number, f: number, lo = 0.2, hi =
 	return { k, x: w.x - sx / k, y: w.y - sy / k };
 }
 
-/** Hex cells (flat-topped, centres 1 unit apart) to the outline(s) of their union, in world units. */
+/** Six-sided cells (flat-topped, centres 1 unit apart) to the outline(s) of their union, in world units. */
 export function cloudOutline(centres: Pt[]): Pt[][] {
 	// every corner lies on a lattice of R/2 across and 1/2 up, so snapping to it joins shared corners exactly
 	const R = 1 / Math.sqrt(3), key = (p: Pt) => `${Math.round(p[0] / (R / 2))},${Math.round(p[1] * 2)}`;
@@ -131,7 +131,7 @@ export function cloudOutline(centres: Pt[]): Pt[][] {
 /** A disc of a cloud: centre, radius and (optional) the number of sides the engine uses for it. */
 export type Disc = [number, number, number, number?];
 
-/** True when the discs are the original board's hexes (drawn as hexes, not circles). */
+/** True when the discs are six-sided, as on the original board (not circles). */
 export const isHexCloud = (c: number[][]): boolean => c.every((d) => d.length < 3 || d[3] === 6);
 
 /** The outline(s) of a union of discs, as point loops (counter-clockwise), in world units. */
