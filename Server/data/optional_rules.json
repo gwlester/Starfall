@@ -102,7 +102,7 @@
   },
   {
    "id": "N_ship_speeds",
-   "summary": "Scouts go 1 hex a turn further than your warships, transports 1 less (never less than 1). Traders and transports can be told to scatter where they are outnumbered.",
+   "summary": "Scouts go 1 unit a turn further than your warships, transports 1 less (never less than 1). Traders and transports can be told to scatter where they are outnumbered.",
    "name": "N. Ship speeds: fast scouts, slow transports"
   },
   {
@@ -118,12 +118,12 @@
   {
    "id": "Q_interdiction",
    "name": "Q. Interdiction: gravity wells",
-   "summary": "Research (45 and 90 EDP) for gravity wells that stop enemy fleets 1.5 hexes away for the rest of the turn, first at colonies, then around your cruisers and dreadnoughts."
+   "summary": "Research (45 and 90 EDP) for gravity wells that stop enemy fleets 1.5 units away for the rest of the turn, first at colonies, then around your cruisers and dreadnoughts."
   },
   {
    "id": "R_cloaking",
    "name": "R. Cloaking and sensors",
-   "summary": "Two paths of research against each other. Stealth (40 and 100 EDP): enemies no longer see what your fleets are made of, then fleets of scouts and corvettes can be cloaked. Sensors (30 and 80 EDP): your colonies see enemy fleets 4 hexes away, then nothing stays cloaked within 2."
+   "summary": "Two paths of research against each other. Stealth (40 and 100 EDP): enemies no longer see what your fleets are made of, then fleets of scouts and corvettes can be cloaked. Sensors (30 and 80 EDP): your colonies see enemy fleets 4 units away, then nothing stays cloaked within 2."
   },
   {
    "id": "S_harvesting",

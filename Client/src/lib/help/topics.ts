@@ -173,7 +173,8 @@ Each colony gets <b>Excess Domestic Product (EDP)</b>: 1 per million people and 
 <p>Reports give places between the stars as coordinates, as in <i>(−4.3, 7.5)</i>. To see where that is:</p>
 <ol><li>Press <b>⌖</b> on the map.</li>
 <li>Type the two numbers and press <b>Show</b>. Circles shrink onto the point.</li>
-<li>To take the circles away, press <b>⌖</b> again, then <b>Clear</b>.</li></ol>` },
+<li>To take the circles away, press <b>⌖</b> again, then <b>Clear</b>.</li></ol>
+<p>Distances and speeds are in the same units: from <i>(0.0, 0.0)</i> to <i>(0.0, 3.0)</i> is 3 units, and a fleet with speed 3 goes that far in one turn.</p>` },
 	{ id: 'flip', section: 'Playing', title: 'Flip the map', need: 'join', game: true, body: `
 <p>The <b>⇄</b> button on the map opens a small menu: <b>Left–right</b>, <b>Top–bottom</b> and <b>Diagonal</b> each flip the map once more, and you can combine them, which also turns it. <b>As it was</b> goes back. A diagonal flip makes a wide map tall, for a phone held upright.</p>
 <ul><li>Names stay upright and read from left to right.</li>
@@ -291,13 +292,13 @@ You then know the planets there as if you had explored them. Ships that travel t
 <p>For the "500 million" victory, only people who have room count.</p>` },
 	{ id: 'ship-speeds', section: 'Fighting', title: 'Ship speeds and scattering', need: 'join', game: true, option: 'N_ship_speeds', body: `
 <p>In this game not all ships are equally fast. The speed shown at the top is that of your warships.</p>
-<ul><li><b>Scouts</b> go 1 hex a turn further.</li>
-<li><b>Transports</b> go 1 hex less, but at least 1.</li>
+<ul><li><b>Scouts</b> go 1 unit a turn further.</li>
+<li><b>Transports</b> go 1 unit less, but at least 1.</li>
 <li>A fleet goes at the speed of its slowest ship. So let scouts go alone, and send transports early.</li></ul>
 <p><b>Scatter:</b> a standing order for transports (and traders), for all your fleets or one. Where there are more enemy warships than yours, they do not wait to be shot at: they flee in different directions, to different colonies of yours. Each enemy warship that yours do not keep busy has one shot at catching one. They then land nobody there, and you have to gather them again.</p>` },
 	{ id: 'wormholes', section: 'Playing', title: 'Wormholes and ruins', need: 'join', game: true, option: 'O_wormholes', body: `
 <p>Wormholes join places that are far apart. They are there from the start, but you have to find them. Some ends are at a star, others in empty space.</p>
-<ul><li><b>Survey ships</b> (8 EDP, no research needed) find an end from 1 hex away, or 3 once you have Wormhole theory. Other ships and colonies notice an end only exactly where they are.</li>
+<ul><li><b>Survey ships</b> (8 EDP, no research needed) find an end from 1 unit away, or 3 once you have Wormhole theory. Other ships and colonies notice an end only exactly where they are.</li>
 <li><b>Who goes first:</b> while you do not know where a wormhole leads (a <b>?</b> on the map), only survey ships can go through. After that all your ships can, except traders.</li>
 <li><b>To go through:</b> select the fleet. If it is at the wormhole or gate, choose in <b>Wormholes and gates</b> on its card and press <b>Go through</b>. If it is elsewhere, tap the star or the end on the map and press <b>Send … through</b> there. The fleet flies there and is through in the same turn. If enemy warships are at that star when it arrives, it has to fight first.</li>
 <li><b>Out in empty space</b> a fleet can get its next order at once.</li>
@@ -312,7 +313,7 @@ You then know the planets there as if you had explored them. Ships that travel t
 <li><b>Mass transit</b> (80 EDP): your ships count half when they go through a gate or a wormhole.</li></ul>
 <p>From any gate you can use, a fleet reaches any other in one turn: select it and use <b>Wormholes and gates</b> on its card if it is at the gate, or open the star of the gate. What goes through closes both gates as it does a wormhole. Whoever conquers the colony has its gate.</p>` },
 	{ id: 'interdiction', section: 'Fighting', title: 'Gravity wells', need: 'join', game: true, option: 'Q_interdiction', body: `
-<ul><li><b>Gravity wells</b> (45 EDP): a colony can build one for 15 EDP. Enemy fleets that come within 1.5 hexes are stopped there for the rest of the turn, and go on in the next. You are told who it was.</li>
+<ul><li><b>Gravity wells</b> (45 EDP): a colony can build one for 15 EDP. Enemy fleets that come within 1.5 units are stopped there for the rest of the turn, and go on in the next. You are told who it was.</li>
 <li><b>Interdictors</b> (90 EDP): your cruisers and dreadnoughts do the same around a star where they rest.</li>
 <li>Fleets of only scouts, survey ships and traders slip past.</li>
 <li>Enemies cannot use a gate inside a well. Wormholes are not affected.</li></ul>` },
@@ -322,8 +323,8 @@ You then know the planets there as if you had explored them. Ships that travel t
 <li><b>Cloaking device</b> (100 EDP): fleets of nothing but scouts, survey ships and corvettes can be cloaked. Switch it on in <b>Standing orders</b>, for all your fleets or for one.</li></ul>
 <p><b>What a cloaked fleet does:</b> nobody sees it, stops it or is told of it, and it passes enemy fleets. But it does not fight, besiege or hold a colony, and it does not count for points. Switch cloaking off to do that: the fleet then shows itself at the start of the turn.</p>
 <p><b>Sensors</b></p>
-<ul><li><b>Deep scan</b> (30 EDP): your colonies see enemy fleets up to 4 hexes away, also between the stars, and exactly what they are.</li>
-<li><b>Tachyon net</b> (80 EDP): within 2 hexes of your colonies enemy fleets cannot stay cloaked.</li></ul>
+<ul><li><b>Deep scan</b> (30 EDP): your colonies see enemy fleets up to 4 units away, also between the stars, and exactly what they are.</li>
+<li><b>Tachyon net</b> (80 EDP): within 2 units of your colonies enemy fleets cannot stay cloaked.</li></ul>
 <p>A gravity well stops cloaked warships too, and its owner is told.</p>` },
 	{ id: 'buoys', section: 'Other players', title: 'Sensor buoys', need: 'join', game: true, option: 'V_sensor_buoys', body: `
 <p>A sensor buoy stays in space where you leave it, and tells you who passes. Only you know where your buoys are and what they see.</p>
@@ -340,10 +341,10 @@ You then know the planets there as if you had explored them. Ships that travel t
 <p><b>What they see</b></p>
 <p>On the map a buoy is a small diamond, and the light circle around it is what it can see. <b>History</b> tells which ships flew through your circles, and from where to where. A fleet that stops inside one stays on your map.</p>
 <ul><li>You are told whose ships they are only if your own ships or colonies have seen that player with such a ship before.</li>
-<li>Each cloaked ship that passes has a small chance to be noticed: 2% for one buoy, and more where several circles overlap, up to 50%. Then you learn how many were noticed, not what they are.</li>
-<li>Enemy warships that pass within 0.3 hexes of a buoy destroy it, unless they are cloaked. You are told that it has gone silent.</li></ul>
+<li>Each cloaked ship that passes has a small chance to be noticed. When one is, you learn how many were noticed, not what they are.</li>
+<li>Enemy warships that pass within 0.3 units of a buoy destroy it, unless they are cloaked. You are told that it has gone silent.</li></ul>
 <p><b>Better buoys</b></p>
-<p>The first kind sees 1 hex far and works for 8 turns. Research brings buoys that see 2 and then 3 hexes far (25 and 40 EDP), and that work for 16 and then 32 turns (20 and 30 EDP). Each of these steps makes a buoy one size bigger. 1 EDP buys 10 sizes, and a bigger buoy takes more places on a ship. You can go on buying the simpler ones. Buoys already in space stay as they are.</p>` },
+<p>The first kind sees 1 unit far and works for 8 turns. Research brings buoys that see 2 and then 3 units far (25 and 40 EDP), and that work for 16 and then 32 turns (20 and 30 EDP). Each of these steps makes a buoy one size bigger. 1 EDP buys 10 sizes, and a bigger buoy takes more places on a ship. You can go on buying the simpler ones. Buoys already in space stay as they are.</p>` },
 	{ id: 'resistance', section: 'Other players', title: 'Reports from occupied colonies', need: 'join', game: true, option: 'W_resistance', body: `
 <p>When somebody conquers your colony, its people go on telling you what they see. You no longer see the star yourself, unless you have a ship or a free colony there.</p>
 <ul><li><b>Ships at the star.</b> The map and the star's panel show what your people reported this turn.</li>
@@ -374,7 +375,7 @@ You then know the planets there as if you had explored them. Ships that travel t
 <li>Your ships at the star, and a gravity well, can still be noticed.</li></ul>
 <p><b>Illusions</b> (100 EDP): fleets and colonies that do not exist. A colony makes them in the production window, for 10 EDP each. You can have one for every three colonies you own.</p>
 <ul><li><b>A fleet</b> of up to 10 ships of a kind you could build. It starts at the colony that makes it, and you send it around like a real one. Enemies stop for it. It ends when it meets enemies who believe in it. Warships that are not there also end when they have stood for a turn at a star where such enemies live.</li>
-<li><b>A colony</b> on an empty planet that you know, within 4 hexes of a colony of yours. It can look weak (a quarter of the people it has room for) or strong (full, with a shield and 20 missile bases). It ends when somebody attacks it. Anybody can settle there.</li>
+<li><b>A colony</b> on an empty planet that you know, within 4 units of a colony of yours. It can look weak (a quarter of the people it has room for) or strong (full, with a shield and 20 missile bases). It ends when somebody attacks it. Anybody can settle there.</li>
 <li>Illusions never fight, explore, land, hold anything or count for points, and you see nothing through them. When one ends, everybody it fooled there is told that it was one, and whose.</li></ul>
 <p><b>Who is fooled?</b> Forecasting sees through false signals, Census sees through a false course too, and Assimilation sees through everything. Everybody else sees the false picture, and nothing says that it is false. A battle shows the fleets as they are to everybody in it, until the end of the next turn.</p>` },
 	{ id: 'harvesting', section: 'Production and research', title: 'Star harvesting', need: 'join', game: true, option: 'S_harvesting', body: `
@@ -396,14 +397,14 @@ You then know the planets there as if you had explored them. Ships that travel t
 <tr><td>Metals</td><td>mineral-rich planets</td><td>2 EDP where there are factories, 1 elsewhere</td></tr>
 <tr><td>Goods</td><td>planets with factories</td><td>2 EDP where there are none</td></tr></tbody></table>
 <ul><li><b>Overcrowded planets are hungry:</b> where more people live than have room, food brings 2 EDP more than usual, on terran planets too. They have no food to sell until everybody has room again.</li>
-<li>Anything from 6 hexes away or more brings 1 EDP more.</li>
+<li>Anything from 6 units away or more brings 1 EDP more.</li>
 <li><b>Markets are not endless.</b> What a planet has to sell and how much it buys depends on its people and factories. Open its star to see. Every 4 turns there is new stock.</li>
 <li><b>Exotic:</b> you can trade with players you have met. A colony of another race pays from 2 EDP less to 3 more than usual. Each colony has its own taste, it changes every 4 turns, and you only learn it when you arrive.</li>
 <li>The money is added to what a colony of yours has at its next production. A trader that earned it abroad brings it home first. The owner of a foreign market earns 1 EDP for every 2 units you sell there.</li>
 <li><b>Visitors at your markets:</b> History tells you what the traders of others sold and bought at your colonies, and what you earned. While they are there, the star card and the list of enemy ships show what they have aboard. Others see the same of your traders at their colonies.</li>
 <li><b>Who may trade with you:</b> everybody you have met, until you say no. Untick <b>May trade at my colonies</b> next to a player under <b>More → Players</b>. It counts from the next turn, and the other player is told. Their traders on the way to you turn back by themselves. Any that come or stay all the same sell and buy nothing, and your warships there treat them as enemies. Tick it again to let them in.</li>
 <li><b>Known stars only:</b> traders go only to stars you have explored, or that another player has told you about. They do not explore.</li>
-<li>Traders have no weapons, and are 1 hex a turn slower than your other ships. A fleet with a trader in it goes at the trader's speed. Command range does not matter to them.</li></ul>
+<li>Traders have no weapons, and are 1 unit a turn slower than your other ships. A fleet with a trader in it goes at the trader's speed. Command range does not matter to them.</li></ul>
 <p><b>Danger.</b> The colony they visit leaves traders alone, if its owner lets them trade there. Other warships do not:</p>
 <ul><li>Traders always try to flee, before the shooting starts. Your own warships there each keep one enemy warship busy. Every other one may go after one trader, and the faster it is, the more likely it catches it.</li>
 <li><b>Scatter:</b> a standing order, for all your fleets or one. Where there are more enemy warships than yours, your traders and transports then flee in different directions, each part of a fleet to another colony of yours. A warship that misses one gets no second try. But you have to gather them again.</li>
@@ -514,7 +515,7 @@ An <i>uneven start</i> (some entry points with far fewer stars nearby) is only a
 once one approves it, everyone can use it. If it is not approved you get an announcement with the reason.</p>
 <p>Saving a change to a public map makes it private again until it is approved anew. <b>Make private</b> takes it back; <b>Delete</b> removes it (games using it keep their copy).</p>` },
 	{ id: 'map-format', section: 'Star maps', title: 'The map file', need: 'creator', body: `
-<p>A map file is JSON. Distances are in map units (1 unit is the gap between neighbouring hexes on the original board; ships move 2 to 8 a turn); east and north are positive.</p>
+<p>A map file is JSON. Distances are in map units (ships move 2 to 8 a turn); east and north are positive.</p>
 <pre>{
  "name": "My map", "description": "…", "max_players": 4,
  "stars":   [{"name": "Vega", "x": 1.5, "y": -3, "type": "G"}, …],

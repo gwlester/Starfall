@@ -324,6 +324,11 @@ def words(text) -> str:
     return text
 
 
+def told(text: str | None) -> str | None:
+    """What a technology does. Games begun up to 2026-12-29 keep texts that count in hexes: the same as units."""
+    return text and re.sub(r"\bhex(es)?\b", lambda m: "units" if m[1] else "unit", text.replace("in any hex", "anywhere"))
+
+
 OUTCOME = {"unarmed": "no_warships", "unarmed_left": "no_warships_left", "captured": "conquered"}
 
 
@@ -466,7 +471,7 @@ def production_to_old(v: dict, pack) -> dict:
     rows = []
     for o in v["producing"]:
         a, s = o["attrs"], o["stores"]
-        research = [{"id": m, "track": ups[m]["track"], "level": ups[m]["level"], **u, "effect": v["upgrades"][m]["text"], "halved": v["upgrades"][m]["halved"]}
+        research = [{"id": m, "track": ups[m]["track"], "level": ups[m]["level"], **u, "effect": told(v["upgrades"][m]["text"]), "halved": v["upgrades"][m]["halved"]}
                     for m, u in sorted(o["upgrades"].items(), key=lambda kv: (ups[kv[0]]["track"], ups[kv[0]]["level"], kv[0]))]
         rows.append({"star": o["site"], "planet": o["part"], "type": a["type"], "capacity": o["capacity"], "mineral_rich": a["rich"],
                      "population": s.get("population", 0), "growth": o["growth"], "population_after_growth": o["people"], "factories": s.get("factories", 0),
@@ -497,16 +502,16 @@ def _player(s: dict, sid: str, labels: dict) -> dict:
 
 def _research(v: dict) -> dict:
     ups, order = v["upgrades"], lambda m: (v["upgrades"][m]["track"], v["upgrades"][m]["level"], m)
-    avail = [{"id": m, "track": u["track"], "level": u["level"], "cost": u["cost"], "paid": u["paid"], "halved": u["halved"], "effect": u["text"]}
+    avail = [{"id": m, "track": u["track"], "level": u["level"], "cost": u["cost"], "paid": u["paid"], "halved": u["halved"], "effect": told(u["text"])}
              for m in sorted(ups, key=order) if (u := ups[m])["status"] == "open"]
     tracks: dict = {t: [] for t in [*TRACKS, *sorted({u["track"] for u in ups.values()} - set(TRACKS))]}
     for m in sorted(ups, key=lambda m: (ups[m]["level"], m)):
         u = ups[m]
-        row = {"id": m, "level": u["level"], "effect": u["text"], "base_cost": u["base_cost"], "cost": u["cost"], "paid": u["paid"], "halved": u["halved"],
+        row = {"id": m, "level": u["level"], "effect": told(u["text"]), "base_cost": u["base_cost"], "cost": u["cost"], "paid": u["paid"], "halved": u["halved"],
                "by_colony": [{"star": x["site"], "planet": x["part"], "paid": x["paid"]} for x in u["sites"]],
                "status": {"open": "in_progress" if u["paid"] else "available"}.get(u["status"], u["status"])}
         if u["status"] == "locked":
             row["needs"] = " and ".join(m.replace("_", " ") for m in u["needs"]) if "needs" in u else "to meet them first" if "against" in u else f"a level {u['level'] - 1} item in {u['track'].replace('_', ' ')}"
         tracks[u["track"]].append(row)
-    return {"owned": [{"id": m, "track": ups[m]["track"], "level": ups[m]["level"], "effect": ups[m]["text"]} for m in sorted(ups, key=order) if ups[m]["status"] == "owned"],
+    return {"owned": [{"id": m, "track": ups[m]["track"], "level": ups[m]["level"], "effect": told(ups[m]["text"])} for m in sorted(ups, key=order) if ups[m]["status"] == "owned"],
             "in_progress": [a for a in avail if a["paid"]], "available": avail, "tracks": tracks, "conquered_techs": v["borrowed"]}

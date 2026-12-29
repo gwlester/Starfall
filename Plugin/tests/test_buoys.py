@@ -390,3 +390,10 @@ def test_whole_games_with_both_rules():
             seen |= {e["type"] for e in ev}
             assert not [e for e in ev if e["type"] == "order_rejected"]
     assert {"buoy_laid", "passed", "buoy_ended"} <= seen
+
+
+def test_distances_are_told_in_units_also_in_games_from_before():
+    from starfall import translate as tr
+    assert tr.told("colonies can build buoys that see 2 hexes far") == "colonies can build buoys that see 2 units far"
+    assert tr.told("orders may change in any hex") == "orders may change anywhere"
+    assert tr.told("1 hex more") == "1 unit more" and tr.told(None) is None

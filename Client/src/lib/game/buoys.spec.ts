@@ -21,9 +21,9 @@ describe('sensor buoys and counter-intelligence', () => {
 	it('are kept in warehouses and left the best first', () => {
 		expect(storeAt([{ star: 'Vega', status: 'own', buoys: { '1x8': 3 } }, { star: 'Vega', status: 'held', buoys: { '1x8': 1, '2x8': 2 } }, { star: 'Vega', status: 'conquered', buoys: { '1x8': 9 } }, { star: 'Mira', status: 'own', buoys: { '1x8': 5 } }], 'Vega')).toEqual({ '1x8': 4, '2x8': 2 });
 		const load = { '1x8': 2, '2x16': 1 };
-		expect(loadText(load, sizes)).toBe('1 (2 hexes, 16 turns), 2 (1 hex, 8 turns)');
+		expect(loadText(load, sizes)).toBe('1 (2 units, 16 turns), 2 (1 unit, 8 turns)');
 		expect([takeOut(load, sizes, 1, '1x8'), takeOut(load, sizes, 5, null), load]).toEqual([['1x8'], ['2x16', '1x8'], { '1x8': 0, '2x16': 0 }]);
-		expect([kindText('1x8'), lineText({ start: 'Vega', to: [1, -2.5], every: 2 })]).toEqual(['1 hex, 8 turns', "from 'Vega' to (1.0, \u22122.5), one every 2 hexes"]);
+		expect([kindText('1x8'), lineText({ start: 'Vega', to: [1, -2.5], every: 2 })]).toEqual(['1 unit, 8 turns', "from 'Vega' to (1.0, \u22122.5), one every 2 units"]);
 	});
 	it('are left on the way of this turn', () => {
 		const from: Pt = [0, 0], route: Pt[] = [[3, 0], [3, 10]];

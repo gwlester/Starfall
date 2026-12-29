@@ -1,5 +1,5 @@
 {
-  "description": "The four player sides, one per entry hex. Names and colors are fixed; art follows later (alien look).",
+  "description": "The four player sides, one per entry point. Names and colors are fixed; art follows later (alien look).",
   "sides": [
     {"id": "beavers", "name": "Beavers", "color": "#a0693a", "entry": 1},
     {"id": "bwbach", "name": "Bwbach", "color": "#c4ccd8", "entry": 2},

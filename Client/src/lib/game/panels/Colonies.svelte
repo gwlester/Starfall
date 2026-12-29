@@ -30,7 +30,7 @@
 {:else}<p class="muted">You have no colonies yet.</p>{/each}
 {#if g.view?.buoys?.out.length}
 	<div class="col" data-buoy-list><b>Sensor buoys in space</b>: {g.view.buoys.out.length}
-		{#each g.view.buoys.out as b, i (i)}<br /><button class="link" onclick={() => (g.ping = b.pos)}>{coord(b.pos)}</button>, sees {plural(b.range, 'hex', 'hexes')} for {plural(b.left, 'more turn')}{/each}</div>
+		{#each g.view.buoys.out as b, i (i)}<br /><button class="link" onclick={() => (g.ping = b.pos)}>{coord(b.pos)}</button>, sees {plural(b.range, 'unit', 'units')} for {plural(b.left, 'more turn')}{/each}</div>
 {/if}
 {#if ghosts}
 	<div class="col" data-illusions><b>Illusions</b>: {ghosts.used} of {ghosts.most}, fleets and colonies together

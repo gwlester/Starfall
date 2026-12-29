@@ -37,11 +37,11 @@ test('buoys are researched, bought, loaded, and laid in a line between two click
 	const scouts = page.locator('[data-fleet-row]').filter({ hasText: /\d scout/ }).first();
 	await scouts.locator('button').first().click();
 	const box = page.locator('[data-lay]').first();
-	await expect(box).toContainText('60 (1 hex, 8 turns); 60 of 60 places taken');
+	await expect(box).toContainText('60 (1 unit, 8 turns); 60 of 60 places taken');
 	await box.getByLabel('Fill up at my colonies').uncheck();
-	await box.getByLabel('Aboard: 1 hex, 8 turns').fill('8');
-	await box.getByLabel('Aboard: 1 hex, 8 turns').blur();
-	await expect(box).toContainText('8 (1 hex, 8 turns); 8 of 60 places taken');
+	await box.getByLabel('Aboard: 1 unit, 8 turns').fill('8');
+	await box.getByLabel('Aboard: 1 unit, 8 turns').blur();
+	await expect(box).toContainText('8 (1 unit, 8 turns); 8 of 60 places taken');
 
 	// a line from the home star to a point in empty space
 	await box.getByRole('button', { name: 'Lay a line' }).click();
@@ -52,9 +52,9 @@ test('buoys are researched, bought, loaded, and laid in a line between two click
 	const at = (await page.locator(`[data-star="${star}"]`).boundingBox())!;
 	await page.mouse.click(at.x + at.width / 2 - 120, at.y + at.height / 2 - 30);
 	await expect(box.locator('[data-line]')).toContainText(`Leaves a line from '${star}' to (`);
-	await expect(box.locator('[data-line]')).toContainText('one every 2 hexes');
-	await box.getByLabel('Hexes between buoys').fill('1');
-	await box.getByLabel('Hexes between buoys').blur();
+	await expect(box.locator('[data-line]')).toContainText('one every 2 units');
+	await box.getByLabel('Units between buoys').fill('1');
+	await box.getByLabel('Units between buoys').blur();
 	await expect(page.locator('[data-buoy="planned"]')).toHaveCount(5);
 	await expect(box).toContainText('5 buoys of the 8 loaded');
 	await page.screenshot({ path: test.info().outputPath('line.png') });
@@ -67,7 +67,7 @@ test('buoys are researched, bought, loaded, and laid in a line between two click
 	await expect(page.locator('[data-buoy]')).toHaveCount(5);
 	await page.getByRole('tab', { name: 'Colonies' }).click();
 	await expect(page.locator('[data-buoy-list]')).toContainText('Sensor buoys in space: 5');
-	await expect(page.locator('[data-warehouse]').first()).toContainText('(1 hex, 8 turns)');
+	await expect(page.locator('[data-warehouse]').first()).toContainText('(1 unit, 8 turns)');
 	await page.screenshot({ path: test.info().outputPath('colonies.png') });
 });
 
@@ -95,8 +95,8 @@ test('buoys at one spot, ships of an unknown owner, and reports of people under 
 	await openGame(page, id);
 	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ });
 	await unfold(dlg);
-	await dlg.getByLabel('Sensor buoys (2 hexes, 8 turns)').fill('3');
-	await dlg.getByLabel('Sensor buoys (1 hex, 8 turns)').fill('5');
+	await dlg.getByLabel('Sensor buoys (2 units, 8 turns)').fill('3');
+	await dlg.getByLabel('Sensor buoys (1 unit, 8 turns)').fill('5');
 	await dlg.getByLabel('Counter-intelligence EDP').fill('2');
 	await expect(dlg.getByTestId('spend')).toContainText('4 out of');
 	await dlg.getByRole('button', { name: 'Submit production' }).click();

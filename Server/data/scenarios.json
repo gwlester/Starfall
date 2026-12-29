@@ -12,7 +12,7 @@
    "corvette",
    "level 1 research"
   ],
-  "start": "enter at own entry hex on turn 1"
+  "start": "enter at own entry point on turn 1"
  },
  "space_gamer_2": {
   "fleet": {

@@ -174,7 +174,7 @@
 			{#if line}
 				<div class="ok" data-line>Leaves a line {lineText({ ...line, start: line.start ?? line.from })}.{#if !given_line}{' '}{plural(line.spots.length, 'buoy')} to go.{/if}</div>
 				{#if given_line}
-					<div class="row"><label>One every <input type="number" min="0.5" max="50" step="0.5" value={given_line.every} onchange={(e) => reline({ every: Math.max(0.1, +e.currentTarget.value || 1) })} aria-label="Hexes between buoys" /> hexes</label>
+					<div class="row"><label>One every <input type="number" min="0.5" max="50" step="0.5" value={given_line.every} onchange={(e) => reline({ every: Math.max(0.1, +e.currentTarget.value || 1) })} aria-label="Units between buoys" /> units</label>
 						{#if kinds.length > 1}<label>of <select value={given_line.kind ?? ''} onchange={(e) => reline({ kind: e.currentTarget.value || null })} aria-label="Kind of buoy"><option value="">the best first</option>{#each kinds as k (k)}<option value={k}>{kindText(k)}</option>{/each}</select></label>{/if}</div>
 					<div class="muted">{plural(o.previews[f.id]?.spots?.length ?? 0, 'buoy')} of the {countOf(loaded)} loaded, {plural(turns, 'turn')}.{#if o.previews[f.id]?.goal && o.previews[f.id]?.goal !== given_line.to}{' '}Then it flies on to {placeDest(o.previews[f.id].goal)}.{/if}</div>
 				{/if}
