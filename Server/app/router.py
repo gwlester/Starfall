@@ -283,6 +283,8 @@ def _post(svc, req: Request):
             return svc.set_identity(u, gid, body.get("entry"), body.get("identity"))
         if act == "description":
             return svc.set_description(u, gid, body.get("description"))
+        if act == "rules":
+            return svc.set_rules(u, gid, body.get("optional_rules"), body.get("shared_research"))
         if act == "leave":
             return svc.leave(u, gid)
         if act == "start":

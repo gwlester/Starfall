@@ -15,7 +15,7 @@ import threading
 import time
 
 from board import gamemap, identity, mapcheck, rules
-from board.settings import ADVANTAGES, AI_LEVELS, DISASTERS, MAX_PLAYERS, WIN_CONDITIONS, Settings, endless, people_win
+from board.settings import ADVANTAGES, AI_LEVELS, DISASTERS, MAX_PLAYERS, WIN_CONDITIONS, Settings, people_win
 
 from . import auth
 from .engine import Engine
@@ -25,7 +25,7 @@ from .quick import Quick
 from .plans import Plans
 from .passkeys import Passkeys
 from .accounts import FORMER, FORMER_DISPLAY, Accounts
-from . import describe
+from . import describe, gamerules
 from .records import Records
 from .invites import Invites, names
 from .templates import Templates, asked
@@ -92,7 +92,7 @@ def has(u: dict | None, role: str) -> bool:
     return bool(u) and not u.get("disabled") and role in u.get("roles", [])
 
 
-class Service(describe.Describe, Records, Invites, Templates, Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, Plans, Digest, Messages, Terms, Versions):
+class Service(describe.Describe, gamerules.GameRules, Records, Invites, Templates, Playing, Talk, Maps, Themes, Guests, Quick, Presence, Passkeys, Accounts, Plans, Digest, Messages, Terms, Versions):
     def __init__(self, store: Storage, log=None, dev: bool = False, cloud=None, engine: Engine | None = None):
         self.store = store
         self.engine = engine                                  # the game engine, which runs the games
@@ -612,22 +612,12 @@ class Service(describe.Describe, Records, Invites, Templates, Playing, Talk, Map
         if any(c not in WIN_CONDITIONS for c in settings.win_conditions):
             errors.append("unknown way to win")
         settings.terran_goal = rules.terran_goal(map_dict["stars"]) if "terran10" in settings.win_conditions else None
-        for c in settings.win_conditions:
-            need = WIN_CONDITIONS.get(c, {}).get("requires")
-            if need and need not in settings.optional_rules:
-                errors.append(f"{WIN_CONDITIONS[c]['name'].split(' (')[0]}: needs optional rule {need[0]}")
+        errors += gamerules.problems(settings, map_dict, sum(s["kind"] != "ai" for s in seats))
         if settings.disasters not in DISASTERS:
             errors.append("random disasters: off, rare, normal or often")
         about = describe.clean(body.get("description"))
         if len(about) > describe.MOST:
             errors.append(f"the description has {len(about)} characters; at most {describe.MOST}")
-        by_id = {r["id"]: r for r in rules.optional_rules()["rules"]}
-        for rid in settings.optional_rules:                 # a sub-option (e.g. A's groups of 5) needs its rule on
-            parent = by_id.get(rid, {}).get("parent")
-            if parent and parent != "H_victory" and parent not in settings.optional_rules:
-                errors.append(f"{by_id[rid]['name']}: needs {by_id[parent]['name']}")
-        if why := endless(settings, sum(s["kind"] != "ai" for s in seats)):
-            errors.append(why)
         if settings.deadline_days is not None and not 1 <= settings.deadline_days <= 30:
             errors.append("turn deadline: 1 to 30 days, or none")
         if settings.deadline_minutes is not None and not 1 <= settings.deadline_minutes <= 15:
@@ -651,9 +641,6 @@ class Service(describe.Describe, Records, Invites, Templates, Playing, Talk, Map
         theme_err, art_set, theme = self.theme_for_game(u, str(body.get("art_set") or "any"), visibility)
         if theme_err:
             errors.append(f"look: {theme_err}")
-        guarded = "H2_draconis_guards" in settings.optional_rules or "guarded_system" in settings.win_conditions
-        if guarded and not map_dict.get("guarded"):
-            errors.append("this map has no guarded star (optional rule H2)")
         if not errors and body.get("me") and body.get("creator_plays", True):
             meta_try = {"settings": settings.to_dict(), "seats": seats}
             idx = next(i for i, x in enumerate(seats) if x.get("user") == u["name"])

@@ -13,6 +13,7 @@
 	import Markdown from '#lib/components/Markdown.svelte';
 	import { MOST, count } from '#lib/markdown.ts';
 	import PlayerPicker from '#lib/components/PlayerPicker.svelte';
+	import RulePicker from '#lib/components/RulePicker.svelte';
 	import IdentPicker from '#lib/components/IdentPicker.svelte';
 
 	const gid = $derived(page.params.id as string);
@@ -28,6 +29,16 @@
 		if (!r.ok) { msg = errorText(r); return; }
 		msg = '';
 		draft = null;
+		await load();
+	}
+	/** The optional rules while the creator changes them: possible as long as nobody else has a seat. */
+	let picking = $state<{ rules: string[]; sharing: boolean } | null>(null);
+	const alone = $derived(!!g && !g.seats.some((s: Json) => s.user && s.user !== g!.creator));
+	async function saveRules() {
+		const r = await api(`/api/games/${gid}/rules`, { optional_rules: picking!.rules, shared_research: picking!.sharing });
+		if (!r.ok) { msg = errorText(r); return; }
+		msg = '';
+		picking = null;
 		await load();
 	}
 	let asking = $state<{ name: string; display: string }[] | null>(null);       // who is invited, while the creator changes it
@@ -107,6 +118,18 @@
 			{#if g.delete_at}<span class="muted" data-testid="delete-at">{g.status === 'finished' ? 'Finished games are kept 90 days: this one is deleted' : 'Deleted if it has not started'} on {new Date(g.delete_at * 1000).toLocaleDateString()}.</span><br />{/if}
 			<GameSettings settings={g.settings} map={g.map} gid={g.id} />
 			{#if g.art_set === 'any'}<br /><span class="muted">Look: Account look (each player's own)</span>{:else if g.art_set}<br /><span class="muted">Look: {g.art_name ?? ART_SETS.find((a) => a.id === g.art_set)?.name ?? g.art_set} <a href={resolve('/art') + '?set=' + g.art_set}>samples</a></span>{/if}
+			{#if own && g.status === 'lobby'}
+				<div data-rules>
+				{#if picking}
+					<RulePicker O={opts} bind:rules={picking.rules} bind:sharing={picking.sharing} />
+					{#if msg}<div class="err" role="alert">{msg}</div>{/if}
+					<div class="row"><button class="primary" onclick={saveRules}>Save the rules</button> <button onclick={() => { picking = null; msg = ''; }}>Cancel</button></div>
+				{:else if alone}
+					<div class="row"><button onclick={() => (picking = { rules: [...g!.settings.optional_rules], sharing: !!g!.settings.shared_research })}>Change the optional rules</button>
+						<span class="muted">possible until another player joins</span></div>
+				{:else}<div class="muted">Another player has joined, so the optional rules can no longer be changed.</div>{/if}
+				</div>
+			{/if}
 		</div>
 
 		{#if g.description || draft !== null || (own && g.status === 'lobby')}
@@ -226,7 +249,7 @@
 		{/if}
 		{#if app.can('creator')}<div class="row"><a class="button" href={resolve('/create') + '?copy=' + g.id} data-testid="copy">Create a game like this one</a> <span class="muted">{own ? 'the same settings and players' : 'the same settings'}; you can change them first</span></div>{/if}
 		{#if info}<div class="due" role="status">{info}</div>{/if}
-		{#if msg}<div class="err" role="alert">{msg}</div>{/if}
+		{#if msg && !picking}<div class="err" role="alert">{msg}</div>{/if}
 	{:else}
 		<p class="muted">Loading…</p>
 	{/if}

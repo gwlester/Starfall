@@ -11,6 +11,7 @@
 	import DescriptionEditor from '#lib/components/DescriptionEditor.svelte';
 	import { app } from '#lib/app.svelte.ts';
 	import { ART_SETS } from '#lib/art/sets.js';
+	import RulePicker from '#lib/components/RulePicker.svelte';
 	import IdentPicker from '#lib/components/IdentPicker.svelte';
 	import type { Ident } from '#lib/lobby.ts';
 	import { terranGoal, terranText } from '#lib/lobby.ts';
@@ -118,10 +119,6 @@
 	let artSet = $state('any'), about = $state('');
 	let me = $state<Ident>({ race: null });
 
-	const subRules = (parent: string) => (O?.optional_rules || []).filter((r: Json) => r.parent === parent);
-	function toggleRule(id: string, on: boolean) {
-		rules = on ? [...rules, id] : rules.filter((x) => x !== id && !subRules(id).some((s: Json) => s.id === x));
-	}
 	/** With two or more people the last human standing always wins: a way to win nobody has to pick. */
 	const people = $derived(seats.slice(0, n).filter((s) => s.kind !== 'ai').length);
 	const openSeats = $derived(seats.slice(0, n).filter((s) => s.kind === 'open').length - (play ? 1 : 0));
@@ -255,22 +252,7 @@
 			<label for="cRejoin">Times a player may be let back in</label>
 			<span><select id="cRejoin" bind:value={rejoin}>{#each [0, 1, 2, 3, 4, 5] as k (k)}<option value={k}>{k}</option>{/each}</select>
 				<span class="muted">(missed the time limit or resigned; not after "empire removed")</span></span>
-			<fieldset class="group">
-				<legend>Optional rules</legend>
-				<p class="muted hint">C, D and E are about late technologies: they need 44 turns or more. So do the higher levels of I, and J, K, L, P, Q, R, S and T are at their best in games of 60 turns or more. <a href={resolve('/help') + '#help-length'} target="_blank" rel="noopener">Which rules suit a long game?</a></p>
-				<div class="rules">
-				<label class="blk" title="What any colony pays for a technology counts for your whole empire. Without this rule each colony pays for its own, and the first to pay in full gives it to all."><input type="checkbox" bind:checked={sharing} /> Colonies share research</label>
-				{#each O.optional_rules.filter((r: Json) => r.id !== 'H_victory' && (!r.parent || r.parent === 'H_victory')) as r (r.id)}
-					<label class="blk" title={r.summary}><input type="checkbox" checked={rules.includes(r.id)} onchange={(e) => toggleRule(r.id, e.currentTarget.checked)} /> {r.name || r.id}</label>
-					{#each subRules(r.id) as sr (sr.id)}
-						<label class="blk sub" title={sr.summary}><input type="checkbox" checked={rules.includes(sr.id)} disabled={!rules.includes(r.id)} onchange={(e) => toggleRule(sr.id, e.currentTarget.checked)} /> ↳ {sr.name || sr.id}</label>
-					{/each}
-					{#if r.id === 'G_racial_advantages'}
-						<div class="muted sub">{#each Object.entries(O.advantages) as [k, t] (k)}<div><b>{(O.sides.find((s: Json) => s.id === k) || {}).name || k}:</b> {t}</div>{/each}<div>Humans have no advantage.</div></div>
-					{/if}
-				{/each}
-				</div>
-			</fieldset>
+			<div class="group"><RulePicker {O} bind:rules bind:sharing /></div>
 			<label for="cArt">Look (art set)</label>
 			<span><select id="cArt" bind:value={artSet}><option value="any">Account look (each player's own)</option>{#each ART_SETS.filter((a) => (O.art_sets || ['minimal']).includes(a.id)) as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
 				{#if O.themes?.length}<optgroup label="creators' themes">{#each O.themes as t (t.id)}<option value={t.id}>{t.name}{t.private ? ' (yours, private)' : ` (by ${t.author})`}</option>{/each}</optgroup>{/if}</select>
@@ -291,18 +273,13 @@
 	@media (min-width: 1200px) { .form { grid-template-columns: repeat(2, minmax(120px, 210px) 1fr); column-gap: 20px; } }       /* two settings side by side */
 	.form > label, .lab { color: var(--muted); }
 	.form > * { min-width: 0; }
+	.form > .group { grid-column: 1 / -1; }
 	.form > .about, .form > .wide { grid-column: 2 / -1; }
 	.form > .about p { margin: 0 0 6px; }
 	.form > label[for='cAbout'], .form > .top { grid-column: 1; align-self: start; }
 	.seat { display: flex; gap: 6px; flex-wrap: wrap; }
 	.inl { display: inline-flex; gap: 6px; align-items: center; color: var(--text); }
 	.blk { display: block; color: var(--text); }
-	.sub { margin-left: 22px; }
-	.group { grid-column: 1 / -1; margin: 4px 0; padding: 6px 12px 10px; border: 1px solid var(--border); border-radius: 8px; }
-	.rules { columns: 28rem; column-gap: 28px; }
-	.rules > * { break-inside: avoid; }
-	.rules > .sub { break-before: avoid; }
-	.group legend { padding: 0 6px; color: var(--muted); }
 	select, input:not([type='checkbox']) { max-width: 100%; min-width: 0; }
 	@media (max-width: 600px) { .form { grid-template-columns: minmax(0, 1fr); } .form > .about, .form > .wide { grid-column: 1; } .inl { display: flex; } }
 </style>
