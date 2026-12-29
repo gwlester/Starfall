@@ -33,15 +33,25 @@ describe('game filters', () => {
 	});
 	it('filters by each field, and together', () => {
 		const f = (x: object) => ids(applyFilter(games, { ...NO_FILTER, ...x }));
-		expect(f({ pace: 'realtime' })).toEqual(['b']);
-		expect(f({ pace: 'days' })).toEqual(['a']);
-		expect(f({ creator: 'bob' })).toEqual(['c']);
-		expect(f({ seats: 2 })).toEqual(['b']);
+		expect(f({ pace: ['realtime'] })).toEqual(['b']);
+		expect(f({ pace: ['days'] })).toEqual(['a']);
+		expect(f({ creator: ['bob'] })).toEqual(['c']);
+		expect(f({ seats: [2] })).toEqual(['b']);
 		expect(f({ openSeats: 2 })).toEqual(['b', 'a']);
-		expect(f({ map: 'Original map' })).toEqual(['c', 'a']);       // no map: the original
-		expect(f({ status: 'finished' })).toEqual(['c']);
+		expect(f({ map: ['Original map'] })).toEqual(['c', 'a']);       // no map: the original
+		expect(f({ status: ['finished'] })).toEqual(['c']);
 		expect(f({ text: 'QUICK' })).toEqual(['b']);
-		expect(f({ pace: 'days', creator: 'bob' })).toEqual([]);
+		expect(f({ pace: ['days'], creator: ['bob'] })).toEqual([]);
+	});
+	it('keeps the games that have any of the values ticked in one filter', () => {
+		const g3 = [...games, { id: 'd', name: 'D', creator: 'ann', created: 50, status: 'running', settings: {}, seats: [seat('open', 'ann'), seat('open', 'bob')] }];
+		const f = (x: object) => ids(applyFilter(g3, { ...NO_FILTER, ...x }));
+		expect(f({ status: ['lobby', 'running'] })).toEqual(['b', 'a', 'd']);      // all that are not finished
+		expect(f({ status: ['lobby', 'running'], creator: ['ann', 'bob'] })).toEqual(['a', 'd']);
+		expect(f({ seats: [3, 4] })).toEqual(['c', 'a']);
+		expect(f({ status: ['lobby', 'running', 'finished'] })).toHaveLength(4);
+		expect(f({ status: [] })).toHaveLength(4);
+		expect(activeCount({ ...NO_FILTER, status: ['lobby', 'running'] })).toBe(1);   // one filter, however many values
 	});
 	it('offers only values that some game has', () => {
 		const c = choices(games);
@@ -51,7 +61,7 @@ describe('game filters', () => {
 		expect(c.maps).toEqual(['Hyades', 'Original map']);
 		expect(filtering(NO_FILTER)).toBe(false);
 		expect(filtering({ ...NO_FILTER, sort: 'oldest' })).toBe(false);
-		expect(filtering({ ...NO_FILTER, seats: 4 })).toBe(true);
+		expect(filtering({ ...NO_FILTER, seats: [4] })).toBe(true);
 	});
 	it('reads the kind of map, length and who made the game', () => {
 		const m = (id: string) => mapKindOf({ map: { id } });
@@ -67,18 +77,18 @@ describe('game filters', () => {
 				settings: { scenario: 'standard', turns: 44, disasters: 'off' } }
 		];
 		const f = (x: object) => ids(applyFilter(more, { ...NO_FILTER, ...x }));
-		expect(f({ scenario: 'space_gamer_2' })).toEqual(['d']);
-		expect(f({ ai: 'with' })).toEqual(['d']);
-		expect(f({ ai: 'without' })).toEqual(['e']);
-		expect(f({ maker: 'quick' })).toEqual(['d']);                    // quick includes solo
-		expect(f({ maker: 'solo' })).toEqual(['d']);
-		expect(f({ maker: 'player' })).toEqual(['e']);
-		expect(f({ visibility: 'invite' })).toEqual(['e']);
-		expect(f({ length: 'long' })).toEqual(['e']);
-		expect(f({ ctf: 'on' })).toEqual(['d']);
-		expect(f({ ctf: 'off' })).toEqual(['e']);
-		expect(f({ disasters: 'on' })).toEqual(['d']);
-		expect(activeCount({ ...NO_FILTER, ctf: 'on', ai: 'with', text: ' ' })).toBe(2);
+		expect(f({ scenario: ['space_gamer_2'] })).toEqual(['d']);
+		expect(f({ ai: ['with'] })).toEqual(['d']);
+		expect(f({ ai: ['without'] })).toEqual(['e']);
+		expect(f({ maker: ['quick'] })).toEqual(['d']);                    // quick includes solo
+		expect(f({ maker: ['solo'] })).toEqual(['d']);
+		expect(f({ maker: ['player'] })).toEqual(['e']);
+		expect(f({ visibility: ['invite'] })).toEqual(['e']);
+		expect(f({ length: ['long'] })).toEqual(['e']);
+		expect(f({ ctf: ['on'] })).toEqual(['d']);
+		expect(f({ ctf: ['off'] })).toEqual(['e']);
+		expect(f({ disasters: ['on'] })).toEqual(['d']);
+		expect(activeCount({ ...NO_FILTER, ctf: ['on'], ai: ['with'], text: ' ' })).toBe(2);
 	});
 	it('sorts by time left, games without a time limit last', () => {
 		const g = [{ id: 'x', created: 1 }, { id: 'y', created: 2, deadline: 500 }, { id: 'z', created: 3, deadline: 100 }];

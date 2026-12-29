@@ -908,6 +908,15 @@ test('the games list filters by everything it offers', async ({ page }) => {
 			await s.selectOption({ index: 1 });
 			await s.selectOption({ index: 0 });
 		}
+		for (const b of await box.locator('.multi > button').all()) {
+			await b.click();
+			const ticks = box.locator('.list input');
+			await ticks.last().check();
+			await ticks.nth(1).check();
+			await ticks.first().check();
+			await expect(ticks.last()).not.toBeChecked();
+			await b.click();
+		}
 		await box.getByRole('searchbox').fill('Game 1');
 		const sort = page.getByLabel(`${name}: sort`);
 		for (let i = 0; i < await sort.locator('option').count(); i++) await sort.selectOption({ index: i });
@@ -915,8 +924,8 @@ test('the games list filters by everything it offers', async ({ page }) => {
 		await expect(page.getByText('No games match these filters.')).toBeVisible();
 		await page.getByRole('button', { name: 'Clear filters' }).click();
 	}
-	await page.getByRole('button', { name: /^Your games/ }).click();
-	await page.getByRole('button', { name: /^Your games/ }).click();
+	await page.getByRole('button', { name: /^Your games \(/ }).click();
+	await page.getByRole('button', { name: /^Your games \(/ }).click();
 });
 
 test('AWS: making games moves the weekly count on, and big games are for subscribers', async ({ page }) => {

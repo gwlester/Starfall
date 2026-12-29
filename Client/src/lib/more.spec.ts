@@ -14,12 +14,12 @@ describe('filters on games with little data', () => {
 	it('counts what they lack as the usual', () => {
 		expect(openSeatsOf({})).toBe(0);
 		const ids = (f: Json) => applyFilter(bare, { ...NO_FILTER, ...f } as never).map((g) => g.id).sort();
-		expect(ids({ scenario: 'standard' })).toEqual(['a', 'c']);
-		expect(ids({ visibility: 'public' })).toEqual(['a', 'c']);
-		expect(ids({ seats: 2 })).toEqual(['b']);
-		expect(ids({ ai: 'with' })).toEqual(['b']);
-		expect(ids({ ai: 'without' })).toEqual(['a', 'c']);
-		expect(ids({ mapKind: 'builtin' }).length).toBeLessThanOrEqual(3);
+		expect(ids({ scenario: ['standard'] })).toEqual(['a', 'c']);
+		expect(ids({ visibility: ['public'] })).toEqual(['a', 'c']);
+		expect(ids({ seats: [2] })).toEqual(['b']);
+		expect(ids({ ai: ['with'] })).toEqual(['b']);
+		expect(ids({ ai: ['without'] })).toEqual(['a', 'c']);
+		expect(ids({ mapKind: ['builtin'] }).length).toBeLessThanOrEqual(3);
 		expect(choices(bare).seats).toContain(2);
 	});
 });

@@ -75,6 +75,7 @@ Each list with more than one game has a <b>Filter…</b> button (it shows how ma
 The filters: name, turn time (real time, multi-day or none), creator, made by (quick games by Starfall, solo games against AIs, or a player),
 seats, <i>open seats</i> (open games), <i>state</i> (your and other games), <i>waiting for my move</i> (your games), AI players or people only,
 scenario, length, kind of map (original, real stars, generated, a player's), map, public or invitation only, Capture the Flag and disasters.
+Press a filter to open its choices and tick as many as you like: the list keeps the games that match any of them. For the games that are not finished, tick <i>not started</i> and <i>in play</i> under <i>state</i>. With nothing ticked, a filter lets every game through. <i>Open seats</i> takes one number, the fewest you want.
 A filter shows only when the list has something to choose between. <b>Sort</b> orders by creation date, name or creator, and for games under way
 by when they started, when their last turn was played, or the time left in the turn. <b>Clear filters</b> keeps the order.</p>
 <p>Finished games stay in the list for 90 days after they end, then are deleted with their chat (the game's <b>Details</b> page shows the date).</p>

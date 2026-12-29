@@ -14,6 +14,11 @@ test('open games filter by time limit, open seats and seats, and sort by name', 
 	await asDevUser(page, 'player1');
 	const box = page.locator('#games-open');
 	const label = 'Open games you can join';
+	const tick = async (field: string, choice: string, on = true) => {
+		await box.getByRole('button', { name: `${label}: ${field}: ` }).click();
+		await box.getByRole('group', { name: `${label}: ${field}`, exact: true }).getByLabel(choice).setChecked(on);
+		await page.keyboard.press('Escape');
+	};
 	const filterBtn = box.getByRole('button', { name: `Filter ${label}` });
 	await expect(filterBtn).toHaveAttribute('aria-expanded', 'false');
 	await filterBtn.click();
@@ -23,12 +28,15 @@ test('open games filter by time limit, open seats and seats, and sort by name', 
 	await expect(page.getByRole('button', { name: new RegExp(`${label} \\(3 of \\d+\\)`) })).toBeVisible();
 	await box.getByLabel(`${label}: sort`).selectOption('name');
 	await expect(box.locator('[data-game]')).toHaveText([/Alpha/, /Bravo/, /Charlie/]);
-	await box.getByLabel(`${label}: turn time`).selectOption('realtime');
+	await tick('turn time', 'real time');
 	await expect(box.locator('[data-game]')).toHaveText([/Bravo/]);
-	await box.getByLabel(`${label}: turn time`).selectOption('days');
+	await tick('turn time', 'multi-day');                                            // both kinds now
+	await expect(box.locator('[data-game]')).toHaveCount(3);
+	await tick('turn time', 'real time', false);
+	await expect(box.locator('[data-game]')).toHaveText([/Alpha/, /Charlie/]);
 	await box.getByLabel(`${label}: open seats`).selectOption('3');                // the creator sits in one of 4
 	await expect(box.locator('[data-game]')).toHaveText([/Alpha/]);
-	await box.getByLabel(`${label}: seats`).selectOption('2');
+	await tick('seats', '2');
 	await expect(box).toContainText('No games match these filters.');
 	await box.getByRole('button', { name: 'Clear filters' }).click();
 	await expect(box.getByLabel(`${label}: name contains`)).toHaveValue('');

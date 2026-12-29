@@ -39,7 +39,9 @@ test('an admin makes solo quick games; a player finds them with the filter and j
 	const box = page.locator('#games-open');
 	const label = 'Open games you can join';
 	await box.getByRole('button', { name: `Filter ${label}` }).click();
-	await box.getByLabel(`${label}: made by`).selectOption('solo');
+	await box.getByRole('button', { name: `${label}: made by` }).click();
+	await box.getByLabel('solo against AIs').check();
+	await page.keyboard.press('Escape');
 	const cards = box.locator('[data-game]');
 	await expect(cards.first()).toContainText('Solo game against 2 AIs');
 	expect(await cards.allTextContents()).toEqual(expect.arrayContaining([expect.stringMatching(/^Solo /)]));

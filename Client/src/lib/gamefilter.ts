@@ -1,7 +1,7 @@
 // Filtering and sorting the games lists on the Games page (your games, open games, other games).
 import type { Json } from './api';
 
-export type Pace = 'any' | 'realtime' | 'days' | 'none';
+export type Pace = 'realtime' | 'days' | 'none';
 export type Sort = 'newest' | 'oldest' | 'name' | 'creator' | 'started' | 'last_turn' | 'time_left';
 export type MapKind = 'original' | 'real' | 'generated' | 'creator';
 export type Length = 'short' | 'medium' | 'long' | 'unlimited';
@@ -22,35 +22,36 @@ export const MAP_KINDS: Record<MapKind, string> = { original: 'the original map'
 export const LENGTHS: Record<Length, string> = { short: 'up to 20 turns', medium: '21 to 35 turns', long: '36 turns or more', unlimited: 'no turn limit' };
 export const MAKERS: Record<Maker, string> = { quick: 'quick games (by Starfall)', solo: 'solo against AIs', player: 'made by a player' };
 
+/** What to show. A field that is a list keeps the games that have any one of its values; an empty list keeps all. */
 export type GameFilter = {
 	text: string;          // part of the game's name
-	pace: Pace;            // real-time (minutes), multi-day, or no time limit
-	creator: string;       // '' for anyone
-	seats: number;         // exact number of seats, 0 for any
+	pace: Pace[];          // real-time (minutes), multi-day, or no time limit
+	creator: string[];
+	seats: number[];       // exact numbers of seats
 	openSeats: number;     // at least this many open seats, 0 for any
-	map: string;           // map name, '' for any
-	mapKind: MapKind | '';
-	status: string;        // '' | 'lobby' | 'running' | 'finished'
+	map: string[];         // map names
+	mapKind: MapKind[];
+	status: string[];      // 'lobby' | 'running' | 'finished'
 	waiting: boolean;      // only games waiting for my move (your games)
-	scenario: string;      // '' | 'standard' | 'space_gamer_2'
-	ai: '' | 'with' | 'without';
-	maker: Maker | '';
-	visibility: '' | 'public' | 'invite';
-	length: Length | '';
-	ctf: '' | 'on' | 'off';
-	disasters: '' | 'on' | 'off';
+	scenario: string[];    // 'standard' | 'space_gamer_2'
+	ai: ('with' | 'without')[];
+	maker: Maker[];
+	visibility: ('public' | 'invite')[];
+	length: Length[];
+	ctf: ('on' | 'off')[];
+	disasters: ('on' | 'off')[];
 	sort: Sort;
 };
 
 export const NO_FILTER: GameFilter = {
-	text: '', pace: 'any', creator: '', seats: 0, openSeats: 0, map: '', mapKind: '', status: '', waiting: false,
-	scenario: '', ai: '', maker: '', visibility: '', length: '', ctf: '', disasters: '', sort: 'newest'
+	text: '', pace: [], creator: [], seats: [], openSeats: 0, map: [], mapKind: [], status: [], waiting: false,
+	scenario: [], ai: [], maker: [], visibility: [], length: [], ctf: [], disasters: [], sort: 'newest'
 };
 
 const settingsOf = (g: Json): Json => g.settings || g;
 
 /** A game's pace, from its settings. */
-export function paceOf(g: Json): Exclude<Pace, 'any'> {
+export function paceOf(g: Json): Pace {
 	const st = settingsOf(g);
 	if (st.deadline_minutes) return 'realtime';
 	if (st.deadline_days) return 'days';
@@ -78,12 +79,13 @@ export function lengthOf(g: Json): Length {
 
 export const makerOf = (g: Json): Maker => (g.solo ? 'solo' : g.quick ? 'quick' : 'player');
 const hasAi = (g: Json): boolean => (g.seats || []).some((s: Json) => s.kind === 'ai');
-const onOff = (want: string, is: boolean): boolean => !want || (want === 'on') === is;
+const any = <T,>(want: T[], is: T): boolean => !want.length || want.includes(is);
+const onOff = (is: boolean) => (is ? 'on' : 'off');
 
 /** How many filters are set (the sort does not count): shown on the Filter… button. */
 export function activeCount(f: GameFilter): number {
-	return [f.text.trim(), f.pace !== 'any', f.creator, f.seats, f.openSeats, f.map, f.mapKind, f.status, f.waiting,
-		f.scenario, f.ai, f.maker, f.visibility, f.length, f.ctf, f.disasters].filter(Boolean).length;
+	return [f.text.trim(), f.openSeats, f.waiting].filter(Boolean).length
+		+ [f.pace, f.creator, f.seats, f.map, f.mapKind, f.status, f.scenario, f.ai, f.maker, f.visibility, f.length, f.ctf, f.disasters].filter((x) => x.length).length;
 }
 
 /** Whether any filter is set (the sort alone does not count). */
@@ -93,21 +95,21 @@ export function applyFilter(list: Json[], f: GameFilter): Json[] {
 	const text = f.text.trim().toLowerCase();
 	const out = list.filter((g) =>
 		(!text || String(g.name).toLowerCase().includes(text)) &&
-		(f.pace === 'any' || paceOf(g) === f.pace) &&
-		(!f.creator || g.creator === f.creator) &&
-		(!f.seats || (g.seats || []).length === f.seats) &&
+		any(f.pace, paceOf(g)) &&
+		any(f.creator, g.creator) &&
+		any(f.seats, (g.seats || []).length) &&
 		(!f.openSeats || openSeatsOf(g) >= f.openSeats) &&
-		(!f.map || mapNameOf(g) === f.map) &&
-		(!f.mapKind || mapKindOf(g) === f.mapKind) &&
-		(!f.status || g.status === f.status) &&
+		any(f.map, mapNameOf(g)) &&
+		any(f.mapKind, mapKindOf(g)) &&
+		any(f.status, g.status) &&
 		(!f.waiting || !!g.my_move) &&
-		(!f.scenario || (settingsOf(g).scenario || 'standard') === f.scenario) &&
-		(!f.ai || (f.ai === 'with') === hasAi(g)) &&
-		(!f.maker || makerOf(g) === f.maker || (f.maker === 'quick' && !!g.quick)) &&   // quick includes solo
-		(!f.visibility || (g.visibility || 'public') === f.visibility) &&
-		(!f.length || lengthOf(g) === f.length) &&
-		onOff(f.ctf, !!settingsOf(g).capture_the_flag) &&
-		onOff(f.disasters, (settingsOf(g).disasters || 'off') !== 'off'));
+		any(f.scenario, settingsOf(g).scenario || 'standard') &&
+		any(f.ai, hasAi(g) ? 'with' : 'without') &&
+		(any(f.maker, makerOf(g)) || (f.maker.includes('quick') && !!g.quick)) &&   // quick includes solo
+		any(f.visibility, g.visibility || 'public') &&
+		any(f.length, lengthOf(g)) &&
+		any(f.ctf, onOff(!!settingsOf(g).capture_the_flag)) &&
+		any(f.disasters, onOff((settingsOf(g).disasters || 'off') !== 'off')));
 	const text_ = (k: string) => (a: Json, b: Json) => String(a[k] ?? '').localeCompare(String(b[k] ?? ''), undefined, { sensitivity: 'base' });
 	const latest = (k: string) => (a: Json, b: Json) => (b[k] || 0) - (a[k] || 0);   // games without the time go last
 	const by: Record<Sort, (a: Json, b: Json) => number> = {
