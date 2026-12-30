@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Put Starfall on AWS: first on the test site, then, once you have tried it there, on the live site (Docs/aws-setup.md).
+"""Put Sun Barons on AWS: first on the test site, then, once you have tried it there, on the live site (Docs/aws-setup.md).
 
     release.py test      build everything as it is here and use it on the test site
     release.py live      give the live site the very code and pages that the test site uses. They are put beside those in use and checked;
@@ -75,7 +75,7 @@ def zipped(parts: list[tuple[Path, str]], version: str) -> bytes:
 
 
 def build_plugin(version: str) -> bytes:
-    """Starfall's plugin with the part of the game engine that a plugin runs on."""
+    """Sun Barons' plugin with the part of the game engine that a plugin runs on."""
     if not (ENGINE / "gamekit").is_dir():
         raise SystemExit(f"no game engine at {ENGINE}: set KNG_ENGINE_DIR")
     return zipped([(ENGINE / "gamekit", "gamekit"), (ROOT / "Plugin" / "starfall", "starfall")], version)
@@ -190,12 +190,12 @@ class Pages:
         self._fill(to, {k: lambda k=k: one(k) for k in (self.names(frm) if names is None else names)})
 
     def _fill(self, folder: str, jobs: dict) -> None:
-        """The page itself comes last, so it never asks for what is not there yet; then what no longer belongs there goes."""
+        """The pages themselves come last, so they never ask for what is not there yet; then what no longer belongs there goes."""
         if "200.html" not in jobs:
             raise SystemExit(f"no 200.html for {folder}: that is not a built client")
         old = self.names(folder) - set(jobs)
-        self._all([j for k, j in jobs.items() if k != "200.html"])
-        jobs["200.html"]()
+        self._all([j for k, j in jobs.items() if not k.endswith(".html")])
+        self._all([j for k, j in jobs.items() if k.endswith(".html")])
         self._all([lambda k=k: self.s3.delete_object(Bucket=self.bucket, Key=folder + k) for k in old])
 
 

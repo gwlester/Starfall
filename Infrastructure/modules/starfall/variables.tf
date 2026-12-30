@@ -9,6 +9,12 @@ variable "domain" {
   type        = string
 }
 
+variable "former_domains" {
+  description = "Addresses the site had before; each goes on pointing at CloudFront, which sends people to <domain> for good (301)."
+  type        = list(string)
+  default     = []
+}
+
 variable "owner_email" {
   description = "The owner's email: the first admin's Cognito account and the budget alarm. Set it in the gitignored terraform.tfvars only."
   type        = string
@@ -16,7 +22,7 @@ variable "owner_email" {
 }
 
 variable "owner_username" {
-  description = "The owner's Starfall user name (3-24 letters, digits . _ -)."
+  description = "The owner's Sun Barons user name (3-24 letters, digits . _ -)."
   type        = string
 }
 

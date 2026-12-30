@@ -1,4 +1,4 @@
-"""The game engine inside the test process, with Starfall's plugin: the same code as in its own program, reached the way housekeeping and the
+"""The game engine inside the test process, with Sun Barons' plugin: the same code as in its own program, reached the way housekeeping and the
 page reach it. Without the engine (it is not in this repository, see local/engine.py) tests that play are skipped."""
 import json
 import sys

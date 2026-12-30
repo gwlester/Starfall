@@ -11,7 +11,7 @@ from app.storage import SqliteStorage
 from board import gamemap, identity, mapcheck, settings, space
 from board.settings import Settings
 
-ORIGINAL = gamemap.load_dict("original")
+STANDARD = gamemap.load_dict("frontier")
 FIXTURES = __import__("pathlib").Path(__file__).parent / "data" / "maps"
 
 
@@ -21,22 +21,7 @@ def made(name: str) -> dict:
     return json.loads((FIXTURES / f"{name}.json").read_text())
 
 
-# -- the format and the original map -------------------------------------------------------------------------
-
-def test_original_map_is_the_hex_board_exactly():
-    src = json.loads((gamemap.DATA_DIR / "maps" / "source" / "original-hex.json").read_text())
-    from board import hexgrid
-    m = gamemap.load()
-    for s in src["stars"]:
-        h = hexgrid.parse(s["hex"])
-        assert m.stars[s["name"]].pos == space.hex_center(h.col, h.row)
-    cells = [space.hex_polygon(space.hex_center(hexgrid.parse(x).col, hexgrid.parse(x).row)) for g in src["clouds"] for x in g]
-    assert [p for c in m.clouds for p in c.polys] == cells                    # the same hexes, the same 8 clouds
-    assert len(m.clouds) == 8 and m.max_players == 4 and m.guarded == "Draconis"
-    assert m.home_stars == {1: "Scorpii", 2: "Ceti", 3: "Canis", 4: "Bootis"}
-    assert all(m.stars[h].color == "yellow" for h in m.home_stars.values())
-    assert mapcheck.check(ORIGINAL, builtin=True)["ok"]
-
+# -- the maps that come with the game ----------------------------------------------------------------------
 
 REAL = [m for m in gamemap.builtin_ids() if m.startswith("real-")]
 
@@ -290,9 +275,9 @@ def test_options_list_the_maps_you_may_use(svc):
     m = made("small-30-3")
     mid = svc.map_save(cat, {"map": m})[1]["id"]
     maps = {x["id"]: x for x in svc.creation_options(cat)[1]["maps"]}
-    assert maps["original"]["max_players"] == 4 and maps[mid]["private"]
+    assert maps["frontier"]["max_players"] == 4 and maps[mid]["private"]
     order = [x["id"] for x in svc.creation_options(cat)[1]["maps"] if x.get("builtin")]
-    assert order[0] == "original" and order[-1].startswith("real-") and len(order) == 13
+    assert order[0] == "frontier" and order[-1].startswith("real-") and len(order) == 13
     assert mid not in {x["id"] for x in svc.creation_options(user(svc, "kim", ("creator",)))[1]["maps"]}
 
 

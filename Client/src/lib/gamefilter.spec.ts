@@ -4,7 +4,7 @@ import { NO_FILTER, activeCount, applyFilter, choices, filtering, keptFilter, le
 const seat = (kind: string, user?: string) => ({ kind, user });
 const games = [
 	{ id: 'a', name: 'Alpha', creator: 'ann', created: 100, status: 'lobby', settings: { deadline_days: 3 },
-		seats: [seat('open', 'ann'), seat('open'), seat('open'), seat('ai')], map: { name: 'Original map' } },
+		seats: [seat('open', 'ann'), seat('open'), seat('open'), seat('ai')], map: { name: 'The Frontier' } },
 	{ id: 'b', name: 'Quick real-time game for 2', creator: 'starfall', created: 300, status: 'lobby',
 		settings: { deadline_minutes: 5 }, seats: [seat('open'), seat('open')], map: { name: 'Hyades' } },
 	{ id: 'c', name: 'Test', creator: 'bob', created: 200, status: 'finished', settings: {},
@@ -38,7 +38,8 @@ describe('game filters', () => {
 		expect(f({ creator: ['bob'] })).toEqual(['c']);
 		expect(f({ seats: [2] })).toEqual(['b']);
 		expect(f({ openSeats: 2 })).toEqual(['b', 'a']);
-		expect(f({ map: ['Original map'] })).toEqual(['c', 'a']);       // no map: the original
+		expect(f({ map: ['The Frontier'] })).toEqual(['a']);
+		expect(f({ map: ['Unknown map'] })).toEqual(['c']);          // it does not say
 		expect(f({ status: ['finished'] })).toEqual(['c']);
 		expect(f({ text: 'QUICK' })).toEqual(['b']);
 		expect(f({ pace: ['days'], creator: ['bob'] })).toEqual([]);
@@ -66,14 +67,14 @@ describe('game filters', () => {
 		expect(c.creators).toEqual(['ann', 'bob', 'starfall']);
 		expect(c.seats).toEqual([2, 3, 4]);
 		expect(c.maxOpen).toBe(2);
-		expect(c.maps).toEqual(['Hyades', 'Original map']);
+		expect(c.maps).toEqual(['Hyades', 'The Frontier', 'Unknown map']);
 		expect(filtering(NO_FILTER)).toBe(false);
 		expect(filtering({ ...NO_FILTER, sort: 'oldest' })).toBe(false);
 		expect(filtering({ ...NO_FILTER, seats: [4] })).toBe(true);
 	});
 	it('reads the kind of map, length and who made the game', () => {
 		const m = (id: string) => mapKindOf({ map: { id } });
-		expect([m('original'), m('real-lmc'), m('random-ab12'), m('my-map-1')]).toEqual(['original', 'real', 'generated', 'creator']);
+		expect([m('frontier'), m('real-lmc'), m('random-ab12'), m('my-map-1')]).toEqual(['standard', 'real', 'generated', 'creator']);
 		expect([10, 20, 21, 35, 36, null].map((turns) => lengthOf({ settings: { turns } }))).toEqual(['short', 'short', 'medium', 'medium', 'long', 'unlimited']);
 		expect([{}, { quick: true }, { quick: true, solo: true }].map(makerOf)).toEqual(['player', 'quick', 'solo']);
 	});

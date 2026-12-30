@@ -51,7 +51,7 @@ Optional. With these set when the server starts, all admins with an email addres
 - The games being played, and the engine's log: the folder `engine/` beside the database.
 - Log: `Server/local/logs/server.log` (JSON lines, emptied at each start).
 - Turn time limits are checked every 5 seconds (and whenever a player looks at a game).
-- Daily housekeeping runs at startup and at 00:00 UTC: games not started within 30 days are deleted (not Starfall's own), accounts with no sign-in for 6 months are deleted (not admins or the first user).
+- Daily housekeeping runs at startup and at 00:00 UTC: games not started within 30 days are deleted (not Sun Barons' own), accounts with no sign-in for 6 months are deleted (not admins or the first user).
 
 ## Sessions
 

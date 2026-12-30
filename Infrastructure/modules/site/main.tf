@@ -1,4 +1,4 @@
-# One Starfall site: housekeeping with its table and timers, the game's plugin for the engine, and the address they are reached at. It is made
+# One Sun Barons site: housekeeping with its table and timers, the game's plugin for the engine, and the address they are reached at. It is made
 # twice: "live", and "test", where a release is tried out before it goes live. The two share the sign-in and the bucket, and no data.
 terraform {
   required_providers {

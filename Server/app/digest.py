@@ -131,7 +131,7 @@ class Digest:
             return False
 
     def _digest_text(self, items: list[dict], left_out: list[str]) -> str:
-        lines = [f"New feedback in Starfall: {len(items)}.", ""]
+        lines = [f"New feedback in Sun Barons: {len(items)}.", ""]
         for f in items[:MAX_ENTRIES]:
             when = datetime.fromtimestamp(f["time"], timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
             where = f"game {f['game']}" + (f" turn {f['turn']}" if f.get("turn") else "") if f.get("game") else ""
@@ -166,7 +166,7 @@ class Digest:
                 self.log("feedback_digest_not_sent", "warning", why="no admin has a usable email address", admins=len(admins), waiting=len(items))
                 return {"sent": 0, "why": "no address"}
             n = len(items)
-            self.mailer.send(to, f"Starfall: {n} new feedback message{'s' if n > 1 else ''}",
+            self.mailer.send(to, f"Sun Barons: {n} new feedback message{'s' if n > 1 else ''}",
                              self._digest_text(items, [a for a in admins if a not in to]))
             self.store.put_setting("feedback_digest", {"last_id": max(f["id"] for f in fresh), "sent_at": now})
             self.log("feedback_digest", messages=n, admins=len(to))

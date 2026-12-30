@@ -24,7 +24,7 @@ def player(svc, name):
 @pytest.fixture
 def game(svc):
     boss = svc.store.get_user("boss")
-    return svc.admin_quick_games(boss, [{"players": 3, "map_id": "original"}], time_limit="m5")[1]["made"][0]
+    return svc.admin_quick_games(boss, [{"players": 3, "map_id": "frontier"}], time_limit="m5")[1]["made"][0]
 
 
 def seats(svc, gid):
@@ -68,7 +68,7 @@ def test_who_is_away_loses_the_seat_and_the_game_waits(svc, game):
 
 def test_other_games_do_not_ask_for_presence(svc):
     boss = svc.store.get_user("boss")
-    gid = svc.admin_quick_games(boss, [{"players": 2, "map_id": "original"}])[1]["made"][0]
+    gid = svc.admin_quick_games(boss, [{"players": 2, "map_id": "frontier"}])[1]["made"][0]
     ann, bob = player(svc, "ann"), player(svc, "bob")
     svc.join(ann, gid, 0, None)
     assert svc.here(ann)[1] == {"started": [], "waiting": []} and svc.store.last_here("ann") is None

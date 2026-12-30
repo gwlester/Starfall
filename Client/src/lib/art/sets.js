@@ -1,5 +1,5 @@
 // @ts-nocheck -- the art sets (R40-6, R41), drawn in code; moved here from Client/art/sets.js (the samples are the /art page).
-// Starfall art sets, drawn in code (R38-2, R40-6, R41). Each set is the whole look: map background, stars, clouds,
+// Sun Barons art sets, drawn in code (R38-2, R40-6, R41). Each set is the whole look: map background, stars, clouds,
 // ships, race emblems, planet and colony markers, panel colors and fonts. Words are the same in every set.
 // Every picture is an SVG string, so nothing needs licensing. This file is the sample; the Svelte client will use the
 // same functions (ported to TypeScript), one folder per set.

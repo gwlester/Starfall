@@ -73,7 +73,7 @@ def test_rules_that_do_not_go_together_are_refused(api, settings, body, why):
 
 
 def test_guards_need_a_map_with_a_guarded_star(api):
-    m = {k: v for k, v in gamemap.load_dict("original").items() if k != "guarded"} | {"id": "plain"}
+    m = {k: v for k, v in gamemap.load_dict("frontier").items() if k != "guarded"} | {"id": "plain"}
     api.svc.store.put_map({"id": "plain", "owner": "ann", "name": "Plain", "author": "", "status": "public", "max_players": 4, "stars": 54, "description": "", "created": 1, "updated": 1, "note": None, "map": m})
     gid = api.game("ann", SEATS, settings={"map_id": "plain"})
     api.refused(f"/api/games/{gid}/rules", "ann", want("H2_draconis_guards"), "no guarded star")

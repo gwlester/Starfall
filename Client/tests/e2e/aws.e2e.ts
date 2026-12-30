@@ -72,7 +72,7 @@ test('a free account: one game a week, then the buttons wait and the server refu
 test('joining a real-time game without a subscription opens the popup', async ({ page, request }) => {
 	const admin = { headers: { 'X-Dev-User': 'player3' } };
 	await request.post(`${base}/api/me/terms`, { ...admin, data: { version: TERMS_VERSION } });
-	const made = await (await request.post(`${base}/api/admin/quick`, { ...admin, data: { time_limit: 'm5', games: [{ players: 2, map_id: 'original' }] } })).json();
+	const made = await (await request.post(`${base}/api/admin/quick`, { ...admin, data: { time_limit: 'm5', games: [{ players: 2, map_id: 'frontier' }] } })).json();
 	expect(made.ok).toBe(true);
 	await as(page, 'player2');
 	await page.goto(`/games/${made.made[0]}`);

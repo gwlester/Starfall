@@ -30,11 +30,11 @@
 	});
 </script>
 
-<svelte:head><title>Messages · Starfall</title></svelte:head>
+<svelte:head><title>Messages · Sun Barons</title></svelte:head>
 
 <main>
 	<h2>Messages</h2>
-	<p class="muted">What the Starfall admins wrote to you, and the current announcements, also after you pressed <i>Got it</i> or <i>Dismiss</i>. To write to the admins, use Feedback.</p>
+	<p class="muted">What the Sun Barons admins wrote to you, and the current announcements, also after you pressed <i>Got it</i> or <i>Dismiss</i>. To write to the admins, use Feedback.</p>
 	{#if error}<p class="err" role="alert">{error}</p>
 	{:else if !L}<p class="muted">Loading…</p>
 	{:else}

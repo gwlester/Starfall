@@ -3,7 +3,7 @@ import type { Json } from './api';
 
 export type Pace = 'realtime' | 'days' | 'none';
 export type Sort = 'newest' | 'oldest' | 'name' | 'creator' | 'started' | 'last_turn' | 'time_left';
-export type MapKind = 'original' | 'real' | 'generated' | 'creator';
+export type MapKind = 'standard' | 'real' | 'generated' | 'creator';
 export type Length = 'short' | 'medium' | 'long' | 'unlimited';
 export type Maker = 'quick' | 'solo' | 'player';
 
@@ -18,9 +18,9 @@ export const SORTS: { id: Sort; label: string; started?: boolean }[] = [
 	{ id: 'time_left', label: 'time left in the turn (least first)', started: true }
 ];
 
-export const MAP_KINDS: Record<MapKind, string> = { original: 'the original map', real: 'real stars', generated: 'generated for the game', creator: "a player's map" };
+export const MAP_KINDS: Record<MapKind, string> = { standard: 'the standard map', real: 'real stars', generated: 'generated for the game', creator: "a player's map" };
 export const LENGTHS: Record<Length, string> = { short: 'up to 20 turns', medium: '21 to 35 turns', long: '36 turns or more', unlimited: 'no turn limit' };
-export const MAKERS: Record<Maker, string> = { quick: 'quick games (by Starfall)', solo: 'solo against AIs', player: 'made by a player' };
+export const MAKERS: Record<Maker, string> = { quick: 'quick games (by Sun Barons)', solo: 'solo against AIs', player: 'made by a player' };
 
 /** What to show. A field that is a list keeps the games that have any one of its values; an empty list keeps all. */
 export type GameFilter = {
@@ -54,7 +54,7 @@ export function keptFilter(x: unknown): GameFilter {
 	for (const [k, v] of Object.entries(x && typeof x === 'object' ? x : {})) {
 		const usual = NO_FILTER[k as keyof GameFilter];
 		if (Array.isArray(usual)) {
-			if (Array.isArray(v)) out[k] = v.filter((one) => typeof one === (k === 'seats' ? 'number' : 'string'));
+			if (Array.isArray(v)) out[k] = v.filter((one) => typeof one === (k === 'seats' ? 'number' : 'string')).map((one) => (k === 'mapKind' && one === 'original' ? 'standard' : one));
 		} else if (k === 'sort' ? SORTS.some((s) => s.id === v) : typeof v === typeof usual) out[k] = v;
 	}
 	return out as GameFilter;
@@ -73,11 +73,11 @@ export function paceOf(g: Json): Pace {
 /** Seats nobody has taken yet that anyone may take (invitation seats are kept for one user). */
 export const openSeatsOf = (g: Json): number => (g.seats || []).filter((s: Json) => s.kind === 'open' && !s.user).length;
 
-export const mapNameOf = (g: Json): string => g.map?.name || 'Original map';
+export const mapNameOf = (g: Json): string => g.map?.name || 'Unknown map';
 
 export function mapKindOf(g: Json): MapKind {
-	const id = String(g.map?.id || settingsOf(g).map_id || 'original');
-	if (id === 'original') return 'original';
+	const id = String(g.map?.id || settingsOf(g).map_id || '');
+	if (id === 'frontier' || id === 'original') return 'standard'       /* (older games are on the one before) */;
 	if (id.startsWith('real-')) return 'real';
 	if (id.startsWith('random-')) return 'generated';
 	return 'creator';

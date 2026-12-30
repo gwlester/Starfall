@@ -1,0 +1,672 @@
+{
+ "id": "frontier",
+ "name": "The Frontier",
+ "author": "Sun Barons",
+ "description": "The standard map: 54 stars and a few clouds, for up to 4 players. The layout is made up.",
+ "max_seats": 4,
+ "sites": [
+  {
+   "id": "Achernar",
+   "kind": "star",
+   "x": -12.09,
+   "y": -7.867,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Acrux",
+   "kind": "star",
+   "x": -9.09,
+   "y": 6.519,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Adhara",
+   "kind": "star",
+   "x": 16.31,
+   "y": -4.797,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Albireo",
+   "kind": "star",
+   "x": 15.216,
+   "y": 4.313,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Alcyone",
+   "kind": "star",
+   "x": 15.65,
+   "y": 5.537,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Aldebaran",
+   "kind": "star",
+   "x": -1.963,
+   "y": 5.085,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Algol",
+   "kind": "star",
+   "x": 4.943,
+   "y": -11.679,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Alhena",
+   "kind": "star",
+   "x": -17.225,
+   "y": 2.771,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Alioth",
+   "kind": "star",
+   "x": 5.17,
+   "y": 11.622,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Alkaid",
+   "kind": "star",
+   "x": 13.753,
+   "y": 3.558,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Alnair",
+   "kind": "star",
+   "x": -5.814,
+   "y": 3.443,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Alnilam",
+   "kind": "star",
+   "x": -0.102,
+   "y": -6.825,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Alnitak",
+   "kind": "star",
+   "x": 2.334,
+   "y": 7.813,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Alphecca",
+   "kind": "star",
+   "x": 14.146,
+   "y": -4.35,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Alpheratz",
+   "kind": "star",
+   "x": -8.85,
+   "y": 3.064,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Ankaa",
+   "kind": "star",
+   "x": -3.026,
+   "y": 2.954,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Atria",
+   "kind": "star",
+   "x": 1.574,
+   "y": -4.999,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Avior",
+   "kind": "star",
+   "x": 12.808,
+   "y": -0.963,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Barnard",
+   "kind": "star",
+   "x": -11.204,
+   "y": -3.853,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Bellatrix",
+   "kind": "star",
+   "x": 1.661,
+   "y": 12.8,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Betelgeuse",
+   "kind": "star",
+   "x": 9.857,
+   "y": 5.685,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Castor",
+   "kind": "star",
+   "x": 10.784,
+   "y": 3.393,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Denebola",
+   "kind": "star",
+   "x": -6.858,
+   "y": 9.771,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Diadem",
+   "kind": "star",
+   "x": -8.273,
+   "y": -1.639,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Electra",
+   "kind": "star",
+   "x": -2.211,
+   "y": -10.92,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Elnath",
+   "kind": "star",
+   "x": -2.626,
+   "y": 11.498,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Enif",
+   "kind": "star",
+   "x": -2.11,
+   "y": -3.89,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Fomalhaut",
+   "kind": "star",
+   "x": 3.328,
+   "y": -1.999,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Gacrux",
+   "kind": "star",
+   "x": -15.111,
+   "y": -0.352,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Hadar",
+   "kind": "star",
+   "x": 5.957,
+   "y": 0.535,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Hamal",
+   "kind": "star",
+   "x": -8.822,
+   "y": -6.937,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Izar",
+   "kind": "star",
+   "x": -4.104,
+   "y": 11.199,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Kruger",
+   "kind": "star",
+   "x": -10.923,
+   "y": -1.951,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Maia",
+   "kind": "star",
+   "x": 3.688,
+   "y": 9.916,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Markab",
+   "kind": "star",
+   "x": 14.2,
+   "y": 6.473,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Menkar",
+   "kind": "star",
+   "x": -12.832,
+   "y": 8.242,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Merak",
+   "kind": "star",
+   "x": -0.03,
+   "y": -8.948,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Merope",
+   "kind": "star",
+   "x": -4.331,
+   "y": -8.305,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Mimosa",
+   "kind": "star",
+   "x": -7.606,
+   "y": 7.652,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Mintaka",
+   "kind": "star",
+   "x": -5.335,
+   "y": -10.123,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Nunki",
+   "kind": "star",
+   "x": 13.791,
+   "y": -7.65,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Phact",
+   "kind": "star",
+   "x": 12.304,
+   "y": -8.976,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Phecda",
+   "kind": "star",
+   "x": 16.557,
+   "y": -1.13,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Pollux",
+   "kind": "star",
+   "x": 0.34,
+   "y": 11.742,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Regulus",
+   "kind": "star",
+   "x": 3.375,
+   "y": -7.627,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Rigel",
+   "kind": "star",
+   "x": -15.756,
+   "y": -7.055,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Sabik",
+   "kind": "star",
+   "x": 6.256,
+   "y": 2.134,
+   "attrs": {
+    "color": "blue"
+   }
+  },
+  {
+   "id": "Saiph",
+   "kind": "star",
+   "x": -10.577,
+   "y": 1.834,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Scorpii",
+   "kind": "star",
+   "x": -12.901,
+   "y": -5.357,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Shaula",
+   "kind": "star",
+   "x": -6.665,
+   "y": -12.801,
+   "attrs": {
+    "color": "yellow"
+   }
+  },
+  {
+   "id": "Suhail",
+   "kind": "star",
+   "x": 1.753,
+   "y": -13.308,
+   "attrs": {
+    "color": "red"
+   }
+  },
+  {
+   "id": "Tarazed",
+   "kind": "star",
+   "x": 6.691,
+   "y": 10.749,
+   "attrs": {
+    "color": "green"
+   }
+  },
+  {
+   "id": "Thuban",
+   "kind": "star",
+   "x": 5.015,
+   "y": -5.668,
+   "attrs": {
+    "color": "orange"
+   }
+  },
+  {
+   "id": "Zaurak",
+   "kind": "star",
+   "x": -11.027,
+   "y": -0.334,
+   "attrs": {
+    "color": "red"
+   }
+  }
+ ],
+ "slow_areas": [
+  {
+   "x": 3.773,
+   "y": 6.026,
+   "r": 0.89
+  },
+  {
+   "x": 4.04,
+   "y": 7.08,
+   "r": 0.92
+  },
+  {
+   "x": 3.16,
+   "y": 6.828,
+   "r": 0.61
+  },
+  {
+   "x": -8.656,
+   "y": -11.425,
+   "r": 1.22
+  },
+  {
+   "x": -8.609,
+   "y": -12.559,
+   "r": 0.67
+  },
+  {
+   "x": -8.829,
+   "y": -13.473,
+   "r": 0.9
+  },
+  {
+   "x": -9.736,
+   "y": -12.699,
+   "r": 1.09
+  },
+  {
+   "x": -8.568,
+   "y": -12.507,
+   "r": 0.88
+  },
+  {
+   "x": -9.475,
+   "y": -12.534,
+   "r": 0.63
+  },
+  {
+   "x": 8.905,
+   "y": 12.547,
+   "r": 1.24
+  },
+  {
+   "x": 9.011,
+   "y": 13.909,
+   "r": 1.04
+  },
+  {
+   "x": 10.181,
+   "y": 13.623,
+   "r": 0.97
+  },
+  {
+   "x": 11.341,
+   "y": 14.121,
+   "r": 1.13
+  },
+  {
+   "x": 11.118,
+   "y": 12.813,
+   "r": 1.08
+  },
+  {
+   "x": 8.948,
+   "y": 7.275,
+   "r": 1.09
+  },
+  {
+   "x": 10.243,
+   "y": 7.469,
+   "r": 1.09
+  },
+  {
+   "x": 11.356,
+   "y": 6.918,
+   "r": 0.98
+  },
+  {
+   "x": 4.003,
+   "y": -3.615,
+   "r": 1.07
+  },
+  {
+   "x": 3.733,
+   "y": -4.858,
+   "r": 1.05
+  },
+  {
+   "x": 4.129,
+   "y": -3.664,
+   "r": 1.05
+  },
+  {
+   "x": -16.612,
+   "y": -5.56,
+   "r": 1.22
+  },
+  {
+   "x": -15.263,
+   "y": -5.572,
+   "r": 1.03
+  },
+  {
+   "x": -16.196,
+   "y": -4.805,
+   "r": 0.98
+  },
+  {
+   "x": -15.964,
+   "y": -3.817,
+   "r": 0.71
+  },
+  {
+   "x": -14.985,
+   "y": -4.233,
+   "r": 1.06
+  },
+  {
+   "x": -14.512,
+   "y": 9.281,
+   "r": 1.1
+  },
+  {
+   "x": -14.982,
+   "y": 8.34,
+   "r": 0.65
+  },
+  {
+   "x": 0.17,
+   "y": 7.786,
+   "r": 1.09
+  },
+  {
+   "x": -1.137,
+   "y": 7.955,
+   "r": 1.11
+  },
+  {
+   "x": -0.059,
+   "y": 8.572,
+   "r": 0.96
+  }
+ ],
+ "entries": {
+  "1": [
+   -13.785,
+   -9.484
+  ],
+  "2": [
+   9.041,
+   -11.397
+  ],
+  "3": [
+   13.109,
+   8.246
+  ],
+  "4": [
+   -9.576,
+   10.401
+  ]
+ },
+ "homes": {
+  "1": "Scorpii",
+  "2": "Phact",
+  "3": "Betelgeuse",
+  "4": "Acrux"
+ },
+ "guarded": "Fomalhaut"
+}

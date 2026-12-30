@@ -9,7 +9,7 @@ test('a player deletes their own account', async ({ page }) => {
 	await page.getByLabel('email').fill(`${name}@example.invalid`);
 	await page.getByLabel('new password', { exact: true }).fill('password123');
 	await page.getByRole('button', { name: 'Create account' }).click();
-	await page.getByRole('link', { name: 'Account' }).click();
+	await page.getByRole('link', { name: 'Account', exact: true }).click();
 	await page.getByLabel('password to delete the account', { exact: true }).fill('wrong-password');
 	page.on('dialog', (d) => d.accept());
 	await page.getByRole('button', { name: 'Delete my account' }).click();

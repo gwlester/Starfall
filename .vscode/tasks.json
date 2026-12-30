@@ -2,34 +2,34 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Starfall: Setup",
+      "label": "Sun Barons: Setup",
       "type": "shell",
       "command": "./run.sh setup",
       "problemMatcher": []
     },
     {
-      "label": "Starfall: Test",
+      "label": "Sun Barons: Test",
       "type": "shell",
       "command": "./run.sh test",
       "group": { "kind": "test", "isDefault": true },
       "problemMatcher": []
     },
     {
-      "label": "Starfall: Build",
+      "label": "Sun Barons: Build",
       "type": "shell",
       "command": "./run.sh build",
       "group": { "kind": "build", "isDefault": true },
       "problemMatcher": []
     },
     {
-      "label": "Starfall: Run",
+      "label": "Sun Barons: Run",
       "type": "shell",
       "command": "./run.sh run",
       "isBackground": true,
       "problemMatcher": []
     },
     {
-      "label": "Starfall: Build, Test and Run",
+      "label": "Sun Barons: Build, Test and Run",
       "type": "shell",
       "command": "./run.sh all",
       "isBackground": true,

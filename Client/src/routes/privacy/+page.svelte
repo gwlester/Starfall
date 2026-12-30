@@ -4,19 +4,19 @@
 	import { app } from '#lib/app.svelte.ts';
 </script>
 
-<svelte:head><title>Privacy · Starfall</title></svelte:head>
+<svelte:head><title>Privacy · Sun Barons</title></svelte:head>
 
 <main class="prose">
 	<h2>Privacy</h2>
-	<p class="muted">This page describes this Starfall server. Last changed 24 December 2026.</p>
+	<p class="muted">This page describes this Sun Barons server. Last changed 24 December 2026.</p>
 
 	<h3>What is kept</h3>
 	<ul>
 		<li><b>Your account:</b> user name, display name, email address, roles, when it was made and when you last signed in. While you wait for a real-time game to start: when you were last on the site (kept for a day).</li>
 		{#if app.aws}
 		<li><b>Sign-in:</b> handled by Amazon Cognito (part of Amazon Web Services, AWS), which keeps your password (as a hash it cannot read back) or your passkey's public key.
-			If you sign in with Google or Facebook, they tell Starfall your account id, name and email address, and nothing else; Starfall never sees your password there.
-			A sign-in leaves tokens in your browser's storage. Starfall sets no cookies; the sign-in pages use Cognito's own cookies to remember the sign-in.</li>
+			If you sign in with Google or Facebook, they tell Sun Barons your account id, name and email address, and nothing else; Sun Barons never sees your password there.
+			A sign-in leaves tokens in your browser's storage. Sun Barons sets no cookies; the sign-in pages use Cognito's own cookies to remember the sign-in.</li>
 		{:else}
 		<li><b>Sign-in:</b> your password only as a salted hash (it cannot be read back); for a passkey only its public key and the name you gave it.
 			A sign-in leaves a random token in your browser's storage. There are no cookies.</li>
@@ -41,8 +41,8 @@
 
 	<h3>What it is used for</h3>
 	<ul>
-		<li>Running the games and showing you what you are allowed to see. Your email is visible only to the server's admins; Starfall sends no email{app.aws ? ` (Cognito sends the codes to check your address or reset your password${app.onSale ? ', and FastSpring sends receipts and renewal reminders to subscribers' : ''})` : ''}.</li>
-		{#if app.aws}<li>Everything is stored with AWS in the United States, which runs the service for Starfall and may not use it for anything else.</li>{/if}
+		<li>Running the games and showing you what you are allowed to see. Your email is visible only to the server's admins; Sun Barons sends no email{app.aws ? ` (Cognito sends the codes to check your address or reset your password${app.onSale ? ', and FastSpring sends receipts and renewal reminders to subscribers' : ''})` : ''}.</li>
+		{#if app.aws}<li>Everything is stored with AWS in the United States, which runs the service for Sun Barons and may not use it for anything else.</li>{/if}
 		<li>{app.onSale ? 'Nothing is sold, and nothing is shared with anyone else, except what FastSpring needs for a purchase (see Payments). There are' : 'Nothing is sold or shared with anyone else, and there are'} no ads or trackers.</li>
 		<li>Admins can see accounts, games, chat and feedback, to look after the server. New feedback may also be emailed to them, with your user name.</li>
 	</ul>
@@ -50,7 +50,7 @@
 	<h3>How long it is kept</h3>
 	<ul>
 		<li><b>Guests:</b> deleted with their lessons a week after their last action.</li>
-		<li><b>Games that never start:</b> deleted after 30 days, unless Starfall made them for visitors to join.</li>
+		<li><b>Games that never start:</b> deleted after 30 days, unless Sun Barons made them for visitors to join.</li>
 		<li><b>Accounts:</b> deleted after 6 months with no sign-in.</li>
 		<li><b>Finished games:</b> deleted, with their chat, 90 days after they end. Until then a deleted player appears in them as "former player".</li>
 	</ul>
@@ -60,8 +60,8 @@
 		In games in play your seat is given up; in games that go on or are finished (with their descriptions), chat, feedback and public maps or themes your name is replaced by "former player".</p>
 	{#if app.aws}
 	<p id="data-deletion">To delete your data: sign in (with Google or Facebook too), open <b>Account</b>, press <b>Delete my account</b>, and sign in once more when asked.
-		This also deletes your sign-in at Cognito. If you signed in with Google or Facebook, you can also remove Starfall from the apps connected to that account;
-		that stops the sign-in but does not delete your Starfall data, so delete the account here first.</p>
+		This also deletes your sign-in at Cognito. If you signed in with Google or Facebook, you can also remove Sun Barons from the apps connected to that account;
+		that stops the sign-in but does not delete your Sun Barons data, so delete the account here first.</p>
 	{/if}
 
 	<p class="links"><a href={resolve('/help')}>← Help</a> · <a href={resolve('/license')}>License</a>{#if app.aws}{' · '}<a href={resolve('/terms')}>Terms of service</a>{/if}</p>

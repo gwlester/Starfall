@@ -8,12 +8,12 @@ AI_LEVELS = ("cowardly", "cautious", "balanced", "aggressive")
 SCENARIOS = ("standard", "space_gamer_2")
 DISASTERS = ("off", "rare", "normal", "often")
 MAX_PLAYERS = 12
-DEFAULT_ENTRIES = {2: [1, 3], 3: [1, 2, 3], 4: [1, 2, 3, 4]}     # on a map with 4 entries (the original board)
+DEFAULT_ENTRIES = {2: [1, 3], 3: [1, 2, 3], 4: [1, 2, 3, 4]}     # on a map with 4 entries (The Frontier)
 WIN_CONDITIONS = {
     "last_human": {"name": "Last human standing"},          # always on where two or more people play (see `people_win`)
     "terran10": {"name": "Control enough terran planets (how many depends on the map)"},   # (its name is from when it was always 10)
     "pop500": {"name": "500 million of your own people"},
-    "guarded_system": {"name": "Take the guarded star (Draconis on the original map) from its 5 neutral guards (turns the guards on)"},
+    "guarded_system": {"name": "Take the map's guarded star (Fomalhaut on The Frontier) from its 5 neutral guards (turns the guards on)"},
     "secret_target": {"name": "Secret target: win when the player you were given is eliminated (needs rule D)",
                       "requires": "D_weaker_shields"},
 }
@@ -48,7 +48,7 @@ ADVANTAGES = {
 
 @dataclass
 class Settings:
-    map_id: str = "original"
+    map_id: str = "frontier"
     scenario: str = "standard"            # "standard" or "space_gamer_2"
     expanded_tech: bool = False
     shared_research: bool = False         # colonies add up what they pay for a tech. New games have it unless switched off; those from before it do not
@@ -90,7 +90,7 @@ class Settings:
 
 
 def default_entries(n_entries: int, n_players: int) -> list[int]:
-    """Entry points for n players, spread around the map (the original board keeps its old table)."""
+    """Entry points for n players, spread around the map (a map with 4 keeps its own table)."""
     if n_entries == 4 and n_players in DEFAULT_ENTRIES:
         return list(DEFAULT_ENTRIES[n_players])
     picked = sorted({round(i * n_entries / n_players) % n_entries + 1 for i in range(n_players)})

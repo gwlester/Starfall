@@ -200,7 +200,7 @@
 	<section>
 	{#if viaOther}
 		<h2>Password</h2>
-		<p class="muted">You sign in with your {provider} account: Starfall has no password for you. Your {provider} password and passkeys are managed by {provider}.</p>
+		<p class="muted">You sign in with your {provider} account: Sun Barons has no password for you. Your {provider} password and passkeys are managed by {provider}.</p>
 	{:else if app.me.system_auth}
 		<p class="muted">You sign in with this computer's account password (PAM). Change it there.</p>
 	{:else}
@@ -224,7 +224,7 @@
 	{#if !keysOn}
 		<p class="muted">Passkeys are not installed on this server.</p>
 	{:else if !here}
-		<p class="muted">Passkeys need a secure address: open Starfall at https://&lt;the server's name&gt; (or http://localhost on the server itself), not at a bare IP address.</p>
+		<p class="muted">Passkeys need a secure address: open Sun Barons at https://&lt;the server's name&gt; (or http://localhost on the server itself), not at a bare IP address.</p>
 	{:else}
 		<div class="row"><input bind:value={keyName} placeholder="name, like 'my phone'" maxlength="40" aria-label="passkey name" /><button onclick={addKey}>Add a passkey</button></div>
 	{/if}

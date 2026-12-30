@@ -1,4 +1,4 @@
-# Starfall on AWS. Steps: Docs/aws-setup.md.
+# Sun Barons on AWS. Steps: Docs/aws-setup.md.
 terraform {
   required_version = ">= 1.10"
   backend "s3" {
@@ -22,6 +22,10 @@ variable "region" {
   default = "us-east-1"
 }
 variable "domain" { type = string }
+variable "former_domains" {
+  type    = list(string)
+  default = []
+}
 variable "owner_email" {
   type      = string
   sensitive = true
@@ -92,6 +96,7 @@ module "starfall" {
   providers = { aws = aws, aws.us_east_1 = aws.us_east_1 }
 
   domain               = var.domain
+  former_domains       = var.former_domains
   owner_email          = var.owner_email
   owner_username       = var.owner_username
   test_address         = var.test_address

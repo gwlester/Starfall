@@ -49,7 +49,7 @@ export function soloGameBody(ais: number, odds?: StarOdds, rnd: () => number = M
 		creator_plays: true,
 		seats: [{ kind: 'open' }, ...Array.from({ length: ais }, () => ({ kind: 'ai', ai_level: 'random' }))],
 		settings: {
-			map_id: 'original', random_map: mapgen.generate(stars, n, rnd(), { odds }), scenario: 'standard',
+			map_id: 'frontier', random_map: mapgen.generate(stars, n, rnd(), { odds }), scenario: 'standard',
 			race_choice: 'random', deadline_days: null, deadline_minutes: null
 		}
 	};

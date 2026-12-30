@@ -81,7 +81,7 @@ class Engine:
         return self.call("POST", "/runs", body)
 
     def do(self, gid: str, name: str, **args) -> dict:
-        """Something only Starfall's plugin can do. The answer has "sync": where the game stands now (Plugin/starfall/play.py)."""
+        """Something only Sun Barons' plugin can do. The answer has "sync": where the game stands now (Plugin/starfall/play.py)."""
         return self.call("POST", f"/runs/{quote(gid)}/do/{name}", args)
 
     def events(self, gid: str, after: int) -> dict:

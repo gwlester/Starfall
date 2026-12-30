@@ -14,7 +14,7 @@ test('a colony puts EDP into its swarm, and a complete one dims its star', async
 		const own = v.colonies.find((x: { star: string }) => x.star === star);
 		own.swarm = 1;
 		own.swarm_put = 25;
-		v.dim_stars = ['Vega'];
+		v.dim_stars = ['Regulus'];
 		await r.fulfill({ response: res, json: v });
 	});
 	await page.route('**/runs/*/ask/production', async (r) => {
@@ -33,10 +33,10 @@ test('a colony puts EDP into its swarm, and a complete one dims its star', async
 	await dlg.getByRole('button', { name: 'Submit production' }).click();
 	await expect.poll(() => sent[0]).toMatchObject({ star, swarm: 5 });
 	await expect(dlg).toHaveCount(0);
-	await expect(page.locator('[data-star="Vega"] circle[data-swarm]')).toHaveCount(1);
+	await expect(page.locator('[data-star="Regulus"] circle[data-swarm]')).toHaveCount(1);
 	await expect(page.locator('circle[data-swarm]')).toHaveCount(1);
-	await page.locator('[data-star="Vega"]').click();
-	await expect(page.locator('[data-card="Vega"]')).toContainText('dimmed by a swarm');
+	await page.locator('[data-star="Regulus"]').click();
+	await expect(page.locator('[data-card="Regulus"]')).toContainText('dimmed by a swarm');
 	await page.screenshot({ path: test.info().outputPath('map.png') });
 	await page.getByRole('tab', { name: 'Colonies' }).click();
 	await expect(page.getByRole('tabpanel').filter({ hasText: '25 EDP put into the next part of the swarm' })).toBeVisible();

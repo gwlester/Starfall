@@ -71,14 +71,6 @@ def test_map_files_that_cannot_be_loaded():
             gamemap.load_dict(mid)
 
 
-def test_the_original_map_is_what_its_hex_file_gives():
-    src = json.loads((gamemap.DATA_DIR / "maps" / "source" / "original-hex.json").read_text())
-    homes = json.loads((gamemap.DATA_DIR / "scenarios.json").read_text())["space_gamer_2"]["home_stars"]
-    out = gamemap.from_hex_dict(src, homes, "Draconis")
-    have = gamemap.load_dict("original")
-    assert out["stars"] == have["stars"] and out["entries"] == have["entries"] and out["home_stars"] == have["home_stars"]
-
-
 # -- themes ------------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("change, says", [
     ({"ui": ["red"]}, "ui: an object"), ({"ui": {"bg": "reddish"}}, "ui.bg: a color"), ({"cloud": {"fill": "reddish"}}, "cloud.fill"),

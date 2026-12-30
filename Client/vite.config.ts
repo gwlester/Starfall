@@ -3,6 +3,7 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { coverageOptions } from './coverage.config.js';
 import { execSync } from 'node:child_process';
+import project from '../project.json' with { type: 'json' };
 
 // Where the client is served from: the site's root. SF_BASE=/x serves it under /x.
 const base = (process.env.SF_BASE ?? '') as '' | `/${string}`;
@@ -22,6 +23,7 @@ function appVersion(): string {
 }
 
 export default defineConfig({
+	define: { __SITE__: JSON.stringify({ name: project.name, domain: project.domain }) },
 	plugins: [
 		sveltekit({
 			compilerOptions: {

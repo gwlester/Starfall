@@ -13,7 +13,7 @@ import copy
 import secrets
 import time
 
-from board import gamemap, identity, settings as board
+from board import identity, settings as board
 from board.settings import AI_LEVELS, Settings, people_win
 
 from . import retention, tutorial
@@ -167,7 +167,7 @@ class Playing:
             settings.win_conditions = people_win(settings.win_conditions, sum(bool(s.get("user")) for s in seats))
             if settings.turns is None and not settings.win_conditions and not settings.capture_the_flag:
                 return 200, {"ok": False, "errors": ["with one person this game would never end: it has no turn limit, and its only way to win is the last human standing. Wait until somebody joins."]}
-            map_dict = rec["body"].get("map") or gamemap.load_dict(settings.map_id)
+            map_dict = rec["body"]["map"]
             self._give_entries(m, seats, len(map_dict["entries"]))
             settings.entries = [s["entry"] for s in seats]
             try:
@@ -263,7 +263,7 @@ class Playing:
                     self.engine.do(gid, "force")
                     now = self._update(gid)["meta"]
                     return 200, {"ok": True, "turn": now["turn"], "phase": now["phase"], "resolved": now["turn"] - before, "auto_skipped": max(0, now["turn"] - before - 1), "waiting": []}
-            return 404, {"error": "Starfall has a new version. Reload this page to go on; nothing is lost."}   # (pages from before the engine ask us to play)
+            return 404, {"error": "Sun Barons has a new version. Reload this page to go on; nothing is lost."}   # (pages from before the engine ask us to play)
 
     def _done(self, gid: str, answer: dict):
         """Pass on the plugin's answer; the record follows if it did something."""

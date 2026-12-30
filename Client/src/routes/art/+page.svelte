@@ -17,7 +17,7 @@
 	const html = $derived(theme ? section(theme) : ART_SETS.filter((a) => !only || a.id === only).map(section).join(''));
 </script>
 
-<svelte:head><title>Starfall art sets</title></svelte:head>
+<svelte:head><title>Sun Barons art sets</title></svelte:head>
 <div class="samples">{@html html}</div>
 
 <style>

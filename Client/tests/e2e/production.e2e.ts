@@ -229,8 +229,8 @@ test('the production window is dragged by its title, and the map under it can be
 
 	await page.setViewportSize({ width: 390, height: 844 });                      // on a phone too
 	await drag(0, 400);
+	await expect.poll(async () => (await box()).y).toBeGreaterThan(300);
 	await page.screenshot({ path: test.info().outputPath('movedphone.png') });
-	expect((await box()).y).toBeGreaterThan(300);
 	await dlg.getByRole('button', { name: 'Put back' }).click();
 	await dlg.getByRole('button', { name: 'Close' }).click();
 	await expect(dlg).toBeHidden();

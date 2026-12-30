@@ -90,14 +90,14 @@ class Plans:
     def _tell_sale(self, u: dict, b: dict) -> None:
         """Email the admins about a new subscription. If that fails, the daily run tries again: `sale_told` is set only
         once it went out."""
-        if self.email_admins(f"Starfall: new subscription, {u['name']}", self._sale_text(u, b), "sale_email"):
+        if self.email_admins(f"Sun Barons: new subscription, {u['name']}", self._sale_text(u, b), "sale_email"):
             u["sale_told"] = b["id"]
             self.store.put_user(u)
 
     def _sale_text(self, u: dict, b: dict) -> str:
         who = " ".join((self.display_of(u["name"]) or u["name"]).split())
         renews = "It renews by itself." if b["renews"] else "It was cancelled already." if not b["manual"] else "It does not renew by itself."
-        return "\n".join([f"{who}{'' if who == u['name'] else ' (' + u['name'] + ')'} has subscribed to Starfall.", "",
+        return "\n".join([f"{who}{'' if who == u['name'] else ' (' + u['name'] + ')'} has subscribed to Sun Barons.", "",
                           f"Paid to {_date(b['paid_to'] or b['until'])}. {renews}", f"FastSpring's subscription number: {b['id']}", "",
                           f"All users: {self.site_url}/admin" if self.site_url else "All users: the Admin page."]) + "\n"
 
@@ -147,7 +147,7 @@ class Plans:
 
     def _renewal_text(self, end: float, days: int) -> str:
         price = ((self.cloud.billing or {}).get("price") or "") if self.cloud else ""
-        return (f"Your Starfall subscription renews by itself {_on(end, days)}. You will then be charged for the next year"
+        return (f"Your Sun Barons subscription renews by itself {_on(end, days)}. You will then be charged for the next year"
                 f"{f' ({price}, plus tax where it applies)' if price else ''}. If you do not want that, cancel before then with "
                 "\"Manage your subscription\" on your Account page: you keep the subscription until that date.")
 
@@ -200,7 +200,7 @@ def _date(t: float) -> str:
 
 
 def _up_text(end: float, days: int, bought: bool) -> str:
-    return (f"Your Starfall subscription is up {_on(end, days)}. It does not renew by itself: "
+    return (f"Your Sun Barons subscription is up {_on(end, days)}. It does not renew by itself: "
             + ("to keep it, pay for the next year with \"Manage your subscription\" on your Account page." if bought
                else "to go on after that, buy one on the Subscribe page."))
 

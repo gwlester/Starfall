@@ -41,9 +41,10 @@ APP_DIR = Path(os.environ.get("STARFALL_PAGES", ROOT / "Client" / "build"))     
 TLS_DIR = ROOT / "Server" / "local" / "tls"
 # Demo game seats in dev mode: dev user names or "ai:<level>".
 SEATS = [x.strip() for x in os.environ.get("STARFALL_SEATS", "player1,player2,player3,ai:balanced").split(",") if x.strip()]
+ADDRESSES = json.loads((ROOT / "Client" / "src" / "lib" / "addresses.json").read_text())      # as Infrastructure/modules/site/spa.js
 STATIC = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
           ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json",
-          ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8", ".woff2": "font/woff2", ".map": "application/json"}
+          ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml", ".webp": "image/webp", ".woff2": "font/woff2", ".map": "application/json"}
 
 
 class JsonLog:
@@ -103,8 +104,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def _app(self, path: str):
-        """The Svelte client: a file of the build, else its single-page fallback (client-side routes). A missing file
-        with an extension (an icon, a script) is a 404, not the page."""
+        """The Svelte client: a file of the build; the ready-made page of a public address; the app's page for the app's own addresses
+        (client-side routes). Anything else is a 404."""
         rel = path.lstrip("/")
         f = (APP_DIR / rel).resolve() if rel else None
         if f is not None and APP_DIR.resolve() in f.parents and f.is_file() and f.suffix in STATIC:
@@ -113,7 +114,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, f.read_bytes(), STATIC[f.suffix], cache)
         if "." in rel.rsplit("/", 1)[-1] and not rel.endswith(".html"):
             return self._send(404, {"error": "not found"})
-        f = APP_DIR / "200.html"
+        p = [x for x in rel.split("/") if x]
+        if not p or (p[0] == "how-to-play" and (len(p) == 1 or (len(p) == 2 and p[1] in ADDRESSES["guides"]))):
+            f = APP_DIR / ("/".join(p or ["index"]) + ".html")
+        elif p[0] in ADDRESSES["app"] or rel.endswith(".html"):
+            f = APP_DIR / "200.html"
+        else:
+            return self._send(404, b'<!doctype html><title>Page not found</title><h1>Page not found</h1><p><a href="/">To the front page</a></p>', STATIC[".html"])
         if not f.is_file():
             return self._send(404, {"error": "the client is not built (run npm run build in Client/)"})
         return self._send(200, f.read_bytes(), STATIC[".html"], "no-cache")
@@ -206,7 +213,7 @@ def tls_context() -> ssl.SSLContext:
         TLS_DIR.mkdir(parents=True, exist_ok=True)
         san = f"DNS:localhost,DNS:{host},DNS:{host}.local,IP:127.0.0.1,IP:{ip}"
         subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "825", "-subj",
-                        "/CN=Starfall local server", "-addext", f"subjectAltName={san}", "-keyout", str(key),
+                        "/CN=Sun Barons local server", "-addext", f"subjectAltName={san}", "-keyout", str(key),
                         "-out", str(cert)], check=True, capture_output=True)
         key.chmod(0o600)
         print(f"Made a self-signed certificate for {san} in {TLS_DIR}", flush=True)
@@ -257,7 +264,7 @@ def main():
         try:
             running = Running(DB_PATH.parent, f"http://127.0.0.1:{door.server_address[1]}/api/engine", LOG_PATH.parent / "engine")
         except NoEngine as e:
-            sys.exit(f"Starfall cannot start: {e}")
+            sys.exit(f"Sun Barons cannot start: {e}")
         line = running.client
     svc = Service(SqliteStorage(DB_PATH), log=log, dev=dev, cloud=cloud, engine=line)
     svc.mailer = SmtpMailer.from_env(os.environ)           # the daily feedback email; None without STARFALL_SMTP_*
@@ -275,7 +282,7 @@ def main():
     if https:
         srv.socket = tls_context().wrap_socket(srv.socket, server_side=True)
         Handler.secure, scheme = True, "https"
-    print(f"Starfall local server: {scheme}://localhost:{port}  (LAN: {scheme}://{lan_ip()}:{port})", flush=True)
+    print(f"Sun Barons local server: {scheme}://localhost:{port}  (LAN: {scheme}://{lan_ip()}:{port})", flush=True)
     if first:
         print(f"First user created: '{first}' with every role. Sign in with your Linux password.", flush=True)
     if dev:

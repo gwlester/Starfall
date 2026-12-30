@@ -3,7 +3,7 @@
 A real-time game starts the moment its last seat is taken, and then a turn passes every few minutes. So whoever is not
 there at that moment loses their seat, and the game waits for someone else. Only players who wait in such a game are
 followed: their page says so every half minute (`POST /api/here`, Client lib/components/Waiting.svelte), and stops when
-they have not touched Starfall for 30 minutes. Only the last time is kept, for a day at most.
+they have not touched Sun Barons for 30 minutes. Only the last time is kept, for a day at most.
 
 Mixed into Service: needs self.store, self.log, self._pid_of, self._notify.
 """

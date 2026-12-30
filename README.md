@@ -1,8 +1,8 @@
-# Starfall
+# Sun Barons
 
 Online, browser-based, turn-based space colonization and conquest game for 2–4 players (AI players fill empty seats). It is inspired by a classic 1970s board game; all code, art and rules text here are original.
 
-Working codename: Starfall. The name lives in [project.json](project.json) so it can be changed in one place.
+The name was Starfall until December 2026; the code, the storage and the AWS names still say `starfall`. What players see is the name in [project.json](project.json).
 
 ## Status
 
@@ -36,7 +36,7 @@ Live on AWS at <https://starfall.kng-consulting.com> since 2026-12-23. It also r
 ./run.sh status   # what exists so far
 ```
 
-In VS Code: Terminal > Run Build Task (Ctrl+Shift+B) builds, Terminal > Run Test Task runs the tests, and Terminal > Run Task lists "Starfall: Run" and the rest. "Starfall: Debug tests" is in Run and Debug.
+In VS Code: Terminal > Run Build Task (Ctrl+Shift+B) builds, Terminal > Run Test Task runs the tests, and Terminal > Run Task lists "Sun Barons: Run" and the rest. "Sun Barons: Debug tests" is in Run and Debug.
 
 ### Test coverage
 

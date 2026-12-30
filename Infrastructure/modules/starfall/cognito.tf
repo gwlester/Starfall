@@ -60,9 +60,9 @@ resource "aws_cognito_user_pool" "main" {
   admin_create_user_config {
     allow_admin_create_user_only = false
     invite_message_template {
-      email_subject = "Your Starfall admin account"
-      email_message = "Your Starfall user name is {username} and your temporary password is {####}. Sign in at ${local.site_url} to choose your own."
-      sms_message   = "Starfall: user {username}, temporary password {####}"
+      email_subject = "Your Sun Barons admin account"
+      email_message = "Your Sun Barons user name is {username} and your temporary password is {####}. Sign in at ${local.site_url} to choose your own."
+      sms_message   = "Sun Barons: user {username}, temporary password {####}"
     }
   }
 
@@ -151,11 +151,11 @@ resource "aws_cognito_managed_login_branding" "web" {
   use_cognito_provided_values = true
 }
 
-# Members get every role in Starfall (app/service.py _cognito_user).
+# Members get every role in Sun Barons (app/service.py _cognito_user).
 resource "aws_cognito_user_group" "admin" {
   name         = "admin"
   user_pool_id = aws_cognito_user_pool.main.id
-  description  = "Starfall admins: every role"
+  description  = "Sun Barons admins: every role"
 }
 
 # The first admin: Cognito emails the owner a temporary password.

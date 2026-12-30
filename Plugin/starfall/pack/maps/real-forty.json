@@ -1,7 +1,7 @@
 {
  "id": "real-forty",
  "name": "Forty Light-Years",
- "author": "Starfall",
+ "author": "Sun Barons",
  "description": "The 170 star systems nearest the Sun (out to about 40 light-years), seen from above the plane of the Milky Way. White dwarfs and brown dwarfs are left out; the Sun is the guarded star. The clouds are made up: there are no nebulae here. Star positions and types from the HYG database v4.1 (astronexus, CC BY-SA 4.0).",
  "max_seats": 8,
  "sites": [

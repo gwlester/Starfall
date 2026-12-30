@@ -5,8 +5,8 @@ Do this after `Docs/aws-setup.md` is finished. The `google_redirect_uri` output 
 
 ## Google
 
-1. console.cloud.google.com → new project "Starfall".
-2. APIs & Services → **OAuth consent screen** (Google Auth Platform): External; app name Starfall; your support
+1. console.cloud.google.com → new project "Sun Barons".
+2. APIs & Services → **OAuth consent screen** (Google Auth Platform): External; app name Sun Barons; your support
    email; app home page `https://starfall.kng-consulting.com`; privacy policy `https://starfall.kng-consulting.com/privacy`;
    authorized domain `kng-consulting.com`. Scopes: `openid`, `email`, `profile` only.
 3. **Clients** → Create client → Web application:
@@ -19,7 +19,7 @@ Do this after `Docs/aws-setup.md` is finished. The `google_redirect_uri` output 
 ## Facebook
 
 1. developers.facebook.com → My Apps → **Create app** → use case "Authenticate and request data from users with
-   Facebook Login" → app name Starfall.
+   Facebook Login" → app name Sun Barons.
 2. App settings → Basic: App domains `kng-consulting.com`; Privacy policy URL
    `https://starfall.kng-consulting.com/privacy`; User data deletion → Data deletion instructions URL
    `https://starfall.kng-consulting.com/privacy#data-deletion`; Category: Games.

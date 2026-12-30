@@ -99,7 +99,7 @@ def test_a_copy_has_what_the_game_was_created_with(api):
         f = api.get(f"/api/games/{gid}/copy", "ann")[1]["form"]
         assert (f["name"], f["description"], f["visibility"], f["creator_plays"], f["random_stars"]) == ("G (copy)", "Hello", "invite", True, None)
         assert f["seats"] == [{"kind": "open"}, {"kind": "open", "entry": 3}, {"kind": "invite", "invite": "cat"}, {"kind": "ai", "ai_level": "random", "race": "alp"}]
-        assert (f["settings"]["turns"], f["settings"]["optional_rules"], f["settings"]["deadline_days"], f["settings"]["map_id"]) == (60, ["D_weaker_shields"], 5, "original")
+        assert (f["settings"]["turns"], f["settings"]["optional_rules"], f["settings"]["deadline_days"], f["settings"]["map_id"]) == (60, ["D_weaker_shields"], 5, "frontier")
         assert [p["name"] for p in f["invited"]] == ["bob", "dan"]
         other = api.get(f"/api/games/{gid}/copy", "eve")[1]["form"]                                    # somebody else: the settings, not the people
         assert "invited" not in other and other["seats"][2] == {"kind": "open"} and "cat" not in str(other)

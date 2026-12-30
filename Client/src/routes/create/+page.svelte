@@ -45,7 +45,7 @@
 		about = f.description || '';
 		play = f.creator_plays !== false;
 		if (f.random_stars) { map = RANDOM; rndStars = f.random_stars; }
-		else map = has(O!.maps, s.map_id) ? s.map_id : 'original';
+		else map = has(O!.maps, s.map_id) ? s.map_id : 'frontier';
 		const top = map === RANDOM ? O!.max_players || 12 : O!.maps.find((m: Json) => m.id === map)?.max_players || 4;
 		n = Math.min(top, Math.max(2, f.seats?.length || 3));
 		seats = Array.from({ length: 12 }, (_, i) => { const x = f.seats?.[i]; return x ? { kind: x.kind, invite: x.invite || '', ai_level: x.ai_level || 'balanced', entry: x.entry ? String(x.entry) : '', race: x.race || '' } : seat(i); });
@@ -101,7 +101,7 @@
 
 	type Seat = { kind: 'open' | 'invite' | 'ai'; invite: string; ai_level: string; entry: string; race: string };
 	const seat = (i: number): Seat => ({ kind: i >= 2 ? 'ai' : 'open', invite: '', ai_level: 'balanced', entry: '', race: '' });
-	let name = $state(`${app.me?.name ?? 'My'}'s game`), map = $state('original'), n = $state(3), play = $state(true);
+	let name = $state(`${app.me?.name ?? 'My'}'s game`), map = $state('frontier'), n = $state(3), play = $state(true);
 	let seats = $state<Seat[]>(Array.from({ length: 12 }, (_, i) => seat(i)));
 	let rndStars = $state(54), shared = $state(false);
 	const RANDOM = '__random';
@@ -149,7 +149,7 @@
 			name, description: about, creator_plays: play, side_choice: side, visibility: vis, art_set: artSet, auto_start: autoStart, invited: invited.map((p) => p.name), random_stars: map === RANDOM ? +rndStars : null,
 			seats: seats.slice(0, n).map((s) => ({ kind: s.kind, invite: s.invite, ai_level: s.ai_level, entry: s.entry ? +s.entry : null, race: s.race || null })),
 			me: play && race === 'pick' ? me : null,
-			settings: { map_id: map === RANDOM ? 'original' : map, random_map: randomMap, shared_races: shared, deadline_days: dl && !dl.startsWith('m') ? +dl : null, deadline_minutes: dl.startsWith('m') ? +dl.slice(1) : null, missed_turn: missed, turns: noLimit ? null : turns, win_conditions: wins, scenario, opening_purchase: opening,
+			settings: { map_id: map === RANDOM ? 'frontier' : map, random_map: randomMap, shared_races: shared, deadline_days: dl && !dl.startsWith('m') ? +dl : null, deadline_minutes: dl.startsWith('m') ? +dl.slice(1) : null, missed_turn: missed, turns: noLimit ? null : turns, win_conditions: wins, scenario, opening_purchase: opening,
 				expanded_tech: expanded, shared_research: sharing, disasters, bioweapons: bio, capture_the_flag: ctf, kicked_policy: kick, race_choice: race, takeover_level: takeover,
 				rejoin_limit: rejoin, optional_rules: rules }
 		};

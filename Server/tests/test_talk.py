@@ -76,7 +76,7 @@ def test_private_messages_need_contact_and_stay_between_two(svc):
     with edit(svc, gid) as g:
         for a, b in (("p2", "p3"), ("p3", "p2")):
             g.seat(a).met.append(b)
-            g.seat(a).met_at[b] = {"turn": 1, "site": "Canis"}
+            g.seat(a).met_at[b] = {"turn": 1, "site": "Phact"}
     svc._update(gid)
     assert chat(svc, "joe", gid)["private_to"][0]["id"] == "p3"
     assert post(svc, "joe", gid, "psst", to="p3")["ok"]
@@ -148,7 +148,7 @@ def test_met_players_are_named_in_events(svc):
     with edit(svc, gid) as g:
         for a, b in (("p2", "p3"), ("p3", "p2")):
             g.seat(a).met.append(b)
-            g.seat(a).met_at[b] = {"turn": 1, "site": "Canis"}
+            g.seat(a).met_at[b] = {"turn": 1, "site": "Phact"}
     svc._update(gid)
     page(svc, U(svc, "kim"), gid, "resign", {"confirm": True})
     t = chat(svc, "joe", gid)["messages"][-1]["text"]

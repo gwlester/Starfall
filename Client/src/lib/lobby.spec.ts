@@ -72,9 +72,9 @@ describe('a player\'s record', () => {
 });
 
 describe('templates', () => {
-	const seats = [{ kind: 'open' }, { kind: 'open' }, { kind: 'ai' }], maps = [{ id: 'original', name: 'Original map', stars: 54 }];
+	const seats = [{ kind: 'open' }, { kind: 'open' }, { kind: 'ai' }], maps = [{ id: 'frontier', name: 'The Frontier', stars: 54 }];
 	it('in a line', () => {
-		expect(templateText({ seats, settings: { map_id: 'original', turns: 44, deadline_days: 3 } }, maps)).toBe('Original map (54 stars) · 3 players (2 open, 1 AI) · 44 turns · 3 days per turn');
+		expect(templateText({ seats, settings: { map_id: 'frontier', turns: 44, deadline_days: 3 } }, maps)).toBe('The Frontier (54 stars) · 3 players (2 open, 1 AI) · 44 turns · 3 days per turn');
 		expect(templateText({ seats: seats.slice(0, 2), random_stars: 80, settings: { turns: null, disasters: 'rare', bioweapons: true, optional_rules: ['a', 'b'], expanded_tech: true, capture_the_flag: true } }, maps))
 			.toBe('a new random map (80 stars) · 2 players (2 open) · no turn limit · no time limit · expanded technology · Capture the Flag · disasters: rare · bioweapons · 2 optional rules');
 		expect(templateText({ seats, settings: { map_id: 'x' } }, maps)).toContain('its map is gone');

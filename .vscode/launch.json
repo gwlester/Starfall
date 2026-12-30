@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Starfall: Debug tests",
+      "name": "Sun Barons: Debug tests",
       "type": "debugpy",
       "request": "launch",
       "module": "pytest",
@@ -12,7 +12,7 @@
       "console": "integratedTerminal"
     },
     {
-      "name": "Starfall: Local server",
+      "name": "Sun Barons: Local server",
       "type": "debugpy",
       "request": "launch",
       "module": "local.server",

@@ -1,4 +1,4 @@
-# Starfall's rules, maps and computer players (Plugin/) for the game engine, which calls this function. It keeps nothing: the engine sends the
+# Sun Barons' rules, maps and computer players (Plugin/) for the game engine, which calls this function. It keeps nothing: the engine sends the
 # game along with every call. So it needs no table.
 resource "aws_cloudwatch_log_group" "plugin" {
   name              = "/aws/lambda/${var.name}-plugin"

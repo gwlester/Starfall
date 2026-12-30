@@ -1,0 +1,5 @@
+{
+	"about": "Which addresses the site has. Read by the local server and CloudFront (Infrastructure/modules/site/spa.js), which answer 404 for any other.",
+	"app": ["account", "admin", "art", "auth", "create", "games", "help", "license", "maps", "messages", "play", "privacy", "subscribe", "templates", "terms", "themes"],
+	"guides": ["first-steps", "explore-and-settle", "production-and-research", "battles", "boats-and-carriers", "wormholes-and-gates", "growing-an-empire", "spying-and-deception", "winning", "other-players", "creating-games", "maps-and-themes"]
+}

@@ -323,7 +323,7 @@ test('buying a subscription: the checkout, the claim, and the account page', asy
 	await page.goto('/subscribe');
 	await expect(page.getByTestId('sale')).toContainText('only admins see this');
 	await expect(page.getByTestId('sale')).toContainText('US$12 a year');
-	await expect(page.getByTestId('sale')).toContainText('FastSpring reminds you by email, and we remind you in Starfall');
+	await expect(page.getByTestId('sale')).toContainText('FastSpring reminds you by email, and we remind you in Sun Barons');
 	w.me.plan = { ...w.me.plan, subscribed: true, subscribed_until: now + 9e6, bought: 'active', renews: true };
 	await page.getByRole('button', { name: 'Subscribe', exact: true }).click();
 	await expect(page.getByTestId('buy-msg')).toHaveText('Thank you! Your subscription is on.');
@@ -331,7 +331,7 @@ test('buying a subscription: the checkout, the claim, and the account page', asy
 	expect(await page.evaluate(() => (window as never as { pushed: object }).pushed)).toMatchObject({ products: [{ path: 'year', quantity: 1 }], tags: { starfall_user: 'sub-ann' }, checkout: true });
 	await expect(page.getByRole('link', { name: 'Manage your subscription' })).toHaveAttribute('href', 'https://shop.example/account');
 	await expect(page.getByRole('button', { name: 'Subscribe', exact: true })).toHaveCount(0);
-	await expect(page.getByTestId('renews')).toContainText('a reminder by email from FastSpring, and a message in Starfall');
+	await expect(page.getByTestId('renews')).toContainText('a reminder by email from FastSpring, and a message in Sun Barons');
 	await page.goto('/account');
 	await expect(page.getByRole('link', { name: 'Manage your subscription' })).toBeVisible();
 	await expect(page.getByTestId('still-paying')).toBeVisible();
@@ -350,7 +350,7 @@ test('buying a subscription: the checkout, the claim, and the account page', asy
 	await expect(page.getByText('It does not renew by itself.')).toHaveCount(0);
 	await page.goto('/privacy');
 	await expect(page.getByText('Payments:')).toBeVisible();
-	await expect(page.locator('main')).toContainText('Starfall sends no email (Cognito sends the codes to check your address or reset your password, and FastSpring sends receipts');
+	await expect(page.locator('main')).toContainText('Sun Barons sends no email (Cognito sends the codes to check your address or reset your password, and FastSpring sends receipts');
 	await expect(page.locator('main')).toContainText('except what FastSpring needs for a purchase (see Payments). There are no ads');
 	await expect(page.locator('.links')).toHaveText('← Help · License · Terms of service');
 });
@@ -498,6 +498,7 @@ test('AWS: signing in through Cognito and coming back', async ({ page }) => {
 	const w = await onAws(page, null, {}, {});
 	Object.assign(w.answers, { '/api/me/claim_guest': { ok: true }, '/api/games': { mine: [], open: [], others: [] }, '/api/notices': {}, '/api/tutorials': {} });
 	await page.goto('/');
+	await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();      // (now it knows nobody is signed in)
 	await page.evaluate(() => localStorage.setItem('sfToken', 'guest-token'));
 	w.me.user = { name: 'guest1', roles: ['join'], guest: true };
 	await page.goto('/help');                                                    // from another page: '/#expired' is then a full load
@@ -572,7 +573,7 @@ test('a local account: refusals on the account page', async ({ page }) => {
 test('one game: errors, rare states, invitations and players who left', async ({ page }) => {
 	await asDevUser(page, 'player1');
 	const g: Record<string, unknown> = { id: 'g1', name: 'Rare', creator: 'player1', created: now, status: 'lobby', visibility: 'invite', race_choice: 'pick', side_choice: 'pick', auto_start: true, delete_at: now + 9e5,
-		art_set: 'theme:9', art_name: 'Neon', map: { id: 'original', name: 'Original map', entries: 4 }, settings: { scenario: 'standard' }, taken: { races: ['alp'], entries: [2] }, shared_races: false, me: null, can_manage: true, invite_code: null, left: [],
+		art_set: 'theme:9', art_name: 'Neon', map: { id: 'frontier', name: 'The Frontier', entries: 4 }, settings: { scenario: 'standard' }, taken: { races: ['alp'], entries: [2] }, shared_races: false, me: null, can_manage: true, invite_code: null, left: [],
 		seats: [{ seat: 0, kind: 'open', user: null }, { seat: 1, kind: 'invite', user: null, invite: 'player2', invite_display: 'Bob' }, { seat: 2, kind: 'invite', user: null, invite: 'player1' }, { seat: 3, kind: 'open', user: 'player3', chosen: true }] };
 	const a: Record<string, object> = { '/api/games/g1': g, '/api/games/g1/join': { errors: ['that race is taken'] }, '/api/games/g1/code': { ok: true }, '/api/games/g1/readmit': { ok: true }, '/api/games/g1/identity': { ok: true } };
 	const asked = await answer(page, a);
@@ -895,7 +896,7 @@ test('the games list filters by everything it offers', async ({ page }) => {
 	await asDevUser(page, 'player1');
 	const g = (i: number, more = {}) => ({ id: `g${i}`, name: `Game ${i}`, creator: i % 2 ? 'ann' : 'Bob', status: i % 2 ? 'running' : 'finished', visibility: i % 2 ? 'public' : 'invite', created: now - i * 1000, started: now - i * 900, last_turn_at: now - i * 100, turn: i, turns: i % 2 ? 44 : null,
 		me: 'p1', my_move: !!(i % 2), quick: i === 1, solo: i === 2, seats: Array.from({ length: i + 1 }, (_, k) => ({ seat: k, kind: k ? 'ai' : 'open', user: k ? null : 'x', ai_level: 'balanced' })),
-		map: { id: i % 2 ? 'original' : 'random', name: i % 2 ? 'Original map' : 'Mine' }, settings: { scenario: i % 2 ? 'standard' : 'space_gamer_2', turns: i % 2 ? 44 : null, deadline_days: i % 2 ? 3 : null, deadline_minutes: i % 2 ? null : 5, capture_the_flag: !(i % 2), disasters: i % 2 ? 'off' : 'normal' }, ...more });
+		map: { id: i % 2 ? 'frontier' : 'random', name: i % 2 ? 'The Frontier' : 'Mine' }, settings: { scenario: i % 2 ? 'standard' : 'space_gamer_2', turns: i % 2 ? 44 : null, deadline_days: i % 2 ? 3 : null, deadline_minutes: i % 2 ? null : 5, capture_the_flag: !(i % 2), disasters: i % 2 ? 'off' : 'normal' }, ...more });
 	const list = [g(1), g(2), g(3), g(4)];
 	await answer(page, { '/api/games': { mine: list, open: list.map((x) => ({ ...x, status: 'lobby', me: null, seats: x.seats.map((s) => ({ ...s, kind: 'open', user: null })) })), others: list } });
 	await page.goto('/');
@@ -989,9 +990,9 @@ test('a new version offers itself, or loads by itself right after opening', asyn
 	await expect(page.getByTestId('version')).toBeVisible();
 	await page.clock.runFor(20_000);
 	await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event('controllerchange')));
-	await expect(page.getByText('A new version of Starfall is ready.')).toBeVisible();
+	await expect(page.getByText('A new version of Sun Barons is ready.')).toBeVisible();
 	await page.getByRole('button', { name: 'Reload' }).click();
-	await expect(page.getByText('A new version of Starfall is ready.')).toHaveCount(0);
+	await expect(page.getByText('A new version of Sun Barons is ready.')).toHaveCount(0);
 	const again = page.waitForEvent('load');
 	await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event('controllerchange')));
 	await again;
@@ -1001,15 +1002,15 @@ test('a new version offers itself, or loads by itself right after opening', asyn
 test("a game's map that cannot be shown", async ({ page }) => {
 	await asDevUser(page, 'player1');
 	const id = (await page.locator('[data-game="Demo"]').first().getByRole('link', { name: 'Details' }).getAttribute('href'))!.split('/').pop()!;
-	const real = await (await page.request.get('/api/maps/original', { headers: { 'X-Dev-User': 'player1' } })).json();
-	const a: Record<string, object | null> = { [`/api/games/${id}/map`]: {}, '/api/maps/original': real };
+	const real = await (await page.request.get('/api/maps/frontier', { headers: { 'X-Dev-User': 'player1' } })).json();
+	const a: Record<string, object | null> = { [`/api/games/${id}/map`]: {}, '/api/maps/frontier': real };
 	await answer(page, a);
 	await page.goto(`/games/${id}`);
 	const show = page.getByRole('button', { name: /show the map/i }), dlg = page.getByRole('dialog');
 	await show.click();
 	await expect(dlg).toContainText('numbered entry points');
 	await dlg.getByRole('button', { name: 'Close' }).click();
-	a['/api/maps/original'] = { ...real, builtin: false };
+	a['/api/maps/frontier'] = { ...real, builtin: false };
 	await show.click();
 	await expect(dlg.getByRole('alert')).toHaveText("This game's map cannot be shown.");
 	await dlg.getByRole('button', { name: 'Close' }).click();
@@ -1024,7 +1025,7 @@ test('messages: read ones and dismissed announcements can be found again', async
 	w.answers['/api/notices'] = { notices: [{ id: 9, kind: 'admin_message', text: 'Be kind.', time: now, warning: true }], system: [] };
 	w.answers['/api/notices/dismiss'] = { ok: true };
 	w.answers['/api/messages'] = { messages: [msg(1, 'message', 'Hello Ann', 10, true), msg(2, 'reply', 'Good idea', 3, true, 'More stars'), msg(3, 'warning', 'Be kind.', 0, false)],
-		announcements: [{ id: 1, text: 'Welcome to Starfall', time: now - 20 * 86400, end: null, dismissed: true }, { id: 2, text: 'Down on Sunday', time: now - 86400, end: now + 86400, dismissed: false }] };
+		announcements: [{ id: 1, text: 'Welcome to Sun Barons', time: now - 20 * 86400, end: null, dismissed: true }, { id: 2, text: 'Down on Sunday', time: now - 86400, end: now + 86400, dismissed: false }] };
 	await page.goto('/account');
 	await page.getByRole('link', { name: 'Messages' }).click();
 	const cards = page.locator('.msg'), type = page.getByLabel('type', { exact: true }), show = page.getByLabel('show', { exact: true });
@@ -1036,7 +1037,7 @@ test('messages: read ones and dismissed announcements can be found again', async
 	await show.selectOption('read');
 	await expect(cards).toHaveCount(3);
 	await type.selectOption('announcement');
-	await expect(cards).toHaveText([/Welcome to Starfall/]);
+	await expect(cards).toHaveText([/Welcome to Sun Barons/]);
 	await expect(cards).toContainText('dismissed');
 	await show.selectOption('new');
 	await expect(cards).toHaveText([/Down on Sunday/]);

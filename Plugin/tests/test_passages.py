@@ -275,10 +275,10 @@ def test_a_well_stops_enemies_for_one_round(units, held):
 def test_ships_make_wells_only_while_they_rest():
     g = game()
     c = step(g, "ask")
-    x = put(g, "i", "p2", {"cruiser": 1}, "Ceti")
+    x = put(g, "i", "p2", {"cruiser": 1}, "Phact")
     assert not interdict.wells(c, "p1")
     g.seat("p2").mods.append("interdictors")
-    assert interdict.wells(c, "p1") == [("Ceti", "p2")] and not interdict.wells(c, "p2")
+    assert interdict.wells(c, "p1") == [("Phact", "p2")] and not interdict.wells(c, "p2")
     x.route = [(0, 0)]
     assert not interdict.wells(c, "p1")
 

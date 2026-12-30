@@ -5,7 +5,7 @@ test.use({ serviceWorkers: 'allow' });
 
 test('the app can be installed and opens offline', async ({ page, context, request }) => {
 	const m = await (await request.get('/manifest.webmanifest')).json();
-	expect(m.name).toBe('Starfall');
+	expect(m.name).toBe('Sun Barons');
 	expect((await request.get('/icon-192.png')).ok()).toBe(true);
 	expect((await request.get('/favicon.ico')).ok()).toBe(true);
 

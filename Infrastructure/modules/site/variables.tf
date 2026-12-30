@@ -11,6 +11,11 @@ variable "domain" {
   type        = string
   default     = ""
 }
+variable "former_domains" {
+  description = "Addresses it had before: they send people on to `domain`."
+  type        = list(string)
+  default     = []
+}
 variable "certificate" {
   type    = string
   default = null

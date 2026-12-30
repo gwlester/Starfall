@@ -1,5 +1,5 @@
 {
-  "map": "original",
+  "map": "frontier",
   "mods": ["industrial_technology", "speed_3"],
   "each_seat": {
     "groups": [{"transport": 10}, {"scout": 6}, {"corvette": 6}, {"cruiser": 1}],

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build and run Starfall locally. Usage: ./run.sh [setup|test|build|run|dev|all|status] [--https]
+# Build and run Sun Barons locally. Usage: ./run.sh [setup|test|build|run|dev|all|status] [--https]
 #   run: accounts and lobby.  dev: also test users player1..3 and a demo game.  --https: self-signed HTTPS.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

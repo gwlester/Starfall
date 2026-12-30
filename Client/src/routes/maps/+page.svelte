@@ -185,7 +185,7 @@
 					<label><input type="checkbox" bind:checked={genAuto} /> let the generator pick entry points, home stars, the guarded star and clouds</label>
 					<button class="primary" onclick={generate}>Generate</button>
 				</div>
-				<p class="muted">Stars are scattered at the real density near the Sun, seen from above, and spaced like the original map (2.4 units to the nearest neighbour on average), so ship speeds and ranges feel the same. Entry points go evenly along the edge.</p>
+				<p class="muted">Stars are scattered at the real density near the Sun, seen from above, and spaced like The Frontier (2.4 units to the nearest neighbour on average), so ship speeds and ranges feel the same. Entry points go evenly along the edge.</p>
 				<div class="row"><label>Or upload a map file (JSON) <input type="file" accept=".json,application/json" bind:this={fileInput} onchange={upload} /></label>
 					<a href={resolve('/help') + '#help-map-format'}>the file format</a></div>
 			</div>
@@ -197,7 +197,7 @@
 		<div class="cards wide">
 		{#each L.public as m (m.id)}
 			<div class="card row" data-map={m.id}>
-				<span class="grow"><b>{m.name}</b> <span class="muted">· {m.author_display || 'Starfall'} · {m.stars} stars · up to {m.max_players} players</span></span>
+				<span class="grow"><b>{m.name}</b> <span class="muted">· {m.author_display || 'Sun Barons'} · {m.stars} stars · up to {m.max_players} players</span></span>
 				<button onclick={() => open(m.id)}>View</button>
 				<button onclick={() => downloadId(m.id)}>Download</button>
 				{#if L.can_make}<button onclick={() => open(m.id, true)}>Copy to my maps</button>{/if}

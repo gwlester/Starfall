@@ -34,11 +34,11 @@ test('a fleet is sent through a wormhole or a gate, from its card, a star or the
 	await page.route('**/runs/*/view', async (r) => {
 		const res = await r.fetch(), v = await res.json(), f = v.fleets.find((x: { mine: boolean; at: string }) => x.mine && x.at);
 		home = f.at;
-		Object.assign(v.fleets.filter((x: { mine: boolean; at: string }) => x.mine && x.at)[1], { at: 'Sirius', pos: v.systems.find((s: { name: string }) => s.name === 'Sirius')?.pos ?? [1, 1], name: 'Faraway' });
+		Object.assign(v.fleets.filter((x: { mine: boolean; at: string }) => x.mine && x.at)[1], { at: 'Aldebaran', pos: v.systems.find((s: { name: string }) => s.name === 'Aldebaran')?.pos ?? [1, 1], name: 'Faraway' });
 		v.pending = saved;
 		v.systems.find((s: { name: string }) => s.name === home).planets.find((p: { colony: unknown }) => p.colony).colony.gravity_well = 1;
-		v.passages = { wormholes: [{ id: 'w1', name: 'Ember', loose: null, closed: 0, ends: [{ pos: f.pos, star: home }, null] }, { id: 'w2', name: 'Sable', loose: false, closed: 9, ends: [{ pos: [0.5, 3.5], star: null }, { pos: [6.062, 5.5], star: 'Arcturus' }] }],
-			ruins: { Sirius: 'rubble' }, gates: [{ star: home, old: false, closed: 0 }, { star: 'Arcturus', old: true, closed: 0 }] };
+		v.passages = { wormholes: [{ id: 'w1', name: 'Ember', loose: null, closed: 0, ends: [{ pos: f.pos, star: home }, null] }, { id: 'w2', name: 'Sable', loose: false, closed: 9, ends: [{ pos: [0.5, 3.5], star: null }, { pos: [-2.11, -3.89], star: 'Enif' }] }],
+			ruins: { Aldebaran: 'rubble' }, gates: [{ star: home, old: false, closed: 0 }, { star: 'Enif', old: true, closed: 0 }] };
 		await r.fulfill({ response: res, json: v });
 	});
 	await page.route('**/runs/*/ask/route', async (r) => {
@@ -65,15 +65,15 @@ test('a fleet is sent through a wormhole or a gate, from its card, a star or the
 	await box.getByLabel('Wormhole or gate').selectOption('w1:1');
 	await box.getByRole('button', { name: 'Go through' }).click();
 	await expect(box.getByRole('alert')).toContainText('only survey ships');
-	await box.getByLabel('Wormhole or gate').selectOption(`gate:${home}:Arcturus`);
+	await box.getByLabel('Wormhole or gate').selectOption(`gate:${home}:Enif`);
 	await box.getByRole('button', { name: 'Go through' }).click();
-	await expect(page.locator('[data-jump]')).toContainText("Goes through the gate to 'Arcturus'");
+	await expect(page.locator('[data-jump]')).toContainText("Goes through the gate to 'Enif'");
 	await expect(page.getByTestId('save')).toHaveText('Orders saved');
-	expect(saved).toContainEqual(expect.objectContaining({ type: 'jump', way: 'gate', start: home, to: 'Arcturus' }));
+	expect(saved).toContainEqual(expect.objectContaining({ type: 'jump', way: 'gate', start: home, to: 'Enif' }));
 	// from the map: the end in empty space
 	await page.locator('[data-hole]').click();
 	const card = page.locator('[data-spot]');
-	await expect(card).toContainText("leads to 'Arcturus'");
+	await expect(card).toContainText("leads to 'Enif'");
 	await expect(card).toContainText('Closed until turn 9');
 	await expect(card).toContainText('It is stable');
 	await page.screenshot({ path: test.info().outputPath('map.png') });
@@ -81,7 +81,7 @@ test('a fleet is sent through a wormhole or a gate, from its card, a star or the
 	await expect(page.locator('[data-jump]')).toContainText('and through wormhole Sable');
 	await expect(page.locator('[data-jump]').locator('..')).toContainText('The fleet waits there');
 	// from a star: what is there
-	await page.locator('[data-star="Sirius"]').click();
+	await page.locator('[data-star="Aldebaran"]').click();
 	await expect(page.locator('[data-ruins]')).toContainText('nothing but rubble');
 	await page.locator(`[data-star="${home}"]`).click();
 	await expect(page.locator('[data-wormhole="w1:1"]')).toContainText('nobody of yours knows where it leads');

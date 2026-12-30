@@ -54,7 +54,7 @@
 	const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
 	const freeSeats = $derived(g ? g.seats.filter((s: Json) => !s.user && s.kind === 'open').length : 0);
 	const link = $derived(g ? location.origin + resolve('/games/[id]', { id: g.id }) + (g.invite_code ? `?code=${encodeURIComponent(g.invite_code)}` : '') : '');
-	const inviteText = $derived(g ? `Join me in "${g.name}", a game of Starfall: ${link}` : '');
+	const inviteText = $derived(g ? `Join me in "${g.name}", a game of Sun Barons: ${link}` : '');
 	async function copyLink() {
 		try {
 			await navigator.clipboard.writeText(link);
@@ -210,7 +210,7 @@
 				<div class="row">
 					<button onclick={copyLink}>Copy invitation link</button>
 					{#if canShare}<button onclick={share}>Share…</button>{/if}
-					<a href={`mailto:?subject=${encodeURIComponent('Join me in a game of Starfall')}&body=${encodeURIComponent(inviteText)}`}>Email…</a>
+					<a href={`mailto:?subject=${encodeURIComponent('Join me in a game of Sun Barons')}&body=${encodeURIComponent(inviteText)}`}>Email…</a>
 				</div>
 				{#if copied}<div class="muted" role="status">{copied}</div>{/if}
 				{#if shareBox}<input readonly value={link} aria-label="invitation link" onfocus={(e) => e.currentTarget.select()} />{/if}

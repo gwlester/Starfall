@@ -1,6 +1,6 @@
 # Built-in star maps
 
-- `original.json`: the original board, converted from `source/original-hex.json` by `Server/tools/convert_original_map.py`.
+- `frontier.json`: The Frontier, the standard map. Made up by the map generator (`Client/src/lib/maps/mapgen.ts`: 54 stars, 4 players, seed `sun-barons-52459`), with star names given afterwards.
 - `real-*.json`: twelve maps of real stars, made by `Server/tools/real_maps.mts` (run `node Server/tools/real_maps.mts` from the repository root to rebuild them).
 
 | Size | Players | Stars | Maps |
@@ -24,7 +24,7 @@ The `real-*.json` files are derived from these catalogues and are shared under t
   Large Magellanic Cloud.
 
 What was changed from the catalogues: the stars were flattened to two dimensions (seen from above the Milky Way's
-plane, or as seen in the sky for distant groups) and scaled so neighbours are as far apart as on the original board;
+plane, or as seen in the sky for distant groups) and scaled so neighbours are as far apart as on The Frontier;
 stars closer than 1 unit to a brighter one, and stragglers out of command range, were left out; types were reduced
 to B, F, G, K and M (O and A count as B; for Gaia stars the type is estimated from colour); white dwarfs and brown
 dwarfs were left out; stars without a catalogue name were numbered by brightness ("Ori 12"). Entry points, home

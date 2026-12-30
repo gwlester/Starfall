@@ -193,7 +193,7 @@
 {#if g.leaving}<LoadBoats {g} />{/if}
 {#if g.news.length}<TurnReport {g} />{/if}
 {#if showSettings}<SettingsDialog {g} onclose={() => (showSettings = false)} />{/if}
-<svelte:head><title>Starfall · {G.name || 'game'}</title></svelte:head>
+<svelte:head><title>Sun Barons · {G.name || 'game'}</title></svelte:head>
 
 <div class={["game", { wide }]}>
 	<div class="bar">

@@ -6,7 +6,7 @@ Three rules: `wormholes` (with the ruins), `gates` (brings `wormholes`) and `int
 
 ## Wormholes
 
-There from the start, and different in every game. Their number follows the size of the map: one for every 7 stars, a quarter of them loose, and one junction (3 of the wormholes) for every 55 stars. So 8 on the original map (54 stars), 14 on one with 100, 24 with 170 and 37 with 260. On the original map:
+There from the start, and different in every game. Their number follows the size of the map: one for every 7 stars, a quarter of them loose, and one junction (3 of the wormholes) for every 55 stars. So 8 on the standard map (54 stars), 14 on one with 100, 24 with 170 and 37 with 260. On the standard map:
 
 | Kind | How many | |
 |---|---|---|
@@ -36,7 +36,7 @@ What goes through in one turn, from all players together, closes the passage for
 
 ## Ruins
 
-9 stars on the original map, seen when the star is explored: 4 with a gate that still works, 2 with an archive, 3 with nothing but rubble. An archive gives its first settler 25 EDP toward the dearest technology open to them.
+9 stars on a map of 54 stars, seen when the star is explored: 4 with a gate that still works, 2 with an archive, 3 with nothing but rubble. An archive gives its first settler 25 EDP toward the dearest technology open to them.
 
 ## Gates
 

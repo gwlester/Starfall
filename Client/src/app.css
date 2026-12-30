@@ -51,3 +51,8 @@ main { max-width: none; margin: 0; padding: 10px 14px 40px; }
 .tut-hi { outline: 3px solid var(--text); outline-offset: 2px; box-shadow: 0 0 0 5px var(--accent), 0 0 14px 4px var(--accent); animation: tut-pulse 1.2s ease-in-out infinite; }
 g.tut-hi, svg .tut-hi { outline: none; box-shadow: none; filter: drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 3px var(--accent)); }
 @keyframes tut-pulse { 50% { outline-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); } }
+
+/* The ready-made front page: not for whoever was signed in, while their games load (app.html sets .known). */
+.known-show { display: none; padding: 10px 14px; }
+.known .known-show { display: block; }
+.known .known-hide { display: none; }

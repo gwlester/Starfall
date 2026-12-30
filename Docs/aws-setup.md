@@ -1,6 +1,6 @@
-# Putting Starfall on AWS
+# Putting Sun Barons on AWS
 
-Starfall goes into the KnG account at `https://starfall.kng-consulting.com`. Already done for you: the tools are
+Sun Barons goes into the KnG account at `https://starfall.kng-consulting.com`. Already done for you: the tools are
 installed, the free allowances fit, Terraform keeps its state in KnG's state bucket, and the settings files
 `Infrastructure/envs/prod/backend.hcl` and `terraform.tfvars` are filled in (gitignored; never commit them).
 
@@ -12,7 +12,7 @@ DNS stays at GoDaddy: four CNAME records in all, added in steps 3, 4 and 6. At G
 ## 1. Check your settings
 
 In `Infrastructure/envs/prod/terraform.tfvars`: `owner_email` (your admin account, and the $10 budget alarm) and
-`owner_username` (your Starfall user name).
+`owner_username` (your Sun Barons user name).
 
 ## 2. Sign in
 

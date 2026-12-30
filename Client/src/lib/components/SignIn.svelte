@@ -8,6 +8,7 @@
 	import { credentialJson, passkeyError, passkeysHere, requestOptions } from '#lib/passkey.ts';
 	import * as cognito from '#lib/cognito.ts';
 
+	let { tutorial = true }: { tutorial?: boolean } = $props();
 	let name = $state(''), password = $state(''), siMsg = $state('');
 	let suName = $state(''), suDisplay = $state(''), suMail = $state(''), suPw = $state(''), suMsg = $state('');
 	const expired = app.expired || (typeof location !== 'undefined' && location.hash === '#expired');
@@ -41,7 +42,7 @@
 	{#if app.guest}
 		<h2>Create an account to keep your lessons</h2>
 		<p class="muted">As a guest you can do the lessons only, and they are deleted a week after you last play. An account keeps them, and lets you join games.</p>
-	{:else}
+	{:else if tutorial}
 		<TryTutorial />
 	{/if}
 	{#if expired}

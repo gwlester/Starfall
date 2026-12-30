@@ -7,7 +7,7 @@ const shot = (page: import('./fixtures.ts').Page, name: string) => (process.env.
 test('ticking "not started" and "in play" lists every game that is not finished', async ({ page }) => {
 	const w = await onAws(page, {});
 	const game = (id: string, name: string, status: string, creator: string) => ({ id, name, creator, status, visibility: 'public', created: 1,
-		seats: [{ seat: 0, kind: 'open', user: 'x' }, { seat: 1, kind: 'open', user: 'y' }], settings: {}, map: { id: 'original', name: 'Original map' } });
+		seats: [{ seat: 0, kind: 'open', user: 'x' }, { seat: 1, kind: 'open', user: 'y' }], settings: {}, map: { id: 'frontier', name: 'The Frontier' } });
 	w.answers['/api/games'] = { mine: [game('a', 'Waiting', 'lobby', 'ann'), game('b', 'Going', 'running', 'bob'), game('c', 'Zulu', 'finished', 'cy')], open: [], others: [] };
 	w.answers['/api/tutorials'] = { lessons: [] };
 	await page.goto('/');
@@ -47,7 +47,7 @@ test('ticking "not started" and "in play" lists every game that is not finished'
 test('the filters and the order stay as each player left them', async ({ page }) => {
 	const w = await onAws(page, {});
 	const game = (id: string, name: string, status: string, created: number) => ({ id, name, creator: 'ann', status, visibility: 'public', created,
-		seats: [{ seat: 0, kind: 'open', user: 'x' }, { seat: 1, kind: 'open', user: 'y' }], settings: {}, map: { id: 'original', name: 'Original map' } });
+		seats: [{ seat: 0, kind: 'open', user: 'x' }, { seat: 1, kind: 'open', user: 'y' }], settings: {}, map: { id: 'frontier', name: 'The Frontier' } });
 	const a = game('a', 'Bravo', 'lobby', 3), b = game('b', 'Alpha', 'running', 1), c = game('c', 'Zulu', 'finished', 2);
 	w.answers['/api/games'] = { mine: [a, b, c], open: [], others: [] };
 	w.answers['/api/tutorials'] = { lessons: [] };

@@ -1,7 +1,7 @@
 {
  "id": "real-sol",
  "name": "Sol's Neighbourhood",
- "author": "Starfall",
+ "author": "Sun Barons",
  "description": "The star systems nearest the Sun (within about 20 light-years), seen from above the plane of the Milky Way. White dwarfs and brown dwarfs are left out; the Sun is the guarded star. The clouds are made up: there are no nebulae here. Star positions and types from the HYG database v4.1 (astronexus, CC BY-SA 4.0).",
  "max_seats": 4,
  "sites": [

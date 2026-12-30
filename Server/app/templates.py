@@ -42,7 +42,7 @@ class Templates:
         out = {"name": f"{m['name'][:53]} (copy)" if not m["name"].endswith(" (copy)") else m["name"], "description": m.get("description", ""),
                "creator_plays": any(s.get("user") == m["creator"] for s in m["seats"]), "side_choice": m.get("side_choice", "pick"), "visibility": m["visibility"],
                "art_set": self._look(m), "auto_start": bool(m.get("auto_start")), "seats": seats, "random_stars": stars,
-               "settings": settings | {"map_id": None if stars else m["settings"].get("map_id", "original")}}
+               "settings": settings | {"map_id": None if stars else m["settings"].get("map_id")}}
         if mine:
             kept = {s.get("invite") for s in seats}
             came = [s["user"] for s in m["seats"] if s.get("user")]

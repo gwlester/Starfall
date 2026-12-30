@@ -1,4 +1,4 @@
-"""The game engine beside the local server, as on AWS: a program of its own, with Starfall's plugin (Plugin/starfall).
+"""The game engine beside the local server, as on AWS: a program of its own, with Sun Barons' plugin (Plugin/starfall).
 
 The engine is not part of this repository. Its folder is $KNG_ENGINE_DIR, or a folder next to this repository whose name ends in GameEngine. To use one that runs
 already, give its address and our key: STARFALL_ENGINE and STARFALL_ENGINE_KEY.

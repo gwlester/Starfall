@@ -1,7 +1,7 @@
 # Copy to terraform.tfvars (gitignored: it holds your email and the sign-in secrets) and fill in.
 domain         = "starfall.example.com"    # starfall.<KnG domain>
 owner_email    = "you@example.com"         # the first admin, and the budget alarm
-owner_username = "yourname"                # your Starfall user name
+owner_username = "yourname"                # your Sun Barons user name
 
 # Stages of the first deploy (Docs/aws-setup.md): turn on one at a time.
 certificate_ready = false

@@ -170,6 +170,16 @@ def test_the_packages(tmp_path, monkeypatch):
 def test_which_file_an_address_means():
     import subprocess
     code = (ROOT / "Infrastructure/modules/site/spa.js").read_text().replace("${folder}", "test")
-    ask = ["/", "/games/abc", "/_app/version.json", "/_app/immutable/x.js", "/icon.svg", "/service-worker.js"]
-    out = subprocess.run(["node", "-e", code + f"\nconsole.log(JSON.stringify({json.dumps(ask)}.map(u => handler({{request: {{uri: u}}}}).uri)))"], capture_output=True, text=True, check=True)
-    assert json.loads(out.stdout) == ["/test/200.html", "/test/200.html", "/test/_app/version.json", "/_app/immutable/x.js", "/test/icon.svg", "/test/service-worker.js"]
+    known = json.loads((ROOT / "Client/src/lib/addresses.json").read_text())
+    code = code.replace("${app}", json.dumps(known["app"])).replace("${guides}", json.dumps(known["guides"]))
+    code = code.replace("${former}", '["old.example"]').replace("${domain}", "new.example")
+    assert "${" not in code and len(code) < 10_000                               # (CloudFront takes no more)
+    ask = ["/", "/games/abc", "/_app/version.json", "/_app/immutable/x.js", "/icon.svg", "/service-worker.js", "/how-to-play", "/how-to-play/battles/",
+           "/nothing", "/how-to-play/nothing", "/how-to-play/battles/x"]
+    out = subprocess.run(["node", "-e", code + f"\nconsole.log(JSON.stringify({json.dumps(ask)}.map(u => {{ const r = handler({{request: {{uri: u}}}}); return r.uri || r.statusCode; }})))"], capture_output=True, text=True, check=True)
+    assert json.loads(out.stdout) == ["/test/index.html", "/test/200.html", "/test/_app/version.json", "/_app/immutable/x.js", "/test/icon.svg", "/test/service-worker.js",
+                                      "/test/how-to-play.html", "/test/how-to-play/battles.html", 404, 404, 404]
+    moved = {"uri": "/games/abc", "headers": {"host": {"value": "Old.example"}}}
+    out = subprocess.run(["node", "-e", code + f"\nconst r = {json.dumps(moved)}; r.rawQueryString = () => 'a=1&b=%20'; const m = handler({{request: r}}); console.log(m.statusCode, m.headers.location.value)"],
+                         capture_output=True, text=True, check=True)
+    assert out.stdout.split() == ["301", "https://new.example/games/abc?a=1&b=%20"]

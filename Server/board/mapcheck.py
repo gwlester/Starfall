@@ -81,7 +81,7 @@ def clean(d: dict) -> tuple[dict, list[str]]:
     return out, errs
 
 
-def check(d: dict, builtin: bool = False) -> dict:
+def check(d: dict) -> dict:
     """{"ok", "errors", "warnings", "map", "stats"} for a map dict."""
     m, errors = clean(d)
     warnings: list[str] = []
@@ -104,7 +104,7 @@ def check(d: dict, builtin: bool = False) -> dict:
         errors.append(f"{a} and {b} are {d_:.2f} apart (at least {MIN_GAP:g})")
 
     obst = space.Obstacles([gamemap.cloud_of(g) for g in gamemap.group_discs(m["clouds"])])
-    for s in stars if not builtin else []:              # the original board has stars in clouds; new maps may not
+    for s in stars:
         if obst.in_cloud(pts[s["name"]]):
             errors.append(f"{s['name']} is inside a cloud")
 

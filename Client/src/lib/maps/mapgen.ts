@@ -1,7 +1,7 @@
 // Random star maps, made in the browser (decisions R42-6, R42-7). The server only checks and stores them.
 //
 // Stars are scattered at the real density near the Sun (0.14 per cubic parsec) in a flattened region, seen from above,
-// then scaled so the average distance from a star to its nearest neighbour is the original board's (2.4 units). Star
+// then scaled so the average distance from a star to its nearest neighbour is 2.4 units. Star
 // types follow the random star system tables (the server sends the odds). Stars get catalogue names ("SFC 2381").
 //
 // With `auto` the generator also picks the entry points (evenly along the perimeter), a home star (type G) near each
@@ -28,7 +28,7 @@ export type StarMap = {
 export type StarOdds = [number, string][];
 
 export const DENSITY = 0.14; // stars per cubic parsec
-export const MEAN_GAP = 2.4; // map units: the original board's average nearest-neighbour distance
+export const MEAN_GAP = 2.4; // map units: the average distance to the nearest neighbour
 export const FLATTEN = 0.35; // thickness of the region against its width
 export const ASPECT = 4 / 3; // wider than tall, like a screen
 export const MIN_GAP = 1; // stars at least this far apart (as the server's check)

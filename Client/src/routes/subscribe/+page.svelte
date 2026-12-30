@@ -45,13 +45,13 @@
 				{#if !p?.subscribed || !app.bought}
 					{#if p?.subscribed}<p data-testid="gift">Your subscription is a gift from the admins. You can buy your own at any time: its year starts on the day you pay, not when the gift ends.</p>{/if}
 					<p><b>{sale.price}</b>, plus tax where it applies. To renew it by itself every year, tick <i>Securely save payment details</i> in the checkout
-						(before each renewal FastSpring reminds you by email, and we remind you in Starfall);
+						(before each renewal FastSpring reminds you by email, and we remind you in Sun Barons);
 						otherwise it ends after a year unless you pay again.</p>
 					<p><button class="primary" disabled={busy} onclick={() => buy(sale)}>{busy ? 'Checkout is open…' : 'Subscribe'}</button></p>
 				{/if}
-				{#if app.bought && p?.subscribed}<p class="due" data-testid="renews">{p.bought === 'canceled' ? `You cancelled it. You keep your subscription until ${when(p.subscribed_until)}, and you won't be charged again.` : p.renews ? 'It renews by itself each year until you cancel. Before each renewal you get a reminder by email from FastSpring, and a message in Starfall 45 and 15 days ahead.' : 'It does not renew by itself: to go on, pay for the next year on FastSpring\'s page. You get a message in Starfall 30, 15 and 7 days before it is up, and on the day.'}</p>{/if}
+				{#if app.bought && p?.subscribed}<p class="due" data-testid="renews">{p.bought === 'canceled' ? `You cancelled it. You keep your subscription until ${when(p.subscribed_until)}, and you won't be charged again.` : p.renews ? 'It renews by itself each year until you cancel. Before each renewal you get a reminder by email from FastSpring, and a message in Sun Barons 45 and 15 days ahead.' : 'It does not renew by itself: to go on, pay for the next year on FastSpring\'s page. You get a message in Sun Barons 30, 15 and 7 days before it is up, and on the day.'}</p>{/if}
 				{#if p?.bought}<p><a href={accountPage(sale)} target="_blank" rel="noopener">Manage your subscription</a>: cancel, change the card or see receipts, on FastSpring's page.</p>{/if}
-				<p class="muted">Payments are handled by FastSpring, which sells the subscription; Starfall never sees your card.
+				<p class="muted">Payments are handled by FastSpring, which sells the subscription; Sun Barons never sees your card.
 					Cancel at any time: you keep the subscription to the end of the year you paid for.</p>
 			</div>
 		{:else if app.onSale && !app.me}

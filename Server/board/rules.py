@@ -26,7 +26,7 @@ def terran_odds() -> dict[str, float]:
 
 
 def terran_goal(stars: list[dict]) -> int:
-    """How many terran planets win a game on this map: two thirds of those its stars can be expected to have (10 on the original map)."""
+    """How many terran planets win a game on this map: two thirds of those its stars can be expected to have (10 on The Frontier)."""
     odds = terran_odds()
     return max(3, int(sum(odds[s["type"]] for s in stars) * 2 / 3 + 0.5))
 

@@ -2,7 +2,7 @@
 
 The admin's browser picks each game's number of players (2 to 8) and its map (a built-in map, an approved creator
 map, or one it generates), and sends the list; the server makes the games through `create_game`, as the system
-user "starfall" (display name "Starfall"), who does not play and cannot sign in. Every seat is open. A quick game
+user "starfall" (display name "Sun Barons"), who does not play and cannot sign in. Every seat is open. A quick game
 starts by itself when its last seat is taken, and only then (decided 2026-12-23); one never filled goes after 30
 days like any lobby.
 
@@ -14,10 +14,11 @@ from __future__ import annotations
 import random
 import time
 
+from board import gamemap
 from board.settings import AI_LEVELS
 
 from .engine import EngineError
-from .retention import SYSTEM_USER
+from .retention import SYSTEM_NAME, SYSTEM_USER
 
 QUICK_MAX = 10
 QUICK_PLAYERS = (2, 8)
@@ -30,8 +31,11 @@ class Quick:
     def system_user(self) -> dict:
         u = self.store.get_user(SYSTEM_USER)
         if not u:
-            u = {"name": SYSTEM_USER, "display": "Starfall", "email": "", "roles": ["creator"], "system": True,
+            u = {"name": SYSTEM_USER, "display": SYSTEM_NAME, "email": "", "roles": ["creator"], "system": True,
                  "pw_hash": None, "system_auth": False, "disabled": False, "created": time.time(), "last_seen": None}
+            self.store.put_user(u)
+        elif u["display"] != SYSTEM_NAME:                  # (the game had another name when this user was made)
+            u["display"] = SYSTEM_NAME
             self.store.put_user(u)
         return u
 
@@ -75,7 +79,7 @@ class Quick:
             if g.get("random_map"):
                 settings["random_map"] = g["random_map"]
             else:
-                settings["map_id"] = str(g.get("map_id") or "original")
+                settings["map_id"] = str(g.get("map_id") or gamemap.STANDARD)
             body = {"name": name, "visibility": "public", "creator_plays": False, "side_choice": "pick",
                     "seats": seats, "settings": settings}
             st, out = self.create_game(sysu, body, extra_meta={"quick": True} | ({"solo": True} if ais is not None else {}))

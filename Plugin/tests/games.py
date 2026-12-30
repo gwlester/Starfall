@@ -8,7 +8,7 @@ from starfall import translate as tr
 from starfall.plugin import PLUGIN
 
 LEVELS = ("aggressive", "balanced", "cautious", "cowardly")
-SETTINGS = {"map_id": "original", "scenario": "standard", "turns": 44, "optional_rules": [], "win_conditions": [], "expanded_tech": False, "disasters": "off", "capture_the_flag": False,
+SETTINGS = {"map_id": "frontier", "scenario": "standard", "turns": 44, "optional_rules": [], "win_conditions": [], "expanded_tech": False, "disasters": "off", "capture_the_flag": False,
             "kicked_policy": "ai", "takeover_level": "balanced", "missed_turn": "kick", "rejoin_limit": 1, "opening_purchase": True}
 SETS = {
     "plain": {}, "growth": {"optional_rules": ["A_simple_growth"]}, "fives": {"optional_rules": ["A_simple_growth", "A_groups_of_5"]},
@@ -26,13 +26,13 @@ RACES = ("beavers", "alp", "bwbach", "badgers")
 ENGINE = PLUGIN.engine
 
 
-def new(seed: int, rules: str = "plain", scenario: str | None = None, races: bool = False, map_id: str = "original", seats: int = 4):
+def new(seed: int, rules: str = "plain", scenario: str | None = None, races: bool = False, map_id: str = "frontier", seats: int = 4):
     """A game of computer players of all levels."""
     s = SETTINGS | SETS[rules] | {"scenario": scenario or ("standard", "space_gamer_2")[seed % 2]}
     s["optional_rules"] = s["optional_rules"] + (["G_racial_advantages"] if races else [])
     who = [{"name": f"P{i + 1}", "entry": i + 1, "ai": LEVELS[(seed + i) % 4], "trait": RACES[i % 4] if races and i < 4 else None} for i in range(seats)]
     return ENGINE.new_game({"space_gamer_2": "quick"}.get(s["scenario"], s["scenario"]), who, f"{seed:032x}", "test",
-                           tr.options_from_old(s, None) | ({"map": map_id} if map_id != "original" else {}))
+                           tr.options_from_old(s, None) | ({"map": map_id} if map_id != "frontier" else {}))
 
 
 def turn(g):
@@ -89,7 +89,7 @@ def mark(g, happened) -> str:
 
 
 WHOLE = {f"{rules} {seed}": {"seed": seed, "rules": rules, "races": seed % 3 == 0} for i, rules in enumerate(SETS) for seed in (2 * i + 1, 2 * i + 2)}
-WHOLE |= {f"map {m}": {"seed": i + 40, "map_id": m, "races": True, "scenario": "space_gamer_2"} for i, m in enumerate(sorted(ENGINE.pack.maps)) if m != "original"}
+WHOLE |= {f"map {m}": {"seed": i + 40, "map_id": m, "races": True, "scenario": "space_gamer_2"} for i, m in enumerate(sorted(ENGINE.pack.maps)) if m != "frontier"}
 ODD = {f"{rules} {seed}": {"seed": seed + 100, "rules": rules, "races": seed == 2} for rules in SETS for seed in (1, 2, 3)}
 
 

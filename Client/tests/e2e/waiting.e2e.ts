@@ -35,7 +35,7 @@ test('waiting for a real-time game: the strip, the start, and who was away', asy
 	await box.getByRole('link', { name: 'Play now' }).click();
 	await expect(page.getByTestId('status')).toContainText('Turn');
 	await expect(box).toHaveCount(0);
-	await expect(page).toHaveTitle('Starfall · Fast table');
+	await expect(page).toHaveTitle('Sun Barons · Fast table');
 });
 
 test('waiting: an idle page stops counting, and a move brings it back', async ({ page }) => {
@@ -63,8 +63,8 @@ test('waiting: an idle page stops counting, and a move brings it back', async ({
 
 test('without a subscription, real-time games have a list of their own', async ({ page }) => {
 	const w = await onAws(page, {});
-	const game = (id: string, name: string, more: object) => ({ id, name, creator: 'Starfall', status: 'lobby', visibility: 'public', created: 1, seats: [{ seat: 0, kind: 'open' }, { seat: 1, kind: 'open' }],
-		settings: {}, map: { id: 'original', name: 'Original map' }, quick: true, ...more });
+	const game = (id: string, name: string, more: object) => ({ id, name, creator: 'Sun Barons', status: 'lobby', visibility: 'public', created: 1, seats: [{ seat: 0, kind: 'open' }, { seat: 1, kind: 'open' }],
+		settings: {}, map: { id: 'frontier', name: 'The Frontier' }, quick: true, ...more });
 	const fast = (id: string, name: string) => game(id, name, { deadline_minutes: 5, settings: { deadline_minutes: 5 }, needs_subscription: true });
 	w.answers['/api/games'] = { mine: [], open: [game('a', 'Slow one', { deadline_days: 3, settings: { deadline_days: 3 } }), fast('b', 'Fast one'), fast('c', 'Fast two')], others: [] };
 	w.answers['/api/tutorials'] = { lessons: [] };

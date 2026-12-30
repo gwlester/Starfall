@@ -20,6 +20,10 @@ def build(tmp_path, monkeypatch):
     d = tmp_path / "build"
     (d / "_app" / "immutable").mkdir(parents=True)
     (d / "200.html").write_text("<p>app</p>")
+    (d / "index.html").write_text("<p>front</p>")
+    (d / "how-to-play").mkdir()
+    (d / "how-to-play.html").write_text("<p>guides</p>")
+    (d / "how-to-play" / "battles.html").write_text("<p>battles</p>")
     (d / "_app" / "immutable" / "a.js").write_text("1")
     (d / "icon.svg").write_text("<svg/>")
     (d / "notes.xyz").write_text("private")
@@ -53,15 +57,16 @@ def web(build, tmp_path, monkeypatch):
 
 def test_the_client_is_served(web, build):
     st, h, b = web("GET", "/")
-    assert st == 200 and b == b"<p>app</p>" and h["Cache-Control"] == "no-cache" and h["Content-Type"].startswith("text/html")
+    assert st == 200 and b == b"<p>front</p>" and h["Cache-Control"] == "no-cache" and h["Content-Type"].startswith("text/html")
     assert web("GET", "/play/abc?x=1")[2] == b"<p>app</p>"                        # the client's own pages
     st, h, b = web("GET", "/_app/immutable/a.js")
     assert b == b"1" and "immutable" in h["Cache-Control"] and h["Content-Type"] == "text/javascript"
     assert web("GET", "/icon.svg")[1]["Content-Type"] == "image/svg+xml"
-    for path in ("/missing.js", "/notes.xyz", "/../secret.txt", "/%2e%2e/secret.txt"):
+    assert [web("GET", p)[2] for p in ("/how-to-play", "/how-to-play/battles")] == [b"<p>guides</p>", b"<p>battles</p>"]
+    for path in ("/nothing", "/how-to-play/nothing", "/how-to-play/battles/x", "/how-to-play/..", "/missing.js", "/notes.xyz", "/../secret.txt", "/%2e%2e/secret.txt"):
         assert web("GET", path)[0] == 404, path                                   # nor anything outside the build
     (build / "200.html").unlink()
-    assert b"not built" in web("GET", "/")[2]
+    assert b"not built" in web("GET", "/help")[2]
 
 
 def test_the_api_and_the_log(web):

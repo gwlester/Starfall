@@ -31,9 +31,9 @@ test('traders are bought in the production dialog, and the new research paths ar
 	await row.getByRole('button').first().click();
 	await expect(page.locator('[data-trade]')).toContainText('You need two stars with colonies');
 	// a star nobody told me about
-	await page.locator('[data-star="Sirius"]').click();
+	await page.locator('[data-star="Hadar"]').click();
 	await page.getByRole('button', { name: "Send 'Small Traders' here" }).click();
-	await expect(page.locator('[data-card="Sirius"]')).toContainText('traders go only to stars you have explored or been told about');
+	await expect(page.locator('[data-card="Hadar"]')).toContainText('traders go only to stars you have explored or been told about');
 	// what my warships do with traders they catch
 	await openMore(page);
 	await page.getByLabel('Enemy traders').selectOption('capture');

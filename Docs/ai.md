@@ -1,4 +1,4 @@
-# Starfall: computer players
+# Sun Barons: computer players
 
 Four levels: cowardly, cautious, balanced and aggressive. The code is `Plugin/starfall/settler.py`; what each level does and what units and planets are worth is data, in `Plugin/starfall/ai.json`. No cheating: each knows only what a person in that seat would see. They never ally, and ignore messages.
 
@@ -58,7 +58,7 @@ Each is given a copy of the game with only what its seat may know, the same copy
 
 ## How it was checked
 
-- Without the race styles, the orders equal those of Starfall's first server for all four levels in every turn of 16 whole games, half of them with race advantages, and in 64 positions with random technology, defenses and captured colonies.
+- Without the race styles, the orders equal those of Sun Barons' first server for all four levels in every turn of 16 whole games, half of them with race advantages, and in 64 positions with random technology, defenses and captured colonies.
 - In 280 whole games no order was refused.
 
 ## Results

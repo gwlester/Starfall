@@ -15,8 +15,8 @@ test('colonies: held, conquered, sick and producing', async ({ page }) => {
 	await expect(panel).toContainText('held by Alp');
 	await expect(panel).toContainText('plague (level 2, 3 more turn(s))');
 	await expect(panel).toContainText('produces at the end of this turn');
-	await panel.getByRole('button', { name: 'Vega' }).first().click();
-	await expect(page.locator('[data-card="Vega"]')).toBeVisible();
+	await panel.getByRole('button', { name: 'Regulus' }).first().click();
+	await expect(page.locator('[data-card="Regulus"]')).toBeVisible();
 	p.view.colonies = [];
 	await page.reload();
 	await expect(panel).not.toContainText('plague');
@@ -25,11 +25,11 @@ test('colonies: held, conquered, sick and producing', async ({ page }) => {
 test('a star card with my ships over a colony I hold', async ({ page }) => {
 	const p = await pretendGame(page, busy);
 	p.view.guards = { star: 'Barnard', state: 'standing' };
-	p.view.me.capital = { star: 'Alcor', planet: 0, carrier: null, fallen: null };
+	p.view.me.capital = { star: 'Sabik', planet: 0, carrier: null, fallen: null };
 	await p.open();
-	await page.evaluate(() => (location.hash = '#star=Alcor'));
+	await page.evaluate(() => (location.hash = '#star=Sabik'));
 	await page.reload();
-	const card = page.locator('[data-card="Alcor"]');
+	const card = page.locator('[data-card="Sabik"]');
 	await expect(card).toContainText('★ Your capital, 20 million, shielded, 3 factories');
 	await expect(card).toContainText('Alp colony');
 	await expect(card).toContainText('your warships here can kill 5 million a turn');
@@ -126,7 +126,7 @@ test('orders for a fleet at a star: colonize, rename, refuse', async ({ page }) 
 
 test('Capture the Flag: load the capital, carry it and land it', async ({ page }) => {
 	const p = await pretendGame(page, busy);
-	p.view.me.capital = { star: 'Alcor', planet: 0, carrier: null, fallen: null };
+	p.view.me.capital = { star: 'Sabik', planet: 0, carrier: null, fallen: null };
 	await p.open();
 	await page.getByRole('button', { name: /Fleet 'Settlers'/ }).click();
 	await page.getByRole('button', { name: 'Load the capital onto this fleet' }).click();
@@ -151,7 +151,7 @@ test('Capture the Flag: load the capital, carry it and land it', async ({ page }
 
 test('the score, the ways to win and the players', async ({ page }) => {
 	const p = await pretendGame(page, busy);
-	Object.assign(p.view.me, { capital: { star: 'Alcor', planet: 0, carrier: null, fallen: null }, target: 'p7', advantage_text: 'your ships are fast' });
+	Object.assign(p.view.me, { capital: { star: 'Sabik', planet: 0, carrier: null, fallen: null }, target: 'p7', advantage_text: 'your ships are fast' });
 	p.view.guards = { star: 'Barnard', state: 'standing' };
 	p.view.markets = { out: [], by: ['p7'] };
 	p.view.score = { points: 1, terran: 0, sub_terran: 1, population: 20 };
@@ -162,7 +162,7 @@ test('the score, the ways to win and the players', async ({ page }) => {
 	const panel = page.getByRole('tabpanel');
 	await expect(panel).toContainText('1 point:');
 	await expect(panel).toContainText('No turn limit');
-	await expect(panel).toContainText("your capital is at 'Alcor' planet 1");
+	await expect(panel).toContainText("your capital is at 'Sabik' planet 1");
 	await expect(panel).toContainText('Your secret target: Alp');
 	await expect(panel).toContainText('Barnard guards');
 	await expect(panel).toContainText('500 million people');
@@ -178,8 +178,8 @@ test('the score, the ways to win and the players', async ({ page }) => {
 	await page.screenshot({ path: test.info().outputPath('market.png') });
 	await may.check();
 	await expect(alp.locator('[data-market]')).not.toContainText('from next turn');
-	await alp.getByRole('button', { name: 'Vega' }).click();
-	await expect(page.locator('[data-card="Vega"]')).toBeVisible();
+	await alp.getByRole('button', { name: 'Regulus' }).click();
+	await expect(page.locator('[data-card="Regulus"]')).toBeVisible();
 	await alp.getByLabel('Your private name for them').fill('Goats');
 	await alp.getByLabel('Your private color for them').fill('#00ff00');
 	p.answers.label = { error: 'that name is taken' };
@@ -246,10 +246,10 @@ test('research at every stage, and a full history', async ({ page }) => {
 	const p = await pretendGame(page, busy);
 	const t = (id: string, status: string, more = {}) => ({ id, level: 1, effect: 'better ships', base_cost: 20, cost: 20, paid: 0, halved: false, by_colony: [], status, ...more });
 	Object.assign(p.view.research, { owned: ['speed_3'], conquered_techs: ['cruiser_tech'] });
-	p.view.research.tracks = { ship_speed: [t('speed_3', 'owned'), t('speed_4', 'in_progress', { paid: 5, by_colony: [{ star: 'Alcor', planet: 0, paid: 5 }] }), t('speed_5', 'locked', { needs: 'speed 4' })],
+	p.view.research.tracks = { ship_speed: [t('speed_3', 'owned'), t('speed_4', 'in_progress', { paid: 5, by_colony: [{ star: 'Sabik', planet: 0, paid: 5 }] }), t('speed_5', 'locked', { needs: 'speed 4' })],
 		warships: [t('cruiser_tech', 'available', { cost: 10, halved: true })], shipboard: [t('extended_ship_range', 'available')], technology: [t('industrial_technology', 'available', { effect: null })] };
-	p.report = { turns: [{ turn: 4, events: [{ type: 'production', star: 'Alcor', planet: 0, growth: 1, ip: 2, spent: 2 }] }, { turn: 3, events: [] },
-		{ turn: 2, events: [{ type: 'arrived', fleet: 'a', name: 'Settlers', star: 'Alcor' }, { type: 'arrived', fleet: 'b', name: 'Guard', star: 'Alcor' }] }] };
+	p.report = { turns: [{ turn: 4, events: [{ type: 'production', star: 'Sabik', planet: 0, growth: 1, ip: 2, spent: 2 }] }, { turn: 3, events: [] },
+		{ turn: 2, events: [{ type: 'arrived', fleet: 'a', name: 'Settlers', star: 'Sabik' }, { type: 'arrived', fleet: 'b', name: 'Guard', star: 'Sabik' }] }] };
 	await p.open();
 	await page.getByRole('tab', { name: 'Research' }).click();
 	const panel = page.getByRole('tabpanel');
@@ -267,7 +267,7 @@ test('research at every stage, and a full history', async ({ page }) => {
 	await expect(panel).toContainText('(1 item)');
 	await expect(panel).toContainText('(quiet)');
 	await panel.getByText('(2 items)').click();
-	await expect(panel).toContainText("Fleet 'Guard' arrived at 'Alcor'.");
+	await expect(panel).toContainText("Fleet 'Guard' arrived at 'Sabik'.");
 	await panel.getByText('(2 items)').click();
 	p.view.research = null;
 	await page.getByRole('tab', { name: 'Research' }).click();
@@ -335,8 +335,8 @@ test('ending a turn: production not submitted, waiting, refused and skipped turn
 		installation_options: ['factory', 'missile_base', 'odd_base'], research: [{ id: 'speed_3', cost: 15, paid: 5 }, { id: 'cruiser_tech', cost: 10, paid: 0 }], ...more });
 	const P = p.view.production;
 	P.production_turn = 5;
-	P.colonies = [c('Alcor', 0, { mineral_rich: true, growth: 2, factories: 3, missile_bases: 1, shield: true }),
-		c('Vega', 0, { conquered: true, besieged: true, pays_ip: false, ip: 0, can_emigrate: false, ship_options: [], techs: ['industrial_technology'] })];
+	P.colonies = [c('Sabik', 0, { mineral_rich: true, growth: 2, factories: 3, missile_bases: 1, shield: true }),
+		c('Regulus', 0, { conquered: true, besieged: true, pays_ip: false, ip: 0, can_emigrate: false, ship_options: [], techs: ['industrial_technology'] })];
 	P.costs.ships.odd_ship = { cost: 1, pair: null, mobile: true };
 	P.costs.requires.ships.odd_ship = null;
 	P.costs.installations.odd_base = 1;
@@ -344,9 +344,9 @@ test('ending a turn: production not submitted, waiting, refused and skipped turn
 	await p.open();
 	const dlg = page.getByRole('dialog');
 	await expect(dlg).toContainText('no technology yet');
-	const alcor = dlg.locator('[data-colony="Alcor#0"]');
+	const alcor = dlg.locator('[data-colony="Sabik#0"]');
 	await expect(dlg.locator('[data-colony]')).toHaveCount(1);
-	await expect(dlg.locator('[data-idle]')).toHaveText('Nothing to spend: Vega 1 (recently conquered).');
+	await expect(dlg.locator('[data-idle]')).toHaveText('Nothing to spend: Regulus 1 (recently conquered).');
 	await unfold(dlg);
 	await alcor.getByLabel('Emigrants (millions)').fill('3');
 	await expect(alcor).toContainText('→ 4 transports (1 bonus)');
@@ -376,7 +376,7 @@ test('ending a turn: production not submitted, waiting, refused and skipped turn
 	await expect(note).toContainText('Turn ended. Waiting for Alp.');
 	p.view.production.colonies = P.colonies.slice(0, 1);
 	p.view.production.submitted = true;
-	p.view.production.order = [{ star: 'Alcor', planet: 0, emigrate: 3, ships: { scout: 1, corvette: 0 }, installations: { factory: 1 }, research: { speed_3: 4, cruiser_tech: 0 } }];
+	p.view.production.order = [{ star: 'Sabik', planet: 0, emigrate: 3, ships: { scout: 1, corvette: 0 }, installations: { factory: 1 }, research: { speed_3: 4, cruiser_tech: 0 } }];
 	p.answers.end_turn = { ok: true, resolved: false };
 	await end.click();
 	await expect(note).toContainText('Waiting for the others.');
@@ -445,7 +445,7 @@ test('the map: drag, wheel, zoom buttons, tapping fleets and empty space', async
 	p.view.colonies.push(colony('Nowhere', 0));
 	await p.open();
 	const svg = page.locator('.map svg').first(), box = (await svg.boundingBox())!;
-	const view = () => page.locator('[data-star="Alcor"]').getAttribute('transform');
+	const view = () => page.locator('[data-star="Sabik"]').getAttribute('transform');
 	const at = await view();
 	await page.mouse.move(box.x + 200, box.y + 200);
 	await page.mouse.wheel(0, -200);
@@ -478,7 +478,7 @@ test('on a phone: pinch, long press, and the sheet', async ({ browser }) => {
 	await p.open();
 	const touch = (type: string, id: number, x: number, y: number, sel = '.map svg') =>
 		page.locator(sel).first().dispatchEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, button: 0, isPrimary: id === 1 });
-	const at = await page.locator('[data-star="Alcor"]').getAttribute('transform');
+	const at = await page.locator('[data-star="Sabik"]').getAttribute('transform');
 	await page.evaluate(() => { Element.prototype.setPointerCapture = () => {}; });      // made-up pointers cannot be captured
 	await touch('pointerdown', 1, 100, 200);
 	await touch('pointerdown', 2, 200, 200);
@@ -487,7 +487,7 @@ test('on a phone: pinch, long press, and the sheet', async ({ browser }) => {
 	await touch('pointerup', 2, 260, 200);
 	await touch('pointerup', 1, 80, 200);
 	await touch('pointermove', 5, 80, 200);
-	expect(await page.locator('[data-star="Alcor"]').getAttribute('transform')).not.toBe(at);
+	expect(await page.locator('[data-star="Sabik"]').getAttribute('transform')).not.toBe(at);
 	await page.getByRole('button', { name: /Fleet 'Guard'/ }).click();
 	await touch('pointerdown', 1, 100, 200, '[data-star="Barnard"]');
 	await expect(page.getByRole('status')).toContainText("Fleet 'Guard' is going to 'Barnard'.");
@@ -525,11 +525,11 @@ test('the Stars tab knows owners, free planets and the nearest', async ({ page }
 	await expect(panel).toContainText('colonies: you, Alp');
 	await expect(panel).toContainText('no planets');
 	await panel.getByLabel('Nearest to the selected fleet first').check();
-	await expect(panel.locator('[data-star-row]').first()).toHaveAttribute('data-star-row', 'Alcor');
-	await panel.locator('[data-star-row="Alcor"] button.more').click();
+	await expect(panel.locator('[data-star-row]').first()).toHaveAttribute('data-star-row', 'Sabik');
+	await panel.locator('[data-star-row="Sabik"] button.more').click();
 	await expect(panel).toContainText('[yours, 20 million]');
 	await expect(panel).toContainText('[Alp]');
-	await panel.locator('[data-star-row="Alcor"] button.more').click();
+	await panel.locator('[data-star-row="Sabik"] button.more').click();
 	await panel.getByRole('button', { name: 'Explored', exact: true }).click();
 	await expect(panel.locator('[data-star-row]')).toHaveCount(3);
 	for (const b of await panel.locator('button[aria-pressed]').all()) await b.click();
@@ -647,8 +647,8 @@ test('small things on the game screen', async ({ page }) => {
 	p.answers.route = { ok: true, route: [], stops: [] };
 	await page.mouse.click(box.x + box.width / 2 + 9, box.y + box.height / 2 + 13, { button: 'right' });
 	await expect(page.getByRole('status')).toContainText('is going to');
-	await page.locator('[data-star="Vega"]').click();
-	await page.locator('[data-star="Vega"]').click();
+	await page.locator('[data-star="Regulus"]').click();
+	await page.locator('[data-star="Regulus"]').click();
 	await expect(page.locator('[data-card]')).toHaveCount(0);
 	await page.locator('[data-fleet="y"]').click({ force: true });
 	await page.locator('[data-fleet="x"]').click({ force: true });
@@ -671,12 +671,12 @@ test('bioweapons: the plagues I hold, a release, a project with a delay, standin
 		v.game.options.bioweapons = true;
 		v.plagues = { hand: [{ id: 'p1-1', against: 'alp', level: 2, hard: false, delay: 4 }, { id: 'p1-2', against: 'human', level: 1, hard: true, delay: 0 }], delay: {}, chance: { alp: 40 }, delays: [0, 2, 4, 6, 8] };
 		v.research = { ...v.research, tracks: { ...v.research.tracks, projects: [{ id: 'plague_alp', level: 1, effect: 'one try', base_cost: 10, cost: 10, paid: 0, halved: false, by_colony: [], status: 'available' }] } };
-		v.production = { ...v.production, techs: ['xenobiology'], order: null, submitted: false, colonies: [{ star: 'Alcor', planet: 0, type: 'terran', capacity: 60, mineral_rich: false, population: 20, growth: 4, population_after_growth: 24,
+		v.production = { ...v.production, techs: ['xenobiology'], order: null, submitted: false, colonies: [{ star: 'Sabik', planet: 0, type: 'terran', capacity: 60, mineral_rich: false, population: 20, growth: 4, population_after_growth: 24,
 			factories: 0, missile_bases: 0, adv_missile_bases: 0, shield: false, conquered: false, besieged: false, ip: 24, pays_ip: true, bonus_limit: 5, research_cap: null, emigrate_step: 1, can_emigrate: true,
 			ships: [], installations: [], ship_options: [], installation_options: [], techs: [], research: [{ id: 'plague_alp', track: 'projects', level: 1, cost: 10, paid: 0, effect: '', halved: false }], factory_limit: 0, factory_cost: 4 }] };
 	});
 	await p.open();
-	const col = page.locator('[data-colony="Alcor#0"]');
+	const col = page.locator('[data-colony="Sabik#0"]');
 	await unfold(col);
 	await payFor(col, 'plague_alp', 0);
 	await expect(col).toContainText('a try works in 40% of cases');
@@ -684,7 +684,7 @@ test('bioweapons: the plagues I hold, a release, a project with a delay, standin
 	await col.getByLabel('Breaks out').selectOption('4');
 	page.once('dialog', (d) => d.accept());
 	await page.locator('[data-submit-production]').click();
-	await expect.poll(() => p.asked.filter((a) => a.path === 'production').at(-1)?.body.colonies).toEqual([{ star: 'Alcor', planet: 0, research: { plague_alp: 10 }, delays: { plague_alp: 4 } }]);
+	await expect.poll(() => p.asked.filter((a) => a.path === 'production').at(-1)?.body.colonies).toEqual([{ star: 'Sabik', planet: 0, research: { plague_alp: 10 }, delays: { plague_alp: 4 } }]);
 
 	await page.getByRole('tab', { name: 'Research' }).click();
 	const panel = page.getByRole('tabpanel');
@@ -693,13 +693,13 @@ test('bioweapons: the plagues I hold, a release, a project with a delay, standin
 	await expect(panel).toContainText('Alp 40%');
 	await expect(panel).toContainText('Plague projects');
 
-	await page.locator('[data-star="Alcor"]').click();
-	const card = page.locator('[data-card="Alcor"]'), pick = card.getByLabel('Release a plague');
+	await page.locator('[data-star="Sabik"]').click();
+	const card = page.locator('[data-card="Sabik"]'), pick = card.getByLabel('Release a plague');
 	await expect(pick).toHaveCount(1);                                             // only at the Alp's planet, and only the one made for them
 	await expect(pick.locator('option')).toHaveCount(2);
 	await pick.selectOption('p1-1');
 	await expect(card).toContainText("after this turn's fighting");
-	await expect.poll(() => p.asked.filter((a) => a.path === 'orders').at(-1)?.body.orders).toEqual([{ type: 'release', star: 'Alcor', planet: 1, plague: 'p1-1' }]);
+	await expect.poll(() => p.asked.filter((a) => a.path === 'orders').at(-1)?.body.orders).toEqual([{ type: 'release', star: 'Sabik', planet: 1, plague: 'p1-1' }]);
 	await pick.selectOption('');
 	await expect.poll(() => p.asked.filter((a) => a.path === 'orders').at(-1)?.body.orders).toEqual([]);
 

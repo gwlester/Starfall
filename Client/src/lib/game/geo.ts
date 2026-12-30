@@ -131,7 +131,7 @@ export function cloudOutline(centres: Pt[]): Pt[][] {
 /** A disc of a cloud: centre, radius and (optional) the number of sides the engine uses for it. */
 export type Disc = [number, number, number, number?];
 
-/** True when the discs are six-sided, as on the original board (not circles). */
+/** True when the discs are six-sided (not circles). */
 export const isHexCloud = (c: number[][]): boolean => c.every((d) => d.length < 3 || d[3] === 6);
 
 /** The outline(s) of a union of discs, as point loops (counter-clockwise), in world units. */

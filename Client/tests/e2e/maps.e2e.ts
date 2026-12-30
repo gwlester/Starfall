@@ -75,31 +75,30 @@ test('a game on a new random map for six players', async ({ page }) => {
 	await expect(page.locator('.clouds path').first()).toBeAttached();
 });
 
-test('the original map can be viewed and copied, but not changed in place', async ({ page }) => {
+test('the standard map can be viewed and copied, but not changed in place', async ({ page }) => {
 	await asDevUser(page, 'player1');
 	await page.goto('/maps');
-	const orig = page.locator('[data-map="original"]');
+	const orig = page.locator('[data-map="frontier"]');
 	await orig.getByRole('button', { name: 'View' }).click();
-	await expect(page.locator('[data-star="Draconis"]')).toBeVisible();
+	await expect(page.locator('[data-star="Fomalhaut"]')).toBeVisible();
 	await expect(page.getByRole('toolbar', { name: 'Map tools' })).toHaveCount(0);
 	await orig.getByRole('button', { name: 'Copy to my maps' }).click();
 	await expect(page.getByRole('toolbar', { name: 'Map tools' })).toBeVisible();
-	await expect(page.getByLabel('Name', { exact: true }).first()).toHaveValue('Original map (copy)');
-	await expect(page.getByTestId('map-check')).toContainText('inside a cloud');      // new maps may not
+	await expect(page.getByLabel('Name', { exact: true }).first()).toHaveValue('The Frontier (copy)');
 });
 
 test('a built-in map shows from the game details even on a server without the game-map call', async ({ page }) => {
 	await page.route(/\/api\/games\/[0-9a-f]+\/map$/, (r) => r.fulfill({ status: 404, json: { error: 'not found' } }));
 	await asDevUser(page, 'player1');
 	await page.goto('/create');
-	await page.getByLabel('Name').fill('Original look');
+	await page.getByLabel('Name').fill('Frontier look');
 	await page.getByRole('button', { name: 'Create' }).click();
 	await expect(page.getByRole('button', { name: 'Show the map' })).toBeVisible();
 	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/details.png` });
 	await page.setViewportSize({ width: 390, height: 780 });
 	await page.getByRole('button', { name: 'Show the map' }).click();
-	const shown = page.getByRole('dialog', { name: /Original/ });
-	await expect(shown.locator('[data-star="Draconis"]')).toBeVisible();
+	const shown = page.getByRole('dialog', { name: /Frontier/ });
+	await expect(shown.locator('[data-star="Fomalhaut"]')).toBeVisible();
 	await expect(shown).not.toContainText('guarded');
 	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/map-phone.png` });
 });

@@ -1,7 +1,7 @@
 """Star maps (ToDo item 9, decisions R42).
 
 A map file (JSON, `Server/data/maps/<id>.json`, or a creator's map from storage) is in real coordinates: one unit is
-the distance between neighbouring spaces of the original board (ships move 2-8 units a turn, command range 8); east and north are positive.
+about 0.4 of the usual distance between neighbouring stars (ships move 2-8 units a turn, command range 8); east and north are positive.
 
     {"format": 2, "id", "name", "author", "description", "max_players",
      "stars":   [{"name", "x", "y", "type"}],        type B, F, G, K or M (shown blue, green, yellow, orange, red)
@@ -11,9 +11,6 @@ the distance between neighbouring spaces of the original board (ships move 2-8 u
      "guarded": "star" | null}                       where optional rule H2 puts the neutral guards
 
 Planets are not in the map: a star's planets are made the first time it is explored.
-
-The original board's hex file (`maps/source/original-hex.json`) is read only by `from_hex_dict`, to make the original
-map once (`tools/convert_original_map.py`).
 """
 from __future__ import annotations
 
@@ -24,6 +21,7 @@ from pathlib import Path
 from . import space
 from .space import Point
 
+STANDARD = "frontier"          # the map a game is on when its creator picks no other
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 STAR_COLORS = ("blue", "green", "yellow", "orange", "red")
 STAR_TYPES = ("B", "F", "G", "K", "M")
@@ -129,40 +127,12 @@ def builtin_ids(data_dir: Path = DATA_DIR) -> list[str]:
     return sorted(p.stem for p in (data_dir / "maps").glob("*.json"))
 
 
-def load_dict(map_id: str = "original", data_dir: Path = DATA_DIR) -> dict:
+def load_dict(map_id: str = STANDARD, data_dir: Path = DATA_DIR) -> dict:
     if "/" in map_id or "\\" in map_id or map_id.startswith("."):
         raise ValueError("bad map id")
     with open(data_dir / "maps" / f"{map_id}.json") as f:
         return json.load(f)
 
 
-def load(map_id: str = "original", data_dir: Path = DATA_DIR) -> GameMap:
+def load(map_id: str = STANDARD, data_dir: Path = DATA_DIR) -> GameMap:
     return from_dict(load_dict(map_id, data_dir))
-
-
-# -- the original board's hex file (source only) --------------------------------------------------------------
-
-def from_hex_dict(d: dict, home_hexes: list[str], guarded: str | None) -> dict:
-    """The original board's hex file as a format-2 map dict. Positions are the hex centres, exactly; each cloud hex
-    becomes a 6-sided disc of the hex's corner radius, so the clouds are the same shapes as on the board."""
-    from . import hexgrid
-
-    def pt(label: str) -> Point:
-        h = hexgrid.parse(label)
-        return space.hex_center(h.col, h.row)
-
-    stars = [{"name": s["name"], "x": pt(s["hex"])[0], "y": pt(s["hex"])[1], "type": COLOR_TYPE[s["color"]]}
-             for s in d["stars"]]
-    clouds = [{"x": pt(x)[0], "y": pt(x)[1], "r": space.HEX_R, "sides": 6} for group in d["clouds"] for x in group]
-    keys = sorted(d["entry_hexes"], key=int)
-    entries = [{"x": pt(d["entry_hexes"][k])[0], "y": pt(d["entry_hexes"][k])[1]} for k in keys]
-    by_pos = {(s["x"], s["y"]): s["name"] for s in stars}
-    homes_pos = [pt(h) for h in home_hexes]
-    home_stars = []
-    for e in entries:                                   # the home star nearest each entry, as the quick start had it
-        hp = min(homes_pos, key=lambda p: space.dist(p, (e["x"], e["y"])))
-        home_stars.append(by_pos[hp])
-    return {"format": FORMAT, "id": d["id"], "name": d["name"], "author": "Starfall",
-            "description": "The original board: 54 stars, 8 clouds, 4 corners to enter from.",
-            "max_players": len(entries), "stars": stars, "clouds": clouds, "entries": entries,
-            "home_stars": home_stars, "guarded": guarded}

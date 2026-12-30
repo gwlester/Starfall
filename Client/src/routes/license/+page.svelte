@@ -3,11 +3,11 @@
 	import { resolve } from '$app/paths';
 </script>
 
-<svelte:head><title>License · Starfall</title></svelte:head>
+<svelte:head><title>License · Sun Barons</title></svelte:head>
 
 <main class="prose">
 	<h2>License and credits</h2>
-	<p>Starfall is an original game inspired by a classic 1970s board game of space exploration and conquest. Its code, art, rules text and names are its own.</p>
+	<p>Sun Barons is an original game inspired by a classic 1970s board game of space exploration and conquest. Its code, art, rules text and names are its own.</p>
 
 	<h3>The code</h3>
 	<p>The source code is under the <b>MIT License</b>: you may use, copy, change and share it, keeping the copyright and license notice.

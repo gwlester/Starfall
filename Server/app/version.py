@@ -1,4 +1,4 @@
-"""The versions of Starfall's four parts, each YYYYMMDD.nnnn: the day a part was put on AWS, and how many times that had been done that day
+"""The versions of Sun Barons' four parts, each YYYYMMDD.nnnn: the day a part was put on AWS, and how many times that had been done that day
 (Infrastructure/scripts/release.py). The page shows them as page/housekeeping/engine/plugin.
 
 A release's package has its version in version.txt, beside this folder. Code that was never released has the day of its newest file, and 0000.

@@ -27,7 +27,7 @@
 
 {#each mine as n (n.id)}
 	<div class={['banner', 'mine', { warning: n.warning }]} role="region" aria-label="Message from the admins">
-		<div class="text"><b>{n.warning ? '⚠ Warning from the Starfall admins' : '✉ From the Starfall admins'}</b> <span class="muted">{when(n.time)}</span>
+		<div class="text"><b>{n.warning ? '⚠ Warning from the Sun Barons admins' : '✉ From the Sun Barons admins'}</b> <span class="muted">{when(n.time)}</span>
 			{#if n.about}<div class="muted">About your feedback: “{n.about}”</div>{/if}
 			<div class="body">{n.text}</div></div>
 		<button onclick={() => read(n.id)}>Got it</button>

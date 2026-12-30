@@ -1,7 +1,7 @@
 {
  "id": "real-lmc",
  "name": "The Large Magellanic Cloud",
- "author": "Starfall",
+ "author": "Sun Barons",
  "description": "The Large Magellanic Cloud, a small galaxy next to ours about 160,000 light-years away, as seen in the sky: its brightest stars, supergiants all. Clouds lie where real nebulae are (the Tarantula Nebula, N11, N44, N159). Star positions and colours from ESA Gaia DR3 (Gaia Collaboration, CC BY-SA 3.0 IGO); names of bright stars from the HYG database (CC BY-SA 4.0); types estimated from colour.",
  "max_seats": 10,
  "sites": [

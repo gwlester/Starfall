@@ -2,9 +2,9 @@
 # sends no email, sells nothing, and changes no accounts.
 locals {
   sites = {
-    live = { name = local.name, domain = var.domain, certificate = one(aws_acm_certificate_validation.site[*].certificate_arn), site_url = local.site_url, mail_from = local.mail_from,
+    live = { name = local.name, domain = var.domain, former = var.former_domains, certificate = one(aws_acm_certificate_validation.site[*].certificate_arn), site_url = local.site_url, mail_from = local.mail_from,
     billing_mode = var.billing_mode, subscriptions = var.subscriptions, billing = var.billing }
-    test = { name = "${local.name}-test", domain = "", certificate = null, site_url = "", mail_from = "",
+    test = { name = "${local.name}-test", domain = "", former = [], certificate = null, site_url = "", mail_from = "",
     billing_mode = "PAY_PER_REQUEST", subscriptions = "soon", billing = null }
   }
 }
@@ -15,6 +15,7 @@ module "site" {
   stage          = each.key
   name           = each.value.name
   domain         = each.value.domain
+  former_domains = each.value.former
   certificate    = each.value.certificate
   site_url       = each.value.site_url
   mail_from      = each.value.mail_from

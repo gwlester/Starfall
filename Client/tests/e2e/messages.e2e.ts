@@ -61,7 +61,7 @@ test('an admin answers feedback and warns a player, who reads both', async ({ pa
 	await expect(mine.first()).toContainText('They are in now.');
 	await mine.first().getByRole('button', { name: 'Got it' }).click();
 	await expect(mine).toHaveCount(2);
-	await expect(mine.first()).toContainText('Warning from the Starfall admins');
+	await expect(mine.first()).toContainText('Warning from the Sun Barons admins');
 	await expect(mine.last()).toContainText(text);
 	await expect(mine.first()).not.toContainText('player3');
 	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/messages.png` });

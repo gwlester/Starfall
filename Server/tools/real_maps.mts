@@ -183,7 +183,7 @@ function longestLink(p: Pt[]): number {
 	return longest || 1;
 }
 
-/** n of the candidates (in order of preference), scaled to the original map's spacing, at least 1 unit apart and
+/** n of the candidates (in order of preference), scaled to the standard map's spacing, at least 1 unit apart and
  *  all within reach of each other. Returns the stars and the scale (map units per source unit). */
 function layout(cands: Cand[], n: number): { stars: Cand[]; k: number } {
 	let chosen = cands.slice(0, n), next = n, k = 1;
@@ -305,7 +305,7 @@ async function build(R: Region) {
 	if (R.madeUpClouds) clouds = makeClouds(rnd, stars, ents, Math.max(3, Math.round(R.stars / 12)));
 	const kept = nebulae.length ? `Clouds lie where real nebulae are (${nebulae.map((n) => n.name).join(', ')}).` : R.madeUpClouds ? 'The clouds are made up: there are no nebulae here.' : '';
 	const m = {
-		format: 2, id: R.id, name: R.name, author: 'Starfall',
+		format: 2, id: R.id, name: R.name, author: 'Sun Barons',
 		description: `${R.about} ${kept} ${CREDIT[R.credit]}`.replace(/\s+/g, ' ').trim().slice(0, 500),
 		max_players: R.players, stars, clouds, entries: ents.map(([x, y]) => ({ x, y })), home_stars: homes, guarded
 	};

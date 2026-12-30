@@ -7,7 +7,7 @@ import { openingCost, planSummary, plansFrom } from './game/production.ts';
 
 // Missing and odd data: what old games, small maps and empty lists look like to the plain modules.
 describe('filters on games with little data', () => {
-	const bare = [{ id: 'a' }, { id: 'b', name: 'B', created: 5, started: 4, last_turn_at: 3, deadline: 9, seats: [{ kind: 'open' }, { kind: 'ai' }], map: { id: 'original', name: 'Original map' }, settings: { scenario: 'space_gamer_2' }, visibility: 'invite' }, { id: 'c', created: 5, deadline: 8 }] as Json[];
+	const bare = [{ id: 'a' }, { id: 'b', name: 'B', created: 5, started: 4, last_turn_at: 3, deadline: 9, seats: [{ kind: 'open' }, { kind: 'ai' }], map: { id: 'frontier', name: 'The Frontier' }, settings: { scenario: 'space_gamer_2' }, visibility: 'invite' }, { id: 'c', created: 5, deadline: 8 }] as Json[];
 	it('still sorts them', () => {
 		for (const { id } of SORTS) expect(applyFilter(bare, { ...NO_FILTER, sort: id as never })).toHaveLength(3);
 	});

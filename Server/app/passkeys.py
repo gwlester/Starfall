@@ -20,7 +20,7 @@ from urllib.parse import urlparse
 CHALLENGE_SECONDS = 300
 MAX_PASSKEYS = 10
 NAME_MAX = 40
-RP_NAME = "Starfall"
+RP_NAME = "Sun Barons"
 
 
 def _b64(b: bytes) -> str:

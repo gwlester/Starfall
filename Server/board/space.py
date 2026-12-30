@@ -1,9 +1,5 @@
-"""Real-valued geometry for the Starfall map.
-
-The original board's hexes survive only as data: `gamemap` converts each hex label to a point once, when a map is
-loaded. Everything at run time uses points, straight lines and real distances. One unit is the distance between the
-centers of two neighbouring spaces on the original board; (0, 0) is the center of the map; east and north are positive.
-"""
+"""Real-valued geometry for the map: points, straight lines and real distances. Speeds and ranges are in units; neighbouring stars
+are about 2.4 apart on average. (0, 0) is the center of the map; east and north are positive."""
 from __future__ import annotations
 
 import heapq
@@ -15,8 +11,7 @@ Point = tuple[float, float]
 EPS = 1e-9
 STAR_RADIUS = 0.5          # a ship passing this close to a star with an enemy at it is stopped there
 CLOUD_SPEED = 1.0          # distance per turn inside a cloud
-HEX_R = 1 / math.sqrt(3)   # corner distance of the original board's six-sided spaces (neighbour centers are 1.0 apart)
-_COS = math.sqrt(3) / 2
+DISC_R = 0.6               # of a disc that says no radius
 
 
 def dist(a: Point, b: Point) -> float:
@@ -42,9 +37,6 @@ def point_along(pts: Sequence[Point], d: float) -> tuple[Point, int]:
     return pts[-1], max(0, len(pts) - 2)
 
 
-def hex_center(col: int, row: int) -> Point:
-    """Center of an original board hex (column index from 0, row from 1)."""
-    return ((col - 16) * _COS, (11 if col % 2 == 0 else 10.5) - row)
 
 
 def disc_polygon(center: Point, r: float, sides: int) -> list[Point]:
@@ -54,20 +46,16 @@ def disc_polygon(center: Point, r: float, sides: int) -> list[Point]:
             for k in range(sides)]
 
 
-def hex_polygon(center: Point) -> list[Point]:
-    return disc_polygon(center, HEX_R, 6)
-
-
 DISC_SIDES = 16            # a cloud disc is drawn as a circle and handled as this regular polygon
 
 
 class Cloud:
-    """One dust cloud: a union of overlapping discs, each handled as a convex regular polygon. With no radii given the
-    discs are the six-sided spaces of the original board (radius HEX_R)."""
+    """One dust cloud: a union of overlapping discs, each handled as a convex regular polygon. With no radii given
+    every disc is six-sided with the radius DISC_R."""
 
     def __init__(self, centers: Sequence[Point], radii: Sequence[float] | None = None, sides: Sequence[int] | None = None):
         self.centers = list(centers)
-        self.radii = list(radii) if radii is not None else [HEX_R] * len(self.centers)
+        self.radii = list(radii) if radii is not None else [DISC_R] * len(self.centers)
         self.sides = list(sides) if sides is not None else [6] * len(self.centers)
         self.polys = [disc_polygon(c, r, k) for c, r, k in zip(self.centers, self.radii, self.sides)]
         pad = [r + 0.1 for r in self.radii]

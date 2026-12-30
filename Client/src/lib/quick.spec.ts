@@ -3,7 +3,7 @@ import { rng } from './maps/mapgen.ts';
 import { planQuickGames, soloGameBody } from './quick.ts';
 
 const MAPS = [
-	{ id: 'original', name: 'Original', max_players: 4 },
+	{ id: 'frontier', name: 'The Frontier', max_players: 4 },
 	{ id: 'real-forty', name: 'Forty', max_players: 8 },
 	{ id: 'mine', name: 'Private', max_players: 8, private: true }
 ];

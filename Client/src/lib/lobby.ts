@@ -106,7 +106,7 @@ export function templateText(f: Json, maps: Json[]): string {
 	const map = maps.find((m) => m.id === s.map_id);
 	const more = [s.expanded_tech && 'expanded technology', s.capture_the_flag && 'Capture the Flag', s.disasters && s.disasters !== 'off' && `disasters: ${s.disasters}`, s.bioweapons && 'bioweapons',
 		s.optional_rules?.length && `${s.optional_rules.length} optional rule${s.optional_rules.length > 1 ? 's' : ''}`].filter(Boolean);
-	return [f.random_stars ? `a new random map (${f.random_stars} stars)` : map ? `${map.name} (${map.stars} stars)` : 'its map is gone: the original map is used',
+	return [f.random_stars ? `a new random map (${f.random_stars} stars)` : map ? `${map.name} (${map.stars} stars)` : 'its map is gone: The Frontier is used',
 		`${seats.length} players (${[open && `${open} open`, ais && `${ais} AI`].filter(Boolean).join(', ')})`, s.turns ? `${s.turns} turns` : 'no turn limit', timeLimit(s), ...more].join(' · ');
 }
 

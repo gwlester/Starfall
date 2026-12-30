@@ -5,7 +5,7 @@
 	import TermsText from '#lib/components/TermsText.svelte';
 </script>
 
-<svelte:head><title>Terms of service · Starfall</title></svelte:head>
+<svelte:head><title>Terms of service · Sun Barons</title></svelte:head>
 
 <main class="prose">
 	<h2>Terms of service</h2>

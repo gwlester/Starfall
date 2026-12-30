@@ -54,7 +54,7 @@ test('buoys are researched, bought, loaded, and laid in a line between two click
 	await expect(page.locator('.lining')).toContainText('where the line ends');
 	await expect(page.locator('[data-line-start]')).toHaveCount(1);
 	const at = (await page.locator(`[data-star="${star}"]`).boundingBox())!;
-	await page.mouse.click(at.x + at.width / 2 - 120, at.y + at.height / 2 - 30);
+	await page.mouse.click(at.x + at.width / 2 + 100, at.y + at.height / 2 + 25);
 	await expect(box.locator('[data-line]')).toContainText(`Leaves a line from '${star}' to (`);
 	await expect(box.locator('[data-line]')).toContainText('one every 2 units');
 	await box.getByLabel('Units between buoys').fill('1');

@@ -160,7 +160,7 @@ def test_labels_go_through_the_engine(api, game):
     with edit(svc, game) as g:
         for a, b in (("p1", "p2"), ("p2", "p1")):
             g.seat(a).met.append(b)
-            g.seat(a).met_at[b] = {"turn": 1, "site": "Canis"}
+            g.seat(a).met_at[b] = {"turn": 1, "site": "Phact"}
     api.refused(f"/api/g/{game}/label", "ann", {"player": "p2", "color": "red"}, "#rrggbb")
     api.ok(f"/api/g/{game}/label", "ann", {"player": "p2", "name": "Rival"})
     names = lambda n: [p["side_name"] for p in api.get(f"/api/g/{game}/view", n)[1]["players"]]                     # noqa: E731

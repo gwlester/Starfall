@@ -4,8 +4,8 @@ import { SHIP_TYPES, PLANETS } from './sets.js';
 const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const BASE_PLAYER = { beavers: "#a0693a", bwbach: "#c4ccd8", alp: "#3ddc84", badgers: "#ff5252", human: "#c792ea" };
 const NAMES = { beavers: "Beavers", bwbach: "Bwbach", alp: "Alp", badgers: "Badgers", human: "Human" };
-const SHIP_NAME = { scout: "scout", corvette: "corvette", cruiser: "cruiser", dreadnought: "dreadnought", transport: "transport", patrol_boat: "patrol boat", gunboat: "gunboat", monitor: "monitor" };
-const PLANET_NAME = { terran: "terran", sub_terran: "sub-terran", minimal_terran: "minimal-terran", barren: "barren" };
+const SHIP_NAME = { scout: "scout", corvette: "corvette", cruiser: "cruiser", dreadnought: "dreadnought", transport: "transport", patrol_boat: "patrol boat", gunboat: "gunboat", monitor: "monitor", carrier: "carrier", habitat_ship: "habitat ship" };
+const PLANET_NAME = { terran: "terran", sub_terran: "sub-terran", minimal_terran: "minimal-terran", barren: "barren", habitat: "habitat" };
 // A small made-up corner of a map (not the game's star chart).
 const STARS = [["Vela", 120, 90, "yellow"], ["Tessar", 250, 60, "blue"], ["Orrin", 330, 170, "orange"], ["Kesh", 190, 230, "red"],
   ["Myra", 470, 110, "green"], ["Sabik", 520, 260, "yellow"], ["Lun", 80, 300, "orange"], ["Dax", 400, 300, "blue"]];

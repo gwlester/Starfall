@@ -51,7 +51,7 @@ def test_one_email_to_all_admins_then_only_what_is_new(svc):
     assert svc.feedback_digest(NOW) == {"sent": 2}
     (to, subject, text), = svc.mailer.sent
     assert [t.lower() for t in to] == ["ann@x.org", "boss@x.org"]              # once each; not disabled, empty or .invalid
-    assert subject == "Starfall: 2 new feedback messages"
+    assert subject == "Sun Barons: 2 new feedback messages"
     assert text.index("more stars") < text.index("fewer clouds") and "page /create" in text and "https://s.example/admin" in text
     say(svc, "third")
     assert svc.feedback_digest(NOW + 60)["why"] == "sent today already"        # a restart does not send again

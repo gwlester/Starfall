@@ -15,8 +15,8 @@ export const SECTIONS = ['Getting started', 'Games', 'Playing', 'Production and 
 
 export const TOPICS: Topic[] = [
 	// ---- Getting started ----
-	{ id: 'about', section: 'Getting started', title: 'What Starfall is', need: 'anyone', game: true, body: `
-<p>Starfall is a turn-based game of exploring, settling and conquering a star cluster, for 2 to 4 empires (people or AI) on the original map, and up to 12 on larger maps.
+	{ id: 'about', section: 'Getting started', title: 'What Sun Barons is', need: 'anyone', game: true, body: `
+<p>Sun Barons is a turn-based game of exploring, settling and conquering a star cluster, for 2 to 4 empires (people or AI) on the standard map, and up to 12 on larger maps.
 Everyone gives orders for the same turn; when all have ended their turn (or the turn's time limit runs out) the server plays it out and shows what happened.</p>
 <p>You score by holding good planets: <b>3 points</b> for each terran planet you control and <b>1</b> for each sub-terran one. The game ends after its last turn,
 or sooner if someone reaches a way to win the game's creator chose.</p>` },
@@ -60,7 +60,7 @@ until a week after you last play. <b>Create an account</b> from the Lessons page
 The <b>Subscribe</b> page (link on the Games and Account pages) says more, and has the price once they are on sale.
 Payments go through FastSpring. It renews by itself each year only if you ticked <i>Securely save payment details</i> in the checkout; before each renewal FastSpring then reminds you by email, and a message from the admins 45 and 15 days ahead. If not, one tells you 30, 15 and 7 days before it is up, and on the day. Cancel at any time on its page (link on the Account page), and you keep the subscription to the end of the year you paid for.</p>` },
 	{ id: 'install', section: 'Getting started', title: 'Put it on your phone or tablet', need: 'anyone', body: `
-<p>Starfall works in the browser, and can also be installed like an app:</p>
+<p>Sun Barons works in the browser, and can also be installed like an app:</p>
 <ul><li><b>iPhone or iPad (Safari):</b> Share → <i>Add to Home Screen</i>.</li>
 <li><b>Android (Chrome):</b> menu ⋮ → <i>Install app</i> (or <i>Add to Home screen</i>).</li>
 <li><b>Desktop (Chrome or Edge):</b> the install icon in the address bar.</li></ul>
@@ -72,9 +72,9 @@ Payments go through FastSpring. It renews by itself each year only if you ticked
 <b>Play</b> opens a game; <b>Details</b> shows its seats and settings, and <b>Settings</b> opens them right in the list. If its creator wrote a description, the list has the first line; <b>Details</b> has all of it. Each game shows its turn time limit and, once running, ⏱ the time left in the turn.</p>
 <p>The lists and <b>Learn to play</b> start folded, with the number of games in the heading: press a heading to open or fold it. The page remembers what you opened on this device. The heading of <b>your games</b> also says how many are waiting on your move.
 Each list with more than one game has a <b>Filter…</b> button (it shows how many filters are set) and a <b>Sort</b> choice.
-The filters: name, turn time (real time, multi-day or none), creator, made by (quick games by Starfall, solo games against AIs, or a player),
+The filters: name, turn time (real time, multi-day or none), creator, made by (quick games by Sun Barons, solo games against AIs, or a player),
 seats, <i>open seats</i> (open games), <i>state</i> (your and other games), <i>waiting for my move</i> (your games), AI players or people only,
-scenario, length, kind of map (original, real stars, generated, a player's), map, public or invitation only, Capture the Flag and disasters.
+scenario, length, kind of map (standard, real stars, generated, a player's), map, public or invitation only, Capture the Flag and disasters.
 Press a filter to open its choices and tick as many as you like: the list keeps the games that match any of them. For the games that are not finished, tick <i>not started</i> and <i>in play</i> under <i>state</i>. With nothing ticked, a filter lets every game through. <i>Open seats</i> takes one number, the fewest you want.
 A filter shows only when the list has something to choose between. <b>Sort</b> orders by creation date, name or creator, and for games under way
 by when they started, when their last turn was played, or the time left in the turn. <b>Clear filters</b> keeps the order. Each list's filters and order stay as you left them on this device, until you change them; the heading says so when some games are hidden (<i>2 of 5</i>).</p>
@@ -88,7 +88,7 @@ by when they started, when their last turn was played, or the time left in the t
 <p>In a game where <i>players may share a race</i>, a race someone has already picked is still open to you; you then play by its rules under your own title and color.
 Seats marked <i>invite</i> are kept for one user. Your race and entry point stay hidden from the others until you meet in the game.
 The game's creator starts the game, or it starts by itself when every seat is taken if the creator chose that; you get an announcement when it does.</p>
-<p><b>Real-time games</b> (turns of minutes) that start by themselves need everyone there. After you take a seat, keep Starfall open, on any page: a strip at the top shows how many seats are taken,
+<p><b>Real-time games</b> (turns of minutes) that start by themselves need everyone there. After you take a seat, keep Sun Barons open, on any page: a strip at the top shows how many seats are taken,
 and a box (and the browser tab's title) tells you when the game starts. Whoever is not on the site when the last seat is taken, or has not touched the page for half an hour, loses their seat and gets an announcement; the game waits for someone else.</p>` },
 	{ id: 'record', section: 'Games', title: 'Your record', need: 'join', body: `
 <p>The <b>Account</b> page shows how you have done, separately for games against people and solo games: games, wins, losses, points in all and on average, and your average place.</p>
@@ -432,9 +432,9 @@ You then know the planets there as if you had explored them. Ships that travel t
 <p>Press <b>Create a game</b> on the Games page. The main choices:</p>
 <ul><li><b>Description:</b> up to 2048 characters for the players: how you want to play, your own rules, when you are online. Buttons do the formatting (headings, bold, lists inside lists, tables), <b>Preview</b> shows the result, and <b>Formatting help</b> has the signs to type.
 You can change it on the game's <b>Details</b> page until the game starts; players who have joined get an announcement. Links and pictures are not possible.</li>
-<li><b>Map:</b> the original map, a map from the Maps page (yours or a public one), or <i>a new random map, just for this game</i> with the number of stars you give.
+<li><b>Map:</b> The Frontier (the standard map), a map from the Maps page (yours or a public one), or <i>a new random map, just for this game</i> with the number of stars you give.
 A private map can only be used in a game for invited users (players are AI or invited).</li>
-<li><b>Players and seats:</b> 2 up to the map's number of entry points (4 on the original map, up to 12 on others); each seat is open, kept for an invited user, or an AI (with a level and race). Tick <i>I play in this game</i> to take the first open seat.</li>
+<li><b>Players and seats:</b> 2 up to the map's number of entry points (4 on The Frontier, up to 12 on others); each seat is open, kept for an invited user, or an AI (with a level and race). Tick <i>I play in this game</i> to take the first open seat.</li>
 <li><b>Invite players:</b> press 🔍, search by at least 3 letters of a user name or display name, and pick the players: up to 30, also more than there are open seats: the first to take them get in. Each gets an announcement. Until the game starts you can change who is invited on its <b>Details</b> page. To hold a seat for one certain user, set that seat to <i>invite a user</i> instead (🔍 finds them too).</li>
 <li><b>Races and entry points:</b> chosen by each player, fixed, or random. Tick <i>players may share a race</i> to let several players have the same race; each copy plays by that race's rules with its own title and color. Without it, seats past the four races play as Humans.</li>
 <li><b>Who can join:</b> anyone, or invited users only (and those you give the invitation link).</li>
@@ -480,13 +480,13 @@ AIs of random levels, races assigned at random, a map made for the game, standar
 <p>The turns were measured in games of computer players; people may be quicker.</p>` },
 	{ id: 'manage', section: 'Creating games', title: 'Run your game', need: 'creator', body: `
 <ul><li>On your game's <b>Details</b> page, press <b>Start the game</b> when you are ready; empty seats can go to AI players. Nobody can join after that.</li>
-<li><b>Delete</b> removes a game that has not started. Games nobody starts are deleted after 30 days (not those Starfall made), and finished games 90 days after they end.</li>
+<li><b>Delete</b> removes a game that has not started. Games nobody starts are deleted after 30 days (not those Sun Barons made), and finished games 90 days after they end.</li>
 <li><b>Players who left</b> lists who resigned or missed the time limit; <b>Let back in</b> returns their empire to them, if the game allows it.</li>
 <li>In your game's chat you can <b>remove</b> a message for everyone.</li></ul>` },
 
 	// ---- Star maps ----
 	{ id: 'maps', section: 'Star maps', title: 'Star maps', need: 'join', body: `
-<p>The <b>Maps</b> page (top) lists the maps everyone can use: the original map, twelve maps of real stars, and maps made by players and approved by an admin.
+<p>The <b>Maps</b> page (top) lists the maps everyone can use: The Frontier (the standard map), twelve maps of real stars, and maps made by players and approved by an admin.
 <b>View</b> shows one: stars by type (B blue, F green, G yellow, K orange, M red), clouds, the numbered entry points (◇) where empires enter, the home stars (○) used by the quick start, and the guarded star (□).
 <b>Download</b> saves it as a file.</p>
 <p><b>Real stars.</b> Three maps in each of four sizes, from real star catalogues (HYG and ESA Gaia):
@@ -495,11 +495,11 @@ medium, for 6 (100 stars): the Beehive, the Alpha Persei cluster, Orion's Belt a
 large, for 8 (170 stars): Forty Light-Years, Antares and Rho Ophiuchi, Omega Centauri;
 very large, for 10 (260 stars): the Orion Arm, 47 Tucanae, the Large Magellanic Cloud.
 Nearby stars are seen from above the Milky Way; distant groups as they look in the sky. Stars keep their real names where they have one and their real types (O and A count as B);
-spacing is scaled to match the original map. Home stars are real G stars where one is close enough, and clouds sit where real nebulae are, unless a map's description says they are made up.</p>
+spacing is scaled to match The Frontier. Home stars are real G stars where one is close enough, and clouds sit where real nebulae are, unless a map's description says they are made up.</p>
 <p>A game keeps its own copy of its map, so a map that changes later never changes a game.</p>` },
 	{ id: 'maps-make', section: 'Star maps', title: 'Make a map', need: 'creator', body: `
 <ol><li>On the <b>Maps</b> page, under <i>New map</i>, give the number of stars and players and press <b>Generate</b>.
-Stars are scattered as thickly as real stars near the Sun, seen from above, and spaced like the original map, so speeds and ranges feel the same.
+Stars are scattered as thickly as real stars near the Sun, seen from above, and spaced like The Frontier, so speeds and ranges feel the same.
 Tick <i>let the generator pick…</i> to have it place the entry points (evenly along the edge), home stars, the guarded star and clouds too.
 Or upload a map file instead (see <i>The map file</i>), or <b>Copy to my maps</b> to start from another map.</li>
 <li>Change it with the tools above the map:
@@ -513,7 +513,7 @@ Or upload a map file instead (see <i>The map file</i>), or <b>Copy to my maps</b
 names of 3 to 20 letters or digits, all different; stars at least 1 unit apart; no star inside a cloud; entry points at the edge;
 every star reachable from every entry point in hops of 8 units or less; one home star (type G) per entry point.
 An <i>uneven start</i> (some entry points with far fewer stars nearby) is only a warning.</li></ol>
-<p>The editor does not move, add or rename stars: change those in the file and upload it again. Stars on maps other than the original get their planets at random.</p>` },
+<p>The editor does not move, add or rename stars: change those in the file and upload it again. A map does not say which planets its stars have: every game rolls them.</p>` },
 	{ id: 'maps-share', section: 'Star maps', title: 'Private and public maps', need: 'creator', body: `
 <p>A new map is <b>private</b>: only you see it, and you can use it in your own games for invited users. <b>Offer to everyone</b> sends it to the admins;
 once one approves it, everyone can use it. If it is not approved you get an announcement with the reason.</p>
@@ -526,7 +526,7 @@ once one approves it, everyone can use it. If it is not approved you get an anno
  "clouds":  [{"x": 0, "y": 2, "r": 1.2}, …],
  "entries": [{"x": -14, "y": 10}, …],
  "home_stars": ["Vega", …],
- "guarded": "Draconis"
+ "guarded": "Rigel"
 }</pre>
 <ul><li><b>type</b>: B, F, G, K or M.</li>
 <li><b>clouds</b>: discs; overlapping discs make one cloud.</li>
@@ -579,7 +579,7 @@ Ids are renamed so pictures cannot clash. Limits: 24 kB per picture (6 kB for th
 	{ id: 'admin-quick', section: 'Admin', title: 'Quick games for visitors', need: 'admin', body: `
 <p><b>Admin → Quick games</b> makes public games so that visitors find games to join. Pick how many (1 to 10) and press <b>Make quick games</b>.
 Each has 2 to 8 open seats at random, on a random map that seats them (a built-in map, an approved creator map, or one made on the spot),
-the turn time limit you pick (3 days unless you change it; 1 to 15 minutes makes them real-time games), and a missed turn is skipped. They are made by "Starfall", who does not play. A quick game starts as soon as its last seat is taken, and only then;
+the turn time limit you pick (3 days unless you change it; 1 to 15 minutes makes them real-time games), and a missed turn is skipped. They are made by "Sun Barons", who does not play. A quick game starts as soon as its last seat is taken, and only then;
 in a real-time game, players who are not on the site at that moment lose their seats and it waits for others. It stays open until it fills or an admin deletes it.</p>
 <p>Set <b>Kind</b> to <i>solo against AIs</i> for games with one open seat and the number of AIs you choose (1 to 11, at the level you choose, or random),
 named "Solo game against N AIs". The map is picked to seat them all, and the game starts as soon as one player joins.</p>
@@ -595,7 +595,7 @@ when a game starts or is deleted, and (on AWS) every morning. Players' own publi
 <p><b>Game descriptions:</b> on a game's <b>Details</b> page, <b>Remove the description</b> takes away what its creator wrote, also after the game has started. The creator gets an announcement. You cannot change the text.</p>
 <p><b>Announcements</b> show at the top of every page, from a start time until an end time (or until deleted). Players can dismiss them.</p>
 <p><b>Feedback</b> lists what players sent, newest first, with the game and turn or the page it was sent from; tick <i>done</i> when handled. New feedback is also emailed to all admins once a day, if the server is set up for it. <b>Reply…</b> answers whoever sent it; the feedback stays until you tick <i>done</i>. The list shows what is not done yet; you can also show done, replied or unreplied ones, and only those sent between two dates.</p>
-<p><b>Message…</b> in the Users table writes to one user; tick <i>this is a warning about conduct</i> for a warning. They see it at the top of every page until they press <b>Got it</b>, from "the Starfall admins"; <b>Messages sent</b> shows who wrote it and whether it was read, and can show only replies, messages or warnings, only unread or read ones, or those sent between two dates.</p>` },
+<p><b>Message…</b> in the Users table writes to one user; tick <i>this is a warning about conduct</i> for a warning. They see it at the top of every page until they press <b>Got it</b>, from "the Sun Barons admins"; <b>Messages sent</b> shows who wrote it and whether it was read, and can show only replies, messages or warnings, only unread or read ones, or those sent between two dates.</p>` },
 
 	// ---- Test server ----
 	{ id: 'dev', section: 'Test server', title: 'Test users and Force turn', need: 'dev', game: true, body: `

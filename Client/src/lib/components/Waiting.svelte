@@ -55,7 +55,7 @@
 		<div class="wait" role="status" data-testid="waiting">
 			{#if idle}<b>Are you still there?</b> Move the mouse or tap the page to keep your seat in {g.name}.
 			{:else}⏳ <span>Waiting for <a href={resolve('/games/[id]', { id: g.id })}>{g.name}</a>: {g.taken} of {g.seats} seats taken.
-				{#if g.auto}<b>Keep Starfall open:</b> the game starts when the last seat is taken, and whoever is not on the site then loses their seat.{:else}Its creator starts it.{/if}</span>{/if}
+				{#if g.auto}<b>Keep Sun Barons open:</b> the game starts when the last seat is taken, and whoever is not on the site then loses their seat.{:else}Its creator starts it.{/if}</span>{/if}
 		</div>
 	{/each}
 {/if}

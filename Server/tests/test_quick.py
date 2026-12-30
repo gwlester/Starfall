@@ -28,14 +28,14 @@ def player(svc, name):
 def test_an_admin_makes_quick_games_on_built_in_and_generated_maps(svc):
     boss = svc.store.get_user("boss")
     rnd = json.loads((FIXTURES / "six-40-6.json").read_text())
-    out = svc.admin_quick_games(boss, [{"players": 4, "map_id": "original"}, {"players": 6, "random_map": rnd},
+    out = svc.admin_quick_games(boss, [{"players": 4, "map_id": "frontier"}, {"players": 6, "random_map": rnd},
                                        {"players": 8, "map_id": "real-forty"}])[1]
     assert out["ok"] and len(out["made"]) == 3
     ann = player(svc, "ann")
     open_ = svc.list_games(ann)[1]["open"]
     assert sorted(len(g["seats"]) for g in open_) == [4, 6, 8]
     g = next(g for g in open_ if len(g["seats"]) == 4)
-    assert g["creator"] in ("starfall", "Starfall") and all(not s.get("user") for s in g["seats"])
+    assert g["creator"] in ("starfall", "Sun Barons") and all(not s.get("user") for s in g["seats"])
     rec = svc.store.get_game(g["id"])
     assert rec["meta"]["quick"] and rec["meta"]["settings"]["deadline_days"] == 3 and rec["meta"]["settings"]["missed_turn"] == "skip"
     assert not svc.signin("starfall", "", local=True)[1]["ok"]
@@ -46,13 +46,13 @@ def test_quick_games_are_checked(svc):
     assert svc.admin_quick_games(player(svc, "ann"), [{"players": 2}])[0] == 403
     assert not svc.admin_quick_games(boss, [])[1]["ok"]
     assert not svc.admin_quick_games(boss, [{"players": 2}] * 11)[1]["ok"]
-    out = svc.admin_quick_games(boss, [{"players": 9, "map_id": "original"}, {"players": 6, "map_id": "original"}])[1]
+    out = svc.admin_quick_games(boss, [{"players": 9, "map_id": "frontier"}, {"players": 6, "map_id": "frontier"}])[1]
     assert not out["ok"] and out["made"] == [] and len(out["errors"]) == 2      # 9 is too many; the original seats 4
 
 
 def test_a_full_quick_game_starts_by_itself(svc):
     boss = svc.store.get_user("boss")
-    gid = svc.admin_quick_games(boss, [{"players": 2, "map_id": "original"}])[1]["made"][0]
+    gid = svc.admin_quick_games(boss, [{"players": 2, "map_id": "frontier"}])[1]["made"][0]
     ann, bob = player(svc, "ann"), player(svc, "bob")
     assert svc.join(ann, gid, 0, None)[1]["ok"]
     assert svc.store.get_game(gid)["meta"]["status"] == "lobby"
@@ -63,7 +63,7 @@ def test_a_full_quick_game_starts_by_itself(svc):
 
 def test_a_quick_game_never_starts_until_full(svc, overnight):
     boss = svc.store.get_user("boss")
-    gid = svc.admin_quick_games(boss, [{"players": 4, "map_id": "original"}])[1]["made"][0]
+    gid = svc.admin_quick_games(boss, [{"players": 4, "map_id": "frontier"}])[1]["made"][0]
     ann, bob = player(svc, "ann"), player(svc, "bob")
     svc.join(ann, gid, 0, None), svc.join(bob, gid, 1, None)
     overnight(svc, time.time() + 20 * 86400)
@@ -71,7 +71,13 @@ def test_a_quick_game_never_starts_until_full(svc, overnight):
 
 
 def test_the_system_name_is_kept(svc):
-    assert "kept" in svc.signup("Starfall", "s@x.org", "password123")[1]["errors"][0]
+    for name in ("Starfall", "SunBarons", "Sun-Barons"):
+        assert "kept" in svc.signup(name, "s@x.org", "password123")[1]["errors"][0]
+
+
+def test_the_system_user_takes_the_games_new_name(svc):
+    svc.store.put_user(svc.system_user() | {"display": "Starfall"})
+    assert svc.system_user()["display"] == "Sun Barons" == svc.store.get_user("starfall")["display"]
 
 
 def test_a_creator_may_have_a_game_start_by_itself_when_full(svc):
@@ -91,19 +97,19 @@ def test_a_creator_may_have_a_game_start_by_itself_when_full(svc):
 
 def test_an_admin_makes_real_time_quick_games(svc):
     boss = svc.store.get_user("boss")
-    out = svc.admin_quick_games(boss, [{"players": 2, "map_id": "original"}], time_limit="m5")[1]
+    out = svc.admin_quick_games(boss, [{"players": 2, "map_id": "frontier"}], time_limit="m5")[1]
     m = svc.store.get_game(out["made"][0])["meta"]
     assert m["settings"]["deadline_minutes"] == 5 and m["settings"]["deadline_days"] is None
     assert m["name"] == "Quick real-time game for 2"
-    assert svc.store.get_game(svc.admin_quick_games(boss, [{"players": 2, "map_id": "original"}], time_limit="d7")[1]["made"][0])["meta"]["settings"]["deadline_days"] == 7
+    assert svc.store.get_game(svc.admin_quick_games(boss, [{"players": 2, "map_id": "frontier"}], time_limit="d7")[1]["made"][0])["meta"]["settings"]["deadline_days"] == 7
     for bad in ("m16", "d0", "x3", "m"):
-        assert not svc.admin_quick_games(boss, [{"players": 2, "map_id": "original"}], time_limit=bad)[1]["ok"]
+        assert not svc.admin_quick_games(boss, [{"players": 2, "map_id": "frontier"}], time_limit=bad)[1]["ok"]
 
 
 def test_solo_quick_games_against_n_ais_start_when_their_one_player_joins(svc):
     boss = svc.store.get_user("boss")
-    out = svc.admin_quick_games(boss, [{"ais": 3, "ai_level": "aggressive", "map_id": "original"},
-                                       {"ais": 1, "ai_level": "random", "map_id": "original"}], "m5")[1]
+    out = svc.admin_quick_games(boss, [{"ais": 3, "ai_level": "aggressive", "map_id": "frontier"},
+                                       {"ais": 1, "ai_level": "random", "map_id": "frontier"}], "m5")[1]
     assert out["ok"] and len(out["made"]) == 2
     rec = svc.store.get_game(out["made"][0])
     m = rec["meta"]
@@ -121,7 +127,7 @@ def test_solo_quick_games_against_n_ais_start_when_their_one_player_joins(svc):
 def test_solo_quick_games_check_the_number_and_level_of_ais(svc):
     boss = svc.store.get_user("boss")
     errs = svc.admin_quick_games(boss, [{"ais": 0}, {"ais": 12}, {"ais": 2, "ai_level": "genius"},
-                                        {"ais": 5, "map_id": "original"}])[1]["errors"]
+                                        {"ais": 5, "map_id": "frontier"}])[1]["errors"]
     assert errs[0].startswith("game 1: 1 to 11 AIs") and errs[1].startswith("game 2:") and "genius" in errs[2]
     assert errs[3].startswith("game 4:")                                             # 6 players on a 4-entry map
 

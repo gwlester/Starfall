@@ -4,7 +4,7 @@ Mixed into Service: needs self.store, self.lock, self.log.
 """
 from __future__ import annotations
 
-from board import gamemap, rules
+from board import rules
 from board.settings import WIN_CONDITIONS, Settings, endless
 
 
@@ -46,7 +46,7 @@ class GameRules:
                 return 200, {"ok": False, "errors": ["unknown optional rule"]}
             s = Settings.from_dict(m["settings"])
             s.optional_rules, s.shared_research = [r for r in known if r in wanted], shared_research
-            map_dict = rec["body"].get("map") or gamemap.load_dict(m["settings"].get("map_id", "original"))
+            map_dict = rec["body"]["map"]
             if errors := problems(s, map_dict, sum(x["kind"] != "ai" for x in m["seats"])):
                 return 200, {"ok": False, "errors": errors}
             m["settings"] |= {"optional_rules": s.optional_rules, "shared_research": s.shared_research}

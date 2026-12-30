@@ -400,8 +400,7 @@ class Service(describe.Describe, gamerules.GameRules, Records, Invites, Template
 
     @staticmethod
     def _map_summary(m: dict) -> dict:
-        return m.get("map") or {"id": m["settings"].get("map_id", "original"), "name": "Original map", "entries": 4,
-                                "max_players": 4, "stars": 54}
+        return m.get("map") or {"id": m["settings"].get("map_id"), "name": "Unknown map", "entries": 4, "max_players": 4, "stars": 54}
 
     @staticmethod
     def _invited(m: dict, name: str) -> bool:
@@ -549,7 +548,7 @@ class Service(describe.Describe, gamerules.GameRules, Records, Invites, Template
             map_dict |= {"id": f"random-{gid}", "name": f"Random map ({n_stars} stars)", "author": self.display_of(u["name"])}
             map_err = None
         else:
-            map_err, map_dict = self.map_for_game(u, str(st.get("map_id") or "original"), visibility)
+            map_err, map_dict = self.map_for_game(u, str(st.get("map_id") or gamemap.STANDARD), visibility)
         if map_err:
             return 200, {"ok": False, "errors": [f"map: {map_err}"]}
         top = min(int(map_dict["max_players"]), len(map_dict["entries"]), MAX_PLAYERS)
@@ -702,7 +701,9 @@ class Service(describe.Describe, gamerules.GameRules, Records, Invites, Template
         rec = self.store.get_game(gid)
         if not rec:
             return 404, {"error": "no such game"}
-        d = rec["body"].get("map") or gamemap.load_dict(rec["meta"]["settings"].get("map_id", "original"))
+        d = rec["body"].get("map")
+        if not d:
+            return 404, {"error": "this game's map is not kept"}
         return 200, {"map": {k: d[k] for k in ("id", "name", "max_players", "stars", "clouds", "entries")}}
 
     def join(self, u, gid, seat: int, entry: int | None, ident: dict | None = None, code: str | None = None):

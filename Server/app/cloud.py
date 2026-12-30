@@ -1,4 +1,4 @@
-"""What changes when Starfall runs on AWS (ToDo 6): Cognito sign-in and EventBridge Scheduler jobs.
+"""What changes when Sun Barons runs on AWS (ToDo 6): Cognito sign-in and EventBridge Scheduler jobs.
 
 The same code runs on both; which one is decided at run time (`runtime.py`): on AWS the service gets a `Cloud`,
 locally it gets none (SQLite, PAM, the 5-second deadline loop).

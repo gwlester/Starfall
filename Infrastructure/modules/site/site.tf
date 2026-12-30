@@ -1,16 +1,58 @@
 # One address: the pages from the bucket, housekeeping at /api/ and the game engine at /engine/.
 
-# Client-side routes (/games/abc, /account...) are all the app's 200.html; files (with a dot) are themselves.
+# Which file each address gets: spa.js.
+locals {
+  addresses = jsondecode(file("${path.module}/../../../Client/src/lib/addresses.json"))
+}
 resource "aws_cloudfront_function" "spa" {
   name    = "${var.name}-spa"
   runtime = "cloudfront-js-2.0"
   publish = true
-  code    = templatefile("${path.module}/spa.js", { folder = var.stage })
+  code    = templatefile("${path.module}/spa.js", {
+    folder = var.stage
+    app    = jsonencode(local.addresses.app)
+    guides = jsonencode(local.addresses.guides)
+    former = jsonencode(var.former_domains)
+    domain = var.domain
+  })
 }
 
 data "aws_cloudfront_cache_policy" "optimized" { name = "Managed-CachingOptimized" }
 data "aws_cloudfront_cache_policy" "disabled" { name = "Managed-CachingDisabled" }
 data "aws_cloudfront_response_headers_policy" "security" { name = "Managed-SecurityHeadersPolicy" }
+
+# The test site has the live site's very pages, so its answers say that search engines must leave them out. The rest is as in the managed policy.
+resource "aws_cloudfront_response_headers_policy" "hidden" {
+  count = var.stage == "live" ? 0 : 1
+  name  = "${var.name}-hidden"
+  custom_headers_config {
+    items {
+      header   = "X-Robots-Tag"
+      value    = "noindex"
+      override = true
+    }
+  }
+  security_headers_config {
+    content_type_options { override = true }
+    frame_options {
+      frame_option = "SAMEORIGIN"
+      override     = false
+    }
+    referrer_policy {
+      referrer_policy = "strict-origin-when-cross-origin"
+      override        = false
+    }
+    strict_transport_security {
+      access_control_max_age_sec = 31536000
+      override                   = false
+    }
+    xss_protection {
+      protection = true
+      mode_block = true
+      override   = false
+    }
+  }
+}
 
 # The API gets the browser's headers (Authorization, X-Background...) but not its Host, and CloudFront's own
 # (CloudFront-Viewer-Address: the guest limit's address).
@@ -21,8 +63,8 @@ resource "aws_cloudfront_distribution" "site" {
   is_ipv6_enabled = true
   http_version    = "http2and3"
   price_class     = "PriceClass_100"
-  aliases         = var.certificate == null ? [] : [var.domain]
-  comment         = var.stage == "live" ? "Starfall" : "Starfall, ${var.stage}"
+  aliases         = var.certificate == null ? [] : concat([var.domain], var.former_domains)
+  comment         = var.stage == "live" ? "Sun Barons" : "Sun Barons, ${var.stage}"
 
   origin {
     origin_id                = "site"
@@ -66,7 +108,7 @@ resource "aws_cloudfront_distribution" "site" {
     cached_methods             = ["GET", "HEAD"]
     compress                   = true
     cache_policy_id            = data.aws_cloudfront_cache_policy.optimized.id
-    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
+    response_headers_policy_id = var.stage == "live" ? data.aws_cloudfront_response_headers_policy.security.id : aws_cloudfront_response_headers_policy.hidden[0].id
     function_association {
       event_type   = "viewer-request"
       function_arn = aws_cloudfront_function.spa.arn

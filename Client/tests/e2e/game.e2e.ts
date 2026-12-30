@@ -11,8 +11,8 @@ test('the game screen shows the map, my fleets and the panels', async ({ page })
 	await expect(page.getByText("Fleet 'Scouts' waiting to enter")).toBeVisible();
 
 	// tap a star: its card opens; tap it again: closed
-	await page.locator('[data-star="Alcor"]').click();
-	await expect(page.locator('[data-card="Alcor"]')).toContainText('Not explored yet');
+	await page.locator('[data-star="Sabik"]').click();
+	await expect(page.locator('[data-card="Sabik"]')).toContainText('Not explored yet');
 	await page.getByRole('button', { name: 'Close' }).click();
 	await expect(page.locator('[data-card]')).toHaveCount(0);
 
@@ -70,8 +70,8 @@ test('on a phone the panels are a bottom sheet over the map', async ({ browser }
 	const box = (await sheet.boundingBox())!;
 	expect(box.y).toBeGreaterThan(300);
 	expect(box.width).toBe(390);
-	await page.locator('[data-star="Sirius"]').tap();
-	await expect(page.locator('[data-card="Sirius"]')).toBeVisible();
+	await page.locator('[data-star="Hadar"]').tap();
+	await expect(page.locator('[data-card="Hadar"]')).toBeVisible();
 	await ctx.close();
 });
 
@@ -92,6 +92,6 @@ test('the Stars tab lists every star, filtered, and opens one on the map', async
 	await expect(page.getByText('No stars match.')).toBeVisible();
 	await page.getByRole('button', { name: 'Not explored' }).click();
 	await expect(page.locator('[data-star-row]')).toHaveCount(54);
-	await page.locator('[data-star-row="Alcor"]').getByRole('button', { name: 'Alcor' }).click();
-	await expect(page.locator('[data-card="Alcor"]')).toBeVisible();
+	await page.locator('[data-star-row="Sabik"]').getByRole('button', { name: 'Sabik' }).click();
+	await expect(page.locator('[data-card="Sabik"]')).toBeVisible();
 });

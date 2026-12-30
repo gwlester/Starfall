@@ -1,7 +1,7 @@
 {
  "id": "real-pleiades",
  "name": "The Pleiades",
- "author": "Starfall",
+ "author": "Sun Barons",
  "description": "The Pleiades (the Seven Sisters), an open cluster about 440 light-years away, as seen in the sky: its brightest members. Clouds lie where real nebulae are (the Merope Nebula, the Maia Nebula). Star positions and colours from ESA Gaia DR3 (Gaia Collaboration, CC BY-SA 3.0 IGO); names of bright stars from the HYG database (CC BY-SA 4.0); types estimated from colour.",
  "max_seats": 4,
  "sites": [

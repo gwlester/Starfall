@@ -22,7 +22,7 @@
 		<h2 id="msgTitle">{feedback ? 'Reply to' : 'Message'} {to}</h2>
 		{#if feedback}<blockquote>{feedback.text}</blockquote>{/if}
 		<textarea rows="6" maxlength="2000" bind:value={text} aria-label="Your message"></textarea>
-		<p class="muted">They see it at the top of every page until they press "Got it", from "the Starfall admins" (not your name).</p>
+		<p class="muted">They see it at the top of every page until they press "Got it", from "the Sun Barons admins" (not your name).</p>
 		{#if feedback}<label><input type="checkbox" bind:checked={done} /> also mark the feedback done</label>
 		{:else}<label><input type="checkbox" bind:checked={warning} /> this is a warning about conduct</label>{/if}
 		{#if err}<p class="err" role="alert">{err}</p>{/if}

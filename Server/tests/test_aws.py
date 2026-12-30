@@ -291,8 +291,8 @@ def test_an_admin_sets_a_subscription_by_hand_and_the_system_user_needs_none(aws
     assert call(aws, "GET", "/api/me", token("ann"))[1]["plan"]["subscribed"]
     call(aws, "POST", "/api/admin/users/ann", boss, {"subscribed_until": 0})
     assert not call(aws, "GET", "/api/me", token("ann"))[1]["plan"]["subscribed"]
-    out = aws.admin_quick_games(aws.store.get_user("boss"), [{"players": 2, "map_id": "original"}], "m5")[1]
-    assert out["ok"]                                                              # real-time quick games by Starfall
+    out = aws.admin_quick_games(aws.store.get_user("boss"), [{"players": 2, "map_id": "frontier"}], "m5")[1]
+    assert out["ok"]                                                              # real-time quick games by Sun Barons
 
 
 def bought(svc, name, days, state="active", renews=True, paid_to=None):
@@ -498,7 +498,7 @@ def test_the_admins_get_an_email_about_each_new_subscription(aws):
     aws.mailer.fail = None
     aws.remind_subscribers(), aws.remind_subscribers(), plan(aws, "ann")
     (to, subject, text), = aws.mailer.sent
-    assert to == ["boss@x.org"] and subject == "Starfall: new subscription, ann"
+    assert to == ["boss@x.org"] and subject == "Sun Barons: new subscription, ann"
     assert "ann" in text and "Paid to December 24, 2027. It renews by itself." in text and "s1" in text and "https://s.example/admin" in text
     bought(aws, "ann", 400, renews=False)                                         # changes to the same one: no email
     plan(aws, "ann")

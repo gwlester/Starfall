@@ -35,12 +35,12 @@ test('the map flips left to right, top to bottom and on the diagonal', async ({ 
 	now = await stars(page);
 	expect([way(was, now, 0, 1), way(was, now, 1, 0)]).toEqual([1, 1]);
 	await expect(page.locator('.map svg [transform*="rotate"], .map svg [transform*="scale(-"]')).toHaveCount(0);      // nothing is drawn mirrored: names read as ever
-	await page.locator('[data-star="Vega"]').click();                               // closes the menu, opens the star that is there
+	await page.locator('[data-star="Regulus"]').click();                               // closes the menu, opens the star that is there
 	await expect(menu).toHaveCount(0);
-	const card = page.locator('[data-card="Vega"]');
+	const card = page.locator('[data-card="Regulus"]');
 	await expect(card).toBeVisible();
 	await page.reload();                                                           // remembered on this device, for this game
-	await expect.poll(async () => { const s = await stars(page); return s.Vega ? [way(was, s, 0, 1), way(was, s, 1, 0)] : null; }).toEqual([1, 1]);
+	await expect.poll(async () => { const s = await stars(page); return s.Regulus ? [way(was, s, 0, 1), way(was, s, 1, 0)] : null; }).toEqual([1, 1]);
 	await expect(button).toHaveAttribute('title', /flipped now/);
 	await page.setViewportSize({ width: 390, height: 844 });
 	await button.click();

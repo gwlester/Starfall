@@ -1,6 +1,6 @@
 {
-	"name": "Starfall",
-	"short_name": "Starfall",
+	"name": "Sun Barons",
+	"short_name": "Sun Barons",
 	"description": "A turn-based game of space colonization and conquest.",
 	"start_url": "./",
 	"scope": "./",

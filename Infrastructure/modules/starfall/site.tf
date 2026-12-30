@@ -4,7 +4,7 @@
 resource "aws_acm_certificate" "site" {
   provider                  = aws.us_east_1 # CloudFront and Cognito's custom domain need it there
   domain_name               = var.domain
-  subject_alternative_names = [local.auth_domain]
+  subject_alternative_names = concat([local.auth_domain], var.former_domains)
   validation_method         = "DNS"
   lifecycle { create_before_destroy = true }
 }

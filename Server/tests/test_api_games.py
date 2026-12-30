@@ -292,7 +292,7 @@ def test_how_many_terran_planets_win_depends_on_the_map(api):
     assert [round(rules.terran_odds()[t], 2) for t in "BFGKM"] == [0, 0.23, 0.73, 0.17, 0.08]
     o = api.get("/api/options", "ann")[1]
     goal = {m["id"]: m["terran_goal"] for m in o["maps"]}
-    assert (goal["original"], goal["real-orion"], goal["real-beehive"], goal["real-47-tucanae"]) == (10, 6, 17, 31) and round(54 * o["random_map"]["terran_goal_per_star"]) == 10
+    assert (goal["frontier"], goal["real-orion"], goal["real-beehive"], goal["real-47-tucanae"]) == (10, 6, 17, 31) and round(54 * o["random_map"]["terran_goal_per_star"]) == 10
     settings = lambda gid: api.svc.store.get_game(gid)["meta"]["settings"]                                  # noqa: E731
     gid = api.game("ann", OPEN3, settings={"map_id": "real-orion", "win_conditions": ["terran10"], "terran_goal": 1})
     assert settings(gid)["terran_goal"] == 6                # (never what the page says)
@@ -304,7 +304,7 @@ def test_how_many_terran_planets_win_depends_on_the_map(api):
 
 def test_a_map_saved_before_has_its_number_too(api):
     from board import gamemap
-    m = gamemap.load_dict("original") | {"id": "mold"}
+    m = gamemap.load_dict("frontier") | {"id": "mold"}
     api.svc.store.put_map({"id": "mold", "owner": "ann", "name": "Old", "author": "", "status": "private", "max_players": 4, "stars": 54, "description": "", "created": 1, "updated": 1, "note": None, "map": m})
     assert next(x for x in api.get("/api/options", "ann")[1]["maps"] if x["id"] == "mold")["terran_goal"] == 10
 

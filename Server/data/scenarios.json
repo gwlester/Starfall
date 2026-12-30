@@ -28,12 +28,6 @@
   "home_colony": {
    "population": 40
   },
-  "home_stars": [
-   "G5",
-   "BB5",
-   "E17",
-   "AA19"
-  ],
   "note": "Variant start: each player begins with a 40 million colony at a home yellow star."
  }
 }

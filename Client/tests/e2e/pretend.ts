@@ -42,21 +42,21 @@ export const planet = (index: number, more: Json = {}): Json => ({ index, type: 
 export const colony = (star: string, n: number, more: Json = {}): Json => ({ star, planet: n, type: 'terran', capacity: 60, population: 20, factories: 0, missile_bases: 0,
 	adv_missile_bases: 0, shield: false, status: 'own', other: null, plague: null, founded_turn: 2, next_production: 6, due_now: false, mineral_rich: false, ...more });
 export const other = (id: string, name: string, more: Json = {}): Json => ({ id, status: 'active', entry_known: true, side_name: name, real_name: name, color: '#ff8800', real_color: '#ff8800',
-	race: 'alp', human: false, met: true, me: false, ai: false, advantage: null, met_turn: 3, met_star: 'Vega', labelled: false, ...more });
-/** Two of my fleets at Alcor, a few planets there, two empires I know and one I have not met. */
+	race: 'alp', human: false, met: true, me: false, ai: false, advantage: null, met_turn: 3, met_star: 'Regulus', labelled: false, ...more });
+/** Two of my fleets at Sabik, a few planets there, two empires I know and one I have not met. */
 export function busy(v: Json): void {
 	v.turn = 5;
 	v.players = [v.players[0], other('p7', 'Alp'), other('p8', 'Clu', { race: null, human: true, ai: true, status: 'kicked', labelled: true, advantage: 'fast', met_star: null }),
 		other('p9', '?', { met: false, race: null })];
-	const f = (id: string, name: string, ships: Json, more: Json = {}): Json => ({ ...v.fleets[0], id, name, ships, pos: v.at, at: 'Alcor', mine: true, destination: null, route: [], stops: [], ...more });
+	const f = (id: string, name: string, ships: Json, more: Json = {}): Json => ({ ...v.fleets[0], id, name, ships, pos: v.at, at: 'Sabik', mine: true, destination: null, route: [], stops: [], ...more });
 	v.fleets = [f('a', 'Settlers', { transport: 4 }), f('b', 'Guard', { corvette: 2, cruiser: 1 }),
 		f('x', '', { scout: 2 }, { owner: 'p7', mine: false }), f('y', '', { corvette: 1 }, { owner: 'neutral', mine: false, at: null, pos: [1, 1] })];
-	v.systems = [{ name: 'Alcor', planets: [planet(0, { colony: { owner: 'p1', population: 20, shield: true, factories: 3 } }),
+	v.systems = [{ name: 'Sabik', planets: [planet(0, { colony: { owner: 'p1', population: 20, shield: true, factories: 3 } }),
 		planet(1, { type: 'barren', settle_as: null, colony: { owner: 'p7', population: null } }), planet(2, { type: 'sub_terran', mineral_rich: true }), planet(3, { type: 'barren' }),
 		planet(4, { colony: { owner: 'p1', population: 9 } })] },
-	{ name: 'Barnard', planets: [] }, { name: 'Vega', planets: [planet(0)] }];
-	v.colonies = [colony('Alcor', 0, { factories: 3, shield: true, due_now: true, mineral_rich: true }), colony('Alcor', 4, { status: 'held', other: 'p7', population: 9, factories: 2 }),
-		colony('Vega', 0, { status: 'conquered', other: 'p7', plague: { level: 2, left: 3 } })];
+	{ name: 'Barnard', planets: [] }, { name: 'Regulus', planets: [planet(0)] }];
+	v.colonies = [colony('Sabik', 0, { factories: 3, shield: true, due_now: true, mineral_rich: true }), colony('Sabik', 4, { status: 'held', other: 'p7', population: 9, factories: 2 }),
+		colony('Regulus', 0, { status: 'conquered', other: 'p7', plague: { level: 2, left: 3 } })];
 }
 
 type Answer = Json | null | ((body: Json, real: () => Promise<Json>) => Json | null | Promise<Json | null>);

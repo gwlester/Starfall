@@ -202,7 +202,7 @@
 		</details>
 		<details class="sec" data-section="quick" open={opened.includes('quick')} ontoggle={(e) => fold('quick', e.currentTarget.open)}>
 		<summary>{@render head('Quick games', '')}</summary>
-		<p class="muted">Public games for visitors to join, made by "Starfall": 2 to 8 open seats each, on a random map (built-in, approved, or made here), the turn time limit you pick (3 days unless you change it; minutes make real-time games), a missed turn is skipped. A quick game starts when its last seat is taken (only then); in a real-time game, players who are not on the site at that moment lose their seats and it waits for others. It stays open until it fills or you delete it.
+		<p class="muted">Public games for visitors to join, made by "Sun Barons": 2 to 8 open seats each, on a random map (built-in, approved, or made here), the turn time limit you pick (3 days unless you change it; minutes make real-time games), a missed turn is skipped. A quick game starts when its last seat is taken (only then); in a real-time game, players who are not on the site at that moment lose their seats and it waits for others. It stays open until it fills or you delete it.
 			A <i>solo</i> game has one open seat and the AIs you choose, so it starts as soon as someone joins.</p>
 		<div class="row">
 			<label>Kind <select aria-label="quick game kind" bind:value={quickKind}>

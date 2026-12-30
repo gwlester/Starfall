@@ -28,8 +28,8 @@
 		Playing stays free. <a href={resolve('/subscribe')}>{app.onSale ? 'About subscriptions' : 'What a subscription will give'}</a></p>{/if}
 	<HelpTopics {topics} {open} />
 	<p><a href={resolve('/')}>← Games</a> ·{#if app.aws} <a href={resolve('/terms')}>Terms of service</a> ·{/if} <a href={resolve('/privacy')}>Privacy</a> · <a href={resolve('/license')}>License and credits</a></p>
-	<div class="muted ver" data-testid="version" title="F: the pages, H: the server, E: the game engine, P: Starfall's rules">
-		Starfall version
+	<div class="muted ver" data-testid="version" title="F: the pages, H: the server, E: the game engine, P: Sun Barons' rules">
+		Sun Barons version
 		{#each versions as [part, v] (part)}<div>{part}: {v ?? '?'}</div>{/each}
 	</div>
 </main>

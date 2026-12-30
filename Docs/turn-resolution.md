@@ -1,6 +1,6 @@
 # Turn Resolution Design
 
-> **Revision (2026-12-22): real distance.** Sections 2 to 5 were written for movement in steps from space to space, as on the original board. Where they say step or adjacent, the real-distance rules in section 12 hold. Distances are in units (section 12).
+> **Revision (2026-12-22): real distance.** Sections 2 to 5 were written for movement in steps from space to space, as on a board. Where they say step or adjacent, the real-distance rules in section 12 hold. Distances are in units (section 12).
 
 
 Status: **approved design** (Round 10, 2026-12-22). Alliances settled in Round 11.
@@ -129,7 +129,7 @@ Combat by points, a battle type of the game engine; the numbers are in `pack/blo
 
 ### 5.5 Where they retreat to
 
-Withdrawing ships of one side go together to one point 1 unit away, chosen by the server. In keeping with the original, where the opponent chooses, the server picks the point that is farthest from the retreating player's nearest colony. Ties are broken by a logged roll.
+Withdrawing ships of one side go together to one point 1 unit away, chosen by the server. The server picks the point that is farthest from the retreating player's nearest colony. Ties are broken by a logged roll.
 
 Retreated ships get the default destination: the nearest star holding an own colony, other than the star just left. Failing that, the nearest star other than the one just left.
 
@@ -177,7 +177,7 @@ Debark orders are applied after combat and colony attacks.
 - **Capacity.** Population over a planet's capacity dies.
 - **Sieges and conquest.** Status is updated. A conquered colony with no conqueror warship left at its star reverts to its owner. A third player who now holds the star becomes the conqueror, and the "no EDP in the next production" rule applies.
 - **Abandoned colonies** (no population) are removed and their factories destroyed.
-- **Draconis guards** (rule H2): no state change here; they are replenished at production.
+- **Neutral guards** (rule H2): no state change here; they are replenished at production.
 - The turn counter advances. If the turn number is a multiple of 4 (and not the final turn), the production phase follows.
 
 ## 9. Production (per colony)
@@ -241,13 +241,13 @@ Nothing else leaves the server. AI players get the same view.
 - **D, weaker shields:** attacking ships need 1 less on the die, instead of being blocked; defending fire is unchanged; the shield falls when the last base does (at once if there are none).
 - **E:** Unlimited Ship Range gives range 16.
 - **F:** a colony may put at most 1 EDP per million people into research each production.
-- **H2, Draconis guards** (`engine/neutral.py`): 5 neutral dreadnoughts at Draconis that never move, never withdraw and fight anyone who arrives. At the end of each turn they come back to 5, unless all were destroyed and some player has a warship there: then they are gone for good. Neutrals use the owner id `neutral` (not a player: no production, no contact, no score).
-- **Ways to win added:** "guarded system" (turns the guards on): the player holding Draconis with a warship when the guards fall wins; "secret target" (needs rule D): each player is secretly given another player at the start and wins when that player is eliminated.
+- **H2, neutral guards** (`engine/neutral.py`): 5 neutral dreadnoughts at the map's guarded star that never move, never withdraw and fight anyone who arrives. At the end of each turn they come back to 5, unless all were destroyed and some player has a warship there: then they are gone for good. Neutrals use the owner id `neutral` (not a player: no production, no contact, no score).
+- **Ways to win added:** "guarded system" (turns the guards on): the player holding the guarded star with a warship when the guards fall wins; "secret target" (needs rule D): each player is secretly given another player at the start and wins when that player is eliminated.
 - **Expanded tech variant** (creation option): its own research tree. Corvettes need Corvette research (also for the opening purchase). Carriers can be researched (10o, rule U). Mega missile bases (30 EDP, class 3) defend colonies. Climate control (25 EDP, at most once at each production) makes a planet one class better at once. It goes with terraforming (rule K), but not on one planet at the same time. Scout Speed +1 adds 1 to fleets of only scouts. Advanced Ship Range gives range 16. Improved Defense: see 5.2.
 
 ## 10e. Random disasters (`engine/disasters.py`)
 
-Creation option: off (default), rare (1 in 120 per colony per turn), normal (1 in 60) or often (1 in 30). Runs at the end of the turn, after the Draconis guards. Neutral colonies are not struck.
+Creation option: off (default), rare (1 in 120 per colony per turn), normal (1 in 60) or often (1 in 30). Runs at the end of the turn, after the neutral guards. Neutral colonies are not struck.
 
 - **Kind** (when a colony is struck): meteor 45%, plague 30%, solar flare 15%, asteroid 10%.
 - **Meteor:** 2 million and 1 factory. A shield stops it; each missile base (any kind) stops it on a 1-in-3 roll.
@@ -359,7 +359,7 @@ Off by default. Each race carries one advantage; Humans have none.
 - **Points:** 3 per controlled terran planet, 1 per sub-terran, 0 otherwise. A player controls a planet when: (a) their colony is on it, even with enemy ships there; (b) they hold it conquered and have a warship at the star; (c) it is empty and they have any ship at the star; (d) it is empty, they have a colony on another planet of the star, and no enemy ships are there.
 - **Standings:** points, then own population (colonies nobody holds conquered); equal on both share the place. An empire an AI plays or that is frozen is scored with a note; removed and eliminated empires score 0.
 - **Game length:** 44 to 999 turns, or no turn limit. Production never stops in a game with no turn limit.
-- **Ways to win** (rule H, creator's choice, any game; for games with no turn limit see below): control a number of terran planets; two thirds of those the map's stars can be expected to have by their colors, rounded, at least 3: 10 on the original map (`Server/board/rules.py`, `terran_goal`; games from before 2026-12-29 keep 10); 500 million of your own people (with rule M, only those who have room). Checked at the end of every turn, after elimination. Two or more at once: the standings decide among them. **Last human standing** is always one of them in a game with two or more people. A shielded colony cannot be conquered without rule D, so last human standing and Capture the Flag may never decide a game: with no turn limit it needs one of the other ways to win, or rule D (`Server/board/settings.py`, `endless`). If only one person is there when a game with no turn limit starts, it needs another way to win, or it does not start.
+- **Ways to win** (rule H, creator's choice, any game; for games with no turn limit see below): control a number of terran planets; two thirds of those the map's stars can be expected to have by their colors, rounded, at least 3: 10 on the standard map (`Server/board/rules.py`, `terran_goal`; games from before 2026-12-29 keep 10); 500 million of your own people (with rule M, only those who have room). Checked at the end of every turn, after elimination. Two or more at once: the standings decide among them. **Last human standing** is always one of them in a game with two or more people. A shielded colony cannot be conquered without rule D, so last human standing and Capture the Flag may never decide a game: with no turn limit it needs one of the other ways to win, or rule D (`Server/board/settings.py`, `endless`). If only one person is there when a game with no turn limit starts, it needs another way to win, or it does not start.
 - **The game ends** at the last turn (standings), when a way to win is reached, when one human is left (that human wins; not in a solo game), when no human is left (standings), or when an admin ends it (standings).
 - During the game each player sees only their own score, without planets at stars they have not explored (a fleet with "do not explore" may be at one; the points would tell what is there). Those planets still count for winning and for the final standings; at the end everyone sees the full standings with every empire revealed.
 
@@ -379,7 +379,7 @@ When alliances are allowed:
 
 ## 12. Real-distance movement (replaces the counting of steps above)
 
-- **Space.** Stars, entry points and clouds have real coordinates. One unit is the distance between neighbouring spaces on the original board; (0, 0) is the center of the map, east and north are positive. A fleet has a position, and when it is at a star it also records the star's name.
+- **Space.** Stars, entry points and clouds have real coordinates. One unit is the scale of all speeds and ranges; neighbouring stars are about 2.4 apart; (0, 0) is the center of the map, east and north are positive. A fleet has a position, and when it is at a star it also records the star's name.
 - **Movement.** A fleet travels up to `speed` units per turn along its route, a polyline of waypoints. The default route is the shortest path that does not cut through a cloud (straight when nothing is in the way). A player may add waypoints. A fleet entering the map spends 1 unit of its first move getting on. A fleet that runs out of movement stops partway along the line, in transit.
 - **Clouds.** A fleet that would run into a cloud stops at its edge. A fleet that starts its turn at the edge or inside a cloud moves at most 1 unit that turn.
 - **Stars and enemies.** A star's zone is a disc of radius 0.5. Ships fight only at stars. A fleet whose path enters the zone of a star where an enemy is present at that moment stops at the star (simultaneous arrivals both stop). A fleet that reaches its destination star snaps to the star. Passing a star with no enemy there does nothing. The moment a fleet enters a zone is its distance along the route divided by its speed.

@@ -75,7 +75,7 @@ def touch(s: dict, now: float) -> bool:
 
 
 GUEST_PREFIX = "guest-"
-RESERVED = {"starfall", "admin", "system", "former-player"}
+RESERVED = {"starfall", "sunbarons", "sun-barons", "sun.barons", "sun_barons", "admin", "system", "former-player"}
 GUEST_DAYS = 7                  # a guest unused this long is deleted, with their lessons
 
 

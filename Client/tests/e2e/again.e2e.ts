@@ -130,14 +130,14 @@ test('templates are managed on a page of their own', async ({ page, request }) =
 	await asDevUser(page, 'player2');
 	await page.goto('/templates');
 	await expect(page.locator('main')).toContainText('None yet');
-	await request.post('/api/me/templates', { headers, data: { name, form: { description: 'Hello', creator_plays: true, seats: [{ kind: 'open' }, { kind: 'open' }, { kind: 'ai', ai_level: 'cautious' }], settings: { map_id: 'original', turns: 60, optional_rules: ['D_weaker_shields'] } } } });
+	await request.post('/api/me/templates', { headers, data: { name, form: { description: 'Hello', creator_plays: true, seats: [{ kind: 'open' }, { kind: 'open' }, { kind: 'ai', ai_level: 'cautious' }], settings: { map_id: 'frontier', turns: 60, optional_rules: ['D_weaker_shields'] } } } });
 	const games = async () => (await (await request.get('/api/games', { headers })).json()).mine.length;
 	const before = await games();
 	await page.goto('/');
 	await page.screenshot({ path: test.info().outputPath('gamesbtn.png') });
 	await page.getByRole('link', { name: 'Manage templates' }).click();
 	const card = (n: string) => page.locator(`[data-template="${n}"]`);
-	await expect(card(name)).toContainText('Original map (54 stars) · 3 players (2 open, 1 AI) · 60 turns');
+	await expect(card(name)).toContainText('The Frontier (54 stars) · 3 players (2 open, 1 AI) · 60 turns');
 	await card(name).getByText('All settings').click();
 	await expect(card(name).locator('dl')).toContainText('Weaker planet shields');
 	await page.screenshot({ path: test.info().outputPath('list.png') });

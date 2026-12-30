@@ -1,7 +1,7 @@
 
 from board import gamemap, space
 
-M = gamemap.load("original")
+M = gamemap.load("frontier")
 SQUARE = space.Cloud([(0.0, 0.0)])
 
 
@@ -9,11 +9,11 @@ def test_cloud_contains_and_clips():
     assert SQUARE.contains((0, 0))
     assert not SQUARE.contains((2, 0))
     iv = SQUARE.intervals((-2, 0), (2, 0))
-    assert len(iv) == 1 and abs((iv[0][1] - iv[0][0]) * 4 - 2 * space.HEX_R) < 1e-9    # crosses the corner-to-corner width
+    assert len(iv) == 1 and abs((iv[0][1] - iv[0][0]) * 4 - 2 * space.DISC_R) < 1e-9    # crosses the corner-to-corner width
 
 
 def test_route_goes_straight_when_nothing_is_in_the_way():
-    a, b = M.stars["Draconis"].pos, M.entries[1]
+    a, b = M.stars["Fomalhaut"].pos, M.entries[1]
     r = M.obstacles.route(a, b)
     assert len(r) >= 2
     straight = space.dist(a, b)
@@ -21,8 +21,8 @@ def test_route_goes_straight_when_nothing_is_in_the_way():
 
 
 def test_route_around_cloud_is_longer_than_straight_and_stays_out():
-    obs = M.obstacles
     cloud = M.clouds[0]
+    obs = space.Obstacles((cloud,))
     cx = sum(c[0] for c in cloud.centers) / len(cloud.centers)
     cy = sum(c[1] for c in cloud.centers) / len(cloud.centers)
     a, b = (cx - 6, cy), (cx + 6, cy)

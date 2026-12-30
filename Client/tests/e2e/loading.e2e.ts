@@ -11,10 +11,10 @@ test('a carrier with room is asked about boats it could take along', async ({ pa
 	const p = await pretendGame(page, busy);
 	fleets(p, { carrier_1: 1 }, { patrol_boat: 12 });
 	await p.open();
-	const ask = page.getByRole('alertdialog'), vega = page.locator('[data-star="Vega"]');
+	const ask = page.getByRole('alertdialog'), vega = page.locator('[data-star="Regulus"]');
 	await page.locator('[data-fleet-row="c"] button').first().click();
 	await vega.click({ button: 'right' });
-	await expect(ask).toContainText("Fleet 'Deck' has no patrol boats aboard, and room for 10. You have 12 other patrol boats at 'Alcor'.");
+	await expect(ask).toContainText("Fleet 'Deck' has no patrol boats aboard, and room for 10. You have 12 other patrol boats at 'Sabik'.");
 	await page.screenshot({ path: test.info().outputPath('ask.png') });
 	await ask.getByRole('button', { name: 'Cancel' }).click();
 	await expect(ask).toHaveCount(0);
@@ -36,8 +36,8 @@ test('a carrier with room is asked about boats it could take along', async ({ pa
 	});
 	await load.click();
 	await expect(ask).toHaveCount(0);
-	await expect(page.getByRole('status')).toContainText("Fleet 'Deck' is going to 'Vega'.");
-	await expect.poll(() => moves(p)).toEqual([{ type: 'move', fleet_id: p.view.fleets[0].id, destination: 'Vega' }]);
+	await expect(page.getByRole('status')).toContainText("Fleet 'Deck' is going to 'Regulus'.");
+	await expect.poll(() => moves(p)).toEqual([{ type: 'move', fleet_id: p.view.fleets[0].id, destination: 'Regulus' }]);
 	expect(p.asked.filter((x) => x.path === 'orders').at(-1)!.body.orders).toContainEqual({ type: 'standing', fleet_id: p.view.fleets[0].id, targeting: 'weakest' });
 });
 
@@ -47,11 +47,11 @@ test('partly full: asked too, and sent as it is, once a turn', async ({ page }) 
 	await p.open();
 	const ask = page.getByRole('alertdialog');
 	await page.locator('[data-fleet-row="c"] button').first().click();
-	await page.locator('[data-star="Vega"]').click({ button: 'right' });
+	await page.locator('[data-star="Regulus"]').click({ button: 'right' });
 	await expect(ask).toContainText('has 4 patrol boats aboard and room for 6 more');
 	await expect(ask.getByRole('button', { name: 'Load 3 and send' })).toBeVisible();
 	await ask.getByRole('button', { name: 'Send with 4' }).click();
-	await expect.poll(() => moves(p)).toEqual([{ type: 'move', fleet_id: 'c', destination: 'Vega' }]);
+	await expect.poll(() => moves(p)).toEqual([{ type: 'move', fleet_id: 'c', destination: 'Regulus' }]);
 	await page.locator('[data-star="Barnard"]').click({ button: 'right' });
 	await expect.poll(() => moves(p)).toEqual([{ type: 'move', fleet_id: 'c', destination: 'Barnard' }]);
 	await expect(ask).toHaveCount(0);
@@ -63,7 +63,7 @@ test('no boats there: no question; moving a boat into a carrier offers to fill i
 	await p.open();
 	const ask = page.getByRole('alertdialog');
 	await page.locator('[data-fleet-row="c"] button').first().click();
-	await page.locator('[data-star="Vega"]').click({ button: 'right' });
+	await page.locator('[data-star="Regulus"]').click({ button: 'right' });
 	await expect.poll(() => moves(p).length).toBe(1);
 	await expect(ask).toHaveCount(0);
 	fleets(p, { carrier_1: 1, patrol_boat: 1 }, { patrol_boat: 12 });
