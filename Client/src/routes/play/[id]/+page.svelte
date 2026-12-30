@@ -138,7 +138,7 @@
 
 	async function endTurn() {
 		if (g.ending) return;
-		if (g.peek) return g.say('The production window is still open: go back to it and submit or close it first.', true);
+		if (g.peek || (producing && v.production)) return g.say('The production window is still open: go back to it and submit or close it first.', true);
 		const P = v.production;
 		// nothing done this turn although something could be: a slip of the finger, or a second click?
 		const quiet = !G.ready && !G.tutorial && !P?.submitted && !g.orders.list().length, idle = quiet ? g.words!.idle(g.fleets, g.orders).length : 0;

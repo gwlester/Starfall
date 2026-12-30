@@ -188,3 +188,50 @@ test('the production window steps aside for a look at the map, and points are fo
 	await page.getByRole('button', { name: 'Back to production' }).click();
 	await expect(page.locator('aside.sheet')).toHaveClass(/half/);
 });
+
+test('the production window is dragged by its title, and the map under it can be used', async ({ page, request }) => {
+	const id = await newGame(request, 'Drag', { scenario: 'space_gamer_2' }, 3);
+	await openGame(page, id);
+	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ }), head = dlg.locator('[data-move]');
+	const box = async () => (await dlg.boundingBox())!;
+	const drag = async (dx: number, dy: number) => {
+		const h = (await head.boundingBox())!, x = Math.max(h.x, 0) + 60, y = h.y + 20;
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		await page.mouse.move(x + dx / 2, y + dy / 2);
+		await page.mouse.move(x + dx, y + dy);
+		await page.mouse.up();
+	};
+	await unfold(dlg);
+	await dlg.getByLabel('Scouts').fill('2');
+	const was = await box();
+	await drag(150, 200);
+	const now = await box();
+	expect(Math.abs(now.x - was.x - 150)).toBeLessThan(2);
+	expect(Math.abs(now.y - was.y - 200)).toBeLessThan(2);
+	await page.screenshot({ path: test.info().outputPath('moved.png') });
+	await drag(0, 3000);                                                          // never out of reach
+	expect((await box()).y).toBeLessThan(page.viewportSize()!.height - 40);
+	const star = page.locator('[data-star] circle').first(), before = (await star.boundingBox())!;
+	const m = (await page.getByRole('application', { name: 'Star map' }).boundingBox())!;
+	await page.mouse.move(m.x + m.width / 2, m.y + m.height / 2);
+	await page.mouse.wheel(0, -300);                                              // the map can be used, and the window stays
+	await expect.poll(async () => (await star.boundingBox())!.x).not.toBe(before.x);
+	await expect(dlg).toBeVisible();
+	await page.locator('[data-end]').click();                                     // but the turn does not end behind it
+	await expect(page.getByRole('status').filter({ hasText: 'still open' })).toBeVisible();
+	const low = await box();
+	await dlg.getByRole('button', { name: 'Move this window' }).press('ArrowUp');
+	expect(Math.abs((await box()).y - low.y + 40)).toBeLessThan(2);
+	await dlg.getByRole('button', { name: 'Put back' }).click();
+	expect(Math.abs((await box()).y - was.y)).toBeLessThan(2);
+	await expect(dlg.getByLabel('Scouts')).toHaveValue('2');                      // the plan is kept
+
+	await page.setViewportSize({ width: 390, height: 844 });                      // on a phone too
+	await drag(0, 400);
+	await page.screenshot({ path: test.info().outputPath('movedphone.png') });
+	expect((await box()).y).toBeGreaterThan(300);
+	await dlg.getByRole('button', { name: 'Put back' }).click();
+	await dlg.getByRole('button', { name: 'Close' }).click();
+	await expect(dlg).toBeHidden();
+});

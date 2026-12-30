@@ -75,6 +75,30 @@
 		g.say('');
 	}
 	onDestroy(() => { if (g.peek) back(); });
+	// ---- moving the window by its title, to see the map under it; once moved, the map can be used ----
+	let dlg: HTMLElement, at = $state<{ x: number; y: number } | null>(null), grip: { x: number; y: number } | null = null;
+	/** Puts the window's corner there, with enough of its title left on the screen to take hold of again. */
+	function place(x: number, y: number) {
+		const w = dlg.offsetWidth, keep = 90;
+		at = { x: Math.max(keep - w, Math.min(innerWidth - keep, x)), y: Math.max(0, Math.min(innerHeight - 44, y)) };
+	}
+	function grab(e: PointerEvent) {
+		if (e.button !== 0 || (e.target as Element).closest('[data-put-back]')) return;
+		const r = dlg.getBoundingClientRect();
+		grip = { x: e.clientX - r.left, y: e.clientY - r.top };
+		(e.currentTarget as Element).setPointerCapture(e.pointerId);
+	}
+	function pull(e: PointerEvent) {
+		if (grip) place(e.clientX - grip.x, e.clientY - grip.y);
+	}
+	const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-40, 0], ArrowRight: [40, 0], ArrowUp: [0, -40], ArrowDown: [0, 40] };
+	function nudge(e: KeyboardEvent) {
+		const by = ARROWS[e.key];
+		if (!by) return;
+		e.preventDefault();
+		const r = dlg.getBoundingClientRect();
+		place(r.left + by[0], r.top + by[1]);
+	}
 	async function submit() {
 		if (lost && !g.view.game?.tutorial && !confirm(`${lost} EDP will be lost. Submit anyway?`)) return;      // (a lesson says itself what to buy)
 		busy = true;
@@ -88,10 +112,16 @@
 	}
 </script>
 
+<svelte:window onresize={() => at && !g.peek && place(at.x, at.y)} />
 {#if g.peek}<div class="back" role="status">Production is waiting. <button class="primary" onclick={back}>Back to production</button></div>{/if}
-<div class={["overlay", { away: g.peek }]} role="presentation" onclick={(e) => e.target === e.currentTarget && onclose()}>
-	<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="prTitle">
-		<h2 id="prTitle">Production at the end of turn {P.production_turn}</h2>
+<div class={["overlay", { away: g.peek, moved: at }]} role="presentation" onclick={(e) => !at && e.target === e.currentTarget && onclose()}>
+	<div class="dlg" bind:this={dlg} style:left={at && at.x + 'px'} style:top={at && at.y + 'px'} role="dialog" aria-modal={!at} aria-labelledby="prTitle">
+		<!-- svelte-ignore a11y_no_static_element_interactions (the button in it does the same with the arrow keys) -->
+		<div class="head" data-move onpointerdown={grab} onpointermove={pull} onpointerup={() => (grip = null)} onpointercancel={() => (grip = null)}>
+			<button class="grip" onkeydown={nudge} aria-label="Move this window with the arrow keys" title="Drag to move this window and see the map under it">✥</button>
+			<h2 id="prTitle">Production at the end of turn {P.production_turn}</h2>
+			{#if at}<button data-put-back onclick={() => (at = null)}>Put back</button>{/if}
+		</div>
 		<p class="muted">Each colony spends only its own Excess Domestic Product (EDP); unspent EDP is lost. {P.shared_research
 				? 'Your colonies share research: what any of them pays for a tech adds up, and once paid in full all have it.'
 				: 'Research progress belongs to the colony that pays it; the first colony to pay a tech in full gives it to all your colonies.'} Growth is added first. Emigrants leave in transports (1 EDP each{hold > 1 ? `, for ${hold} million people` : ''}); every 3 emigrants
@@ -218,11 +248,16 @@
 
 <style>
 	.overlay { position: fixed; inset: 0; background: #0009; z-index: 50; display: flex; align-items: center; justify-content: center; }
-	.dlg { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; width: min(760px, 96vw); max-height: 92vh; overflow: auto; }
+	.dlg { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 0 14px 14px; width: min(760px, 96vw); max-height: 92vh; overflow: auto; scroll-padding-top: 48px; }
+	.overlay.moved { background: none; pointer-events: none; }      /* the map shows, and can be used */
+	.overlay.moved .dlg { position: absolute; pointer-events: auto; box-shadow: 0 6px 24px #000a; }
 	.overlay.away { display: none; }
+	.head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0 -14px; padding: 10px 14px 6px; background: var(--panel); cursor: move; touch-action: none; user-select: none; }
+	.head h2 { flex: 1; margin: 0; }
+	.grip { padding: 2px 8px; cursor: move; touch-action: none; }
 	.back { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 50; background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; padding: 6px 10px; box-shadow: 0 4px 18px #0008; white-space: nowrap; }
 	@media (max-width: 899px) { .back { top: auto; bottom: 92px; } }      /* over the map, above the folded panels */
-	h2 { margin: 0 0 6px; font-size: 1.1em; }
+	h2 { font-size: 1.1em; }
 	.left { color: var(--accent); }
 	.look { float: right; padding: 2px 8px; font-size: 0.9em; }
 	.col { border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; margin: 8px 0; }
