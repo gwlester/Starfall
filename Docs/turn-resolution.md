@@ -99,7 +99,7 @@ Combat by points, a battle type of the game engine; the numbers are in `pack/blo
 | Scout, survey ship | 0 | 0 | 1 | 1 |
 | Transport, trader, habitat ship | 0 | 0 | 1 | 1-3 |
 
-1. **Shots.** Each point of offense a ship has left is one shot. Its standing orders (5.4) say at whom. Ships of one side know what the others of it fire at. Unarmed ships are fired at only when no warship or carrier can be.
+1. **Shots.** Each point of offense a ship has left is one shot. Its standing orders (5.4) say at whom. Ships of one side know what the others of it fire at. Unarmed ships are fired at only when no warship or carrier can be. Warships and boats screen the carriers of their side: a carrier is a target only for shots left over when each ship of the screen has been given enough to destroy it, or when there is no screen.
 2. **Fire.** All sides fire at once, one six-sided die for each shot. Badgers fire before the others.
 3. **Defense.** Each point a ship has left stops one hit a round, as its standing orders say.
 4. **Damage.** Each other hit takes one point, of offense, defense or hull by chance, in proportion to what is left. At none the ship is destroyed. For each point of damage there is also 1 chance in 100 that the ship is destroyed at once (a lucky hit).

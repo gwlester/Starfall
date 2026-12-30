@@ -229,7 +229,8 @@ It goes in rounds; after each one a side may withdraw by its standing orders. Th
 <ul><li><b>To load:</b> put patrol boats into the carrier's fleet with <b>Manage fleets here</b>. The fleet can leave if all its patrol boats have a place. Gunboats and monitors do not fit. If you move fewer boats than there is room for, you are asked whether to fill the carrier.</li>
 <li><b>Leaving with room to spare:</b> if you send off a carrier that is not full, and patrol boats of yours without a carrier are at that star, you are asked whether to take them along.</li>
 <li><b>To leave guards behind,</b> split patrol boats off at a star. To pick them up, merge them again.</li>
-<li><b>In a battle or a siege</b> the boats launch by themselves and fight. The carrier fires at nobody, but it is fired at.</li>
+<li><b>In a battle or a siege</b> the boats launch by themselves and fight. The carrier fires at nobody.</li>
+<li><b>Your warships screen the carrier.</b> While any of them fights at that star, its own boats included, the enemy cannot aim at the carrier. Only when the enemy has shots to spare, after firing enough to destroy every ship of the screen, do those go to the carrier. With no warship left, it is fired at like any other ship.</li>
 <li><b>If the carrier is lost,</b> its boats are stranded where they are. If it retreats, the boats it has launched stay behind.</li>
 <li><b>To others a carrier looks like a dreadnought,</b> and nobody sees the boats aboard, until they have launched.</li></ul>` },
 	{ id: 'standing', section: 'Fighting', title: 'Standing orders', need: 'join', game: true, body: `

@@ -148,6 +148,24 @@ def test_boats_launch_and_fight_and_a_lost_carrier_strands_them():
     assert go(g, [{"do": "move", "group": "f1", "to": b}])[1]
 
 
+def test_the_boats_screen_their_carrier():
+    for n in range(1, 13):
+        g = game(n=n)
+        a, _ = far_apart(g)
+        for s in ("p1", "p2"):
+            g.seat(s).standing |= {"withdraw": {"mode": "never"}}
+        put(g, "f1", "p1", {"carrier_1": 1, "patrol_boat": 10, "corvette": 5, "cruiser": 1}, a)
+        put(g, "f2", "p2", {"corvette": 6, "cruiser": 1}, a)
+        rounds = next(e for e in fight(g, a) if e["type"] == "battle")["rounds"]
+        assert not any("carrier_1" in r["destroyed"].get("p1", {}) for r in rounds)                   # (they are stronger: never without boats)
+    g = game()
+    a, _ = far_apart(g)
+    put(g, "f1", "p1", {"carrier_1": 1, "patrol_boat": 1}, a)
+    put(g, "f2", "p2", {"dreadnought": 3}, a)
+    rounds = next(e for e in fight(g, a) if e["type"] == "battle")["rounds"]
+    assert "carrier_1" in rounds[0]["destroyed"]["p1"]                                                 # one boat does not keep 66 shots busy
+
+
 def test_when_the_carrier_retreats_its_boats_stay():
     g = game()
     a, b = far_apart(g)
