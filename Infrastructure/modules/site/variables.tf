@@ -11,6 +11,11 @@ variable "domain" {
   type        = string
   default     = ""
 }
+variable "redirect_former" {
+  description = "Send people from the former addresses to <domain> for good (301). Only when <domain> works: until then all of them show the site."
+  type        = bool
+  default     = false
+}
 variable "former_domains" {
   description = "Addresses it had before: they send people on to `domain`."
   type        = list(string)

@@ -9,8 +9,13 @@ variable "domain" {
   type        = string
 }
 
+variable "redirect_former" {
+  description = "Send people from the former addresses to <domain> for good (301). Only when <domain> works: until then all of them show the site."
+  type        = bool
+  default     = false
+}
 variable "former_domains" {
-  description = "Addresses the site had before; each goes on pointing at CloudFront, which sends people to <domain> for good (301)."
+  description = "Addresses the site had before; each goes on pointing at CloudFront. See redirect_former."
   type        = list(string)
   default     = []
 }

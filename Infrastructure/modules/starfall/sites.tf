@@ -10,25 +10,26 @@ locals {
 }
 
 module "site" {
-  source         = "../site"
-  for_each       = local.sites
-  stage          = each.key
-  name           = each.value.name
-  domain         = each.value.domain
-  former_domains = each.value.former
-  certificate    = each.value.certificate
-  site_url       = each.value.site_url
-  mail_from      = each.value.mail_from
-  billing_mode   = each.value.billing_mode
-  subscriptions  = each.value.subscriptions
-  billing        = each.value.billing
-  table_capacity = var.table_capacity
-  lambda_memory  = var.lambda_memory
-  log_days       = var.log_days
-  packages       = var.packages
-  origin_secret  = random_password.origin.result
-  bucket         = { address = aws_s3_bucket.site.bucket_regional_domain_name, access = aws_cloudfront_origin_access_control.site.id }
-  cognito        = { pool_id = aws_cognito_user_pool.main.id, pool_arn = aws_cognito_user_pool.main.arn, client_id = aws_cognito_user_pool_client.web.id, domain = local.login_domain }
+  source          = "../site"
+  for_each        = local.sites
+  stage           = each.key
+  name            = each.value.name
+  domain          = each.value.domain
+  former_domains  = each.value.former
+  redirect_former = var.redirect_former
+  certificate     = each.value.certificate
+  site_url        = each.value.site_url
+  mail_from       = each.value.mail_from
+  billing_mode    = each.value.billing_mode
+  subscriptions   = each.value.subscriptions
+  billing         = each.value.billing
+  table_capacity  = var.table_capacity
+  lambda_memory   = var.lambda_memory
+  log_days        = var.log_days
+  packages        = var.packages
+  origin_secret   = random_password.origin.result
+  bucket          = { address = aws_s3_bucket.site.bucket_regional_domain_name, access = aws_cloudfront_origin_access_control.site.id }
+  cognito         = { pool_id = aws_cognito_user_pool.main.id, pool_arn = aws_cognito_user_pool.main.arn, client_id = aws_cognito_user_pool_client.web.id, domain = local.login_domain }
 }
 
 # There was one site once; it is the live one.

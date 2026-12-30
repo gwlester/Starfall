@@ -8,11 +8,11 @@ resource "aws_cloudfront_function" "spa" {
   name    = "${var.name}-spa"
   runtime = "cloudfront-js-2.0"
   publish = true
-  code    = templatefile("${path.module}/spa.js", {
+  code = templatefile("${path.module}/spa.js", {
     folder = var.stage
     app    = jsonencode(local.addresses.app)
     guides = jsonencode(local.addresses.guides)
-    former = jsonencode(var.former_domains)
+    former = jsonencode(var.redirect_former ? var.former_domains : [])
     domain = var.domain
   })
 }

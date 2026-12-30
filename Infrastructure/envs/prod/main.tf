@@ -26,6 +26,10 @@ variable "former_domains" {
   type    = list(string)
   default = []
 }
+variable "redirect_former" {
+  type    = bool
+  default = false
+}
 variable "owner_email" {
   type      = string
   sensitive = true
@@ -97,6 +101,7 @@ module "starfall" {
 
   domain               = var.domain
   former_domains       = var.former_domains
+  redirect_former      = var.redirect_former
   owner_email          = var.owner_email
   owner_username       = var.owner_username
   test_address         = var.test_address
