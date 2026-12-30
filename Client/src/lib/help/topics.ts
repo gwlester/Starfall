@@ -170,6 +170,7 @@ Each colony gets <b>Excess Domestic Product (EDP)</b>: 1 per million people and 
 <li><b>People and projects:</b> <b>emigrants</b> leave in new transports (1 EDP each) at that star, ready to settle elsewhere. Every 3 emigrants bring 1 extra person, up to the limit shown. What some rules of a game add, such as terraforming, is here too.</li></ul>
 <p><b>⌖ Map</b> beside a colony puts the dialog aside and marks the colony's star, so that you can look around it. <b>Back to production</b> brings the dialog back as you left it.</p>
 <p>You can also drag the dialog by its title (or press the arrow keys on its <b>✥</b> button) to see what is under it. The map can then be used while the dialog stays open. <b>Put back</b> returns it to the middle.</p>
+<p>You need not finish at once: <b>Save and close</b> keeps what you entered, on this device, until the turn is played. <b>Continue production…</b> above the fleets opens it again, and <b>Discard changes</b> drops it. Only what you submit counts.</p>
 <p>Press <b>Submit production</b> when you are done. You are asked first if EDP would be lost; you can change it until the turn is played. A colony with no plan puts its EDP into the research it paid for last.</p>` },
 	{ id: 'coordinates', section: 'Playing', title: 'Find a coordinate on the map', need: 'join', game: true, body: `
 <p>Reports give places between the stars as coordinates, as in <i>(−4.3, 7.5)</i>. To see where that is:</p>

@@ -176,6 +176,25 @@ export function toOrder(P: Json, plans: Record<string, Plan>): Json[] {
 	});
 }
 
+/** The same text for the same content, whatever order its parts were filled in. */
+const canon = (x: unknown): string => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
+
+/** Plans not submitted yet, as text to keep on the device; null when they are just what the server has. */
+export function keepPlans(P: Json, plans: Record<string, Plan>): string | null {
+	const plan = toOrder(P, plans), base = canon(toOrder(P, plansFrom(P)));
+	return canon(plan) === base ? null : JSON.stringify({ turn: P.production_turn, base, plan });
+}
+
+/** Kept plans again; null when there are none, or they are from another turn or older than what was submitted since. */
+export function keptPlans(P: Json, text: string | null): Record<string, Plan> | null {
+	try {
+		const k = JSON.parse(text || 'null');
+		return k && k.turn === P.production_turn && k.base === canon(toOrder(P, plansFrom(P))) ? plansFrom({ ...P, order: k.plan }) : null;
+	} catch {
+		return null;
+	}
+}
+
 /** One line per colony of a submitted plan. */
 export function planSummary(P: Json, plans: Record<string, Plan>, c: Json): string {
 	const o = plans[ckey(c)], bits: string[] = [];

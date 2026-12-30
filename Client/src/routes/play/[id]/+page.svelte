@@ -22,7 +22,7 @@
 	import Fold from '#lib/game/Fold.svelte';
 	import Production from '#lib/game/Production.svelte';
 	import Opening from '#lib/game/Opening.svelte';
-	import { plansFrom, planSummary } from '#lib/game/production.ts';
+	import { keptPlans, plansFrom, planSummary } from '#lib/game/production.ts';
 	import Chat from '#lib/game/panels/Chat.svelte';
 	import ManageFleets from '#lib/game/ManageFleets.svelte';
 	import Standing from '#lib/game/Standing.svelte';
@@ -113,6 +113,14 @@
 	let producing = $state(false);
 	const P = $derived(v?.production?.colonies?.length && !v.me.left && v.phase !== 'finished' ? v.production : null);
 	const plans = $derived(P?.submitted ? plansFrom(P) : null);
+	// a plan that was not submitted yet is kept on this device, for this player
+	let wrote = $state<{ key: string; text: string | null } | null>(null);
+	const keepKey = $derived(`prodPlan:${g.id}:${v?.me.id}`), kept = $derived(wrote?.key === keepKey ? wrote.text : pref(keepKey));
+	const unsent = $derived(P && kept ? keptPlans(P, kept) : null);
+	function keep(text: string | null) {
+		wrote = { key: keepKey, text };
+		try { pref(keepKey, text); } catch { /* no room: kept until the page is left */ }
+	}
 	$effect(() => {
 		if (P && !P.submitted && !G.tutorial && g.reported === v!.turn && !g.news.length && pref('prodOpened:' + g.id) !== String(P.production_turn)) {   // in a lesson the coach says when
 			pref('prodOpened:' + g.id, String(P.production_turn));
@@ -144,7 +152,9 @@
 		const quiet = !G.ready && !G.tutorial && !P?.submitted && !g.orders.list().length, idle = quiet ? g.words!.idle(g.fleets, g.orders).length : 0;
 		const none = idle ? `You have given no orders this turn, and ${idle} fleet${idle > 1 ? 's' : ''} could take some. ` : '';
 		if (P?.colonies.length && !P.submitted) {
-			if (!confirm(`${none}You have not submitted production for ${P.colonies.length} colon${P.colonies.length > 1 ? 'ies' : 'y'} that produce this turn. Unspent EDP goes to each colony's most recent research, or is lost. End the turn anyway?`)) return;
+			if (!confirm(`${none}${unsent ? 'The production you saved is not submitted, so it will not count. ' : ''}You have not submitted production for ${P.colonies.length} colon${P.colonies.length > 1 ? 'ies' : 'y'} that produce this turn. Unspent EDP goes to each colony's most recent research, or is lost. End the turn anyway?`)) return;
+		} else if (P?.submitted && unsent) {
+			if (!confirm('You changed your production after submitting it, and did not submit the changes. What you submitted before counts. End the turn anyway?')) return;
 		} else if (none && !confirm(`${none}Are you sure you want to end the turn without giving orders?`)) return;
 		await g.endTurn();
 	}
@@ -175,7 +185,7 @@
 </script>
 
 <svelte:window bind:innerWidth />
-{#if producing && P}{#key P.production_turn}<Production {g} onclose={() => (producing = false)} />{/key}{/if}
+{#if producing && P}{#key P.production_turn}<Production {g} {kept} onkeep={keep} onclose={() => (producing = false)} />{/key}{/if}
 {#if v?.opening && !v.me.left}<Opening {g} />{/if}
 {#if feedback}<Feedback {g} onclose={() => (feedback = false)} />{/if}
 {#if help}<HelpDialog {g} onclose={() => (help = false)} />{/if}
@@ -233,8 +243,11 @@
 							<b>{P.colonies.length} {P.colonies.length > 1 ? 'colonies produce' : 'colony produces'}</b> at the end of this turn:
 							{#if P.submitted}<span class="ok">submitted; you can change it until the turn ends</span>
 								{#each P.colonies as c (c.star + c.planet)}<div class="muted">{planSummary(P, plans!, c)}</div>{/each}
+								{#if unsent}<div class="err">Your later changes are saved, but not submitted.</div>{/if}
+							{:else if unsent}<span class="err">saved, but not submitted yet</span>
+								{#each P.colonies as c (c.star + c.planet)}<div class="muted">{planSummary(P, unsent, c)}</div>{/each}
 							{:else}<span class="err">not submitted yet</span>{/if}
-							<div><button onclick={() => { producing = true; g.peek = false; g.ping = null; }}>{P.submitted ? 'Change' : 'Open'} production…</button></div>
+							<div><button onclick={() => { producing = true; g.peek = false; g.ping = null; }}>{unsent ? 'Continue' : P.submitted ? 'Change' : 'Open'} production…</button></div>
 						</div>
 					{/if}
 					{#if tab === 'fleets'}

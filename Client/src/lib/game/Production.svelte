@@ -8,14 +8,21 @@
 	import Tracks from './Tracks.svelte';
 	import Pic from './Pic.svelte';
 	import { PLANET, isProject, nice, plural } from './text.ts';
-	import { DECK, FULL, INST_LABEL, SHIP_LABEL, ckey, collapses, earning, factoryCost, factoryLimit, hardwareText, holds, idle, idleText, illusionText, illusionsLeft, maskOf, most, mostAt, plansFrom, spend, swarmDone, techsAfter, toGo, toOrder, typed, worksTurns, type Plan, type Spent } from './production.ts';
+	import { DECK, FULL, INST_LABEL, SHIP_LABEL, ckey, collapses, earning, factoryCost, factoryLimit, hardwareText, holds, idle, keepPlans, keptPlans, idleText, illusionText, illusionsLeft, maskOf, most, mostAt, plansFrom, spend, swarmDone, techsAfter, toGo, toOrder, typed, worksTurns, type Plan, type Spent } from './production.ts';
 
 	import { buoysFor, edpFor, kindText, loadText } from './buoys.ts';
 	import { pathsAt, payText } from './tracks.ts';
 
-	let { g, onclose }: { g: Game; onclose: () => void } = $props();
+	let { g, kept, onkeep, onclose }: { g: Game; kept: string | null; onkeep: (text: string | null) => void; onclose: () => void } = $props();
 	const P = untrack(() => g.view.production);
-	let plans = $state<Record<string, Plan>>(plansFrom(P));
+	let plans = $state<Record<string, Plan>>(untrack(() => keptPlans(P, kept)) ?? plansFrom(P));
+	// what is not submitted yet is kept as it is typed, so that the window can be closed and opened again
+	let sent = $state(false);
+	const unsent = $derived(sent ? null : keepPlans(P, plans));
+	$effect(() => { const text = unsent; untrack(() => onkeep(text)); });
+	function discard() {
+		if (confirm(P.submitted ? 'Discard your changes and go back to the production you submitted?' : 'Discard this production plan and start again?')) plans = plansFrom(P);
+	}
 	let err = $state(''), busy = $state(false);
 	const mine = $derived(g.colorOf(g.view.me.id));
 	const techs = $derived(techsAfter(P, plans)), hold = $derived(holds(techs));
@@ -105,6 +112,7 @@
 		const r = await g.call('production', { colonies: toOrder(P, plans) });
 		busy = false;
 		if (r.ok) {
+			sent = true;
 			g.say('Production submitted. You can still change it until the turn ends.');
 			await g.refreshView();
 			onclose();
@@ -133,7 +141,9 @@
 		{#if idle(P).length}<p class="muted" data-idle>Nothing to spend: {idle(P).map(idleText).join(', ')}.</p>{/if}
 		<p class="muted">You have: {P.techs.length ? P.techs.map(nice).join(', ') : 'no technology yet'}.{[...techs].some((t) => !P.techs.includes(t) && !isProject(t)) ? ` This plan adds: ${[...techs].filter((t) => !P.techs.includes(t) && !isProject(t)).map(nice).join(', ')}.` : ''}</p>
 		{#if err}<p class="err" role="alert">{err}</p>{/if}
-		<button class="primary" data-submit-production disabled={busy} onclick={submit}>Submit production</button> <button onclick={onclose}>Close</button>
+		{#if unsent}<p class="muted" data-unsent>{P.submitted ? 'You changed this after submitting it. Until you submit again, what you submitted before counts.' : 'Not submitted yet. You can close this and finish it later in the turn, but only submitted production counts.'}</p>{/if}
+		<button class="primary" data-submit-production disabled={busy} onclick={submit}>Submit production</button> <button disabled={busy} onclick={onclose}>{unsent ? 'Save and close' : 'Close'}</button>
+		{#if unsent}<button disabled={busy} onclick={discard}>Discard changes</button>{/if}
 	</div>
 </div>
 

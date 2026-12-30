@@ -235,3 +235,56 @@ test('the production window is dragged by its title, and the map under it can be
 	await dlg.getByRole('button', { name: 'Close' }).click();
 	await expect(dlg).toBeHidden();
 });
+
+test('a production plan is saved without submitting it, and opened again', async ({ page, request }) => {
+	const id = await newGame(request, 'Save', { scenario: 'space_gamer_2' }, 3);
+	await openGame(page, id);
+	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ }), box = page.getByTestId('production'), scouts = dlg.getByLabel('Scouts');
+	const again = async () => { await box.getByRole('button', { name: 'Continue production…' }).click(); await unfold(dlg); };
+	await unfold(dlg);
+	await expect(dlg.getByRole('button', { name: 'Close', exact: true })).toBeVisible();       // nothing to save yet
+	await scouts.fill('2');
+	await expect(dlg.locator('[data-unsent]')).toContainText('only submitted production counts');
+	await dlg.locator('[data-unsent]').scrollIntoViewIfNeeded();
+	await page.screenshot({ path: test.info().outputPath('unsent.png') });
+	await dlg.getByRole('button', { name: 'Save and close' }).click();
+	await expect(box).toContainText('saved, but not submitted yet');
+	await expect(box).toContainText('2 scout');
+	await page.screenshot({ path: test.info().outputPath('saved.png') });
+	await again();
+	await expect(scouts).toHaveValue('2');
+	await scouts.fill('4');
+	await page.reload();                                                          // kept as it is typed
+	await again();
+	await expect(scouts).toHaveValue('4');
+	await dlg.getByRole('button', { name: 'Save and close' }).click();
+
+	const ask = async (text: string) => {                                         // ending the turn says so
+		const seen = page.waitForEvent('dialog').then(async (d) => { const m = d.message(); await d.dismiss(); return m; });
+		await page.locator('[data-end]').click();
+		expect(await seen).toContain(text);
+	};
+	await ask('The production you saved is not submitted');
+	await again();
+	page.once('dialog', (d) => d.accept());                                       // EDP would be lost
+	await dlg.locator('[data-submit-production]').click();
+	await expect(dlg).toBeHidden();
+	await expect(box).toContainText('submitted; you can change it');
+	await expect(box).not.toContainText('not submitted');
+
+	await box.getByRole('button', { name: 'Change production…' }).click();        // changed after submitting
+	await unfold(dlg);
+	await expect(scouts).toHaveValue('4');
+	await scouts.fill('1');
+	await dlg.getByRole('button', { name: 'Save and close' }).click();
+	await expect(box).toContainText('Your later changes are saved, but not submitted');
+	await expect(box).toContainText('4 scout');
+	await ask('What you submitted before counts');
+	await again();
+	await expect(scouts).toHaveValue('1');
+	page.once('dialog', (d) => d.accept());
+	await dlg.getByRole('button', { name: 'Discard changes' }).click();
+	await expect(scouts).toHaveValue('4');
+	await dlg.getByRole('button', { name: 'Close', exact: true }).click();
+	await expect(box).not.toContainText('later changes');
+});

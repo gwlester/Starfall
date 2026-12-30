@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { earning, hardwareText, idle, idleText, ckey, factoryCost, factoryLimit, most, mostAt, openingCost, planSummary, plansFrom, shipCost, spend, techsAfter, toGo, toOrder, worksTurns } from './production.ts';
+import { earning, hardwareText, idle, idleText, keepPlans, keptPlans, ckey, factoryCost, factoryLimit, most, mostAt, openingCost, planSummary, plansFrom, shipCost, spend, techsAfter, toGo, toOrder, worksTurns } from './production.ts';
 
 const P = {
 	techs: ['industrial_technology'],
@@ -12,6 +12,18 @@ const P = {
 };
 
 describe('production', () => {
+	it('keeps a plan that is not submitted, for this turn and until something else is submitted', () => {
+		const Q = { ...P, production_turn: 4 }, pl = plansFrom(Q);
+		expect(keepPlans(Q, pl)).toBe(null);                                      // just what the server has
+		pl['Vega#1'].ships = { corvette: 0, scout: 3 };
+		expect(keepPlans(Q, pl)).toBe(null);
+		pl['Alcor#0'].research = { robotic_industry: 7 };
+		const text = keepPlans(Q, pl)!;
+		expect(toOrder(Q, keptPlans(Q, text)!)).toEqual(toOrder(Q, pl));
+		expect(keptPlans({ ...Q, production_turn: 8 }, text)).toBe(null);
+		expect(keptPlans({ ...Q, order: [] }, text)).toBe(null);
+		expect([keptPlans(Q, null), keptPlans(Q, 'nonsense')]).toEqual([null, null]);
+	});
 	it('says what is bought, and which colonies have nothing to spend', () => {
 		const pl = plansFrom(P), poor = { ...P.colonies[0], ip: 0, pays_ip: false, population_after_growth: 130, collapse: { at: 120, to: 3 }, mask_offer: { now: 'weak', cost: 3, kinds: ['weak'] } };
 		expect(hardwareText(pl['Vega#1'])).toBe('3 scouts, 2 factories');
