@@ -4,7 +4,8 @@ import type { Json } from '../api.ts';
 import { deckOf } from './production.ts';
 
 export type Ships = Record<string, number>;
-export interface Column { id: string | null; name: string; orig: Ships; ships: Ships }
+/** `was`: the name an existing fleet had. */
+export interface Column { id: string | null; name: string; was?: string; orig: Ships; ships: Ships }
 
 const total = (s: Ships) => Object.values(s).reduce((a, b) => a + b, 0);
 
@@ -52,6 +53,33 @@ export function reorgOrders(cols: Column[], newId: () => string): Json[] {
 		}
 	});
 	return [...out, ...merges];
+}
+
+export type NewName = { fleet_id: string; name: string };
+const tidy = (s: string) => s.replace(/\s+/g, ' ').trim();
+/** The renames that go with `orders` (reorgOrders of the same columns; a merge brings its name along). No two fleets of a player may have
+ * the same name, so a fleet whose old name another one is to get steps `aside` before the ships move; the names of the fleets that stay
+ * follow `after` it. `others`: the names of the player's other fleets. */
+export function renames(cols: Column[], orders: Json[], others: string[]): { bad?: string; aside: NewName[]; after: NewName[] } {
+	const stay = cols.filter((c) => total(c.ships) > 0), low = (s: string) => tidy(s).toLowerCase(), used = new Set(others.map(low)), wanted = new Set<string>();
+	for (const c of stay) {
+		const name = tidy(c.name);
+		if (!name && !c.id) continue;                                 // a new fleet without a name gets one
+		if (!name || name.length > 30) return { bad: 'A fleet name has 1 to 30 characters.', aside: [], after: [] };
+		if (used.has(low(name)) || wanted.has(low(name))) return { bad: `You already have a fleet called '${name}'.`, aside: [], after: [] };
+		wanted.add(low(name));
+	}
+	const was = (c: Column) => c.was ?? c.name, merged = new Set(orders.flatMap((o) => (o.type === 'merge' ? o.fleet_ids : [])));
+	for (const c of cols) if (c.id) used.add(low(was(c)));
+	const free = () => {
+		let n = 1;
+		while (used.has(`moving ${n}`) || wanted.has(`moving ${n}`)) n++;
+		used.add(`moving ${n}`);
+		return `Moving ${n}`;
+	};
+	const aside = cols.filter((c) => c.id && stay.some((x) => x !== c && low(x.name) === low(was(c)))).map((c) => ({ fleet_id: c.id!, name: free() }));
+	const after = stay.filter((c) => c.id && !merged.has(c.id) && tidy(c.name) !== was(c)).map((c) => ({ fleet_id: c.id!, name: tidy(c.name) }));
+	return { aside, after };
 }
 
 /** Move n ships of type t from column `from` to column `to` ('new' adds a column). Returns the new columns. */

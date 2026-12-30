@@ -144,7 +144,7 @@ Tap a name to show it on the map.</p>` },
 <li>People over a planet's capacity die at the end of the turn.</li></ul>` },
 	{ id: 'fleets', section: 'Playing', title: 'Split, merge and rename fleets', need: 'join', game: true, body: `
 <p>Select a fleet and press <b>Manage fleets here…</b>. Every fleet at that star is a column: drag ships between them, or tap ships and then tap a column.
-Drop them on <b>+ New fleet</b> to split some off. Press <b>Apply now</b>: the change takes effect at once, so the new fleets can be sent straight away. <b>Rename</b> gives a fleet a name of your own.</p>
+Drop them on <b>+ New fleet</b> to split some off. Press <b>Apply now</b>: the change takes effect at once, so the new fleets can be sent straight away. To give a fleet another name, change it at the top of its column, or press <b>Rename</b> in the fleet's orders. No two of your fleets can have the same name.</p>
 <p>You can have at most 15 fleets.</p>` },
 	{ id: 'colonies', section: 'Playing', title: 'Your colonies', need: 'join', game: true, body: `
 <p>The <b>Colonies</b> panel lists each colony: population, factories, defenses, and when it next produces.

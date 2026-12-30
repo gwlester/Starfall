@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveShips, reorgOrders, type Column, fillUp, loadOrders, roomFor } from './manage.ts';
+import { moveShips, reorgOrders, type Column, fillUp, loadOrders, renames, roomFor } from './manage.ts';
 
 const ids = () => { let n = 0; return () => 'n' + ++n; };
 
@@ -35,6 +35,34 @@ describe('reorganizing fleets', () => {
 		expect(c[2].ships.corvette).toBe(2);
 		expect(moveShips(c, 2, 'corvette', 0, 2)).toHaveLength(2);
 		expect(moveShips(two, 0, 'scout', 0, 1)).toBe(two);
+	});
+});
+
+describe('naming fleets', () => {
+	const col = (id: string | null, name: string, was = name, now = 2, orig = 2): Column => ({ id, name, was, orig: { scout: orig }, ships: { scout: now } });
+	const go = (cols: Column[], others: string[] = []) => renames(cols, reorgOrders(cols, ids()), others);
+	it('nothing changed: nothing to do', () => {
+		expect(go([col('a', 'A'), col('b', 'B')], ['C'])).toEqual({ aside: [], after: [] });
+	});
+	it('a new name, tidied; another case of the same name is a change too', () => {
+		expect(go([col('a', '  Home   guard ', 'A'), col('b', 'b', 'B')]).after).toEqual([{ fleet_id: 'a', name: 'Home guard' }, { fleet_id: 'b', name: 'b' }]);
+	});
+	it('refuses names that are empty, too long or taken', () => {
+		expect(go([col('a', ' ', 'A')]).bad).toContain('1 to 30');
+		expect(go([col('a', 'x'.repeat(31), 'A')]).bad).toContain('1 to 30');
+		expect(go([col('a', 'far', 'A')], ['Far']).bad).toBe("You already have a fleet called 'far'.");
+		expect(go([col('a', 'B', 'A'), col('b', 'B')]).bad).toContain("called 'B'");
+		expect(go([col('a', '', 'A', 0, 0), col(null, '', '', 2, 0), col(null, '', '', 2, 0)]).bad).toBeUndefined();      // an emptied one goes, new ones get a name
+	});
+	it('two fleets swap their names', () => {
+		expect(go([col('a', 'B', 'A'), col('b', 'A', 'B')], ['Moving 1'])).toEqual({ aside: [{ fleet_id: 'a', name: 'Moving 2' }, { fleet_id: 'b', name: 'Moving 3' }],
+			after: [{ fleet_id: 'a', name: 'B' }, { fleet_id: 'b', name: 'A' }] });
+	});
+	it('a new fleet takes the old name of one that stays, and a merged one brings its name along', () => {
+		expect(go([col('a', 'Rest', 'A', 1, 2), col(null, 'A', '', 1, 0)])).toEqual({ aside: [{ fleet_id: 'a', name: 'Moving 1' }], after: [{ fleet_id: 'a', name: 'Rest' }] });
+		const joined = [col('a', 'New', 'A', 3, 2), col('b', 'B', 'B', 1, 2)];
+		expect(go(joined)).toEqual({ aside: [], after: [] });
+		expect(reorgOrders(joined, ids()).at(-1)).toMatchObject({ type: 'merge', name: 'New' });
 	});
 });
 

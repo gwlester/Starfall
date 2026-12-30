@@ -67,6 +67,36 @@ test('manage fleets: split five transports into a new fleet', async ({ page }) =
 	await expect(page.getByRole('button', { name: /Fleet 'Settlers'/ })).toContainText('5 transport');
 });
 
+test('manage fleets: existing fleets get new names, swapped ones too, along with a split', async ({ page, request }) => {
+	await openGame(page, await newGame(request, 'Names', { opening_purchase: false }));
+	const card = (name: string) => page.getByRole('button', { name: new RegExp(`Fleet '${name}'`) }), dlg = page.getByRole('dialog', { name: /Manage fleets/ });
+	const nameOf = (name: string) => dlg.getByLabel(`Name of fleet '${name}'`);
+	const manage = async (name: string) => { await card(name).click(); await page.getByRole('button', { name: 'Manage fleets here…' }).click(); };
+	await manage('Corvettes');
+	await nameOf('Corvettes').fill('Scouts');
+	await dlg.getByRole('button', { name: 'Apply now' }).click();
+	await expect(dlg.getByRole('alert')).toContainText("You already have a fleet called 'Scouts'.");
+	await nameOf('Corvettes').fill('Home guard');
+	await dlg.getByRole('button', { name: 'Apply now' }).click();
+	await expect(page.getByRole('status')).toContainText("Renamed to 'Home guard'.");
+	await expect(card('Home guard')).toBeVisible();
+	await page.getByRole('button', { name: 'Manage fleets here…' }).click();        // still selected: the two swap names, and a new fleet splits off
+	await nameOf('Home guard').fill('Scouts');
+	await nameOf('Scouts').fill('Home guard');
+	await dlg.locator('[data-col]').filter({ has: page.getByRole('button', { name: /corvette/ }) }).getByRole('button', { name: /corvette/ }).click();
+	await dlg.locator('[data-col="add"]').click();
+	await dlg.getByLabel('New fleet name').fill('Corvettes');
+	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/names.png` });
+	await dlg.getByRole('button', { name: 'Apply now' }).click();
+	await expect(dlg).toHaveCount(0);
+	await expect(card('Scouts')).toContainText('corvette');
+	await expect(card('Corvettes')).toContainText('1 corvette');
+	await expect(card('Home guard')).toContainText('scout');
+	await expect(card('Moving')).toHaveCount(0);
+	await page.reload();
+	await expect(card('Home guard')).toContainText('scout');
+});
+
 test("a closed fleet card shows this turn's order, and the map its route, also after saving and a reload", async ({ page }) => {
 	await openDemo(page);
 	const card = page.locator('[data-fleet-row]').filter({ hasText: "Fleet 'Corvettes'" });

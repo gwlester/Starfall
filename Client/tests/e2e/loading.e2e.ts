@@ -71,7 +71,7 @@ test('no boats there: no question; moving a boat into a carrier offers to fill i
 	await page.locator('[data-fleet-row="c"] button').first().click();
 	await page.locator('[data-manage]').first().click();
 	const box = page.getByRole('dialog', { name: /Manage fleets/ }), deck = box.locator('[data-col="c"]'), post = box.locator('[data-col="b"]');
-	const move = async () => { await post.locator('.chip').click(); await deck.locator('b').click(); };
+	const move = async () => { await post.locator('.chip').click(); await deck.getByLabel(/^Name of fleet/).click(); };
 	await move();
 	await expect(ask).toContainText('There is room for 9 more patrol boats, and you are moving 1 of 12.');
 	await page.screenshot({ path: test.info().outputPath('fill.png') });

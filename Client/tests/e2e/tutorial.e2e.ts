@@ -117,7 +117,7 @@ test('the battles lesson: merge warships, take the outpost, see it held', async 
 	await page.getByRole('button', { name: 'Manage fleets here…' }).click();
 	const dlg = page.getByRole('dialog');
 	await dlg.getByRole('button', { name: '1 cruiser' }).click();
-	await dlg.locator('[data-col]').filter({ hasText: 'Corvettes' }).click();
+	await dlg.getByLabel("Name of fleet 'Corvettes'").click();
 	await dlg.getByRole('button', { name: 'Apply now' }).click();
 	await at('attack');
 	await page.locator('[data-star="Barnard"]').click({ button: 'right' });
