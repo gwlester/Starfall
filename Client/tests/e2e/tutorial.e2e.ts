@@ -173,6 +173,7 @@ test('the standing orders lesson: empire and fleet orders, a probe that pulls ba
 	await page.getByRole('tab', { name: 'More' }).click();
 	await at('empire');
 	const panel = page.getByRole('tabpanel');
+	await panel.getByRole('heading', { name: 'Standing orders' }).click();         // as the coach says: the sections start closed
 	await panel.getByLabel('Withdraw').selectOption('rounds');
 	await panel.getByLabel('N', { exact: true }).fill('1');
 	await panel.getByRole('button', { name: 'Use these orders' }).click();

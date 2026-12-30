@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { newGame, openGame } from './util.ts';
+import { newGame, openGame, openMore } from './util.ts';
 
 // The optional rule Foresight and deception. The research takes many turns, so the test puts its results into what the page is told.
 test('what was seen last, statistics, forecasts, and the standing orders that deceive', async ({ page, request }) => {
@@ -54,7 +54,7 @@ test('what was seen last, statistics, forecasts, and the standing orders that de
 	await expect(st.locator('summary')).toContainText("forecasts show it going to 'Vega'; forecasts show it coming from 'Vega'");
 	await page.screenshot({ path: test.info().outputPath('orders.png') });
 
-	await page.getByRole('tab', { name: 'More' }).click();
+	await openMore(page);
 	await expect(page.locator('[data-stat]')).toContainText('at least 3 points: 1 colony at 1 star, 40 million people in all; the oldest report is from turn 1.');
 	await expect(page.locator('[data-foretold]')).toContainText('Has speed 3. Pays for shields (12 EDP so far).');
 	await page.locator('[data-stat]').scrollIntoViewIfNeeded();

@@ -19,6 +19,7 @@
 	import Stars from '#lib/game/panels/Stars.svelte';
 	import EndScreen from '#lib/game/panels/EndScreen.svelte';
 	import FleetOrders from '#lib/game/FleetOrders.svelte';
+	import Fold from '#lib/game/Fold.svelte';
 	import Production from '#lib/game/Production.svelte';
 	import Opening from '#lib/game/Opening.svelte';
 	import { plansFrom, planSummary } from '#lib/game/production.ts';
@@ -246,15 +247,16 @@
 					{:else if tab === 'chat'}<Chat {g} />
 					{:else if tab === 'history'}<History {g} />
 					{:else}
-						<h3>Score</h3><Score {g} />
-						{#if canEnd}<h3>Standing orders</h3><Standing {g} />{/if}
-						<h3>Players</h3><Players {g} />
-						<h3>This game</h3>
-						<div class="row">
-							{#if !app.guest}<button onclick={() => (feedback = true)}>Feedback…</button>{/if}
-							{#if G.tutorial}<button onclick={restartTutorial}>Restart the tutorial</button>{/if}
-							{#if !v.me.left && v.phase !== 'finished'}<button onclick={resign}>Resign…</button>{/if}
-						</div>
+						<Fold {g} id="more:score">{#snippet line()}<h3>Score</h3>{/snippet}<Score {g} /></Fold>
+						{#if canEnd}<Fold {g} id="more:standing">{#snippet line()}<h3>Standing orders</h3>{/snippet}<Standing {g} /></Fold>{/if}
+						<Fold {g} id="more:players">{#snippet line()}<h3>Players</h3>{/snippet}<Players {g} /></Fold>
+						<Fold {g} id="more:game">{#snippet line()}<h3>This game</h3>{/snippet}
+							<div class="row">
+								{#if !app.guest}<button onclick={() => (feedback = true)}>Feedback…</button>{/if}
+								{#if G.tutorial}<button onclick={restartTutorial}>Restart the tutorial</button>{/if}
+								{#if !v.me.left && v.phase !== 'finished'}<button onclick={resign}>Resign…</button>{/if}
+							</div>
+						</Fold>
 					{/if}
 				</div>
 			</aside>

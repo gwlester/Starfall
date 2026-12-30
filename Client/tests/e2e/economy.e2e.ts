@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { asDevUser, newGame, openGame, payFor, unfold } from './util.ts';
+import { asDevUser, newGame, openGame, openMore, payFor, unfold } from './util.ts';
 
 // The optional rules Agriculture, Terraforming and Trade, and games of any length.
 
@@ -35,13 +35,13 @@ test('traders are bought in the production dialog, and the new research paths ar
 	await page.getByRole('button', { name: "Send 'Small Traders' here" }).click();
 	await expect(page.locator('[data-card="Sirius"]')).toContainText('traders go only to stars you have explored or been told about');
 	// what my warships do with traders they catch
-	await page.getByRole('tab', { name: 'More' }).click();
+	await openMore(page);
 	await page.getByLabel('Enemy traders').selectOption('capture');
 	await page.getByLabel('Traders and transports when outnumbered').selectOption('scatter');
 	await page.getByRole('button', { name: 'Use these orders' }).click();
 	await expect(page.getByTestId('save')).toHaveText('Orders saved');
 	await page.reload();
-	await page.getByRole('tab', { name: 'More' }).click();
+	await openMore(page);
 	await expect(page.getByText(/unarmed ships scatter/).first()).toBeAttached();
 	await expect(page.getByText(/enemy traders: make them heave to/).first()).toBeAttached();
 });

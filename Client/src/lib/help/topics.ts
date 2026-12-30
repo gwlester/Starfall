@@ -27,7 +27,7 @@ or sooner if someone reaches a way to win the game's creator chose.</p>` },
 <li><b>Research:</b> see the technologies, pay for one at production, and use it.</li>
 <li><b>Standing orders:</b> decide how your fleets fight when you are not there, for the empire and for one fleet.</li></ol>
 <p>A box on the map says what to do next and the place to do it glows. A wrong tap is explained (and a wrong move undone), and End turn waits until the turn's steps are done.
-Hide the box with <b>Hide</b> to see the map. <b>Continue</b> picks up where you left off; <b>Start again</b> (or <b>More → Restart the tutorial</b> in the game) begins the lesson anew.
+Hide the box with <b>Hide</b> to see the map. <b>Continue</b> picks up where you left off; <b>Start again</b> (or <b>More → This game → Restart the tutorial</b> in the game) begins the lesson anew.
 When a lesson is done you can keep playing that game as long as you like.</p>
 <p><b>No account yet?</b> Press <b>Try the tutorial</b> on the sign-in or Help page. You play as a guest: the lessons only, kept in this browser
 until a week after you last play. <b>Create an account</b> from the Lessons page while still a guest and your lessons move to it.</p>` },
@@ -111,7 +111,7 @@ The link opens the game; a friend without an account signs in or registers there
 	{ id: 'screen', section: 'Playing', title: 'The game screen', need: 'join', game: true, body: `
 <ul><li><b>Top bar:</b> your race, the turn, your ships' speed and range, a 📣 count of announcements, whether your orders are saved, and <b>End turn</b>.</li>
 <li><b>Map:</b> drag to move. To zoom, use the <b>+</b> and <b>−</b> buttons on the map, the scroll wheel of your mouse, or pinch with two fingers on a touch screen. The <b>⤢</b> button shows the whole map; <b>⇄</b> flips it (see <i>Flip the map</i>). <b>⌖</b> finds a point by its coordinates (see <i>Find a coordinate on the map</i>). Tap a star to see what you know about it.</li>
-<li><b>Panels</b> (on a phone, drag the bar at the bottom up): Fleets, Colonies, Stars, Research, Chat, History, and More (score, standing orders, players, feedback, resign).</li></ul>` },
+<li><b>Panels</b> (on a phone, drag the bar at the bottom up): Fleets, Colonies, Stars, Research, Chat, History, and More. <b>More</b> has four sections, <b>Score</b>, <b>Standing orders</b>, <b>Players</b> and <b>This game</b>; they start closed, and a press on a section's title opens or closes it.</li></ul>` },
 	{ id: 'turn', section: 'Playing', title: 'Orders and ending your turn', need: 'join', game: true, body: `
 <p>Every order you give is <b>saved by itself</b> (the top bar says <i>Orders saved</i>); there is no send button. Change your mind as often as you like until the turn is played.</p>
 <p>When you are done, press <b>End turn</b>. The turn is played when everyone has ended it, or when its time limit runs out.
@@ -158,8 +158,8 @@ A colony shown <span class="err">held by</span> someone has been conquered; take
 or when it is empty and you have ships there (and no enemy is there, if you only have a colony on another planet of that star).</p>
 <p>The game ends at its last turn, when someone reaches a way to win, or when only one person is left playing. Then everyone sees the full standings.</p>` },
 	{ id: 'leave', section: 'Playing', title: 'Resign or send feedback', need: 'join', game: true, body: `
-<p><b>More → Resign…</b> leaves the game; your empire is handled as the creator chose. You can still look around and read the chat. The creator may let you back in.</p>
-<p><b>More → Feedback…</b> sends a bug report, an idea or a rules question to the admins. Outside a game, use <b>Feedback</b> at the top of any page.</p>` },
+<p><b>More → This game → Resign…</b> leaves the game; your empire is handled as the creator chose. You can still look around and read the chat. The creator may let you back in.</p>
+<p><b>More → This game → Feedback…</b> sends a bug report, an idea or a rules question to the admins. Outside a game, use <b>Feedback</b> at the top of any page.</p>` },
 
 	// ---- Production and research ----
 	{ id: 'production', section: 'Production and research', title: 'Production', need: 'join', game: true, body: `

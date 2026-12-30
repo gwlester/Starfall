@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { payFor, unfold } from './util.ts';
+import { openMore, payFor, unfold } from './util.ts';
 import { busy, colony, other, planet, pretendGame } from './pretend.ts';
 
 // The game screen in situations that take many turns to reach (tests/e2e/pretend.ts makes up the server's answers).
@@ -140,7 +140,7 @@ test('Capture the Flag: load the capital, carry it and land it', async ({ page }
 	await page.getByRole('button', { name: /Fleet 'Settlers'/ }).click();
 	await page.getByRole('button', { name: 'Land the capital' }).click();
 	await expect(page.getByText('Landing at planet 1 planned')).toBeVisible();
-	await page.getByRole('tab', { name: 'More' }).click();
+	await openMore(page);
 	await expect(page.getByText("travelling on fleet 'Settlers'")).toBeVisible();
 	p.view.colonies = [];
 	await page.getByRole('tab', { name: 'Fleets' }).click();
@@ -158,7 +158,7 @@ test('the score, the ways to win and the players', async ({ page }) => {
 	p.view.limits = { turns: null, win_conditions: [{ id: 'terran6', name: '6 terran planets' }, { id: 'pop500', name: '500 million people' }, { id: 'odd', name: 'Another way' }] };
 	await p.open();
 	await expect(page.getByTestId('status')).not.toContainText(' of ');
-	await page.getByRole('tab', { name: 'More' }).click();
+	await openMore(page);
 	const panel = page.getByRole('tabpanel');
 	await expect(panel).toContainText('1 point:');
 	await expect(panel).toContainText('No turn limit');
@@ -316,6 +316,7 @@ test('leaving a game: removed players look on, and resigning asks first', async 
 	p.view.game.kicked_policy = 'odd';
 	await page.getByRole('tab', { name: 'More' }).click();
 	await page.reload();
+	await openMore(page);
 	let yes = false;
 	const said: string[] = [];
 	page.on('dialog', (d) => { said.push(d.message()); return yes ? d.accept() : d.dismiss(); });
@@ -600,7 +601,7 @@ test('the tutorial restarts, and a refused step explains itself', async ({ page 
 	const p = await pretendGame(page, busy);
 	p.view.game.tutorial = { lesson: 'first', name: 'First steps', step: 0, steps: [{ id: 'a', do: 'read', title: 'Look', text: 'Look around.' }, { id: 'b', do: 'read', title: 'More', text: 'More.' }] };
 	await p.open();
-	await page.getByRole('tab', { name: 'More' }).click();
+	await openMore(page);
 	const said: string[] = [];
 	let yes = false;
 	page.on('dialog', (d) => { said.push(d.message()); return yes ? d.accept() : d.dismiss(); });
@@ -651,7 +652,7 @@ test('small things on the game screen', async ({ page }) => {
 	await expect(page.locator('[data-card]')).toHaveCount(0);
 	await page.locator('[data-fleet="y"]').click({ force: true });
 	await page.locator('[data-fleet="x"]').click({ force: true });
-	await page.getByRole('tab', { name: 'More' }).click();
+	await openMore(page);
 	await expect(page.getByRole('tabpanel')).toContainText('10 terran planets');
 	// the server goes away: the turn does not end
 	await page.getByRole('tab', { name: 'Fleets' }).click();
@@ -702,7 +703,7 @@ test('bioweapons: the plagues I hold, a release, a project with a delay, standin
 	await pick.selectOption('');
 	await expect.poll(() => p.asked.filter((a) => a.path === 'orders').at(-1)?.body.orders).toEqual([]);
 
-	await page.getByRole('tab', { name: 'More' }).click();
+	await openMore(page);
 	await page.getByLabel('Scouts of others at my colonies').selectOption('forbid');
 	await page.getByLabel(/Quarantine/).check();
 	await page.getByRole('button', { name: 'Use these orders' }).click();

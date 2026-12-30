@@ -43,6 +43,11 @@ export async function unfold(where: Locator) {
 	await expect(where.locator('details.fold').first()).toBeVisible();
 	await where.locator('details.fold').evaluateAll((all) => all.forEach((d) => ((d as HTMLDetailsElement).open = true)));
 }
+/** The More tab of a game, with its sections open (they start closed). */
+export async function openMore(page: Page) {
+	await page.getByRole('tab', { name: /^More/ }).click();
+	await unfold(page.getByRole('tabpanel'));
+}
 /** Put EDP into a technology in the production window, whose sections are open. */
 export async function payFor(where: Locator, tech: string, ip: number) {
 	const t = where.locator(`[data-tech="${tech}"]`);

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { openDemo } from './util.ts';
+import { openDemo, openMore } from './util.ts';
 
 // Step 2 of the new client (R40-2): the game screen, looking only.
 
@@ -22,11 +22,32 @@ test('the game screen shows the map, my fleets and the panels', async ({ page })
 
 	await page.getByRole('tab', { name: 'Research' }).click();
 	await expect(page.getByRole('heading', { name: 'Ship speed' })).toBeVisible();
-	await page.getByRole('tab', { name: 'More' }).click();
+	await openMore(page);
 	await expect(page.getByText('0 points')).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Players' })).toBeVisible();
 	await page.getByRole('tab', { name: 'History' }).click();
 	await expect(page.getByText('Nothing yet')).toBeVisible();
+	await page.getByRole('tab', { name: 'Fleets' }).click();
+});
+
+test('the sections of More start closed, and stay as the player left them', async ({ page }) => {
+	await openDemo(page);
+	const more = page.getByRole('tab', { name: 'More' }), panel = page.getByRole('tabpanel'), open = panel.locator('details.fold[open]');
+	await more.click();
+	await expect(panel.locator('details.fold > summary')).toHaveText(['Score', 'Standing orders', 'Players', 'This game']);
+	await expect(open).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Resign…' })).toBeHidden();
+	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/more-closed.png` });
+	await panel.getByRole('heading', { name: 'Score' }).click();
+	await panel.getByRole('heading', { name: 'This game' }).click();
+	await expect(page.getByText('0 points')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Resign…' })).toBeVisible();
+	if (process.env.SF_SHOTS) await page.screenshot({ path: `${process.env.SF_SHOTS}/more-open.png` });
+	await page.getByRole('tab', { name: 'Stars' }).click();
+	await more.click();
+	await expect(open).toHaveCount(2);
+	await panel.getByRole('heading', { name: 'Score' }).click();
+	await expect(open).toHaveCount(1);
 	await page.getByRole('tab', { name: 'Fleets' }).click();
 });
 

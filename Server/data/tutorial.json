@@ -477,9 +477,10 @@
             "withdraw.n": 1
           },
           "highlight": [
+            "[data-fold='more:standing'] > summary",
             "[data-standing-use]"
           ],
-          "say": "Set <b>Withdraw</b> to <b>after N rounds</b> with N = <b>1</b>, and press <b>Use these orders</b>. Your fleets will now fight one round and then pull back. Leave the other choices as they are."
+          "say": "Press <b>Standing orders</b> to open that section. Set <b>Withdraw</b> to <b>after N rounds</b> with N = <b>1</b>, and press <b>Use these orders</b>. Your fleets will now fight one round and then pull back. Leave the other choices as they are."
         },
         {
           "id": "select",

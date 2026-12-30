@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { newGame, openDemo, openGame } from './util.ts';
+import { newGame, openDemo, openGame, openMore } from './util.ts';
 
 // Step 5 of the new client (R40-2): chat, standing orders, feedback, resigning.
 
@@ -22,7 +22,7 @@ test('a chat message reaches another player, who sees it as unread', async ({ pa
 
 test('standing orders for the empire and for one fleet are saved with the orders', async ({ page }) => {
 	await openDemo(page);
-	await page.getByRole('tab', { name: 'More' }).click();
+	await openMore(page);
 	await page.getByLabel('In battle').selectOption('weakest');
 	await page.getByRole('button', { name: 'Use these orders' }).click();
 	await expect(page.getByTestId('save')).toHaveText('Orders saved');
@@ -41,7 +41,7 @@ test('standing orders for the empire and for one fleet are saved with the orders
 
 test('feedback is sent from the game', async ({ page }) => {
 	await openDemo(page);
-	await page.getByRole('tab', { name: 'More' }).click();
+	await openMore(page);
 	await page.getByRole('button', { name: 'Feedback…' }).click();
 	await page.getByLabel('Your feedback').fill('The map is lovely.');
 	await page.getByRole('dialog').getByRole('button', { name: 'Send' }).click();
@@ -52,7 +52,7 @@ test('feedback is sent from the game', async ({ page }) => {
 test('a player resigns and can still look around', async ({ page, request }) => {
 	const id = await newGame(request, 'Resign me', { scenario: 'space_gamer_2' });
 	await openGame(page, id);
-	await page.getByRole('tab', { name: 'More' }).click();
+	await openMore(page);
 	page.on('dialog', (d) => d.accept());
 	await page.getByRole('button', { name: 'Resign…' }).click();
 	await expect(page.getByRole('status')).toContainText('You have resigned.');

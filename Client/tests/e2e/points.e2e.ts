@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures.ts';
-import { newGame, openGame } from './util.ts';
+import { newGame, openGame, openMore } from './util.ts';
 
 // Battles by points: how each warship divides its offense and defense, and damaged ships. Damage is put into what the page is told.
 test('standing orders divide offense and defense, and a fleet shows its damaged ships', async ({ page, request }) => {
@@ -22,8 +22,7 @@ test('standing orders divide offense and defense, and a fleet shows its damaged 
 	await page.screenshot({ path: test.info().outputPath('damage.png') });
 	await own.locator('[data-standing-use]').click();
 	await expect(own.locator('summary')).toContainText('divide fire evenly over all');
-	await page.getByRole('tab', { name: /More/ }).click();
-	await page.getByText('Standing orders', { exact: true }).first().click();
+	await openMore(page);
 	await page.getByLabel("Each warship's defense").last().selectOption('even');
 	await page.screenshot({ path: test.info().outputPath('standing.png') });
 	const saved = page.waitForRequest((r) => r.url().includes('/ask/orders') && r.method() === 'POST' && JSON.stringify(r.postDataJSON()).includes('"defense":"even"'));
