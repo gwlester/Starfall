@@ -6,7 +6,7 @@ The name was Starfall until December 2026; the code, the storage and the AWS nam
 
 ## Status
 
-Live on AWS at <https://starfall.kng-consulting.com> since 2026-12-23. It also runs on a local server ([Docs/local-server.md](Docs/local-server.md)). See [ProjectManagement/roadmap.md](ProjectManagement/roadmap.md).
+Live on AWS at <https://sunbarons.kng-consulting.com> since 2026-12-23. It also runs on a local server ([Docs/local-server.md](Docs/local-server.md)). See [ProjectManagement/roadmap.md](ProjectManagement/roadmap.md).
 
 ## Layout
 

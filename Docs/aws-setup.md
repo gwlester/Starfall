@@ -1,6 +1,6 @@
 # Putting Sun Barons on AWS
 
-Sun Barons goes into the KnG account at `https://starfall.kng-consulting.com`. Already done for you: the tools are
+Sun Barons goes into the KnG account at `https://sunbarons.kng-consulting.com`. Already done for you: the tools are
 installed, the free allowances fit, Terraform keeps its state in KnG's state bucket, and the settings files
 `Infrastructure/envs/prod/backend.hcl` and `terraform.tfvars` are filled in (gitignored; never commit them).
 
@@ -40,7 +40,7 @@ Wait for `ISSUED` (5–30 minutes):
 
 ```sh
 aws acm list-certificates --region us-east-1 \
-  --query "CertificateSummaryList[?DomainName=='starfall.kng-consulting.com'].Status"
+  --query "CertificateSummaryList[?DomainName=='sunbarons.kng-consulting.com'].Status"
 ```
 
 ## 4. Stage 2: the site's address
@@ -62,7 +62,7 @@ At GoDaddy: Name `auth.starfall`, Value = the `auth_dns` output.
 
 ## 7. First sign-in
 
-Open `https://starfall.kng-consulting.com` → **Sign in** → your user name and the temporary password → choose a
+Open `https://sunbarons.kng-consulting.com` → **Sign in** → your user name and the temporary password → choose a
 real password. Admin shows in the header.
 
 ## A release: test first, then live
@@ -135,5 +135,5 @@ After the release everyone is asked to agree again.
   the same terminal.
 - `terraform apply` fails on `python3.14`: `terraform init -upgrade -backend-config=backend.hcl`.
 - Every `/api` call says `{"error": "forbidden"}`: run `terraform apply` again.
-- Sign-in says the redirect is not allowed: use exactly `https://starfall.kng-consulting.com`.
+- Sign-in says the redirect is not allowed: use exactly `https://sunbarons.kng-consulting.com`.
 - Passkeys fail: step 6 is not done.

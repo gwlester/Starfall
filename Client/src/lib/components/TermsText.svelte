@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The terms of service of starfall.kng-consulting.com. When they change: see lib/terms.ts.
+	// The terms of service of sunbarons.kng-consulting.com. When they change: see lib/terms.ts.
 	import { resolve } from '$app/paths';
 </script>
 
