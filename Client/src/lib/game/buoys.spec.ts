@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { along, thisTurn, type Pt } from './geo.ts';
-import { buoyPrice, kindText, lineText, loadText, storeAt, takeOut } from './buoys.ts';
+import { buoyPrice, buoysFor, edpFor, kindText, lineText, loadText, storeAt, takeOut } from './buoys.ts';
 import { hardwareText, plansFrom, planSummary, spend, toOrder } from './production.ts';
 import { inGame, TOPICS } from '../help/topics.ts';
 import { Words } from './text.ts';
@@ -17,6 +17,15 @@ describe('sensor buoys and counter-intelligence', () => {
 		expect(toOrder(P, plans)).toEqual(P.order);
 		expect(hardwareText(o)).toBe('15 sensor buoys');
 		expect(planSummary(P, plans, c)).toBe('Vega planet 1: 15 sensor buoys, 4 EDP to counter-intelligence (7 of 20 EDP)');
+	});
+	it('are bought for whole EDP', () => {
+		const buys = (size: number) => [0, 1, 2, 3].map((edp) => buoysFor(offer, { size }, edp));
+		expect([1, 2, 3, 4, 5].map(buys)).toEqual([[0, 10, 20, 30], [0, 5, 10, 15], [0, 3, 6, 10], [0, 2, 5, 7], [0, 2, 4, 6]]);
+		for (const size of [1, 2, 3, 4, 5]) for (let edp = 0; edp < 40; edp++) {                      // the box shows what was typed, and that is the price
+			const n = buoysFor(offer, { size }, edp);
+			expect(edpFor(offer, { size }, n)).toBe(edp);
+			expect(buoyPrice({ per: 10, kinds: [{ kind: 'k', size }] }, { k: n })).toBe(edp);
+		}
 	});
 	it('are kept in warehouses and left the best first', () => {
 		expect(storeAt([{ star: 'Vega', status: 'own', buoys: { '1x8': 3 } }, { star: 'Vega', status: 'held', buoys: { '1x8': 1, '2x8': 2 } }, { star: 'Vega', status: 'conquered', buoys: { '1x8': 9 } }, { star: 'Mira', status: 'own', buoys: { '1x8': 5 } }], 'Vega')).toEqual({ '1x8': 4, '2x8': 2 });

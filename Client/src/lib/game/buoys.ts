@@ -18,6 +18,9 @@ export const spaceOf = (l: Load, sizes: Load) => Object.entries(l).reduce((n, [k
 export const loadText = (l: Load, sizes: Load) => bestFirst(l, sizes).map((k) => `${l[k]} (${kindText(k)})`).join(', ') || 'none';
 /** What so many buoys cost: `per` sizes for one EDP. */
 export const buoyPrice = (offer: Json, l: Load) => Math.ceil(offer.kinds.reduce((n: number, k: Json) => n + (l[k.kind] || 0) * k.size, 0) / offer.per);
+/** How many buoys of one kind so many whole EDP buy, and how many EDP a number of them takes. */
+export const buoysFor = (offer: Json, kind: Json, edp: number) => Math.floor((edp * offer.per) / kind.size);
+export const edpFor = (offer: Json, kind: Json, n: number) => Math.ceil((n * kind.size) / offer.per);
 /** What my colonies at a star keep. */
 export function storeAt(colonies: Json[], star: string | null): Load {
 	const out: Load = {};

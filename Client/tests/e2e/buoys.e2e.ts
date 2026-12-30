@@ -25,8 +25,12 @@ test('buoys are researched, bought, loaded, and laid in a line between two click
 	dlg = page.getByRole('dialog', { name: /Production at the end of turn/ });
 	await unfold(dlg);
 	await expect(dlg.locator('[data-buoys]').first()).toContainText('10 for 1 EDP');
-	await dlg.getByLabel('Sensor buoys', { exact: true }).first().fill('70');
-	await expect(dlg.locator('[data-buoys]').first()).toContainText('these cost 7 EDP');
+	const spend = dlg.getByLabel('Sensor buoys EDP', { exact: true }).first();
+	await spend.fill('6');
+	await expect(dlg.locator('[data-buoys]').first()).toContainText('for 60 buoys');
+	await spend.press('ArrowUp');                                               // one whole EDP more
+	await expect(spend).toHaveValue('7');
+	await expect(dlg.locator('[data-buoys]').first()).toContainText('for 70 buoys');
 	await page.screenshot({ path: test.info().outputPath('production.png') });
 	await dlg.getByRole('button', { name: 'Submit production' }).click();
 	await expect(dlg).toHaveCount(0);
@@ -95,13 +99,13 @@ test('buoys at one spot, ships of an unknown owner, and reports of people under 
 	await openGame(page, id);
 	const dlg = page.getByRole('dialog', { name: /Production at the end of turn 4/ });
 	await unfold(dlg);
-	await dlg.getByLabel('Sensor buoys (2 units, 8 turns)').fill('3');
-	await dlg.getByLabel('Sensor buoys (1 unit, 8 turns)').fill('5');
+	await dlg.getByLabel('Sensor buoys EDP (2 units, 8 turns)').fill('1');
+	await dlg.getByLabel('Sensor buoys EDP (1 unit, 8 turns)').fill('1');
 	await dlg.getByLabel('Counter-intelligence EDP').fill('2');
 	await expect(dlg.getByTestId('spend')).toContainText('4 out of');
 	await dlg.getByRole('button', { name: 'Submit production' }).click();
 	await expect(dlg).toHaveCount(0);
-	expect(JSON.stringify(sent.at(-1))).toContain('"buoys":{"2x8":3,"1x8":5},"watch":2');
+	expect(JSON.stringify(sent.at(-1))).toContain('"buoys":{"2x8":5,"1x8":10},"watch":2');
 
 	await expect(page.locator('[data-buoy="5"] title')).toHaveText('Your sensor buoy: works for 5 more turns');
 	await expect(page.getByRole('tabpanel')).toContainText('Unknown owner at');

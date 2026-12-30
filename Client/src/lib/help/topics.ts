@@ -331,7 +331,7 @@ You then know the planets there as if you had explored them. Ships that travel t
 <p>A sensor buoy stays in space where you leave it, and tells you who passes. Only you know where your buoys are and what they see.</p>
 <p><b>Buying and loading</b></p>
 <ol><li>Research <b>Sensor buoys</b> (15 EDP).</li>
-<li>Buy them in the production window under <b>Buy hardware</b>. A colony keeps them in its warehouse until your ships take them. Whoever holds the colony has them.</li>
+<li>Buy them in the production window under <b>Buy hardware</b>: type how many EDP to spend, and it shows how many buoys you get. A colony keeps them in its warehouse until your ships take them. Whoever holds the colony has them.</li>
 <li>At the end of a turn, ships at your colonies fill up by themselves. To choose what a fleet takes, untick <b>Fill up at my colonies</b> in its orders.</li></ol>
 <table><thead><tr><th>Ship</th><th>Places for buoys</th></tr></thead><tbody>
 <tr><td>Survey ship</td><td>15</td></tr><tr><td>Scout</td><td>10</td></tr><tr><td>Dreadnought</td><td>8</td></tr><tr><td>Cruiser</td><td>5</td></tr><tr><td>Corvette</td><td>2</td></tr></tbody></table>

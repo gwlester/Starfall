@@ -10,7 +10,7 @@
 	import { PLANET, isProject, nice, plural } from './text.ts';
 	import { DECK, FULL, INST_LABEL, SHIP_LABEL, ckey, collapses, earning, factoryCost, factoryLimit, hardwareText, holds, idle, idleText, illusionText, illusionsLeft, maskOf, most, mostAt, plansFrom, spend, swarmDone, techsAfter, toGo, toOrder, typed, worksTurns, type Plan, type Spent } from './production.ts';
 
-	import { buoyPrice, countOf, kindText, loadText } from './buoys.ts';
+	import { buoysFor, edpFor, kindText, loadText } from './buoys.ts';
 	import { pathsAt, payText } from './tracks.ts';
 
 	let { g, onclose }: { g: Game; onclose: () => void } = $props();
@@ -46,7 +46,8 @@
 	}
 	const mostWorks = (c: Json) => mostAt(P, plans, c, plans[ckey(c)].installations.climate_control ? 0 : c.terraform.most, (o, n) => (o.terraform = n));
 	const mostSwarm = (c: Json) => mostAt(P, plans, c, c.swarm_offer.most, (o, n) => (o.swarm = n));
-	const mostBuoys = (c: Json, k: string) => most(c.ip * c.buoy_offer.per, c.ip * c.buoy_offer.per, (n) => { const now = plans[ckey(c)]; return c.buoy_offer.per * (spend(P, plans, c).total + buoyPrice(c.buoy_offer, { ...now.buoys, [k]: n }) - buoyPrice(c.buoy_offer, now.buoys ?? {})); });
+	/** The most EDP that can go into one kind of buoys; the plan keeps how many they buy. */
+	const mostBuoys = (c: Json, k: Json) => mostAt(P, plans, c, Infinity, (o, n) => (o.buoys = { ...o.buoys, [k.kind]: buoysFor(c.buoy_offer, k, n) }));
 	const storeOf = (c: Json) => (g.view.colonies || []).find((x: Json) => x.star === c.star && x.planet === c.planet)?.buoys ?? {};
 	const mostWatch = (c: Json) => mostAt(P, plans, c, Infinity, (o, n) => (o.watch = n));
 	const delays: number[] = untrack(() => g.view.plagues?.delays || [0]);
@@ -131,10 +132,10 @@
 		{#if c.buoy_offer}
 			<div data-buoys>
 				{#each c.buoy_offer.kinds as k (k.kind)}
-					<div class="row">Sensor buoys{c.buoy_offer.kinds.length > 1 ? ` (${kindText(k.kind)})` : ''} <input type="number" min="0" max={mostBuoys(c, k.kind)} value={o.buoys?.[k.kind] || 0} oninput={(e) => (o.buoys = { ...o.buoys, [k.kind]: typed(e, mostBuoys(c, k.kind)) })} aria-label="Sensor buoys{c.buoy_offer.kinds.length > 1 ? ` (${kindText(k.kind)})` : ''}" />
-						<span class="muted">{c.buoy_offer.kinds.length > 1 ? `size ${k.size}` : `they see ${kindText(k.kind).replace(', ', ' far for ')}`}</span></div>
+					<div class="row">Sensor buoys{c.buoy_offer.kinds.length > 1 ? ` (${kindText(k.kind)})` : ''} <input type="number" min="0" max={mostBuoys(c, k)} value={edpFor(c.buoy_offer, k, o.buoys?.[k.kind] || 0)} oninput={(e) => (o.buoys = { ...o.buoys, [k.kind]: buoysFor(c.buoy_offer, k, typed(e, mostBuoys(c, k))) })} aria-label="Sensor buoys EDP{c.buoy_offer.kinds.length > 1 ? ` (${kindText(k.kind)})` : ''}" /> EDP
+						<span class="muted">{o.buoys?.[k.kind] ? `for ${plural(o.buoys[k.kind], 'buoy')} · ` : ''}{c.buoy_offer.kinds.length > 1 ? `size ${k.size}` : `they see ${kindText(k.kind).replace(', ', ' far for ')}`}</span></div>
 				{/each}
-				<div class="muted">{c.buoy_offer.per}{c.buoy_offer.kinds.length > 1 ? ' sizes of buoys' : ''} for 1 EDP{o.buoys && countOf(o.buoys) ? `; these cost ${buoyPrice(c.buoy_offer, o.buoys)} EDP` : ''}. In the warehouse: {loadText(storeOf(c), g.view.buoys.sizes)}.</div>
+				<div class="muted">{c.buoy_offer.per}{c.buoy_offer.kinds.length > 1 ? ' sizes of buoys' : ''} for 1 EDP. In the warehouse: {loadText(storeOf(c), g.view.buoys.sizes)}.</div>
 			</div>
 		{/if}
 			</Fold>
