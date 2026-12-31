@@ -12,6 +12,9 @@ test('the public pages can be read without running anything', async ({ browser, 
 		expect(await page.locator('title').count(), p).toBe(1);
 		await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`^https://[^/]+${p}$`));
 		await expect(page.locator('meta[name="description"]')).toHaveCount(1);
+		const said = (await page.locator('meta[name="description"]').getAttribute('content'))!.length;      // what search engines show in full
+		expect(said, p).toBeGreaterThan(25);
+		expect(said, p).toBeLessThanOrEqual(160);
 		await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
 		seen.add(await page.title());
 		for (const ld of await page.locator('script[type="application/ld+json"]').allTextContents()) JSON.parse(ld);

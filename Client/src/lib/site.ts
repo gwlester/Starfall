@@ -2,4 +2,4 @@
 export const NAME = __SITE__.name;
 export const ORIGIN = `https://${__SITE__.domain}`;
 export const TAGLINE = 'a free turn-based space strategy game in your browser';
-export const ABOUT = `${NAME} is a free turn-based space strategy game you play in your browser. Explore a star cluster, settle planets, research technology and fight for the stars, against friends or AI players.`;
+export const ABOUT = `${NAME} is a free turn-based space strategy game in your browser. Explore, settle planets, research and fight for the stars with friends or AI players.`;
