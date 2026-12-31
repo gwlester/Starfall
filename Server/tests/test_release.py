@@ -89,6 +89,60 @@ def test_test_live_and_back(aws):
     r.status()
 
 
+KEY = "0123456789abcdef" * 2
+
+
+def test_search_engines_hear_about_the_public_pages_that_changed(aws, monkeypatch, tmp_path, capsys):
+    site, told = "https://new.example", []
+
+    def pages(n: int, **said) -> None:
+        at = client(tmp_path / "p", n)
+        for name, text in said.items():
+            (at / f"{name}.html").write_text(f'<title>{name}</title><meta name="description" content="About {name}"><script src="/{n}.js">x{n}</script><p class="s{n}">{text}</p>')
+        (at / "sitemap.xml").write_text("".join(f"<url><loc>{site}/{'' if name == 'index' else name}</loc></url>" for name in said))
+        (at / f"{KEY}.txt").write_text(KEY)
+        monkeypatch.setattr(release, "build_pages", lambda version: at)
+        aws.test()
+    monkeypatch.setattr(release, "announce", lambda key, urls: told.append((key, urls)))
+    aws.prepare()
+    pages(2, index="Hello", how="Rules")
+    assert told == []                                                                                        # never about the test site
+    aws.live()
+    assert told.pop() == (KEY, [f"{site}/", f"{site}/how"])
+    pages(3, index="Hello", how="Rules")                                                                     # other scripts, the same words
+    aws.live()
+    assert told == [] and "no public page has changed" in capsys.readouterr().out
+    pages(4, index="Hello", how="Rules, better", more="New")
+    aws.live()
+    assert told.pop() == (KEY, [f"{site}/how", f"{site}/more"])
+    aws.back()
+    assert told.pop() == (KEY, [f"{site}/how", f"{site}/more"])                                              # (one is gone: they should know that too)
+    aws.announce()
+    assert told.pop() == (KEY, [f"{site}/", f"{site}/how"])
+
+
+def test_what_search_engines_are_told_and_that_their_answer_stops_nothing(monkeypatch, capsys):
+    asked = []
+
+    class Answer(io.BytesIO):
+        status = 202
+    monkeypatch.setattr(release.urllib.request, "urlopen", lambda q, timeout: asked.append(q) or Answer())
+    release.announce(KEY, ["https://new.example/", "https://new.example/how"])
+    assert asked[0].full_url == "https://api.indexnow.org/indexnow" and "answer 202" in capsys.readouterr().out
+    assert json.loads(asked[0].data) == {"host": "new.example", "key": KEY, "keyLocation": f"https://new.example/{KEY}.txt", "urlList": ["https://new.example/", "https://new.example/how"]}
+
+    def no(q, timeout):
+        raise OSError("no network")
+    monkeypatch.setattr(release.urllib.request, "urlopen", no)
+    release.announce(KEY, ["https://new.example/"])
+    assert "could not be told (no network)" in capsys.readouterr().out
+
+
+def test_the_site_has_a_key_for_search_engines():
+    keys = [f for f in (ROOT / "Client" / "static").glob("*.txt") if len(f.stem) == 32]
+    assert len(keys) == 1 and keys[0].read_text() == keys[0].stem
+
+
 def test_versions_count_the_releases_of_a_day(aws, monkeypatch, tmp_path):
     assert release.next_version(None, "20270101") == release.next_version("20261231.0007", "20270101") == "20270101.0001"
     assert release.next_version("20270101.0009", "20270101") == "20270101.0010"

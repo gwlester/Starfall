@@ -77,11 +77,13 @@ $R test        # builds what is here and puts it on the test site
 $R live        # the live site gets exactly what the test site uses
 $R back        # if something is wrong: back to what was live before
 $R status      # what is in use
+$R announce    # tell search engines about every public page
 ```
 
 - `live` adds the new version beside the old one and checks it. Then the site switches in a few seconds. If the check fails, nothing changes for anybody.
 - People who have a page open can go on. They get a note that a new version is ready.
 - `$R sample` copies the live site's maps, themes and games from before the game engine to the test site, without any accounts.
+- After `live` and `back`, search engines hear which public pages (the front page and "How to play") are new, changed or gone. This goes through [IndexNow](https://www.indexnow.org), which passes it on to Bing and others, not to Google. If it fails, the release stands. The key is the file with the long name in `Client/static/`; it is meant to be public.
 - The game engine has its own repository and its own `release.py`, with a test and a live engine. If both change, release the engine first.
 - Changed settings (`terraform apply`) also reach people only with a release. A change to Terraform itself: `$R build` once if `Infrastructure/build/` is empty.
 - Versions: the help page shows four, one on each line: `F:` the pages, `H:` the housekeeping server, `E:` the game engine, `P:` the plugin. Each is `YYYYMMDD.nnnn`: the day that part was put on the test site, and how many times that had been done that day (from `0001`). A part that has not changed keeps its version, and the live site gets the versions that were tested. On a computer the number is `0000`.

@@ -7,6 +7,7 @@
     release.py back      the live site goes back to what it used before. --before-engine: to the server from before the game engine; the
                          games it began stand again as they were when the engine took them over
     release.py status    what is in use
+    release.py announce  tell search engines about every public page (`live` and `back` tell them about those that changed)
     release.py sample    copy maps, themes, and games from before the game engine, from the live site to the test site. Nothing about people
                          but the names in those games
     release.py build     only build the packages, which Terraform needs the first time
@@ -21,10 +22,12 @@ Server/.venv/bin/python Infrastructure/scripts/release.py ...
 """
 from __future__ import annotations
 
+import html
 import io
 import json
 import mimetypes
 import os
+import re
 import subprocess
 import sys
 import time
@@ -32,12 +35,14 @@ import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "Infrastructure" / "build"
 ENGINE = Path(os.environ.get("KNG_ENGINE_DIR") or next(ROOT.parent.glob("*GameEngine"), "no-engine"))
 NEVER = "_app/immutable/"                                  # files with a hash in their names: shared by all, and never taken away, for pages that are open
 FOLDERS = ("live/", "test/", "before/", "next/")
+INDEXNOW = "https://api.indexnow.org/indexnow"              # passes it on to Bing and the others that take part (not Google)
 CHECKS = {"plugin": {"call": "about"}, "housekeeping": {"starfall": "check"}}
 
 
@@ -95,6 +100,27 @@ def build_pages(version: str) -> Path:
                    env=os.environ | {"SF_VERSION": version}, stdout=subprocess.DEVNULL)
     (ROOT / "Client" / "build" / "version.txt").write_text(version)
     return ROOT / "Client" / "build"
+
+
+# -- search engines ----------------------------------------------------------------------------------------------------
+def words(page: str) -> str:
+    """What a page says: its title, its description and its text. The names of its scripts, which change with every release, are not in it."""
+    about = re.findall(r'<meta name="description" content="([^"]*)"', page)
+    text = re.sub(r"<(script|style)\b.*?</\1>|<!--.*?-->|<[^>]*>", " ", page, flags=re.S)
+    return html.unescape(" ".join([*about, *text.split()]))
+
+
+def announce(key: str, urls: list[str]) -> None:
+    """IndexNow: these pages are new, changed or gone. The file <key>.txt on the site shows that it is ours to say. A release is done by now, so
+    nothing that goes wrong here stops it."""
+    host = urlsplit(urls[0]).netloc
+    body = {"host": host, "key": key, "keyLocation": f"https://{host}/{key}.txt", "urlList": urls}
+    ask = urllib.request.Request(INDEXNOW, json.dumps(body).encode(), {"Content-Type": "application/json; charset=utf-8", "User-Agent": "release-script"})
+    try:
+        with urllib.request.urlopen(ask, timeout=20) as r:
+            print(f"search engines: told about {len(urls)} page(s), answer {r.status}")
+    except (OSError, ValueError) as e:
+        print(f"search engines: could not be told ({e}). They find the pages by themselves later; or try `release.py announce`")
 
 
 # -- Lambda functions ----------------------------------------------------------------------------------------------------
@@ -170,6 +196,19 @@ class Pages:
     def version(self, folder: str) -> str | None:
         return self.s3.get_object(Bucket=self.bucket, Key=folder + "version.txt")["Body"].read().decode() if "version.txt" in self.names(folder) else None
 
+    def public(self, folder: str) -> dict[str, str]:
+        """What each public page says, by its address: those in the sitemap."""
+        names = self.names(folder)
+        if "sitemap.xml" not in names:
+            return {}
+        read = lambda k: self.s3.get_object(Bucket=self.bucket, Key=folder + k)["Body"].read().decode()           # noqa: E731
+        files = {u: (urlsplit(u).path.strip("/") or "index") + ".html" for u in re.findall(r"<loc>([^<]+)</loc>", read("sitemap.xml"))}
+        return {u: words(read(k)) for u, k in files.items() if k in names}
+
+    def key(self, folder: str) -> str | None:
+        """IndexNow's: the name of the file that has it (Client/static/)."""
+        return next((n[:-4] for n in sorted(self.names(folder)) if re.fullmatch(r"[0-9a-f]{32}\.txt", n)), None)
+
     def same(self, build: Path, folder: str) -> bool:
         """Is this what the folder has?"""
         files = {str(f.relative_to(build)): f for f in build.rglob("*") if f.is_file()}
@@ -228,6 +267,16 @@ class Release:
         self._fresh(stage)
         print(f"{stage}: switched over in {time.time() - t0:.0f} s")
 
+    def announce(self, was: dict[str, str] | None = None) -> None:
+        """Tell search engines about the live site's public pages: those that say something else than they did (`was`), or all of them."""
+        key, now = self.pages.key("live/"), self.pages.public("live/")
+        here = {urlsplit(u).netloc for u in now}
+        urls = sorted(u for u in now | (was or {}) if urlsplit(u).netloc in here and (was is None or was.get(u) != now.get(u)))
+        if key and urls:
+            announce(key, urls)
+        else:
+            print("search engines: " + ("no public page has changed" if key else "nothing to tell: the live pages have no IndexNow key"))
+
     def test(self) -> None:
         code = {}
         for k, make in (("plugin", build_plugin), ("housekeeping", build_housekeeping)):
@@ -238,19 +287,22 @@ class Release:
         print(f"Try it: {self.made['test_site']}")
 
     def live(self) -> None:
-        new = self._add("live", {k: f.code() for k, f in self.f["test"].items()})
+        new, was = self._add("live", {k: f.code() for k, f in self.f["test"].items()}), self.pages.public("live/")
         self.pages.copy("live/", "before/")
         self._switch("live", new, lambda: self.pages.copy("test/", "live/"))
         bad = [k for k in CHECKS if self.f["live"][k].sha() != self.f["test"][k].sha()]
         if bad:
             raise SystemExit(f"the live site does not run what was tested: {bad}")
+        self.announce(was)
 
     def back(self, before_engine: bool = False) -> None:
         f, pages = self.f["live"], self.pages
         now, old = f["housekeeping"].used()["FunctionVersion"], {k: x.before() for k, x in f.items()}
+        was = pages.public("live/")
         pages.copy("live/", "next/")
         self._switch("live", old, lambda: pages.copy("before/", "live/"))
         pages.copy("next/", "before/")                     # so that `back` again goes forward again
+        self.announce(was)
         if before_engine:
             print(json.dumps(f["housekeeping"].ask(now, {"starfall": "put_back_old"})))
 
@@ -303,6 +355,6 @@ def main(what: str, *more: str) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2 or sys.argv[1] not in ("build", "test", "live", "back", "status", "sample", "prepare") or sys.argv[2:] not in ([], ["--before-engine"]):
+    if len(sys.argv) < 2 or sys.argv[1] not in ("build", "test", "live", "back", "status", "announce", "sample", "prepare") or sys.argv[2:] not in ([], ["--before-engine"]):
         raise SystemExit(__doc__)
     main(*sys.argv[1:])
