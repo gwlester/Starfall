@@ -7,7 +7,7 @@
 <svelte:head><title>Privacy · Sun Barons</title></svelte:head>
 
 <main class="prose">
-	<h2>Privacy</h2>
+	<h1 class="title">Privacy</h1>
 	<p class="muted">This page describes this Sun Barons server. Last changed 24 December 2026.</p>
 
 	<h3>What is kept</h3>

@@ -6,7 +6,7 @@
 <svelte:head><title>License · Sun Barons</title></svelte:head>
 
 <main class="prose">
-	<h2>License and credits</h2>
+	<h1 class="title">License and credits</h1>
 	<p>Sun Barons is an original game inspired by a classic 1970s board game of space exploration and conquest. Its code, art, rules text and names are its own.</p>
 
 	<h3>The code</h3>

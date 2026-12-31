@@ -45,7 +45,7 @@ test('wide screens: the pages anyone may read, and signing in', async ({ page })
 	w.me.plan = { ...w.me.plan, subscribed: true, subscribed_until: 1829606400, bought: 'active', renews: true, billing: { url: 'https://billing.example/', store: 'shop.example/x', product: 'year', price: 'US$12 a year', player: 's' } };
 	for (const name of ['subscribe', 'account', 'terms', 'privacy', 'license']) {
 		await page.goto('/' + name);
-		await expect(page.locator('main h2').first()).toBeVisible();
+		await expect(page.locator('main h1')).toBeVisible();
 		await check(page, 'aws-' + name);
 	}
 	w.me.terms_needed = '1';

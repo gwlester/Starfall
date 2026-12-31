@@ -31,6 +31,14 @@ test('addresses that do not exist are not found, and the app stays out of search
 	expect(await (await request.get('/robots.txt')).text()).toContain('Sitemap: https://');
 });
 
+test('each page anyone may open says once, as its main heading, what it is about', async ({ page }) => {
+	for (const [p, name] of [['help', 'Help'], ['subscribe', /^Subscriptions/], ['art', 'Sun Barons art sets'], ['terms', 'Terms of service'], ['privacy', 'Privacy'], ['license', 'License and credits']] as const) {
+		await page.goto('/' + p);
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+		await page.screenshot({ path: test.info().outputPath(`${p}.png`) });
+	}
+});
+
 test('the front page is for visitors; players see their games', async ({ page }) => {
 	const wrong: string[] = [];
 	page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) wrong.push(m.text()); });

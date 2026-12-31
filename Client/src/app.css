@@ -20,7 +20,7 @@ a.button.primary { background: var(--accent); color: var(--bg); border-color: va
 button.danger { border-color: var(--err); color: var(--err); background: var(--panel); }       /* red reads on the panel color, not on every theme's button color */
 button:disabled { opacity: 0.45; cursor: default; }
 input[type='checkbox'], input[type='radio'] { padding: 0; }
-h2 {
+h2, h1.title {        /* h1.title: what a page is about, once on each */
 	font-size: 0.92em; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em;
 	margin: 18px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border);
 }
@@ -34,7 +34,7 @@ h2 {
 main { max-width: none; margin: 0; padding: 10px 14px 40px; }
 /* Text to read from top to bottom (terms, privacy, license): newspaper columns. */
 .prose { columns: 30rem; column-gap: 36px; }
-.prose > h2, .prose > .links { column-span: all; }
+.prose > h2, .prose > h1, .prose > .links { column-span: all; }
 .prose h3 { break-after: avoid; margin-top: 1.2em; }
 .prose p, .prose li { break-inside: avoid; }
 .prose li { margin: 4px 0; }

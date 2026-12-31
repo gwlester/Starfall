@@ -18,9 +18,11 @@
 </script>
 
 <svelte:head><title>Sun Barons art sets</title></svelte:head>
+<h1 class="title">Sun Barons art sets</h1>
 <div class="samples">{@html html}</div>
 
 <style>
+	h1 { margin: 10px 14px 6px; }
 	.samples { background: #222; }
 	.samples :global(.set) { padding: 18px 22px 24px; }
 	.samples :global(.set h2) { margin: 0 0 4px; font-weight: 600; }

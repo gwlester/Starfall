@@ -19,7 +19,7 @@
 </script>
 
 <main>
-	<h2>Help</h2>
+	<h1 class="title">Help</h1>
 	{#if !app.me}
 		<TryTutorial />
 		<p class="muted"><a href={resolve('/')}>Sign in</a> to see help on playing.</p>

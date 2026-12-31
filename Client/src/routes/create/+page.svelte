@@ -158,7 +158,7 @@
 
 <main>
 	<p>{#if editing}<a href={resolve('/templates')}>← Your templates</a>{:else}<a href={resolve('/')}>← Games</a>{/if}</p>
-	<h2>{editing ? 'Edit a template' : 'Create a game'}</h2>
+	<h1 class="title">{editing ? 'Edit a template' : 'Create a game'}</h1>
 	{#if app.limited}<p class="muted" data-testid="free-limits">Free account: real-time games, more than {app.plan?.big_players} players, maps of {app.plan?.big_stars} stars or more
 		and more than {app.plan?.free_ai_seats} AI players need a <a href={resolve('/subscribe')}>subscription</a>{app.soon}. Anyone can join your games.</p>{/if}
 	{#if !app.can('creator')}

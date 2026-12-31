@@ -31,7 +31,7 @@
 </script>
 
 <main>
-	<h2>{app.onSale || !app.aws ? 'Subscriptions' : 'Subscriptions are coming soon'}</h2>
+	<h1 class="title">{app.onSale || !app.aws ? 'Subscriptions' : 'Subscriptions are coming soon'}</h1>
 	{#if !app.aws}
 		<p>On this server everything is free: there are no subscriptions here.</p>
 	{:else}

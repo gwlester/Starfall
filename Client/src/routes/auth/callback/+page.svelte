@@ -21,7 +21,7 @@
 
 <main>
 	{#if error}
-		<h2>Not signed in</h2>
+		<h1 class="title">Not signed in</h1>
 		<p class="err" role="alert">{error}</p>
 		<p><button class="primary" onclick={() => signIn({ back: '/' })}>Try again</button> <a href={resolve('/')}>Games</a></p>
 	{:else}

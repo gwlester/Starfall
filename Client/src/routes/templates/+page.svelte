@@ -46,7 +46,7 @@
 
 <main>
 	<p><a href={resolve('/')}>← Games</a></p>
-	<h2>Your templates</h2>
+	<h1 class="title">Your templates</h1>
 	{#if !app.can('creator')}
 		<p class="muted">Ask an admin for the creator role to create games.</p>
 	{:else}

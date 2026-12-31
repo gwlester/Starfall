@@ -136,7 +136,7 @@
 <main>
 	<div class="panels">
 	<section>
-	<h2>Your account</h2>
+	<h1 class="title">Your account</h1>
 	<div class="card">User name (to sign in) <b>{app.me.name}</b><br />
 		<span class="muted">{app.me.email || 'no email'} · roles: {(app.me.roles || []).join(', ') || 'none'}{#if viaOther} · signs in with {provider}{/if}</span></div>
 	</section>
